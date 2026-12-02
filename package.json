@@ -10,6 +10,7 @@
     "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run --reporter=verbose",
+    "test:fit": "playwright test",
     "typecheck": "tsc -b",
     "build:preview": "npm run build:single && node scripts/make-preview-page.mjs",
     "hooks:install": "git config core.hooksPath .githooks"
@@ -19,6 +20,7 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@types/react-test-renderer": "18.3.1",
