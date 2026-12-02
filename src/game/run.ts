@@ -39,7 +39,7 @@ export interface StockItem {
 export type Screen =
   | { type: 'map' }
   | { type: 'fight'; nodeId: string }
-  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number }
+  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number; healthRecovered?: number }
   | { type: 'lostFound'; nodeId: string; choices: string[] }
   | { type: 'rest'; nodeId: string }
   | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
@@ -222,14 +222,15 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     run.screen = { type: 'defeat' };
   } else if (fight.status === 'won') {
     run.fightsWon += 1;
-    run.burdock.health = Math.min(run.burdock.maxHealth, run.burdock.health + POST_FIGHT_HEAL);
     const encounter = ENCOUNTERS[fight.encounterId];
     if (encounter.boss) {
       run.screen = { type: 'victory' };
     } else {
+      const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
       const choices = withRng(run, (rng) => rng.sample(draftableCards(), 3).map((c) => c.id));
-      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts };
+      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
   return run;

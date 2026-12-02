@@ -1,20 +1,49 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { balanceStats } from '../balance';
-import { chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
+import { POST_FIGHT_HEAL, chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { STARTING_DECK } from '../cards';
 import type { FightState } from '../types';
 
 describe('a run through The Hedge', () => {
-  it('caps post-fight healing at Burdock’s maximum health', () => {
+  function winningFight(health: number, encounterId = 'creep') {
     const start = newRun(1);
     const run = chooseNode(start, nextChoices(start)[0].id);
     const fight = run.fight!;
+    run.burdock.health = fight.burdock.health = health;
+    fight.encounterId = encounterId;
     fight.foes = [{ ...fight.foes[0], health: 1 }];
     fight.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
-    const result = fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
+    return fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
+  }
+
+  it('heals exactly the post-fight amount after a normal win', () => {
+    const result = winningFight(10);
+    expect(POST_FIGHT_HEAL).toBeGreaterThan(0);
+    expect(result.burdock.health).toBe(10 + POST_FIGHT_HEAL);
+    expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(POST_FIGHT_HEAL);
+  });
+
+  it('caps post-fight healing at Burdock’s maximum health', () => {
+    const result = winningFight(24);
     expect(result.screen.type).toBe('reward');
     expect(result.burdock.health).toBe(result.burdock.maxHealth);
+    expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(0);
+  });
+
+  it('does not heal after a defeat', () => {
+    const start = newRun(1);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    run.burdock.health = run.fight!.burdock.health = 1;
+    const result = fightAction(run, { type: 'endTurn' });
+    expect(result.screen.type).toBe('defeat');
+    expect(result.burdock.health).toBe(0);
+  });
+
+  it('does not heal after a boss victory', () => {
+    const result = winningFight(10, 'glintsHoard');
+    expect(result.screen.type).toBe('victory');
+    expect(result.burdock.health).toBe(10);
   });
   it('reports seeded balance measurements', () => {
     const stats = balanceStats();

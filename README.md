@@ -26,7 +26,7 @@ Add a seed on the title screen (or leave it blank) to replay the same run.
 - **End turn:** your creatures strike first, row by row, hitting the front enemy in their row (or the nearest row that has one); Volley creatures hit the enemy at the back instead. Then each enemy strikes the creature at the front of its row, or Burdock if the row is empty.
 - **Gear** goes on one creature. If the creature is knocked out, its gear goes back to your discard pile.
 - **Hedge-keeper:** once per fight Burdock can give a creature +2 health.
-- **After a victory**, Burdock recovers 1 health, up to his maximum.
+- **After a non-boss victory**, Burdock recovers 1 health, up to his maximum.
 
 ### Keywords
 
