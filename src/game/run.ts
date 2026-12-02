@@ -16,7 +16,8 @@ export function loadRun(raw: string): RunState | null {
       const seen: Record<string, number> = {};
       for (const ally of run.fight.allies) {
         if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
-        if (ally.burrowed) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
+        if (ally.burrowed?.card) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
+        else delete ally.burrowed;
       }
     }
     return run;

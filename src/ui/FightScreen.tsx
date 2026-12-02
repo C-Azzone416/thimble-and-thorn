@@ -280,7 +280,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className="playback-caption" aria-live="polite">{event.text || (event.kind === 'growth' ? `${enemyDef(fight.foes.find(f => f.uid === event.target)?.defId ?? 'bindweed').name} grows` : '')}</p>}
+        {locked && event && <p className="playback-caption" aria-live="polite">{event.text}</p>}
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
@@ -349,7 +349,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
           <button
-            key={ally.uid}
+            key={`ally-${ally.uid}`}
             type="button"
             disabled={locked}
             className={`tok${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
@@ -382,7 +382,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const selected = selection?.kind === 'foe' && selection.uid === foe.uid;
         return (
           <button
-            key={foe.uid}
+            key={`foe-${foe.uid}`}
             type="button"
             disabled={locked}
             className={`tok${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
