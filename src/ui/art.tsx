@@ -1,18 +1,32 @@
+import ash from '../art/ash.svg';
 import bindweed from '../art/bindweed.svg';
+import bracken from '../art/bracken.svg';
 import burdock from '../art/burdock.svg';
+import clover from '../art/clover.svg';
 import delve from '../art/delve.svg';
 import dewfall from '../art/dewfall.svg';
+import fennick from '../art/fennick.svg';
 import glint from '../art/glint.svg';
+import hob from '../art/hob.svg';
+import hush from '../art/hush.svg';
+import pebble from '../art/pebble.svg';
 import pinLance from '../art/pinLance.svg';
 import sloe from '../art/sloe.svg';
+import sorrel from '../art/sorrel.svg';
 import tansy from '../art/tansy.svg';
 import thimbleHelm from '../art/thimbleHelm.svg';
+import thistledown from '../art/thistledown.svg';
+import wick from '../art/wick.svg';
 import type { CardDef, Layer } from '../game/types';
 
 // Painted art is keyed by card id (or a card's `art` key). Everything else gets a
 // quiet layered placeholder so the frame still reads; real paintings replace these later.
 
-const ART: Record<string, string> = { burdock, delve, dewfall, pinLance, sloe, tansy, thimbleHelm };
+const ART: Record<string, string> = {
+  ash, bracken, burdock, clover, delve, dewfall,
+  fennick, hob, hush, pebble, pinLance, sloe,
+  sorrel, tansy, thimbleHelm, thistledown, wick,
+};
 
 // Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
 const ENEMY_ART: Record<string, string> = { bindweed, glint };
