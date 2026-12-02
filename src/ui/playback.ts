@@ -37,12 +37,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
   return state;
 }
 
-export function playbackNumber(event: TurnEvent | undefined, before: FightState): string | null {
-  if (!event || event.amount === undefined || !event.amount) return null;
-  if (event.kind === 'growth') return `+${event.amount}`;
-  if (event.kind !== 'strike' && event.kind !== 'prickly') return null;
-  const target = [...before.allies, ...before.foes].find(c => c.uid === event.target);
-  const health = event.target === 'burdock' ? before.burdock.health : target?.health;
-  const damage = Math.min(-event.amount, Math.max(health ?? -event.amount, 0));
-  return damage > 0 ? `−${damage}` : null;
+export function playbackNumber(event: TurnEvent | undefined): string | null {
+  if (event?.shown === undefined) return null;
+  return `${event.kind === 'growth' ? '+' : '−'}${event.shown}`;
 }

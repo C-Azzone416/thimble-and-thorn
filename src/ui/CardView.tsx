@@ -37,6 +37,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
     <Tag
       className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}`}
       onClick={onClick}
+      disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!selected : undefined}
       type={onClick ? 'button' : undefined}
       title={`${def.name}: ${def.text}`}

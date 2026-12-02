@@ -73,14 +73,20 @@ export function App() {
     if (run) saveRun(run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
   }, [run]);
 
+  const resetPlayback = () => {
+    setPlayback(null);
+    setReviewResult(false);
+    setHighlightLog(false);
+  };
   const update = (fn: (r: RunState) => RunState) => setRun((r) => (r ? fn(r) : r));
 
   if (!run) {
     return (
       <TitleScreen
         saved={saved}
-        onContinue={() => saved && setRun(saved)}
+        onContinue={() => { resetPlayback(); if (saved) setRun(saved); }}
         onStart={(seed) => {
+          resetPlayback();
           setSaved(null);
           setRun(newRun(seed));
         }}
@@ -110,6 +116,7 @@ export function App() {
           className="btn small quiet"
           disabled={!!playback}
           onClick={() => {
+            resetPlayback();
             setSaved(ended ? null : run);
             setRun(null);
           }}
@@ -122,7 +129,6 @@ export function App() {
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
           <FightScreen fight={shownFight} locked={!!playback || reviewResult} event={currentEvent}
-            eventBefore={playback && playback.index > 0 ? playbackFrame({ ...playback, index: playback.index - 1 }) : undefined}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
             onAction={(a: FightAction) => {
               const next = fightAction(run, a);
@@ -155,8 +161,9 @@ export function App() {
           <EndScreen
             won={screen.type === 'victory'}
             run={run}
-            onAgain={() => setRun(newRun(randomSeed()))}
+            onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
             onMenu={() => {
+              resetPlayback();
               setSaved(null);
               setRun(null);
             }}

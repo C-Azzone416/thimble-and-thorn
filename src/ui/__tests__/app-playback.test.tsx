@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseNode, newRun, nextChoices } from '../../game/run';
+import { endTurn } from '../../game/fight';
+
+// Exercise App's state and effect transitions without requiring a browser DOM.
+const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0, effects: [] as Array<(() => void) | undefined> }));
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  return {
+    ...actual,
+    useState: (initial: unknown) => {
+      const i = hooks.cursor++;
+      if (!(i in hooks.values)) hooks.values[i] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
+      return [hooks.values[i], (next: unknown) => { hooks.values[i] = typeof next === 'function' ? (next as (old: unknown) => unknown)(hooks.values[i]) : next; }];
+    },
+    useEffect: (effect: () => void | (() => void)) => {
+      const i = hooks.cursor++;
+      hooks.effects[i]?.();
+      const cleanup = effect();
+      hooks.effects[i] = cleanup || undefined;
+    },
+  };
+});
+import { App } from '../../App';
+import { FightScreen } from '../FightScreen';
+
+function render() { hooks.cursor = 0; return App(); }
+function find(node: any, predicate: (element: any) => boolean): any {
+  if (!node || typeof node !== 'object') return undefined;
+  if (predicate(node)) return node;
+  const children = node.props?.children;
+  for (const child of Array.isArray(children) ? children : [children]) {
+    const found = find(child, predicate);
+    if (found) return found;
+  }
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  hooks.values = [];
+  hooks.effects = [];
+});
+afterEach(() => { hooks.effects.forEach(cleanup => cleanup?.()); vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+describe('App playback lifecycle', () => {
+  it('finishes playback after the final timed step', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const after = endTurn(run.fight!);
+    hooks.values[0] = run;
+    hooks.values[3] = { before: run.fight, after, index: after.lastTurnEvents!.length };
+    render();
+    vi.advanceTimersByTime(350);
+    expect(hooks.values[3]).toBeNull();
+    expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
+  });
+
+  it('clears fight review when leaving for the menu and starting a run', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    hooks.values[0] = run;
+    hooks.values[5] = true;
+    const menu = find(render(), e => e.type === 'button' && e.props.children === 'Menu');
+    menu.props.onClick();
+    expect(hooks.values[3]).toBeNull();
+    expect(hooks.values[5]).toBe(false);
+    const title = render();
+    hooks.values[5] = true;
+    title.props.onContinue();
+    expect(hooks.values[5]).toBe(false);
+    hooks.values[0] = null;
+    hooks.values[5] = true;
+    render().props.onStart(42);
+    expect(hooks.values[5]).toBe(false);
+    const next = chooseNode(hooks.values[0] as ReturnType<typeof newRun>, nextChoices(hooks.values[0] as ReturnType<typeof newRun>)[0].id);
+    hooks.values[0] = next;
+    expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
+  });
+});

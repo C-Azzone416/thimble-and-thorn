@@ -53,8 +53,8 @@ function log(state: FightState, line: string) {
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
 }
 
-function event(state: FightState, kind: TurnEvent['kind'], source: string | null, target: string | null, text: string, amount?: number) {
-  state.lastTurnEvents!.push({ kind, source, target, text, ...(amount === undefined ? {} : { amount }) });
+function event(state: FightState, kind: TurnEvent['kind'], source: string | null, target: string | null, text: string, amount?: number, shown?: number) {
+  state.lastTurnEvents!.push({ kind, source, target, text, ...(amount === undefined ? {} : { amount }), ...(shown === undefined ? {} : { shown }) });
   if (text) log(state, text);
 }
 
@@ -409,7 +409,7 @@ function alliesStrike(state: FightState) {
       for (const foe of row) {
         const dealt = Math.min(remaining, Math.max(foe.health, 0));
         foe.health -= remaining;
-        event(state, 'strike', ally.uid, foe.uid, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : attack}.`, -remaining);
+        event(state, 'strike', ally.uid, foe.uid, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : attack}.`, -remaining, pierce ? dealt : attack);
         remaining -= dealt;
         if (!pierce || remaining <= 0 || foe.health > 0) break;
       }
@@ -432,7 +432,7 @@ function foesStrike(state: FightState) {
       const ally = frontAlly(state, foe.layer);
       if (!ally) {
         state.burdock.health -= foe.attack;
-        event(state, 'strike', foe.uid, 'burdock', `${def.name} reaches Burdock for ${foe.attack}.`, -foe.attack);
+        event(state, 'strike', foe.uid, 'burdock', `${def.name} reaches Burdock for ${foe.attack}.`, -foe.attack, foe.attack);
         if (state.burdock.health <= 0) {
           const correction = -state.burdock.health;
           state.burdock.health = 0;
@@ -448,7 +448,7 @@ function foesStrike(state: FightState) {
       } else {
         const dmg = damageToAlly(ally, foe.attack);
         ally.health -= dmg;
-        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.`, -dmg);
+        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.`, -dmg, dmg);
       }
       if (allyKeywords(ally).includes('prickly')) {
         foe.health -= 1;
@@ -481,7 +481,7 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('creeping')) {
       foe.maxHealth += 1;
       foe.health += 1;
-      event(state, 'growth', foe.uid, foe.uid, '', 1);
+      event(state, 'growth', foe.uid, foe.uid, '', 1, 1);
     }
   }
   const captain = state.foes.find((f) => enemyDef(f.defId).traits.includes('captain'));

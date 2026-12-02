@@ -54,6 +54,7 @@ describe('a run through The Hedge', () => {
         ...before.foes.map((f): [string, number] => [f.uid, f.health]),
       ]);
       for (const event of after.lastTurnEvents!) {
+        if (event.shown !== undefined && event.text) expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
         if (event.amount !== undefined && event.target) {
           health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
         }

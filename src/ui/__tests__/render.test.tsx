@@ -49,6 +49,7 @@ describe('combat playback', () => {
     // Skip uses the authoritative result directly.
     expect(after.burdock.health).toBeLessThanOrEqual(stepped.burdock.health);
     expect(renderToString(<FightScreen fight={stepped} locked onSkip={noop} onAction={noop} />)).toContain('Skip');
+    expect(renderToString(<FightScreen fight={before} locked onAction={noop} />)).toMatch(/<button[^>]*disabled[^>]*>End turn/);
   });
 
   it('shows the final state with a highlighted log for reduced motion', () => {
@@ -60,11 +61,15 @@ describe('combat playback', () => {
     expect(html).toContain('open=""');
   });
 
-  it('clamps damage numbers to remaining health and displays growth', () => {
+  it('uses the logged damage and displays growth', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const before = run.fight!;
     before.foes[0].health = 2;
-    expect(playbackNumber({ kind: 'strike', source: 'a', target: before.foes[0].uid, amount: -5, text: 'strike for 2' }, before)).toBe('−2');
-    expect(playbackNumber({ kind: 'growth', source: 'f', target: before.foes[0].uid, amount: 1, text: '' }, before)).toBe('+1');
+    expect(playbackNumber({ kind: 'strike', source: 'a', target: before.foes[0].uid, amount: -5, shown: 2, text: 'strike for 2' })).toBe('−2');
+    before.burdock.health = 1;
+    const hit = endTurn(before).lastTurnEvents!.find(e => e.target === 'burdock' && e.kind === 'strike')!;
+    expect(hit.shown).toBe(2);
+    expect(playbackNumber(hit)).toBe('−2');
+    expect(playbackNumber({ kind: 'growth', source: 'f', target: before.foes[0].uid, amount: 1, shown: 1, text: '' })).toBe('+1');
   });
 });
