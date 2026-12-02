@@ -92,7 +92,7 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="run-bar" aria-disabled={!!playback}>
+      <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill" title="Burdock's health carries from fight to fight.">
           Burdock <b>{shownFight?.burdock.health ?? run.burdock.health}</b>/{run.burdock.maxHealth}
