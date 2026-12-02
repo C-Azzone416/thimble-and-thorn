@@ -4,6 +4,7 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 
 | Date | Decision | Why | Who | Revisit when |
 | --- | --- | --- | --- | --- |
+| 2026-12-02 | Art direction (2026-12-02): option B. PR #30 pieces merged as placeholders; one consistent placeholder pass; real paintings from the owner or an artist are the final art; fight tokens show no art until then; nothing more on art style after the pass until paintings arrive. | Placeholders are enough to test the frame and the screens; polishing code-drawn art would be wasted once real paintings arrive. | Owner, via Scout | The paintings arrive |
 | 2026-12-02 | Balance nudge for 0.2.0: Glint health 24 → 21; greedy bot wins 59/120 (49.2%) → 63/120 (52.5%). | Owner asked to land inside 50–60% before her playtest | Owner | After the owner’s playtest |
 | 2026-12-02 | Card art (#1) waits until fights feel right. Then a small Claude-drawn style test of a few cards. The owner or an artist may supply paintings instead. | Art is costly to redo while the cards still change. | Owner | Burrow and balance have settled |
 | 2026-12-02 | Branch protection is kept by agreement: no GitHub Pro, and the repo stays private. The orchestrator checks CI and approvals on the exact head by hand before every merge. | GitHub won't enforce protection on private repos on the free plan. | Owner | The repo goes public or moves to a paid plan |

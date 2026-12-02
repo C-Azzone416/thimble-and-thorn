@@ -1,18 +1,28 @@
+import bindweed from '../art/bindweed.svg';
 import burdock from '../art/burdock.svg';
+import delve from '../art/delve.svg';
 import dewfall from '../art/dewfall.svg';
+import glint from '../art/glint.svg';
 import pinLance from '../art/pinLance.svg';
 import sloe from '../art/sloe.svg';
 import tansy from '../art/tansy.svg';
 import thimbleHelm from '../art/thimbleHelm.svg';
 import type { CardDef, Layer } from '../game/types';
 
-// Painted placeholders exist for six cards. Everything else gets a quiet layered
-// placeholder so the frame still reads; real paintings replace these later.
+// Painted art is keyed by card id (or a card's `art` key). Everything else gets a
+// quiet layered placeholder so the frame still reads; real paintings replace these later.
 
-const ART: Record<string, string> = { burdock, dewfall, pinLance, sloe, tansy, thimbleHelm };
+const ART: Record<string, string> = { burdock, delve, dewfall, pinLance, sloe, tansy, thimbleHelm };
+
+// Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
+const ENEMY_ART: Record<string, string> = { bindweed, glint };
 
 export function artUrl(key: string | undefined): string | null {
   return key ? (ART[key] ?? null) : null;
+}
+
+export function enemyArtUrl(defId: string): string | null {
+  return ENEMY_ART[defId] ?? null;
 }
 
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
@@ -25,7 +35,7 @@ const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
 };
 
 export function CardArt({ def }: { def: CardDef }) {
-  const url = artUrl(def.art);
+  const url = artUrl(def.art ?? def.id);
   if (url) return <img src={url} alt="" draggable={false} />;
   const key = def.kind === 'creature' ? def.layer! : def.kind;
   const [top, mid, low] = SKIES[key];
