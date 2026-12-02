@@ -6,6 +6,7 @@ import {
   chooseNode,
   fightAction,
   leaveStop,
+  loadRun,
   newRun,
   removeCard,
   restHeal,
@@ -24,20 +25,10 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopSc
 
 const SAVE_KEY = 'thimble-and-thorn/run';
 
-function loadRun(): RunState | null {
+function loadSavedRun(): RunState | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return null;
-    const run = JSON.parse(raw) as RunState;
-    if (run.version !== 1) return null;
-    // Saves from before creatures had spots: line them up front to back in the order they were played.
-    if (run.fight) {
-      const seen: Record<string, number> = {};
-      for (const ally of run.fight.allies) {
-        if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
-      }
-    }
-    return run;
+    return raw ? loadRun(raw) : null;
   } catch {
     return null;
   }
@@ -54,7 +45,7 @@ function saveRun(run: RunState | null) {
 
 export function App() {
   const [run, setRun] = useState<RunState | null>(null);
-  const [saved, setSaved] = useState<RunState | null>(() => loadRun());
+  const [saved, setSaved] = useState<RunState | null>(() => loadSavedRun());
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);

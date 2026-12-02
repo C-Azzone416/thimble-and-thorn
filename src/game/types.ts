@@ -111,7 +111,7 @@ export interface Ally {
   maxHealth: number;
   guard: number;
   gear: CardInstance | null;
-  burrowed?: Ally | null;
+  burrowed?: { uid: string; card: CardInstance } | null;
   /** Fight-long bonus from tricks like Rally Call. */
   bonusAttack: number;
   movedThisTurn: boolean;

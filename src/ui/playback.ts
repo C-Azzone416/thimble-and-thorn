@@ -1,3 +1,4 @@
+import { createAlly } from '../game/fight';
 import type { FightState, TurnEvent } from '../game/types';
 
 export interface Playback {
@@ -21,7 +22,8 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
       const emerged = host?.burrowed;
       if (host && emerged) {
         state.allies = state.allies.filter(a => a.uid !== host.uid);
-        state.allies.push({ ...structuredClone(emerged), layer: host.layer, slot: host.slot, health: event.amount ?? emerged.maxHealth, movedThisTurn: false });
+        const ally = createAlly(emerged.uid, structuredClone(emerged.card), host.layer, host.slot);
+        state.allies.push({ ...ally, health: event.amount ?? ally.maxHealth });
       }
     } else if (event.kind === 'summon') {
       const summoned = after.foes.find(f => f.uid === event.target);

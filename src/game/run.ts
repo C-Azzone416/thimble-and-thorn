@@ -7,6 +7,24 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 // A run through one area. The Hedge is the first slice: five columns of stops,
 // three fights on every path, one other stop, and a boss.
 
+/** Parse and migrate a saved run before it is resumed. */
+export function loadRun(raw: string): RunState | null {
+  try {
+    const run = JSON.parse(raw) as RunState;
+    if (run.version !== 1) return null;
+    if (run.fight) {
+      const seen: Record<string, number> = {};
+      for (const ally of run.fight.allies) {
+        if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
+        if (ally.burrowed) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
+      }
+    }
+    return run;
+  } catch {
+    return null;
+  }
+}
+
 export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
 export const POST_FIGHT_HEAL = 1;

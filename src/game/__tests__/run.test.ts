@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { balanceStats } from '../balance';
-import { POST_FIGHT_HEAL, chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
+import { POST_FIGHT_HEAL, chooseNode, fightAction, loadRun, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { effectiveDef, STARTING_DECK } from '../cards';
 import { canMove, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, targetKindFor, useBurdock, type Target } from '../fight';
 import { Rng } from '../rng';
@@ -23,12 +23,7 @@ function verifyState(before: FightState, after: FightState) {
   expect(new Set(uids).size).toBe(uids.length);
   expect(after.allies.every(a => a.health > 0)).toBe(true);
   for (const ally of after.allies) {
-    expect(ally.burrowed?.burrowed).toBeFalsy();
-    expect(ally.burrowed?.gear).toBeFalsy();
-    if (ally.burrowed) {
-      expect(ally.burrowed.layer).toBe(ally.layer);
-      expect(ally.burrowed.slot).toBe(ally.slot);
-    }
+    if (ally.burrowed) expect(Object.keys(ally.burrowed).sort()).toEqual(['card', 'uid']);
   }
 }
 
@@ -209,6 +204,28 @@ describe('a run through The Hedge', () => {
     expect(burrows).toBeGreaterThanOrEqual(150);
     expect(emergences).toBeGreaterThanOrEqual(50);
     expect(Math.min(scurries, gear)).toBeGreaterThan(0);
+  });
+
+  it('migrates an old nested burrow save and emerges from the card', () => {
+    const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
+    let fight = run.fight!;
+    fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: true }];
+    fight.acorns = 10;
+    fight = playCard(fight, 0, { layer: fight.foes[0].layer });
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    const host = fight.allies[0];
+    const hidden = host.burrowed!;
+    // Recreate the legacy full Ally, including stale fields that must not survive migration.
+    Object.assign(hidden, { layer: 'roots', slot: 2, health: 1, maxHealth: 1, baseAttack: 99, gear: null });
+    host.health = 1;
+    host.baseAttack = 0;
+    fight.foes.forEach(f => { f.health = 30; f.attack = 2; });
+    run.fight = fight;
+    const loaded = loadRun(JSON.stringify(run))!;
+    expect(loaded.fight!.allies[0].burrowed).toEqual({ uid: hidden.uid, card: hidden.card });
+    const result = fightAction(loaded, { type: 'endTurn' }).fight!;
+    const emerged = result.allies.find(a => a.uid === hidden.uid)!;
+    expect(emerged).toMatchObject({ uid: hidden.uid, layer: host.layer, slot: host.slot, baseAttack: 3, maxHealth: 6, health: 6 });
   });
 
   it('retains a burrowed card in the deck after victory', () => {
