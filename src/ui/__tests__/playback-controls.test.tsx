@@ -11,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('playback controls', () => {
   it('ignores keys without playback and ignores repeats and editable targets during playback', () => {
     const listeners = new Set<(event: any) => void>();
-    vi.stubGlobal('window', { addEventListener: (_: string, fn: (event: any) => void) => listeners.add(fn), removeEventListener: (_: string, fn: (event: any) => void) => listeners.delete(fn) });
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.add(fn); }, removeEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.delete(fn); } });
     vi.stubGlobal('document', { activeElement: null });
     const skip = vi.fn();
     const fight = fightForTest();
@@ -34,7 +34,7 @@ describe('playback controls', () => {
 
   it('blurs the focused skip button so a held Space cannot activate End turn', () => {
     const listeners = new Set<(event: any) => void>();
-    vi.stubGlobal('window', { addEventListener: (_: string, fn: (event: any) => void) => listeners.add(fn), removeEventListener: (_: string, fn: (event: any) => void) => listeners.delete(fn) });
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.add(fn); }, removeEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.delete(fn); } });
     let focused = true;
     vi.stubGlobal('document', { activeElement: { blur: () => { focused = false; } } });
     const action = vi.fn();

@@ -171,3 +171,43 @@ for (const [width, height] of sizes) {
     await noHorizontalOverflow(page);
   });
 }
+
+test('Space skip returns focus to End turn on release', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.install();
+  await page.clock.pauseAt(new Date());
+  await load(page, fixture());
+  await page.getByRole('button', { name: 'End turn' }).click();
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+  await page.keyboard.down('Space');
+  await expect(page.getByRole('button', { name: 'End turn' })).not.toBeFocused();
+  await page.keyboard.up('Space');
+  await expect(page.getByRole('button', { name: 'End turn' })).toBeFocused();
+});
+
+test('map signals overflow on each scrollable edge and brings choices into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await load(page, newRun(21));
+  const frame = page.locator('.map-frame');
+  const wrap = page.locator('.map-frame-wrap');
+  const dimensions = await frame.evaluate(el => ({ width: el.clientWidth, scroll: el.scrollWidth }));
+  expect(dimensions.scroll).toBeGreaterThan(dimensions.width);
+  await expect(wrap).toHaveClass(/has-right/);
+  await expect.poll(() => wrap.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1');
+  const visible = await frame.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    return [...el.querySelectorAll('.map-node.can')].every(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.left >= bounds.left && rect.right <= bounds.right;
+    });
+  });
+  expect(visible).toBe(true);
+  await frame.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect(wrap).toHaveClass(/has-left/);
+  await expect(wrap).not.toHaveClass(/has-right/);
+  await expect.poll(() => wrap.evaluate(el => getComputedStyle(el, '::before').opacity)).toBe('1');
+  await noHorizontalOverflow(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(wrap).not.toHaveClass(/has-left|has-right/);
+  await noHorizontalOverflow(page);
+});
