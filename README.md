@@ -61,14 +61,14 @@ src/game/   rules engine, plain TypeScript, no DOM
   run.ts      the map, rewards, rest, trader
   bot.ts      a greedy test player used to check runs finish and to watch balance
 src/ui/     React screens
-src/art/    painted placeholder art for six cards
+src/art/    placeholder art for nine cards and enemies
 ```
 
 All rules functions take a state and return a new one, so they are easy to test and to save. The run autosaves to the browser's local storage.
 
 ## Art
 
-Six cards have code-drawn painted placeholders (Burdock, Tansy, Sloe, Pin Lance, Thimble Helm, Dewfall). Everything else shows a layered placeholder marked "painting to come". The target look is painted storybook realism: upright animal folk in cloaks and armour with weapons made from found human things, not cartoon.
+Nine pieces have code-drawn **placeholders**: the cards Burdock, Tansy, Sloe, Pin Lance, Thimble Helm, Dewfall and Delve, and the enemies Glint and Bindweed. They share one flat style (one soft light from the upper left, one earth-tone palette plus one accent colour per piece, a single outline weight, no textures). They are placeholders until real paintings arrive from the owner or an artist, and then the paintings replace them. Glint and Bindweed art isn't shown anywhere yet, because fight tokens show no art. Every other card shows a layered placeholder marked "painting to come". The target look for the final art is painted storybook realism: upright animal folk in cloaks and armour with weapons made from found human things, not cartoon.
 
 Everything here is original: names, keywords, currency, card frame and characters.
 
