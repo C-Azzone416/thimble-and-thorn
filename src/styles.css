@@ -433,3 +433,46 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 }
 @keyframes phone-number-rise { from { transform: translateY(0); } to { transform: translateY(-16px); } }
 @media (prefers-reduced-motion: reduce) { .tok-stats .hp .playback-number { animation: none; } }
+
+/* The fight shares the viewport between its board and controls. */
+body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+.app:has(.fight) { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.app:has(.fight) .run-bar { margin-bottom: 4px; padding-block: 4px; }
+.stage:has(.fight) { min-height: 0; }
+.fight { height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 4px; padding-bottom: 4px; }
+.fight-head { gap: 2px 12px; }
+.board-wrap { min-height: 0; overflow: hidden; }
+.board { height: 100%; min-height: 0; padding: 6px; gap: 4px; }
+.board-rows { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.slot, .tok { min-height: 0; }
+.tok { overflow: hidden; }
+.den { flex: 0 0 auto; margin-top: 0; padding: 4px 8px; }
+.den-portrait { width: 38px; height: 38px; }
+.info-line { min-height: 0; max-height: 3em; overflow: auto; }
+.hand-bar, .hand-bar.is-playing { position: static; padding: 2px 0; background: none; }
+.hand { padding: 2px 4px; }
+.hand .card { width: 138px; height: clamp(86px, 15vh, 150px); aspect-ratio: auto; }
+.hand .card .art, .hand .card .species { display: none; }
+.hand .card .text { flex: 0 0 auto; white-space: nowrap; text-overflow: ellipsis; }
+.log { max-height: 3em; overflow: auto; }
+@media (max-height: 800px) {
+  .tok-sub, .tok-kw, .intent { display: none; }
+}
+@media (max-width: 480px) {
+  .app:has(.fight) .run-bar { gap: 3px 6px; }
+  .app:has(.fight) .wordmark { font-size: 1.1rem; }
+  .app:has(.fight) .stat-pill, .app:has(.fight) .run-bar .btn { font-size: .75rem; padding: 2px 7px; }
+  .app:has(.fight) .seed { font-size: .7rem; }
+  .fight-title h2 { font-size: 1.15rem; }
+  .fight-head .eyebrow { font-size: .75rem; }
+  .den { gap: 4px 8px; }
+  .den-body { flex-basis: 130px; }
+  .den-portrait { width: 30px; height: 30px; }
+  .den-line { gap: 2px 6px; font-size: .8rem; }
+  .den-line b { font-size: .9rem; }
+  .den .btn.small { font-size: .75rem; padding: 2px 8px; }
+  .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .hand-bar, .hand-bar.is-playing { padding: 2px 0; }
+  .hand .card { width: 0; min-height: 0; height: clamp(80px, 12vh, 100px); }
+  .hand .card .text { overflow-wrap: normal; }
+}
