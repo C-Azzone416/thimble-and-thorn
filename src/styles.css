@@ -343,6 +343,9 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .stop-lede { max-width: 62ch; font-size: 1.08rem; }
 .stop-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .offer { display: flex; flex-wrap: wrap; gap: 22px 18px; padding-block: 8px 14px; }
+.offer .card { aspect-ratio: auto; }
+.offer .card .inner { min-height: auto; }
+.offer .card .text { overflow: visible; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; width: 100%; }
 .deck-grid .card { width: 100%; }
 .end h2 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
@@ -425,9 +428,6 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .hand .card .text { font-size: 11px; line-height: 1.1; padding: 3px; overflow-wrap: anywhere; }
   .hand .card .stats { padding: 0 2px 2px; }
   .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
-  .offer .card { aspect-ratio: auto; }
-  .offer .card .inner { min-height: auto; }
-  .offer .card .text { overflow: visible; }
   .deck-grid .card { aspect-ratio: auto; }
   .deck-grid .card .inner { min-height: auto; }
   .deck-grid .card .name { flex-wrap: wrap; }
