@@ -43,7 +43,7 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
-export function botTurn(run: RunState): RunState {
+export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void): RunState {
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
@@ -64,18 +64,22 @@ export function botTurn(run: RunState): RunState {
       played = true;
       break;
     }
-    if (!played) return fightAction(run, { type: 'endTurn' });
+    if (!played) {
+      const result = fightAction(run, { type: 'endTurn' });
+      onEndTurn?.(fight, result.fight!);
+      return result;
+    }
   }
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void): RunState {
   let run = start;
   for (let step = 0; step < maxSteps; step++) {
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
     if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
-    else if (s.type === 'fight') run = botTurn(run);
+    else if (s.type === 'fight') run = botTurn(run, onEndTurn);
     else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');

@@ -94,6 +94,55 @@ describe('playing cards', () => {
 });
 
 describe('ending the turn', () => {
+  it('accepts an old save without turn events and replaces events on each turn', () => {
+    const old = JSON.parse(JSON.stringify(fightWithHand([]))) as FightState;
+    delete old.lastTurnEvents;
+    const first = endTurn(old);
+    expect(first.lastTurnEvents?.length).toBeGreaterThan(0);
+    const second = endTurn(first);
+    expect(second.lastTurnEvents).toBeDefined();
+    expect(old.lastTurnEvents).toBeUndefined();
+  });
+
+  it('records guard, prickles, strikes and growth with their original log text', () => {
+    let s = { ...fightWithHand(['hob', 'thimbleHelm']), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    const before = s;
+    s = endTurn(s);
+    for (const kind of ['strike', 'guard', 'prickly', 'growth', 'turn']) {
+      expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+    }
+    expect(s.lastTurnEvents!.filter(e => e.text).map(e => e.text)).toEqual(s.log.slice(before.log.length));
+  });
+
+  it('records snare, knockout and Burdock falling', () => {
+    let s = playCard(fightWithHand(['fennick'], 'barnRats'), 0, { layer: 'floor' });
+    s.foes[0].snared = true;
+    s.allies[0].health = 1;
+    s.burdock.health = 1;
+    s = endTurn(s);
+    for (const kind of ['snare', 'knockout', 'fall']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
+  it('records enemies driven off and the clear outcome', () => {
+    let s = playCard(fightWithHand(['sloe'], 'creep'), 0);
+    s.foes = [s.foes[0]];
+    s.foes[0].health = 1;
+    s = endTurn(s);
+    for (const kind of ['drivenOff', 'clear']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
+  it('records gear snatched, hoarding and a summon', () => {
+    let s = { ...fightWithHand(['tansy', 'thimbleHelm'], 'glintsHoard'), acorns: 10, enemyTurns: 2 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    s.allies[0].guard = 0;
+    s.allies[0].health = 20;
+    s = endTurn(s);
+    for (const kind of ['snatch', 'hoard', 'summon']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
   it('creatures strike their own row first', () => {
     let s = fightWithHand(['sloe']);
     s = playCard(s, 0);
