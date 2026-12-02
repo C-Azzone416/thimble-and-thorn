@@ -9,6 +9,7 @@ This is the first playable slice: **The Hedge**, one area with three fights, one
 ```bash
 npm install
 npm run dev        # http://localhost:5173
+npm run hooks:install  # enable pre-push checks
 npm test           # rules tests, a bot that plays 120 runs, and screen smoke tests
 npm run build      # production build in dist/
 npm run build:preview  # one self-contained HTML page in dist-single/

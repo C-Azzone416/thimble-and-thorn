@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run --reporter=verbose",
     "typecheck": "tsc -b",
-    "build:preview": "npm run build:single && node scripts/make-preview-page.mjs"
+    "build:preview": "npm run build:single && node scripts/make-preview-page.mjs",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "react": "18.3.1",
