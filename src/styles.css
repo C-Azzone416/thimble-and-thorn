@@ -195,9 +195,9 @@ p { margin: 0; }
 .rowlbl:nth-child(odd) .plaque { transform: rotate(1.2deg); }
 .slot {
   border: 1.5px dashed rgba(233,220,184,.32); border-radius: 10px; min-height: 92px;
-  background: rgba(14,18,12,.30); backdrop-filter: brightness(.9);
+  background: rgba(14,18,12,.16);
 }
-.foe-slot { background: rgba(48,18,12,.30); border-color: rgba(220,160,140,.25); }
+.foe-slot { background: rgba(48,18,12,.18); border-color: rgba(220,160,140,.25); }
 .divider { background: repeating-linear-gradient(180deg, rgba(233,220,184,.55) 0 6px, transparent 6px 12px); width: 2px; justify-self: center; }
 .home-tag { display: block; font-size: .7rem; color: var(--amber); margin-top: 2px; }
 .slot.is-open { display: grid; place-content: center; }

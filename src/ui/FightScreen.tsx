@@ -185,7 +185,7 @@ export function FightScreen({ fight, onAction, locked }: Props) {
             <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
             <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
           </div>
-          <div className="board-grid board-rows" style={{ backgroundImage: `url(${forestTiers})` }}>
+          <div className="board-grid board-rows" style={{ backgroundImage: `url("${forestTiers}")` }}>
           {LAYERS.map((layer) => (
             <Row
               key={layer}
