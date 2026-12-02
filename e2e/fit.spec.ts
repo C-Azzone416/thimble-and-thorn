@@ -21,18 +21,25 @@ function fixture(): RunState {
   return fightRun;
 }
 
-// Every displayed token label and badge stays inside its token; text never overlaps stats.
+// Every displayed token label and badge stays inside its token and avoids every other label and badge.
 async function tokenContentsFit(page: Page) {
   const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
     const bounds = token.getBoundingClientRect();
     const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none'; };
-    const labels = [...token.querySelectorAll('.tok-name, .tok-sub, .gear, .intent, .burrow-badge, .tok-kw span')].filter(visible);
+    const labels = [...token.querySelectorAll('.tok-name, .tok-sub:not(:has(.gear)), .gear, .intent, .burrow-badge, .tok-kw span')].filter(visible);
     const stats = [...token.querySelectorAll('.tok-stats > span')].filter(visible);
-    const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-    return [...labels, ...stats].flatMap(el => {
-      const r = el.getBoundingClientRect();
+    const items = [...labels, ...stats];
+    const rect = (el: Element) => {
+      const box = el.getBoundingClientRect(), range = document.createRange();
+      range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      return { left: Math.min(box.left, text.left), right: Math.max(box.right, text.right), top: Math.min(box.top, text.top), bottom: Math.max(box.bottom, text.bottom) };
+    };
+    const intersects = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    return items.flatMap((el, i) => {
+      const r = rect(el);
       const outside = r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
-      const overlap = labels.includes(el) && stats.some(stat => intersects(r, stat.getBoundingClientRect()));
+      const overlap = items.some((other, j) => j > i && intersects(r, rect(other)));
       return outside || overlap ? [`${token.getAttribute('aria-label')}: ${el.className} outside=${outside} overlap=${overlap}`] : [];
     });
   }));
@@ -96,6 +103,7 @@ for (const [width, height] of sizes) {
     await fightFits(page);
     await page.locator('.hand .card:not(.is-disabled)').first().click();
     await tokenContentsFit(page);
+    await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
     const boardBefore = await page.locator('.board-rows').boundingBox();
     const sizesBefore = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/full-board-${width}x${height}.png` });
@@ -105,6 +113,7 @@ for (const [width, height] of sizes) {
     await expect(page.locator('.playback-caption')).toBeVisible();
     await fightFits(page, true);
     await tokenContentsFit(page);
+    await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
     const boardAfter = await page.locator('.board-rows').boundingBox();
     const sizesAfter = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
     expect(Math.abs(boardBefore!.height - boardAfter!.height), JSON.stringify({ sizesBefore, sizesAfter })).toBeLessThanOrEqual(1);
