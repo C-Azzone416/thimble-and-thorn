@@ -97,6 +97,21 @@ describe('a run through The Hedge', () => {
     expect(run.deck[0].upgraded).toBe(true);
   });
 
+  it('conserves cards through every bot fight action', () => {
+    const allCards = (state: FightState) => [
+      ...state.drawPile, ...state.hand, ...state.discard,
+      ...state.allies.flatMap(a => [a.card, ...(a.gear ? [a.gear] : [])]),
+    ].map(card => card.uid).sort();
+    let actions = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      botRun(newRun(seed), 2000, undefined, undefined, (before, after) => {
+        actions++;
+        expect(allCards(after)).toEqual(allCards(before));
+      });
+    }
+    expect(actions).toBeGreaterThan(120);
+  });
+
   it('replays health changes on every turn of seeded bot fights', () => {
     let turns = 0;
     const verify = (before: FightState, after: FightState) => {
