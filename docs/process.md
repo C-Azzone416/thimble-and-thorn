@@ -5,7 +5,7 @@ This is the working process for Thimble & Thorn. Agents and people both follow i
 ## Who does what
 
 - The orchestrator plans, assigns and reviews work. It doesn't write feature code.
-- Codex helpers do the development, QA and judging. Using Claude for any of these needs the owner's approval first.
+- Pick Codex or Claude for each helper based on token availability and the effort the task needs. Routine development, QA and judging default to Codex. Claude is for heavy visual, art or design judgement, or work Codex is struggling with. Opus is kept for complex work and orchestration decisions. Risky changes get cross-model review, meaning the developer and the reviewer use different models.
 - Each helper is temporary: one task, a narrow brief, one branch. It is removed when the task is accepted.
 
 ## Branches
