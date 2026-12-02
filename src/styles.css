@@ -263,6 +263,8 @@ p { margin: 0; }
 .hand .card { flex: 0 0 auto; scroll-snap-align: start; }
 .empty-hand { color: var(--muted); align-self: center; }
 .end-turn { padding: 14px 22px; font-size: 1.05rem; }
+.phone-turn-bar { display: contents; }
+.phone-den { display: none; }
 @media (max-width: 640px) {
   .hand-bar { grid-template-columns: 1fr auto; }
   .hand { grid-column: 1 / -1; grid-row: 1; }
@@ -404,6 +406,9 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
   .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .phone-turn-bar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--night); border-top: 1px solid #6b5a3a; }
+  .phone-den { display: block; color: var(--parchment); font-size: .85rem; font-weight: 700; }
   .hand { gap: 3px; overflow: visible; padding: 14px 0 6px; }
   .hand .card { flex: 1 1 0; width: 0; min-width: 0; aspect-ratio: auto; min-height: 150px; padding: 3px; border-radius: 6px; }
   .hand .card .inner { border-radius: 4px; }

@@ -295,9 +295,12 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
         {locked && event && <p className="playback-caption" aria-live="polite">{event.text}</p>}
+        <div className="phone-turn-bar">
+        <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming</span>
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
+        </div>
       </div>
 
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || undefined}>
