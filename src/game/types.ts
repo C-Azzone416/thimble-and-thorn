@@ -111,7 +111,7 @@ export interface Ally {
   maxHealth: number;
   guard: number;
   gear: CardInstance | null;
-  burrowed?: Ally | null;
+  burrowed?: { uid: string; card: CardInstance } | null;
   /** Fight-long bonus from tricks like Rally Call. */
   bonusAttack: number;
   movedThisTurn: boolean;
@@ -135,7 +135,7 @@ export interface TurnEvent {
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */
   amount?: number;
-  /** Value stated in the log, when one exists; growth is unlogged. */
+  /** Value displayed for the event, when one exists. */
   shown?: number;
   text: string;
 }

@@ -146,17 +146,20 @@ function removeDeadFoes(state: FightState, recording = false) {
   }
 }
 
+/** Reconstruct a fresh creature from its card when played or emerging. */
+export function createAlly(uid: string, card: CardInstance, layer: Layer, slot: number): Ally {
+  const def = effectiveDef(card);
+  return { uid, card, layer, slot, baseAttack: def.attack ?? 0, health: def.health ?? 1,
+    maxHealth: def.health ?? 1, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false };
+}
+
 function knockOut(state: FightState, ally: Ally) {
   state.allies = state.allies.filter((a) => a.uid !== ally.uid);
   state.discard.push(ally.card);
   if (ally.gear) state.discard.push(ally.gear);
   event(state, 'knockout', null, ally.uid, `${effectiveDef(ally.card).name} is knocked out.`);
   if (ally.burrowed) {
-    const emerged = ally.burrowed;
-    emerged.layer = ally.layer;
-    emerged.slot = ally.slot;
-    emerged.health = emerged.maxHealth;
-    emerged.movedThisTurn = false;
+    const emerged = createAlly(ally.burrowed.uid, ally.burrowed.card, ally.layer, ally.slot);
     state.allies.push(emerged);
     event(state, 'emerge', ally.uid, emerged.uid, `${effectiveDef(emerged.card).name} digs out of the ${LAYER_NAMES[ally.layer].toLowerCase()}.`, emerged.health);
   }
@@ -270,23 +273,11 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
   state.acorns -= def.cost;
 
   if (def.kind === 'creature') {
-    const host = target.allyUid ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
+    const host = target.allyUid !== undefined ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
     const layer = host?.layer ?? target.layer ?? def.layer!;
     const slot = host?.slot ?? target.slot ?? openSlots(state, layer)[0];
-    const ally: Ally = {
-      uid: uid(state, 'a'),
-      card,
-      layer,
-      slot,
-      baseAttack: def.attack ?? 0,
-      health: def.health ?? 1,
-      maxHealth: def.health ?? 1,
-      guard: 0,
-      gear: null,
-      bonusAttack: 0,
-      movedThisTurn: false,
-    };
-    if (host) host.burrowed = ally; else state.allies.push(ally);
+    const ally = createAlly(uid(state, 'a'), card, layer, slot);
+    if (host) host.burrowed = { uid: ally.uid, card }; else state.allies.push(ally);
     log(state, host ? `${def.name} burrows beneath ${effectiveDef(host.card).name}.` : `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
     if (def.onPlay?.type === 'draw') drawCards(state, def.onPlay.amount);
     if (def.onPlay?.type === 'damageLayers') {
@@ -372,7 +363,6 @@ export function moveAlly(prev: FightState, allyUid: string, to: Layer, slot?: nu
   const ally = state.allies.find((a) => a.uid === allyUid)!;
   ally.slot = slot ?? openSlots(state, to)[0];
   ally.layer = to;
-  if (ally.burrowed) { ally.burrowed.layer = to; ally.burrowed.slot = ally.slot; }
   ally.movedThisTurn = true;
   log(state, `${effectiveDef(ally.card).name} scurries to the ${SLOT_NAMES[ally.slot]} of the ${LAYER_NAMES[to].toLowerCase()}.`);
   return state;
@@ -501,7 +491,7 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('creeping')) {
       foe.maxHealth += 1;
       foe.health += 1;
-      event(state, 'growth', foe.uid, foe.uid, '', 1, 1);
+      event(state, 'growth', foe.uid, foe.uid, `${def.name} grows.`, 1, 1);
     }
   }
   const captain = state.foes.find((f) => enemyDef(f.defId).traits.includes('captain'));

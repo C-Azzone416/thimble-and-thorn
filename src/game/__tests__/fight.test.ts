@@ -113,7 +113,8 @@ describe('ending the turn', () => {
     for (const kind of ['strike', 'guard', 'prickly', 'growth', 'turn']) {
       expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
     }
-    expect(s.lastTurnEvents!.filter(e => e.text).map(e => e.text)).toEqual(s.log.slice(before.log.length));
+    expect(s.lastTurnEvents!.find(e => e.kind === 'growth')?.text).toBe('Bindweed grows.');
+    expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
   });
 
   it('records snare, knockout and Burdock falling', () => {
@@ -301,8 +302,6 @@ describe('placing creatures', () => {
   });
 });
 
-
-
 describe('Burrow', () => {
   function tucked(host = 'hob', encounter = 'creep', time: FightState['time'] = 'day') {
     let s = { ...fightWithHand([host, 'delve', 'delve', 'dewfall', 'pinLance'], encounter, time), acorns: 20 };
@@ -330,11 +329,10 @@ describe('Burrow', () => {
     const host = s.allies[0];
     const hidden = host.burrowed!;
     host.health = 1;
-    hidden.health = 1;
     expect(allyAttack(s, host)).toBe(4);
     s = playCard(s, 1, { allyUid: host.uid });
     expect(s.allies[0].health).toBe(3);
-    expect(s.allies[0].burrowed!.health).toBe(1);
+    expect(s.allies[0].burrowed).toEqual(hidden);
     s = endTurn(s);
     expect(s.lastTurnEvents!.some(e => e.source === hidden.uid)).toBe(false);
     expect(s.lastTurnEvents!.some(e => e.target === hidden.uid)).toBe(false);
@@ -349,8 +347,8 @@ describe('Burrow', () => {
     s.foes.forEach(f => { f.health = 20; f.attack = 1; });
     s = endTurn(s);
     const emerged = s.allies.find(a => a.uid === hidden.uid)!;
-    expect(emerged).toMatchObject({ layer: host.layer, slot: host.slot, movedThisTurn: false, health: hidden.maxHealth - 1 });
-    expect(s.lastTurnEvents!.find(e => e.kind === 'emerge')).toMatchObject({ source: host.uid, target: hidden.uid, amount: hidden.maxHealth });
+    expect(emerged).toMatchObject({ layer: host.layer, slot: host.slot, movedThisTurn: false, health: 4 });
+    expect(s.lastTurnEvents!.find(e => e.kind === 'emerge')).toMatchObject({ source: host.uid, target: hidden.uid, amount: 5 });
     expect(s.lastTurnEvents!.some(e => e.kind === 'strike' && e.target === hidden.uid)).toBe(true);
     expect(s.lastTurnEvents!.some(e => e.kind === 'strike' && e.source === hidden.uid)).toBe(false);
   });
@@ -359,7 +357,7 @@ describe('Burrow', () => {
     let s = tucked('tansy');
     const uid = s.allies[0].uid;
     s = moveAlly(s, uid, 'understory', 2);
-    expect(s.allies[0].burrowed).toMatchObject({ layer: 'understory', slot: 2 });
+    expect(s.allies[0].burrowed).toEqual({ uid: s.allies[0].burrowed!.uid, card: s.allies[0].burrowed!.card });
   });
 
   it('applies home and wake bonuses after emergence', () => {
@@ -367,7 +365,6 @@ describe('Burrow', () => {
     const host = s.allies[0];
     const hidden = host.burrowed!;
     hidden.card.defId = 'sloe';
-    hidden.baseAttack = 3;
     host.layer = 'understory';
     host.health = 1;
     host.baseAttack = 0;

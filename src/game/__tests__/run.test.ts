@@ -1,10 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { botRun } from '../bot';
+import { botRun, botTurn } from '../bot';
 import { balanceStats } from '../balance';
-import { POST_FIGHT_HEAL, chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
-import { STARTING_DECK } from '../cards';
-import { endTurn, playCard } from '../fight';
+import { POST_FIGHT_HEAL, chooseNode, fightAction, loadRun, newRun, nextChoices, restUpgrade, takeCard } from '../run';
+import { effectiveDef, STARTING_DECK } from '../cards';
+import { canMove, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, targetKindFor, useBurdock, type Target } from '../fight';
+import { Rng } from '../rng';
+import { LAYERS, ROW_SLOTS } from '../types';
 import type { FightState } from '../types';
+
+const allCards = (state: FightState) => [
+  ...state.drawPile, ...state.hand, ...state.discard,
+  ...state.allies.flatMap(a => [a.card, ...(a.gear ? [a.gear] : []), ...(a.burrowed ? [a.burrowed.card] : [])]),
+].map(card => card.uid).sort();
+
+function verifyState(before: FightState, after: FightState) {
+  const cards = allCards(after);
+  expect(new Set(cards).size).toBe(cards.length);
+  expect(cards).toEqual(allCards(before));
+  const slots = after.allies.map(a => `${a.layer}:${a.slot}`);
+  expect(new Set(slots).size).toBe(slots.length);
+  const uids = [...after.allies.flatMap(a => [a.uid, ...(a.burrowed ? [a.burrowed.uid] : [])]), ...after.foes.map(f => f.uid)];
+  expect(new Set(uids).size).toBe(uids.length);
+  expect(after.allies.every(a => a.health > 0)).toBe(true);
+  for (const ally of after.allies) {
+    if (ally.burrowed) expect(Object.keys(ally.burrowed).sort()).toEqual(['card', 'uid']);
+  }
+}
+
+function verifyEventLog(before: FightState, after: FightState) {
+  const lines = after.lastTurnEvents!.map(e => e.text).filter(Boolean);
+  // The fight log keeps only its final 40 lines.
+  expect(after.log).toEqual([...before.log, ...lines].slice(-40));
+  const kinds: [RegExp, string][] = [
+    [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
+    [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
+    [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
+    [/is driven off/, 'drivenOff'], [/^The way is clear/, 'clear'],
+    [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
+    [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
+  ];
+  const loggedKinds = lines.map(line => kinds.find(([pattern]) => pattern.test(line))?.[1]);
+  expect(loggedKinds).toEqual(after.lastTurnEvents!.filter(e => e.text).map(e => e.kind));
+}
 
 describe('a run through The Hedge', () => {
   function winningFight(health: number, encounterId = 'creep') {
@@ -99,25 +136,120 @@ describe('a run through The Hedge', () => {
   });
 
   it('conserves cards through every bot fight action', () => {
-    const allCards = (state: FightState) => [
-      ...state.drawPile, ...state.hand, ...state.discard,
-      ...state.allies.flatMap(a => [a.card, ...(a.gear ? [a.gear] : []), ...(a.burrowed ? [a.burrowed.card] : [])]),
-    ].map(card => card.uid).sort();
     let actions = 0;
     let burrows = 0;
     for (let seed = 1; seed <= 120; seed++) {
       botRun(newRun(seed), 2000, undefined, undefined, (before, after) => {
         actions++;
         if (after.allies.some(a => a.burrowed)) burrows++;
-        for (const ally of after.allies) {
-          expect(ally.burrowed?.burrowed).toBeFalsy();
-          expect(ally.burrowed?.gear).toBeFalsy();
-        }
-        expect(allCards(after)).toEqual(allCards(before));
+        verifyState(before, after);
       });
     }
     expect(actions).toBeGreaterThan(120);
     expect(burrows).toBeGreaterThan(0);
+  });
+
+  it('preserves fight invariants during 300 seeded random legal fights', () => {
+    let burrows = 0, emergences = 0, scurries = 0, gear = 0;
+    const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn'];
+    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats'];
+    for (let seed = 1; seed <= 300; seed++) {
+      const rng = new Rng(seed);
+      const deck = [...ids, ...(seed % 2 ? ['delve', 'delve', 'delve'] : [])].map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));
+      let fight = startFight({ deck, encounterId: encounters[(seed - 1) % encounters.length], time: 'day', burdockHealth: 24, burdockMax: 24, seed });
+      if (seed % 2 && !fight.hand.some(c => c.defId === 'delve')) {
+        const index = fight.drawPile.findIndex(c => c.defId === 'delve');
+        [fight.hand[0], fight.drawPile[index]] = [fight.drawPile[index], fight.hand[0]];
+      }
+      let steps = 0;
+      while (fight.status === 'player' && steps++ < 300) {
+        const actions: { kind: string; threatened?: boolean; placement?: boolean; run: () => FightState }[] = [{ kind: 'end', run: () => endTurn(fight) }];
+        for (let i = 0; i < fight.hand.length; i++) {
+          const kind = targetKindFor(fight.hand[i]);
+          const targets: Target[] = kind === 'none' ? [{}] : kind === 'foe' ? fight.foes.map(f => ({ foeUid: f.uid })) :
+            kind === 'ally' ? fight.allies.map(a => ({ allyUid: a.uid })) : [
+              ...fight.allies.map(a => ({ allyUid: a.uid })),
+              ...LAYERS.flatMap(layer => Array.from({ length: ROW_SLOTS }, (_, slot) => ({ layer, slot }))) ];
+          for (const target of targets) if (!cannotPlayReason(fight, i, target)) {
+            actions.push({ placement: kind === 'slot' && target.layer !== undefined && fight.foes.some(f => f.layer === target.layer), threatened: foeIntents(fight).some(intent => intent.target === target.allyUid && intent.damage > 0), kind: target.allyUid && kind === 'slot' ? 'burrow' : effectiveDef(fight.hand[i]).kind === 'gear' ? 'gear' : 'play', run: () => playCard(fight, i, target) });
+          }
+        }
+        for (const ally of fight.allies) {
+          if (!fight.burdock.abilityUsed) actions.push({ kind: 'burdock', run: () => useBurdock(fight, ally.uid) });
+          for (const layer of LAYERS) for (let slot = 0; slot < ROW_SLOTS; slot++) {
+            if (canMove(fight, ally.uid, layer, slot)) actions.push({ kind: 'scurry', run: () => moveAlly(fight, ally.uid, layer, slot) });
+          }
+        }
+        const before = fight;
+        const burrowActions = actions.filter(a => a.kind === 'burrow');
+        const threatened = burrowActions.filter(a => a.threatened);
+        const placements = actions.filter(a => a.placement);
+        const options = burrowActions.length && rng.next() < 0.7 ? (threatened.length ? threatened : burrowActions) :
+          !fight.allies.length && placements.length ? placements : actions.filter(a => a.kind !== 'burrow');
+        const action = rng.pick(options);
+        fight = action.run();
+        verifyState(before, fight);
+        if (action.kind === 'burrow') burrows++;
+        if (action.kind === 'scurry') scurries++;
+        if (action.kind === 'gear') gear++;
+        if (action.kind === 'end') {
+          verifyEventLog(before, fight);
+          emergences += fight.lastTurnEvents!.filter(e => e.kind === 'emerge').length;
+        }
+      }
+      expect(steps).toBeLessThanOrEqual(300);
+    }
+    console.log(`fuzz: ${burrows} burrows, ${emergences} emergences, ${scurries} scurries, ${gear} gear equips`);
+    expect(burrows).toBeGreaterThanOrEqual(150);
+    expect(emergences).toBeGreaterThanOrEqual(50);
+    expect(Math.min(scurries, gear)).toBeGreaterThan(0);
+  });
+
+  it('migrates an old nested burrow save and emerges from the card', () => {
+    const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
+    let fight = run.fight!;
+    fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: true }];
+    fight.acorns = 10;
+    fight = playCard(fight, 0, { layer: fight.foes[0].layer });
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    const host = fight.allies[0];
+    const hidden = host.burrowed!;
+    // Recreate the legacy full Ally, including stale fields that must not survive migration.
+    Object.assign(hidden, { layer: 'roots', slot: 2, health: 1, maxHealth: 1, baseAttack: 99, gear: null });
+    host.health = 1;
+    host.baseAttack = 0;
+    fight.foes.forEach(f => { f.health = 30; f.attack = 2; });
+    run.fight = fight;
+    const loaded = loadRun(JSON.stringify(run))!;
+    expect(loaded.fight!.allies[0].burrowed).toEqual({ uid: hidden.uid, card: hidden.card });
+    const result = fightAction(loaded, { type: 'endTurn' }).fight!;
+    const emerged = result.allies.find(a => a.uid === hidden.uid)!;
+    expect(emerged).toMatchObject({ uid: hidden.uid, layer: host.layer, slot: host.slot, baseAttack: 3, maxHealth: 6, health: 6 });
+  });
+
+  it('burrows under the front ally facing the greatest threat', () => {
+    const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
+    let fight = run.fight!;
+    fight.hand = ['fennick', 'hob', 'tansy', 'delve'].map((defId, i) => ({ uid: `test${i}`, defId, upgraded: false }));
+    fight.acorns = 20;
+    fight = playCard(fight, 0, { layer: 'floor', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'roots', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'roots', slot: 1 });
+    const [weak, front, back] = fight.allies;
+    fight.foes = [
+      { ...fight.foes[0], uid: 'threat1', layer: 'floor', attack: 1 },
+      { ...fight.foes[0], uid: 'threat2', layer: 'roots', attack: 4 },
+      { ...fight.foes[0], uid: 'threat3', layer: 'roots', attack: 3 },
+    ];
+    fight.burdock.abilityUsed = true;
+    run.fight = fight;
+    let selected = '';
+    botTurn(run, undefined, (_before, after) => {
+      if (!selected) selected = after.allies.find(a => a.burrowed)?.uid ?? '';
+    });
+    expect(selected).toBe(front.uid);
+    expect(selected).not.toBe(weak.uid);
+    expect(selected).not.toBe(back.uid);
   });
 
   it('retains a burrowed card in the deck after victory', () => {
@@ -145,6 +277,7 @@ describe('a run through The Hedge', () => {
     let emergences = 0;
     const verify = (before: FightState, after: FightState) => {
       turns++;
+      verifyEventLog(before, after);
       const health = new Map<string, number>([
         ['burdock', before.burdock.health],
         ...before.allies.map((a): [string, number] => [a.uid, a.health]),
@@ -152,7 +285,7 @@ describe('a run through The Hedge', () => {
       ]);
       for (const event of after.lastTurnEvents!) {
         if (event.kind === 'emerge') emergences++;
-        if (event.shown !== undefined && event.text) expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
+        if (event.shown !== undefined && event.kind !== 'growth') expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
         if (event.amount !== undefined && event.target) {
           health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
         }
