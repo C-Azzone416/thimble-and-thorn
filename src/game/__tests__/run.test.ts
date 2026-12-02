@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
+import { balanceStats } from '../balance';
 import { chooseNode, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { STARTING_DECK } from '../cards';
 import type { FightState } from '../types';
 
 describe('a run through The Hedge', () => {
+  it('reports seeded balance measurements', () => {
+    const stats = balanceStats();
+    console.log('Balance statistics (120 runs):');
+    console.table({
+      'Wins / runs': `${stats.wins} / ${stats.runs} (${(100 * stats.wins / stats.runs).toFixed(1)}%)`,
+      'Losses by encounter': JSON.stringify(stats.lossesByEncounter),
+      'Average boss entry health': stats.avgBurdockHealthAtBoss.toFixed(2),
+      'Average turns by encounter': JSON.stringify(stats.avgTurnsByEncounter),
+      'Hazelnuts earned': stats.hazelnutsEarned,
+      'Hazelnuts spent': stats.hazelnutsSpent,
+    });
+    expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
+  });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);
     expect(run.deck.map((c) => c.defId)).toEqual(STARTING_DECK);
