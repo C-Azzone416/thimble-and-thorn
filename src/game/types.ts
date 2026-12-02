@@ -133,6 +133,8 @@ export interface TurnEvent {
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */
   amount?: number;
+  /** Value stated in the log, when one exists; growth is unlogged. */
+  shown?: number;
   text: string;
 }
 

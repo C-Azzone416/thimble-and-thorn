@@ -18,6 +18,7 @@ import type { CardInstance } from './game/types';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
+import { playbackFrame, startPlayback, type Playback } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 
@@ -55,19 +56,37 @@ export function App() {
   const [run, setRun] = useState<RunState | null>(null);
   const [saved, setSaved] = useState<RunState | null>(() => loadRun());
   const [showDeck, setShowDeck] = useState(false);
+  const [playback, setPlayback] = useState<Playback | null>(null);
+  const [highlightLog, setHighlightLog] = useState(false);
+  const [reviewResult, setReviewResult] = useState(false);
+
+  useEffect(() => {
+    if (!playback) return;
+    const timer = window.setTimeout(() => {
+      if (playback.index >= (playback.after.lastTurnEvents?.length ?? 0)) setPlayback(null);
+      else setPlayback({ ...playback, index: playback.index + 1 });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [playback]);
 
   useEffect(() => {
     if (run) saveRun(run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
   }, [run]);
 
+  const resetPlayback = () => {
+    setPlayback(null);
+    setReviewResult(false);
+    setHighlightLog(false);
+  };
   const update = (fn: (r: RunState) => RunState) => setRun((r) => (r ? fn(r) : r));
 
   if (!run) {
     return (
       <TitleScreen
         saved={saved}
-        onContinue={() => saved && setRun(saved)}
+        onContinue={() => { resetPlayback(); if (saved) setRun(saved); }}
         onStart={(seed) => {
+          resetPlayback();
           setSaved(null);
           setRun(newRun(seed));
         }}
@@ -76,24 +95,28 @@ export function App() {
   }
 
   const screen = run.screen;
+  const shownFight = playback ? playbackFrame(playback) : run.fight;
+  const currentEvent = playback?.after.lastTurnEvents?.[playback.index - 1];
   const ended = screen.type === 'victory' || screen.type === 'defeat';
 
   return (
     <div className="app">
-      <header className="run-bar">
+      <header className="run-bar" aria-disabled={!!playback}>
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill" title="Burdock's health carries from fight to fight.">
-          Burdock <b>{run.burdock.health}</b>/{run.burdock.maxHealth}
+          Burdock <b>{shownFight?.burdock.health ?? run.burdock.health}</b>/{run.burdock.maxHealth}
         </span>
         <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
-        <button type="button" className="stat-pill as-button" onClick={() => setShowDeck(true)}>
+        <button type="button" className="stat-pill as-button" disabled={!!playback} onClick={() => setShowDeck(true)}>
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
         <button
           type="button"
           className="btn small quiet"
+          disabled={!!playback}
           onClick={() => {
+            resetPlayback();
             setSaved(ended ? null : run);
             setRun(null);
           }}
@@ -104,10 +127,22 @@ export function App() {
 
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
-        {screen.type === 'fight' && run.fight && (
-          <FightScreen fight={run.fight} locked={false} onAction={(a: FightAction) => setRun(fightAction(run, a))} />
+        {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
+          <FightScreen fight={shownFight} locked={!!playback || reviewResult} event={currentEvent}
+            highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
+            onAction={(a: FightAction) => {
+              const next = fightAction(run, a);
+              setHighlightLog(false);
+              if (a.type === 'endTurn' && next.fight?.lastTurnEvents?.length) {
+                const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                setHighlightLog(reduced);
+                setPlayback(startPlayback(run.fight!, next.fight, reduced));
+              }
+              if (a.type === 'endTurn' && next.screen.type !== 'fight') setReviewResult(true);
+              setRun(next);
+            }} />
         )}
-        {(screen.type === 'reward' || screen.type === 'lostFound') && (
+        {!playback && !reviewResult && (screen.type === 'reward' || screen.type === 'lostFound') && (
           <RewardScreen screen={screen} onTake={(id) => update((r) => takeCard(r, id))} />
         )}
         {screen.type === 'rest' && (
@@ -122,12 +157,13 @@ export function App() {
             onLeave={() => update(leaveStop)}
           />
         )}
-        {ended && (
+        {!playback && !reviewResult && ended && (
           <EndScreen
             won={screen.type === 'victory'}
             run={run}
-            onAgain={() => setRun(newRun(randomSeed()))}
+            onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
             onMenu={() => {
+              resetPlayback();
               setSaved(null);
               setRun(null);
             }}

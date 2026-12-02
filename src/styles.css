@@ -362,3 +362,20 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { .slot.is-open { animation: none; } }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,168,78,0); } 50% { box-shadow: 0 0 0 3px rgba(224,168,78,.45); } }
 @keyframes breathe { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
+
+/* Combat playback */
+.tok, .den, .tok-stats .hp, .den-hp { position: relative; }
+.tok-stats .hp .playback-number { min-width: 0; padding: 0; font-size: 1.6rem; font-family: inherit; }
+.hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) auto; background: var(--night); }
+.hand-bar.is-playing .hand, .hand-bar.is-playing .piles { display: none; }
+.playback-caption { margin: 0; min-width: 0; color: var(--parchment); font-weight: 700; line-height: 1.25; }
+@media (max-width: 640px) { .hand-bar.is-playing .playback-caption { grid-column: 1; grid-row: 1; } .hand-bar.is-playing .end-turn { grid-column: 2; grid-row: 1; } }
+.playback-number { position: absolute; z-index: 5; left: 50%; bottom: 100%; color: #fff3be; font-size: 1.6rem; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; pointer-events: none; animation: number-rise 350ms ease-out both; }
+.playback-hit { animation: den-hit 350ms ease-out; }
+.playback-depart { animation: depart 350ms ease-in both; }
+.playback-log, .current-event { color: #ffe5a1; font-weight: bold; }
+@keyframes number-rise { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -28px); } }
+@keyframes den-hit { 50% { box-shadow: 0 0 24px 8px #e75c39; } }
+@keyframes depart { to { opacity: 0; transform: translateX(18px); } }
+@media (prefers-reduced-motion: reduce) { .playback-number, .playback-hit, .playback-depart { animation: none; } }
+.hand-bar.is-playing { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2)); }
