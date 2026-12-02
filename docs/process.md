@@ -32,7 +32,7 @@ A PR merges into `develop` only when CI is green and every approval was given on
 
 ## Checks
 
-CI and the pre-push check both run:
+CI runs the following steps. The pre-push check runs the same steps except `npm ci`, which it skips for speed:
 
 ```bash
 npm ci
