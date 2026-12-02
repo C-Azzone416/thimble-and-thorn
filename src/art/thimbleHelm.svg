@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+            <defs>
+    <filter id="paint" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"/>
+      <feColorMatrix values="0 0 0 0 0.25  0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0.22 0"/>
+    </filter>
+    <radialGradient id="vig" cx="50%" cy="45%" r="70%">
+      <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".45"/>
+    </radialGradient>
+    
+    
+    
+  
+              <linearGradient id="t-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8b3ad"/><stop offset="1" stop-color="#3e4842"/></linearGradient>
+              <linearGradient id="t-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d7c75"/><stop offset=".35" stop-color="#ecebe2"/><stop offset=".6" stop-color="#b9b8ae"/><stop offset="1" stop-color="#6a6963"/></linearGradient>
+              <pattern id="t-dimple" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.5" fill="#4b4a44" opacity=".45"/></pattern>
+            </defs>
+            <rect width="200" height="150" fill="url(#t-bg)"/>
+            <circle cx="60" cy="30" r="44" fill="#f3f1e2" opacity=".4" filter="url(#blur6)"/>
+            <path d="M10 150 C20 118 70 110 100 114 C140 110 180 118 192 150Z" fill="#6b7268" filter="url(#paint)"/>
+            <path d="M24 140 C40 128 64 126 80 130" stroke="#7f9a4a" stroke-width="6" stroke-linecap="round" fill="none" filter="url(#paint)"/>
+            <path d="M136 132 C150 126 170 128 180 134" stroke="#7f9a4a" stroke-width="5" stroke-linecap="round" fill="none" filter="url(#paint)"/>
+            <path d="M74 122 L84 58 Q100 46 116 58 L126 122 Q100 132 74 122 Z" fill="url(#t-metal)"/>
+            <path d="M74 122 L84 58 Q100 46 116 58 L126 122 Q100 132 74 122 Z" fill="url(#t-dimple)"/>
+            <path d="M74 122 Q100 132 126 122 L125 114 Q100 124 75 114Z" fill="#8c8b84"/>
+            <path d="M88 64 L82 116" stroke="#fffdf2" stroke-width="2.5" opacity=".7" stroke-linecap="round"/>
+            <g filter="url(#paint)">
+              <path d="M100 54 C108 36 122 22 142 12" stroke="#e8e4da" stroke-width="2.2" fill="none"/>
+              <path d="M104 44 C112 40 118 40 124 42 M108 36 C116 32 122 32 128 34 M114 28 C120 24 128 24 134 26 M100 50 C98 42 100 34 106 28 M106 40 C104 32 108 24 114 20 M114 30 C114 22 120 16 128 14" stroke="#f4f1e8" stroke-width="1.4" fill="none" opacity=".9"/>
+            </g>
+            <rect width="200" height="150" fill="url(#vig)"/>
+            <rect width="200" height="150" filter="url(#grain)"/>
+          </svg>

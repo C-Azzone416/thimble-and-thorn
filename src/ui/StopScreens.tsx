@@ -1,0 +1,141 @@
+import { useState } from 'react';
+import { effectiveDef } from '../game/cards';
+import { REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
+import type { CardInstance } from '../game/types';
+import { CardView } from './CardView';
+
+type Of<T extends Screen['type']> = Extract<Screen, { type: T }>;
+
+function tempCard(defId: string): CardInstance {
+  return { uid: `offer-${defId}`, defId, upgraded: false };
+}
+
+export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lostFound'>; onTake: (id: string | null) => void }) {
+  const isReward = screen.type === 'reward';
+  return (
+    <section className="stop">
+      <span className="eyebrow">{isReward ? 'The way is clear' : 'Lost and found'}</span>
+      <h2>{isReward ? 'Choose a card for your deck' : 'Something people dropped'}</h2>
+      <p className="stop-lede">
+        {isReward
+          ? `You gather ${screen.hazelnuts} hazelnuts. One of these creatures or tricks can join the band.`
+          : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
+      </p>
+      <div className="offer">
+        {screen.choices.map((id) => (
+          <CardView key={id} card={tempCard(id)} size="large" onClick={() => onTake(id)} />
+        ))}
+      </div>
+      <button type="button" className="btn" onClick={() => onTake(null)}>Take nothing</button>
+    </section>
+  );
+}
+
+export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: () => void; onUpgrade: (uid: string) => void }) {
+  const [choosing, setChoosing] = useState(false);
+  const upgradable = run.deck.filter((c) => !c.upgraded);
+  return (
+    <section className="stop">
+      <span className="eyebrow">Rest</span>
+      <h2>A dry hollow under the hawthorn</h2>
+      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Rest, or spend the time sharpening one card.</p>
+      {!choosing ? (
+        <div className="stop-actions">
+          <button type="button" className="btn primary" onClick={onHeal}>
+            Rest: heal {Math.min(REST_HEAL, run.burdock.maxHealth - run.burdock.health)}
+          </button>
+          <button type="button" className="btn" onClick={() => setChoosing(true)} disabled={upgradable.length === 0}>
+            Improve a card
+          </button>
+        </div>
+      ) : (
+        <>
+          <p>Pick a card to season. Creatures get +1 attack and +1 health; gear and tricks get a little stronger.</p>
+          <div className="offer deck-grid">
+            {upgradable.map((card) => (
+              <CardView key={card.uid} card={card} onClick={() => onUpgrade(card.uid)} />
+            ))}
+          </div>
+          <button type="button" className="btn" onClick={() => setChoosing(false)}>Back</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+interface TraderProps {
+  run: RunState;
+  screen: Of<'trader'>;
+  onBuy: (i: number) => void;
+  onRemove: (uid: string) => void;
+  onLeave: () => void;
+}
+
+export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderProps) {
+  const [removing, setRemoving] = useState(false);
+  return (
+    <section className="stop">
+      <span className="eyebrow">Trader</span>
+      <h2>A vole with a barrow of odds and ends</h2>
+      <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts.</p>
+      {!removing ? (
+        <>
+          <div className="offer">
+            {screen.stock.map((item, i) => (
+              <CardView
+                key={`${item.defId}-${i}`}
+                card={tempCard(item.defId)}
+                size="large"
+                disabled={item.sold || item.price > run.hazelnuts}
+                onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
+                note={item.sold ? 'Sold' : `${item.price} hazelnuts`}
+              />
+            ))}
+          </div>
+          <div className="stop-actions">
+            <button
+              type="button"
+              className="btn"
+              disabled={screen.removed || run.hazelnuts < REMOVE_PRICE || run.deck.length <= 5}
+              onClick={() => setRemoving(true)}
+            >
+              {screen.removed ? 'Card already removed' : `Remove a card (${REMOVE_PRICE} hazelnuts)`}
+            </button>
+            <button type="button" className="btn primary" onClick={onLeave}>Move on</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>The trader will take one card off your hands.</p>
+          <div className="offer deck-grid">
+            {run.deck.map((card) => (
+              <CardView key={card.uid} card={card} onClick={() => { onRemove(card.uid); setRemoving(false); }} />
+            ))}
+          </div>
+          <button type="button" className="btn" onClick={() => setRemoving(false)}>Back</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function DeckOverlay({ deck, onClose }: { deck: CardInstance[]; onClose: () => void }) {
+  const sorted = [...deck].sort((a, b) => {
+    const da = effectiveDef(a);
+    const db = effectiveDef(b);
+    return da.kind.localeCompare(db.kind) || da.cost - db.cost || da.name.localeCompare(db.name);
+  });
+  return (
+    <div className="overlay" role="dialog" aria-modal="true" aria-label="Your deck" onClick={onClose}>
+      <div className="overlay-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="overlay-head">
+          <h2>Your deck · {deck.length} cards</h2>
+          <button type="button" className="btn" onClick={onClose} autoFocus>Close</button>
+        </div>
+        <div className="deck-grid">
+          {sorted.map((card) => <CardView key={card.uid} card={card} />)}
+        </div>
+      </div>
+    </div>
+  );
+}

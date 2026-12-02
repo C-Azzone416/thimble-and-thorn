@@ -1,0 +1,80 @@
+import { effectiveDef } from './cards';
+import { allyAttack, cannotPlayReason, foeIntents, targetKindFor, type Target } from './fight';
+import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import type { FightState } from './types';
+
+// A simple greedy player. Used by tests to check that runs finish and to watch balance.
+// It is not smart, so a human should do better than its win rate.
+
+function bestTarget(fight: FightState, handIndex: number): Target | null {
+  const card = fight.hand[handIndex];
+  const def = effectiveDef(card);
+  const kind = targetKindFor(card);
+  if (kind === 'none') return {};
+  if (kind === 'foe') {
+    const intents = foeIntents(fight);
+    const sorted = [...fight.foes].sort((a, b) => {
+      if (def.trick?.type === 'snare') {
+        const da = intents.find((i) => i.foeUid === a.uid)?.damage ?? 0;
+        const db = intents.find((i) => i.foeUid === b.uid)?.damage ?? 0;
+        return db - da;
+      }
+      return a.health - b.health;
+    });
+    return sorted[0] ? { foeUid: sorted[0].uid } : null;
+  }
+  // ally targets
+  let allies = [...fight.allies];
+  if (def.kind === 'gear') allies = allies.filter((a) => !a.gear);
+  if (def.trick?.type === 'healAlly') {
+    allies = allies.filter((a) => a.health < a.maxHealth).sort((a, b) => (a.health - a.maxHealth) - (b.health - b.maxHealth));
+  } else {
+    allies.sort((a, b) => allyAttack(fight, b) - allyAttack(fight, a));
+  }
+  return allies[0] ? { allyUid: allies[0].uid } : null;
+}
+
+export function botTurn(run: RunState): RunState {
+  let guard = 0;
+  while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
+    const fight: FightState = run.fight;
+    if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
+      run = fightAction(run, { type: 'burdock', allyUid: fight.allies[0].uid });
+      continue;
+    }
+    // creatures first, then everything else, most expensive first
+    const order = fight.hand
+      .map((card, i) => ({ i, def: effectiveDef(card) }))
+      .sort((a, b) => (a.def.kind === 'creature' ? -10 : 0) - (b.def.kind === 'creature' ? -10 : 0) || b.def.cost - a.def.cost);
+    let played = false;
+    for (const { i } of order) {
+      const target = bestTarget(fight, i);
+      if (!target) continue;
+      if (cannotPlayReason(fight, i, target)) continue;
+      run = fightAction(run, { type: 'play', handIndex: i, target });
+      played = true;
+      break;
+    }
+    if (!played) return fightAction(run, { type: 'endTurn' });
+  }
+  return run;
+}
+
+export function botRun(start: RunState, maxSteps = 2000): RunState {
+  let run = start;
+  for (let step = 0; step < maxSteps; step++) {
+    const s = run.screen;
+    if (s.type === 'victory' || s.type === 'defeat') return run;
+    if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
+    else if (s.type === 'fight') run = botTurn(run);
+    else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
+    else if (s.type === 'rest') {
+      const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
+      run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
+    } else if (s.type === 'trader') {
+      const idx = s.stock.findIndex((it) => !it.sold && it.price <= run.hazelnuts);
+      run = idx >= 0 ? buy(run, idx) : leaveStop(run);
+    }
+  }
+  return run;
+}

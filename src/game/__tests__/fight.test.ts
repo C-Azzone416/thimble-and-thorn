@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import { allyAttack, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, useBurdock } from '../fight';
+import type { CardInstance, FightState } from '../types';
+
+let n = 0;
+const card = (defId: string, upgraded = false): CardInstance => ({ uid: `t${++n}`, defId, upgraded });
+
+function fightWithHand(defIds: string[], encounterId = 'creep', time: FightState['time'] = 'day'): FightState {
+  const state = startFight({ deck: [card('forage')], encounterId, time, burdockHealth: 24, burdockMax: 24, seed: 1 });
+  return { ...state, hand: defIds.map((id) => card(id)), drawPile: Array.from({ length: 10 }, () => card('forage')), discard: [] };
+}
+
+describe('starting a fight', () => {
+  it('draws a hand, sets acorns and places the enemies', () => {
+    const deck = Array.from({ length: 10 }, (_, i) => card(i % 2 ? 'tansy' : 'hob'));
+    const s = startFight({ deck, encounterId: 'creep', time: 'dawn', burdockHealth: 20, burdockMax: 24, seed: 3 });
+    expect(s.hand).toHaveLength(5);
+    expect(s.drawPile).toHaveLength(5);
+    expect(s.acorns).toBe(3);
+    expect(s.foes.map((f) => f.layer)).toEqual(['understory', 'floor']);
+    expect(s.burdock.health).toBe(20);
+  });
+
+  it('shuffles the same deck the same way for the same seed', () => {
+    const deck = ['tansy', 'sloe', 'hob', 'pebble', 'fennick', 'dewfall', 'pinLance'].map((id) => card(id));
+    const a = startFight({ deck, encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 99 });
+    const b = startFight({ deck, encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 99 });
+    expect(a.hand.map((c) => c.uid)).toEqual(b.hand.map((c) => c.uid));
+  });
+});
+
+describe('playing cards', () => {
+  it('puts creatures in their own layer and spends acorns', () => {
+    const s = playCard(fightWithHand(['sloe']), 0);
+    expect(s.allies[0].layer).toBe('understory');
+    expect(s.acorns).toBe(1);
+  });
+
+  it('refuses cards you cannot afford', () => {
+    const s = { ...fightWithHand(['sloe']), acorns: 1 };
+    expect(cannotPlayReason(s, 0)).toMatch(/acorns/);
+  });
+
+  it('refuses a fourth creature in a full row', () => {
+    let s = { ...fightWithHand(['fennick', 'fennick', 'fennick', 'fennick']), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0);
+    s = playCard(s, 0);
+    expect(cannotPlayReason(s, 0)).toMatch(/full/);
+  });
+
+  it('gear needs a creature without gear and adds its stats', () => {
+    let s = { ...fightWithHand(['hob', 'pinLance', 'thimbleHelm']), acorns: 10 };
+    expect(cannotPlayReason(s, 1)).toMatch(/creatures/);
+    s = playCard(s, 0);
+    const hob = s.allies[0];
+    s = playCard(s, 0, { allyUid: hob.uid });
+    expect(allyAttack(s, s.allies[0])).toBe(4);
+    expect(cannotPlayReason(s, 0, { allyUid: hob.uid })).toMatch(/already/);
+  });
+
+  it('Den counts the other creatures in the row', () => {
+    let s = { ...fightWithHand(['sloe', 'fennick', 'fennick']), acorns: 10 };
+    s = playCard(s, 0);
+    expect(allyAttack(s, s.allies[0])).toBe(3);
+    s = playCard(s, 0);
+    s = playCard(s, 0);
+    expect(allyAttack(s, s.allies[0])).toBe(5);
+  });
+
+  it('Wake bonuses apply only at their time of day', () => {
+    const dusk = playCard(fightWithHand(['sloe'], 'creep', 'dusk'), 0);
+    const dawn = playCard(fightWithHand(['sloe'], 'creep', 'dawn'), 0);
+    expect(allyAttack(dusk, dusk.allies[0])).toBe(5);
+    expect(allyAttack(dawn, dawn.allies[0])).toBe(3);
+  });
+
+  it('Thrown Acorn damages and can drive off an enemy', () => {
+    let s = { ...fightWithHand(['thrownAcorn', 'thrownAcorn']), acorns: 10 };
+    const target = s.foes[0];
+    s = playCard(s, 0, { foeUid: target.uid });
+    expect(s.foes.find((f) => f.uid === target.uid)?.health).toBe(2);
+    s = playCard(s, 0, { foeUid: target.uid });
+    expect(s.foes.find((f) => f.uid === target.uid)).toBeUndefined();
+  });
+
+  it('upgraded creatures are stronger', () => {
+    const s = startFight({ deck: [card('hob', true)], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+    const played = playCard(s, 0);
+    expect(played.allies[0].maxHealth).toBe(5);
+    expect(allyAttack(played, played.allies[0])).toBe(3);
+  });
+});
+
+describe('ending the turn', () => {
+  it('creatures strike their own row first', () => {
+    let s = fightWithHand(['sloe']);
+    s = playCard(s, 0);
+    s = endTurn(s);
+    const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
+    // 5 health - 3 damage, then +1 from creeping
+    expect(understoryWeed.health).toBe(3);
+  });
+
+  it('unopposed enemies reach Burdock, and blocked ones hit the front creature', () => {
+    let s = fightWithHand(['hob']);
+    s = playCard(s, 0);
+    expect(foeIntents(s).map((i) => i.targetName).sort()).toEqual(['Burdock', 'Hob']);
+    s = endTurn(s);
+    expect(s.burdock.health).toBe(22);
+    // Hob takes 2 and pricks back for 1
+    expect(s.allies[0].health).toBe(2);
+  });
+
+  it('a creature in an empty row strikes the nearest row with enemies', () => {
+    let s = fightWithHand(['tansy']);
+    s = playCard(s, 0);
+    s = endTurn(s);
+    const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
+    expect(understoryWeed.health).toBe(4);
+  });
+
+  it('Pierce carries extra damage to the next enemy', () => {
+    let s = { ...fightWithHand(['tansy', 'pinLance', 'thrownAcorn'], 'magpieRaid'), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    const [first, second] = s.foes.filter((f) => f.layer === 'canopy');
+    s = playCard(s, 0, { foeUid: first.uid }); // first magpie down to... 3 - 3 = gone
+    expect(s.foes.find((f) => f.uid === first.uid)).toBeUndefined();
+    s = endTurn(s);
+    expect(s.foes.find((f) => f.uid === second.uid)).toBeUndefined();
+  });
+
+  it('Thimble Helm turns aside the first hit', () => {
+    let s = { ...fightWithHand(['hob', 'thimbleHelm']), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    s = endTurn(s);
+    expect(s.allies[0].health).toBe(7);
+  });
+
+  it('magpies snatch gear into the discard pile', () => {
+    let s = { ...fightWithHand(['tansy', 'thimbleHelm'], 'magpieRaid'), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    s = endTurn(s);
+    // first magpie is turned aside by the helm, second one hits and snatches it
+    const tansy = s.allies.find((a) => a.card.defId === 'tansy');
+    if (tansy) expect(tansy.gear).toBeNull();
+    expect([...s.discard, ...s.hand, ...s.drawPile].some((c) => c.defId === 'thimbleHelm')).toBe(true);
+  });
+
+  it('draws a new hand and refills acorns', () => {
+    let s = fightWithHand(['hob']);
+    s = playCard(s, 0);
+    s = endTurn(s);
+    expect(s.turn).toBe(2);
+    expect(s.acorns).toBe(3);
+    expect(s.hand).toHaveLength(5);
+  });
+
+  it('Burdock falling loses the fight', () => {
+    let s = { ...fightWithHand([], 'barnRats'), burdock: { health: 5, maxHealth: 24, abilityUsed: false } };
+    s = endTurn(s);
+    expect(s.status).toBe('lost');
+  });
+});
+
+describe('other actions', () => {
+  it('Scurry moves a creature once per turn to a neighbouring row', () => {
+    let s = fightWithHand(['tansy']);
+    s = playCard(s, 0);
+    const uid = s.allies[0].uid;
+    expect(() => moveAlly(s, uid, 'floor')).toThrow();
+    s = moveAlly(s, uid, 'understory');
+    expect(s.allies[0].layer).toBe('understory');
+    expect(() => moveAlly(s, uid, 'floor')).toThrow();
+  });
+
+  it('Burdock can steady one creature per fight', () => {
+    let s = fightWithHand(['hob']);
+    s = playCard(s, 0);
+    s = useBurdock(s, s.allies[0].uid);
+    expect(s.allies[0].maxHealth).toBe(6);
+    expect(() => useBurdock(s, s.allies[0].uid)).toThrow();
+  });
+
+  it('never mutates the state it was given', () => {
+    const s = fightWithHand(['hob']);
+    const before = JSON.stringify(s);
+    endTurn(playCard(s, 0));
+    expect(JSON.stringify(s)).toBe(before);
+  });
+});

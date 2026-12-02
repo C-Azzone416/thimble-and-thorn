@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react';
+import { STARTING_DECK } from './game/cards';
+import { randomSeed, seedFromText } from './game/rng';
+import {
+  buy,
+  chooseNode,
+  fightAction,
+  leaveStop,
+  newRun,
+  removeCard,
+  restHeal,
+  restUpgrade,
+  takeCard,
+  type FightAction,
+  type RunState,
+} from './game/run';
+import type { CardInstance } from './game/types';
+import { artUrl } from './ui/art';
+import { CardView } from './ui/CardView';
+import { FightScreen } from './ui/FightScreen';
+import { MapScreen } from './ui/MapScreen';
+import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
+
+const SAVE_KEY = 'thimble-and-thorn/run';
+
+function loadRun(): RunState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const run = JSON.parse(raw) as RunState;
+    return run.version === 1 ? run : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveRun(run: RunState | null) {
+  try {
+    if (run) localStorage.setItem(SAVE_KEY, JSON.stringify(run));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // storage can be blocked; the game still plays, it just won't resume
+  }
+}
+
+export function App() {
+  const [run, setRun] = useState<RunState | null>(null);
+  const [saved, setSaved] = useState<RunState | null>(() => loadRun());
+  const [showDeck, setShowDeck] = useState(false);
+
+  useEffect(() => {
+    if (run) saveRun(run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
+  }, [run]);
+
+  const update = (fn: (r: RunState) => RunState) => setRun((r) => (r ? fn(r) : r));
+
+  if (!run) {
+    return (
+      <TitleScreen
+        saved={saved}
+        onContinue={() => saved && setRun(saved)}
+        onStart={(seed) => {
+          setSaved(null);
+          setRun(newRun(seed));
+        }}
+      />
+    );
+  }
+
+  const screen = run.screen;
+  const ended = screen.type === 'victory' || screen.type === 'defeat';
+
+  return (
+    <div className="app">
+      <header className="run-bar">
+        <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
+        <span className="stat-pill" title="Burdock's health carries from fight to fight.">
+          Burdock <b>{run.burdock.health}</b>/{run.burdock.maxHealth}
+        </span>
+        <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
+        <button type="button" className="stat-pill as-button" onClick={() => setShowDeck(true)}>
+          Deck <b>{run.deck.length}</b>
+        </button>
+        <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
+        <button
+          type="button"
+          className="btn small quiet"
+          onClick={() => {
+            setSaved(ended ? null : run);
+            setRun(null);
+          }}
+        >
+          Menu
+        </button>
+      </header>
+
+      <main className="stage">
+        {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
+        {screen.type === 'fight' && run.fight && (
+          <FightScreen fight={run.fight} locked={false} onAction={(a: FightAction) => setRun(fightAction(run, a))} />
+        )}
+        {(screen.type === 'reward' || screen.type === 'lostFound') && (
+          <RewardScreen screen={screen} onTake={(id) => update((r) => takeCard(r, id))} />
+        )}
+        {screen.type === 'rest' && (
+          <RestScreen run={run} onHeal={() => update(restHeal)} onUpgrade={(uid) => update((r) => restUpgrade(r, uid))} />
+        )}
+        {screen.type === 'trader' && (
+          <TraderScreen
+            run={run}
+            screen={screen}
+            onBuy={(i) => update((r) => buy(r, i))}
+            onRemove={(uid) => update((r) => removeCard(r, uid))}
+            onLeave={() => update(leaveStop)}
+          />
+        )}
+        {ended && (
+          <EndScreen
+            won={screen.type === 'victory'}
+            run={run}
+            onAgain={() => setRun(newRun(randomSeed()))}
+            onMenu={() => {
+              setSaved(null);
+              setRun(null);
+            }}
+          />
+        )}
+      </main>
+
+      {showDeck && <DeckOverlay deck={run.deck} onClose={() => setShowDeck(false)} />}
+    </div>
+  );
+}
+
+function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; onContinue: () => void; onStart: (seed: number) => void }) {
+  const [seedText, setSeedText] = useState('');
+  const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
+  return (
+    <main className="title">
+      <div className="title-copy">
+        <p className="eyebrow">A woodland roguelike deckbuilder · first playable</p>
+        <h1>
+          Thimble <span>&amp;</span> Thorn
+        </h1>
+        <p className="lede">
+          Burdock the badger has kept this hedge for years. Now a magpie captain is stripping it bare. Lead a small band through
+          The Hedge, arm them with things people dropped, and drive Glint out.
+        </p>
+        <div className="title-actions">
+          {saved && (
+            <button type="button" className="btn primary" onClick={onContinue}>
+              Continue run
+            </button>
+          )}
+          <button
+            type="button"
+            className={saved ? 'btn' : 'btn primary'}
+            onClick={() => onStart(seedText.trim() ? seedFromText(seedText) : randomSeed())}
+          >
+            {saved ? 'Start a new run' : 'Begin a run'}
+          </button>
+          <label className="seed-field">
+            <span>Seed (optional)</span>
+            <input id="seed" value={seedText} onChange={(e) => setSeedText(e.target.value)} placeholder="random" inputMode="text" />
+          </label>
+        </div>
+        <ul className="how">
+          <li><b>Rows are forest layers.</b> Every creature fights in its own layer: canopy, understory, forest floor or roots.</li>
+          <li><b>Burdock is your life.</b> An enemy with nobody in front of it strikes Burdock. If Burdock falls, the run ends.</li>
+          <li><b>Acorns pay for cards.</b> You get 3 each turn. Creatures stay on the board; gear goes on one creature.</li>
+          <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
+        </ul>
+        <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>
+      </div>
+      <div className="title-art" aria-hidden="true">
+        <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
+        <div className="title-fan">
+          {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function EndScreen({ won, run, onAgain, onMenu }: { won: boolean; run: RunState; onAgain: () => void; onMenu: () => void }) {
+  return (
+    <section className="stop end">
+      <span className="eyebrow">{won ? 'The Hedge is safe' : 'The run is over'}</span>
+      <h2>{won ? 'Glint flees the hedge' : 'Burdock falls'}</h2>
+      <p className="stop-lede">
+        {won
+          ? `Burdock finished with ${run.burdock.health} health and a deck of ${run.deck.length} cards. The Wildwood is next, once it is built.`
+          : `Your band won ${run.fightsWon} ${run.fightsWon === 1 ? 'fight' : 'fights'} before Burdock fell. The hedge will be waiting.`}
+      </p>
+      <div className="stop-actions">
+        <button type="button" className="btn primary" onClick={onAgain}>Play again</button>
+        <button type="button" className="btn" onClick={onMenu}>Back to the start</button>
+      </div>
+    </section>
+  );
+}

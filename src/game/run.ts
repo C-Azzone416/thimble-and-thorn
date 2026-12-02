@@ -1,0 +1,299 @@
+import { CARDS, STARTING_DECK, draftableCards } from './cards';
+import { ENCOUNTERS } from './enemies';
+import { endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
+import { Rng } from './rng';
+import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+
+// A run through one area. The Hedge is the first slice: five columns of stops,
+// three fights on every path, one other stop, and a boss.
+
+export const BURDOCK_MAX = 24;
+export const REST_HEAL = 8;
+export const REMOVE_PRICE = 8;
+
+export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
+
+export const STOP_NAMES: Record<StopKind, string> = {
+  fight: 'Fight',
+  boss: 'Boss',
+  lostFound: 'Lost and found',
+  rest: 'Rest',
+  trader: 'Trader',
+};
+
+export interface MapNode {
+  id: string;
+  col: number;
+  kind: StopKind;
+  time: TimeOfDay;
+  encounterId?: string;
+}
+
+export interface StockItem {
+  defId: string;
+  price: number;
+  sold: boolean;
+}
+
+export type Screen =
+  | { type: 'map' }
+  | { type: 'fight'; nodeId: string }
+  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number }
+  | { type: 'lostFound'; nodeId: string; choices: string[] }
+  | { type: 'rest'; nodeId: string }
+  | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
+  | { type: 'victory' }
+  | { type: 'defeat' };
+
+export interface RunState {
+  version: 1;
+  seed: number;
+  rng: number;
+  area: string;
+  burdock: { health: number; maxHealth: number };
+  hazelnuts: number;
+  deck: CardInstance[];
+  map: MapNode[];
+  path: string[];
+  screen: Screen;
+  fight: FightState | null;
+  nextCardUid: number;
+  fightsWon: number;
+}
+
+// ---------- map ----------
+
+const AREA_PLAN: { kinds: StopKind[]; encounters?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean }[] = [
+  { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
+  { kinds: ['fight', 'fight'], encounters: ['magpieRaid', 'barnRats'] },
+  { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
+  { kinds: ['fight', 'fight'], encounters: ['tangleThief', 'chokedHollow'] },
+  { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
+];
+
+export function buildHedgeMap(rng: Rng): MapNode[] {
+  const nodes: MapNode[] = [];
+  AREA_PLAN.forEach((col, colIdx) => {
+    let entries = col.kinds.map((kind, i) => ({ kind, encounterId: col.encounters?.[i] }));
+    if (col.pickTwo) entries = rng.sample(entries, 2);
+    else if (entries.length > 1) entries = rng.shuffle(entries);
+    entries.forEach((entry, row) => {
+      nodes.push({
+        id: `c${colIdx}r${row}`,
+        col: colIdx,
+        kind: entry.kind,
+        time: col.fixedTime ?? rng.pick(TIMES),
+        encounterId: entry.encounterId,
+      });
+    });
+  });
+  return nodes;
+}
+
+export function currentCol(run: RunState): number {
+  const last = run.map.find((n) => n.id === run.path[run.path.length - 1]);
+  return last ? last.col : -1;
+}
+
+export function nextChoices(run: RunState): MapNode[] {
+  const col = currentCol(run) + 1;
+  return run.map.filter((n) => n.col === col);
+}
+
+// ---------- setup ----------
+
+function makeCard(run: RunState, defId: string): CardInstance {
+  run.nextCardUid += 1;
+  return { uid: `k${run.nextCardUid}`, defId, upgraded: false };
+}
+
+export function newRun(seed: number): RunState {
+  const rng = new Rng(seed);
+  const run: RunState = {
+    version: 1,
+    seed,
+    rng: 0,
+    area: 'The Hedge',
+    burdock: { health: BURDOCK_MAX, maxHealth: BURDOCK_MAX },
+    hazelnuts: 0,
+    deck: [],
+    map: [],
+    path: [],
+    screen: { type: 'map' },
+    fight: null,
+    nextCardUid: 0,
+    fightsWon: 0,
+  };
+  run.map = buildHedgeMap(rng);
+  run.rng = rng.state;
+  run.deck = STARTING_DECK.map((id) => makeCard(run, id));
+  return run;
+}
+
+function withRng<T>(run: RunState, fn: (rng: Rng) => T): T {
+  const rng = new Rng(run.rng);
+  const out = fn(rng);
+  run.rng = rng.state;
+  return out;
+}
+
+// ---------- moving on the map ----------
+
+export function chooseNode(prev: RunState, nodeId: string): RunState {
+  if (prev.screen.type !== 'map') throw new Error('Finish this stop first.');
+  const node = nextChoices(prev).find((n) => n.id === nodeId);
+  if (!node) throw new Error('That stop is not on the path ahead.');
+  const run = structuredClone(prev);
+  run.path.push(node.id);
+  switch (node.kind) {
+    case 'fight':
+    case 'boss': {
+      const seed = withRng(run, (rng) => rng.int(2 ** 31));
+      run.fight = startFight({
+        deck: run.deck,
+        encounterId: node.encounterId!,
+        time: node.time,
+        burdockHealth: run.burdock.health,
+        burdockMax: run.burdock.maxHealth,
+        seed,
+      });
+      run.screen = { type: 'fight', nodeId: node.id };
+      break;
+    }
+    case 'lostFound': {
+      const gear = Object.values(CARDS).filter((c) => c.kind === 'gear').map((c) => c.id);
+      run.screen = { type: 'lostFound', nodeId: node.id, choices: withRng(run, (rng) => rng.sample(gear, 3)) };
+      break;
+    }
+    case 'rest':
+      run.screen = { type: 'rest', nodeId: node.id };
+      break;
+    case 'trader': {
+      const picks = withRng(run, (rng) => rng.sample(draftableCards(), 4));
+      run.screen = {
+        type: 'trader',
+        nodeId: node.id,
+        stock: picks.map((c) => ({ defId: c.id, price: priceFor(c.id), sold: false })),
+        removed: false,
+      };
+      break;
+    }
+  }
+  return run;
+}
+
+export function priceFor(defId: string): number {
+  const def = CARDS[defId];
+  if (def.kind === 'gear') return 7;
+  return def.rarity === 'uncommon' ? 9 : 6;
+}
+
+// ---------- fights ----------
+
+export type FightAction =
+  | { type: 'play'; handIndex: number; target?: Target }
+  | { type: 'move'; allyUid: string; to: Layer }
+  | { type: 'burdock'; allyUid: string }
+  | { type: 'endTurn' };
+
+export function fightAction(prev: RunState, action: FightAction): RunState {
+  if (prev.screen.type !== 'fight' || !prev.fight) throw new Error('No fight in progress.');
+  let fight = prev.fight;
+  switch (action.type) {
+    case 'play':
+      fight = playCard(fight, action.handIndex, action.target);
+      break;
+    case 'move':
+      fight = moveAlly(fight, action.allyUid, action.to);
+      break;
+    case 'burdock':
+      fight = useBurdock(fight, action.allyUid);
+      break;
+    case 'endTurn':
+      fight = endTurn(fight);
+      break;
+  }
+  const run = structuredClone(prev);
+  run.fight = fight;
+  run.burdock.health = fight.burdock.health;
+  const nodeId = prev.screen.nodeId;
+  if (fight.status === 'lost') {
+    run.screen = { type: 'defeat' };
+  } else if (fight.status === 'won') {
+    run.fightsWon += 1;
+    const encounter = ENCOUNTERS[fight.encounterId];
+    if (encounter.boss) {
+      run.screen = { type: 'victory' };
+    } else {
+      run.hazelnuts += encounter.hazelnuts;
+      const choices = withRng(run, (rng) => rng.sample(draftableCards(), 3).map((c) => c.id));
+      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts };
+    }
+  }
+  return run;
+}
+
+/** Leave the finished fight board on screen behind the reward, then drop it once a card is chosen. */
+export function takeCard(prev: RunState, defId: string | null): RunState {
+  if (prev.screen.type !== 'reward' && prev.screen.type !== 'lostFound') throw new Error('Nothing to take here.');
+  if (defId && !prev.screen.choices.includes(defId)) throw new Error('That card is not on offer.');
+  const run = structuredClone(prev);
+  if (defId) run.deck.push(makeCard(run, defId));
+  run.fight = null;
+  run.screen = { type: 'map' };
+  return run;
+}
+
+// ---------- rest ----------
+
+export function restHeal(prev: RunState): RunState {
+  if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
+  const run = structuredClone(prev);
+  run.burdock.health = Math.min(run.burdock.maxHealth, run.burdock.health + REST_HEAL);
+  run.screen = { type: 'map' };
+  return run;
+}
+
+export function restUpgrade(prev: RunState, cardUid: string): RunState {
+  if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
+  const run = structuredClone(prev);
+  const card = run.deck.find((c) => c.uid === cardUid);
+  if (!card || card.upgraded) throw new Error('That card cannot be improved.');
+  card.upgraded = true;
+  run.screen = { type: 'map' };
+  return run;
+}
+
+// ---------- trader ----------
+
+export function buy(prev: RunState, index: number): RunState {
+  if (prev.screen.type !== 'trader') throw new Error('Not at a trader.');
+  const item = prev.screen.stock[index];
+  if (!item || item.sold) throw new Error('Already sold.');
+  if (prev.hazelnuts < item.price) throw new Error('Not enough hazelnuts.');
+  const run = structuredClone(prev);
+  const screen = run.screen as Extract<Screen, { type: 'trader' }>;
+  screen.stock[index].sold = true;
+  run.hazelnuts -= item.price;
+  run.deck.push(makeCard(run, item.defId));
+  return run;
+}
+
+export function removeCard(prev: RunState, cardUid: string): RunState {
+  if (prev.screen.type !== 'trader') throw new Error('Not at a trader.');
+  if (prev.screen.removed) throw new Error('The trader only takes one card per visit.');
+  if (prev.hazelnuts < REMOVE_PRICE) throw new Error('Not enough hazelnuts.');
+  if (prev.deck.length <= 5) throw new Error('Your deck is too small to thin.');
+  const run = structuredClone(prev);
+  run.deck = run.deck.filter((c) => c.uid !== cardUid);
+  run.hazelnuts -= REMOVE_PRICE;
+  (run.screen as Extract<Screen, { type: 'trader' }>).removed = true;
+  return run;
+}
+
+export function leaveStop(prev: RunState): RunState {
+  const run = structuredClone(prev);
+  run.screen = { type: 'map' };
+  run.fight = null;
+  return run;
+}

@@ -1,0 +1,53 @@
+import burdock from '../art/burdock.svg';
+import dewfall from '../art/dewfall.svg';
+import pinLance from '../art/pinLance.svg';
+import sloe from '../art/sloe.svg';
+import tansy from '../art/tansy.svg';
+import thimbleHelm from '../art/thimbleHelm.svg';
+import type { CardDef, Layer } from '../game/types';
+
+// Painted placeholders exist for six cards. Everything else gets a quiet layered
+// placeholder so the frame still reads; real paintings replace these later.
+
+const ART: Record<string, string> = { burdock, dewfall, pinLance, sloe, tansy, thimbleHelm };
+
+export function artUrl(key: string | undefined): string | null {
+  return key ? (ART[key] ?? null) : null;
+}
+
+const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
+  canopy: ['#f0dcae', '#a9c09a', '#5d7d59'],
+  understory: ['#d9c995', '#7f9a5c', '#33472a'],
+  floor: ['#e0bd86', '#9a7a4c', '#4a3720'],
+  roots: ['#b49a7c', '#6a5240', '#2a1f18'],
+  gear: ['#d8d6cc', '#9a988e', '#4f4d47'],
+  trick: ['#e9d9bf', '#9fb7b8', '#45606b'],
+};
+
+export function CardArt({ def }: { def: CardDef }) {
+  const url = artUrl(def.art);
+  if (url) return <img src={url} alt="" draggable={false} />;
+  const key = def.kind === 'creature' ? def.layer! : def.kind;
+  const [top, mid, low] = SKIES[key];
+  const id = `sky-${def.id}`;
+  return (
+    <svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={top} />
+          <stop offset=".6" stopColor={mid} />
+          <stop offset="1" stopColor={low} />
+        </linearGradient>
+      </defs>
+      <rect width="200" height="150" fill={`url(#${id})`} />
+      <circle cx="150" cy="30" r="40" fill="#fff6dc" opacity=".35" />
+      <path d="M0 120 C40 108 90 116 130 110 C160 106 185 112 200 108 V150 H0Z" fill={low} opacity=".85" />
+      <text x="100" y="86" textAnchor="middle" fontFamily="'IM Fell English', Georgia, serif" fontSize="22" fill="#fff8e8" opacity=".9">
+        {def.species.split(' · ')[0]}
+      </text>
+      <text x="100" y="106" textAnchor="middle" fontFamily="'Alegreya Sans', sans-serif" fontSize="10" letterSpacing="2" fill="#fff8e8" opacity=".7">
+        PAINTING TO COME
+      </text>
+    </svg>
+  );
+}

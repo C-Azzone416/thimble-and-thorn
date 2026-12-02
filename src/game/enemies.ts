@@ -1,0 +1,64 @@
+import type { EnemyDef, Encounter } from './types';
+
+// The Hedge's enemies: things that choke the hedge, and things that pick it clean.
+
+export const ENEMIES: Record<string, EnemyDef> = {
+  bindweed: {
+    id: 'bindweed', name: 'Bindweed', species: 'Tangle', attack: 2, health: 5, traits: ['creeping'],
+    text: 'Creeping: grows +1 health after each enemy turn.',
+  },
+  magpie: {
+    id: 'magpie', name: 'Magpie', species: 'Scavenger', attack: 3, health: 3, traits: ['snatch'],
+    text: 'Snatch: when it strikes a creature with gear, it knocks the gear loose to your discard pile.',
+  },
+  barnRat: {
+    id: 'barnRat', name: 'Barn rat', species: 'Raider', attack: 3, health: 2, traits: [],
+    text: 'Hungry and bold.',
+  },
+  glint: {
+    id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 20, traits: ['snatch', 'captain', 'hoard'], boss: true,
+    text: 'Snatch. Hoard: +1 attack each time a magpie snatches gear. Every third turn, calls a magpie into the row with the most room.',
+  },
+};
+
+export const ENCOUNTERS: Record<string, Encounter> = {
+  creep: {
+    id: 'creep', name: 'Creeping bindweed', hazelnuts: 10,
+    enemies: [{ defId: 'bindweed', layer: 'understory' }, { defId: 'bindweed', layer: 'floor' }],
+  },
+  magpieRaid: {
+    id: 'magpieRaid', name: 'Magpie raid', hazelnuts: 12,
+    enemies: [{ defId: 'magpie', layer: 'canopy' }, { defId: 'magpie', layer: 'canopy' }, { defId: 'barnRat', layer: 'floor' }],
+  },
+  barnRats: {
+    id: 'barnRats', name: 'Barn rats', hazelnuts: 12,
+    enemies: [{ defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'roots' }],
+  },
+  tangleThief: {
+    id: 'tangleThief', name: 'Tangle and thief', hazelnuts: 14,
+    enemies: [
+      { defId: 'magpie', layer: 'canopy' }, { defId: 'bindweed', layer: 'understory' },
+      { defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'roots' },
+    ],
+  },
+  chokedHollow: {
+    id: 'chokedHollow', name: 'Choked hollow', hazelnuts: 14,
+    enemies: [
+      { defId: 'magpie', layer: 'canopy' }, { defId: 'bindweed', layer: 'understory' },
+      { defId: 'bindweed', layer: 'floor' }, { defId: 'bindweed', layer: 'roots' },
+    ],
+  },
+  glintsHoard: {
+    id: 'glintsHoard', name: "Glint's hoard", hazelnuts: 0, boss: true,
+    enemies: [
+      { defId: 'glint', layer: 'canopy' }, { defId: 'bindweed', layer: 'understory' },
+      { defId: 'barnRat', layer: 'floor' },
+    ],
+  },
+};
+
+export function enemyDef(id: string): EnemyDef {
+  const def = ENEMIES[id];
+  if (!def) throw new Error(`Unknown enemy ${id}`);
+  return def;
+}
