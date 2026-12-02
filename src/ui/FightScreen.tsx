@@ -104,8 +104,10 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       onAction(action);
       setSelection(null);
       setMessage(null);
+      return true;
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
+      return false;
     }
   }
 
@@ -134,7 +136,8 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         setSelection({ kind: 'hand', index });
         return;
       }
-      act({ type: 'play', handIndex: index });
+      const def = effectiveDef(card);
+      if (act({ type: 'play', handIndex: index })) setMessage(`${def.name}: ${def.text}`);
       return;
     }
     const def = effectiveDef(card);
@@ -258,6 +261,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       </div>
 
       <div className="info-line" aria-live="polite">
+        {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
             <AllyInfo
