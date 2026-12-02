@@ -56,7 +56,7 @@ export function App() {
     const timer = window.setTimeout(() => {
       if (playback.index >= (playback.after.lastTurnEvents?.length ?? 0)) setPlayback(null);
       else setPlayback({ ...playback, index: playback.index + 1 });
-    }, 350);
+    }, 450);
     return () => window.clearTimeout(timer);
   }, [playback]);
 
@@ -92,7 +92,7 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="run-bar" aria-disabled={!!playback}>
+      <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill" title="Burdock's health carries from fight to fight.">
           Burdock <b>{shownFight?.burdock.health ?? run.burdock.health}</b>/{run.burdock.maxHealth}

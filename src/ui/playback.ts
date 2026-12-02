@@ -48,5 +48,5 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
 
 export function playbackNumber(event: TurnEvent | undefined): string | null {
   if (event?.shown === undefined) return null;
-  return `${event.kind === 'growth' ? '+' : '−'}${event.shown}`;
+  return `${(event.amount ?? 0) > 0 ? '+' : '−'}${event.shown}`;
 }

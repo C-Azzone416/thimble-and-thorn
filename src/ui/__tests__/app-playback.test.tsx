@@ -51,9 +51,18 @@ describe('App playback lifecycle', () => {
     hooks.values[0] = run;
     hooks.values[3] = { before: run.fight, after, index: after.lastTurnEvents!.length };
     render();
-    vi.advanceTimersByTime(350);
+    vi.advanceTimersByTime(449);
+    expect(hooks.values[3]).not.toBeNull();
+    vi.advanceTimersByTime(1);
     expect(hooks.values[3]).toBeNull();
     expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
+  });
+
+  it('does not offer Skip when playback is not running', () => {
+    hooks.values[0] = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const screen = find(render(), e => e.type === FightScreen);
+    expect(screen.props.locked).toBe(false);
+    expect(screen.props.onSkip).toBeUndefined();
   });
 
   it('clears fight review when leaving for the menu and starting a run', () => {
