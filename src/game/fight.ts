@@ -273,7 +273,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
   state.acorns -= def.cost;
 
   if (def.kind === 'creature') {
-    const host = target.allyUid ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
+    const host = target.allyUid !== undefined ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
     const layer = host?.layer ?? target.layer ?? def.layer!;
     const slot = host?.slot ?? target.slot ?? openSlots(state, layer)[0];
     const ally = createAlly(uid(state, 'a'), card, layer, slot);
@@ -491,7 +491,7 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('creeping')) {
       foe.maxHealth += 1;
       foe.health += 1;
-      event(state, 'growth', foe.uid, foe.uid, '', 1, 1);
+      event(state, 'growth', foe.uid, foe.uid, `${def.name} grows.`, 1, 1);
     }
   }
   const captain = state.foes.find((f) => enemyDef(f.defId).traits.includes('captain'));

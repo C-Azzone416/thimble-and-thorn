@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { botRun } from '../bot';
+import { botRun, botTurn } from '../bot';
 import { balanceStats } from '../balance';
 import { POST_FIGHT_HEAL, chooseNode, fightAction, loadRun, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { effectiveDef, STARTING_DECK } from '../cards';
@@ -28,7 +28,6 @@ function verifyState(before: FightState, after: FightState) {
 }
 
 function verifyEventLog(before: FightState, after: FightState) {
-  // Growth currently has no log entry; its health change is checked by replay.
   const lines = after.lastTurnEvents!.map(e => e.text).filter(Boolean);
   // The fight log keeps only its final 40 lines.
   expect(after.log).toEqual([...before.log, ...lines].slice(-40));
@@ -37,7 +36,7 @@ function verifyEventLog(before: FightState, after: FightState) {
     [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
     [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
     [/is driven off/, 'drivenOff'], [/^The way is clear/, 'clear'],
-    [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'],
+    [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
     [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
   ];
   const loggedKinds = lines.map(line => kinds.find(([pattern]) => pattern.test(line))?.[1]);
@@ -228,6 +227,31 @@ describe('a run through The Hedge', () => {
     expect(emerged).toMatchObject({ uid: hidden.uid, layer: host.layer, slot: host.slot, baseAttack: 3, maxHealth: 6, health: 6 });
   });
 
+  it('burrows under the front ally facing the greatest threat', () => {
+    const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
+    let fight = run.fight!;
+    fight.hand = ['fennick', 'hob', 'tansy', 'delve'].map((defId, i) => ({ uid: `test${i}`, defId, upgraded: false }));
+    fight.acorns = 20;
+    fight = playCard(fight, 0, { layer: 'floor', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'roots', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'roots', slot: 1 });
+    const [weak, front, back] = fight.allies;
+    fight.foes = [
+      { ...fight.foes[0], uid: 'threat1', layer: 'floor', attack: 1 },
+      { ...fight.foes[0], uid: 'threat2', layer: 'roots', attack: 4 },
+      { ...fight.foes[0], uid: 'threat3', layer: 'roots', attack: 3 },
+    ];
+    fight.burdock.abilityUsed = true;
+    run.fight = fight;
+    let selected = '';
+    botTurn(run, undefined, (_before, after) => {
+      if (!selected) selected = after.allies.find(a => a.burrowed)?.uid ?? '';
+    });
+    expect(selected).toBe(front.uid);
+    expect(selected).not.toBe(weak.uid);
+    expect(selected).not.toBe(back.uid);
+  });
+
   it('retains a burrowed card in the deck after victory', () => {
     const start = newRun(1);
     const delve = { uid: 'test-delve', defId: 'delve', upgraded: false };
@@ -261,7 +285,7 @@ describe('a run through The Hedge', () => {
       ]);
       for (const event of after.lastTurnEvents!) {
         if (event.kind === 'emerge') emergences++;
-        if (event.shown !== undefined && event.text) expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
+        if (event.shown !== undefined && event.kind !== 'growth') expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
         if (event.amount !== undefined && event.target) {
           health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
         }

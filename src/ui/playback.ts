@@ -41,7 +41,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
     // Keep the departing token for its event so the animation can be seen.
     if (event.kind === 'knockout' && event !== after.lastTurnEvents?.[index - 1]) state.allies = state.allies.filter(a => a.uid !== event.target);
     if (event.kind === 'drivenOff' && event !== after.lastTurnEvents?.[index - 1]) state.foes = state.foes.filter(f => f.uid !== event.target);
-    if (event.text) state.log.push(event.text);
+    state.log.push(event.text);
   }
   return state;
 }

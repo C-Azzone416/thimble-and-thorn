@@ -113,7 +113,8 @@ describe('ending the turn', () => {
     for (const kind of ['strike', 'guard', 'prickly', 'growth', 'turn']) {
       expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
     }
-    expect(s.lastTurnEvents!.filter(e => e.text).map(e => e.text)).toEqual(s.log.slice(before.log.length));
+    expect(s.lastTurnEvents!.find(e => e.kind === 'growth')?.text).toBe('Bindweed grows.');
+    expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
   });
 
   it('records snare, knockout and Burdock falling', () => {
@@ -300,8 +301,6 @@ describe('placing creatures', () => {
     expect(s.allies[0]).toMatchObject({ layer: 'understory', slot: 2 });
   });
 });
-
-
 
 describe('Burrow', () => {
   function tucked(host = 'hob', encounter = 'creep', time: FightState['time'] = 'day') {

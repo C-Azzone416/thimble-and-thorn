@@ -1,5 +1,5 @@
 import { effectiveDef } from './cards';
-import { allyAttack, cannotPlayReason, foeIntents, foesIn, openSlots, targetKindFor, type Target } from './fight';
+import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
 import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
@@ -13,8 +13,13 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   if (kind === 'none') return {};
   if (kind === 'slot') {
     if (def.keywords?.includes('burrow')) {
-      const host = fight.allies.find(a => !a.burrowed);
-      if (host) return { allyUid: host.uid };
+      const intents = foeIntents(fight);
+      const hosts = LAYERS.flatMap(layer => { const ally = frontAlly(fight, layer); return ally && !ally.burrowed ? [ally] : []; });
+      hosts.sort((a, b) => {
+        const threat = (uid: string) => intents.filter(i => i.target === uid).reduce((sum, i) => sum + i.damage, 0);
+        return threat(b.uid) - threat(a.uid);
+      });
+      if (hosts[0]) return { allyUid: hosts[0].uid };
     }
     // Home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
