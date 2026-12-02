@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 2: Hob the hedgehog. Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): berry red #a04458 (scarf)
+  Species markings (this piece only): spines bark #4e3b2a to clay #94704a
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#dfc896"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="gTan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4a06c"/><stop offset="1" stop-color="#94704a"/></linearGradient><linearGradient id="gClay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94704a"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M0 0H26C22 50 28 100 24 150H0Z" fill="#94704a" opacity=".35"/><path d="M200 0H176C180 50 172 100 176 150H200Z" fill="#94704a" opacity=".35"/><path d="M0 134C40 124 90 130 130 126C160 124 185 128 200 124V150H0Z" fill="#94704a" opacity=".55"/><path d="M168 150C166 128 172 112 184 100C182 116 184 134 190 150Z" fill="#738a55" opacity=".6"/><path d="M12 150C12 132 18 120 28 112C28 126 30 140 34 150Z" fill="#738a55" opacity=".6"/><ellipse cx="100" cy="143" rx="38" ry="4" fill="#4e3b2a" opacity=".35"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M62 134L45 111L55 97L42 88L55 79L45 65L60 61L56 46L70 47L71 31L84 37L90 23L100 34L110 23L116 37L129 31L130 47L144 46L140 61L155 65L145 79L158 88L145 97L155 111L138 134Z" fill="url(#gClay)"/>
+<path d="M84 140H98V145H83Z" fill="url(#gClay)"/><path d="M102 140H116V145H102Z" fill="url(#gClay)"/>
+<path d="M82 74C78 96 80 116 84 140H116C120 116 122 96 118 74C108 68 92 68 82 74Z" fill="url(#gSand)"/><path d="M80 118H120V124H80Z" fill="url(#gClay)"/><circle cx="100" cy="121" r="3.4" fill="url(#gCream)"/>
+<path d="M82 78C74 86 70 96 70 106L77 108C78 100 82 94 88 88Z" fill="url(#gTan)"/><circle cx="73.5" cy="109" r="4.4" fill="url(#gSand)"/>
+<path d="M118 78C126 86 130 96 130 106L123 108C122 100 118 94 112 88Z" fill="url(#gTan)"/><circle cx="126.5" cy="109" r="4.4" fill="url(#gSand)"/>
+<path d="M66 112L62 40C62 34 70 34 70 40L76 108Z" fill="url(#gCream)"/><ellipse cx="64" cy="33" rx="7.5" ry="10.5" fill="url(#gSand)"/>
+<path d="M84 70C92 78 108 78 116 70L118 78C108 86 92 86 82 78Z" fill="#a04458"/><path d="M110 78L116 94L122 92L116 76Z" fill="#a04458"/>
+<circle cx="80" cy="52" r="4.5" fill="url(#gTan)"/><circle cx="120" cy="52" r="4.5" fill="url(#gTan)"/>
+<path d="M79 52C79 38 121 38 121 52C121 62 110 70 100 76C90 70 79 62 79 52Z" fill="url(#gCream)"/>
+<path d="M76 54L74 42L82 46L84 34L92 42L100 30L108 42L116 34L118 46L126 42L124 54C116 44 84 44 76 54Z" fill="url(#gClay)"/>
+<circle cx="100" cy="73" r="3.2" fill="#4e3b2a" stroke="none"/>
+<circle cx="91" cy="54" r="2" fill="#4e3b2a" stroke="none"/><circle cx="90.3" cy="53.2" r="0.70" fill="#f1e5c6" stroke="none"/><circle cx="109" cy="54" r="2" fill="#4e3b2a" stroke="none"/><circle cx="108.3" cy="53.2" r="0.70" fill="#f1e5c6" stroke="none"/></g>
+</svg>

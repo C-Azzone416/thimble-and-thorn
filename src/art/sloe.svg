@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
-<!-- PLACEHOLDER art, pass 1: Sloe the stoat. Replace with the real painting when it arrives.
+<!-- PLACEHOLDER art, pass 1 (revised in pass 2: black tail tip, narrow muzzle, smaller ears and tail): Sloe the stoat. Replace with the real painting when it arrives.
   Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
   Accent (this card only): plum #7a4f86
+  Species markings (this piece only): charcoal tail tip #3d3a36
   Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
 <defs><linearGradient id="gCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#dfc896"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="gTan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4a06c"/><stop offset="1" stop-color="#94704a"/></linearGradient><linearGradient id="gClay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94704a"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94704a"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient></defs>
 <g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M8 150C12 112 28 84 50 66C40 92 32 122 30 150Z" fill="#4b5f3d" opacity=".7"/><path d="M192 150C188 112 172 84 150 66C160 92 168 122 170 150Z" fill="#4b5f3d" opacity=".7"/>
 <path d="M0 138C30 128 70 128 100 132C140 128 170 130 200 138V150H0Z" fill="#4b5f3d" opacity=".7"/><ellipse cx="104" cy="144" rx="34" ry="4" fill="#4e3b2a" opacity=".35"/></g>
 <g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M88 64C78 90 74 122 72 144H128C126 122 122 90 112 64Z" fill="#7a4f86"/>
-<path d="M108 126C132 134 152 128 158 108C160 100 158 94 162 86C170 96 172 112 166 126C158 142 132 148 108 140Z" fill="url(#gTan)"/><path d="M162 86C169 95 171 104 170 112C166 108 160 100 159 92Z" fill="#4e3b2a"/>
+<path d="M108 128C124 134 140 130 146 118C150 110 150 104 154 98C160 104 160 116 154 126C146 140 126 146 108 140Z" fill="url(#gTan)"/><path d="M147 114C150 108 151 102 154 98C159 103 160 112 157 120C153 120 149 118 147 114Z" fill="#3d3a36"/>
 <path d="M92 120H100V142H91Z" fill="url(#gTan)"/><path d="M101 120H109V142H102Z" fill="url(#gTan)"/><path d="M90 138H100V145H89Z" fill="#4e3b2a"/><path d="M102 138H110V145H102Z" fill="#4e3b2a"/>
 <path d="M93 50H107L109 74H91Z" fill="url(#gTan)"/><path d="M96 54H104L105 74H95Z" fill="url(#gCream)" stroke="none"/>
 <path d="M90 70C87 92 89 110 93 124H107C111 110 113 92 110 70Z" fill="url(#gTan)"/><path d="M97 72C95 92 97 110 99 122H101C103 110 105 92 103 72Z" fill="url(#gCream)" stroke="none"/>
@@ -15,7 +16,7 @@
 <path d="M90 74C82 82 78 92 78 100L84 102C85 94 88 88 93 82Z" fill="url(#gTan)"/><path d="M110 74C118 82 122 92 122 100L116 102C115 94 112 88 107 82Z" fill="url(#gTan)"/>
 <path d="M79 104L83 104L71 124Z" fill="url(#gCream)"/><path d="M117 104L121 104L129 124Z" fill="url(#gCream)"/><circle cx="81" cy="103" r="4.2" fill="url(#gSand)"/><circle cx="119" cy="103" r="4.2" fill="url(#gSand)"/>
 <path d="M91 66C97 71 103 71 109 66L109 74C103 79 97 79 91 74Z" fill="#7a4f86"/>
-<circle cx="87" cy="40" r="3.8" fill="url(#gTan)"/><circle cx="113" cy="40" r="3.8" fill="url(#gTan)"/>
-<ellipse cx="100" cy="46" rx="14" ry="11" fill="url(#gTan)"/><ellipse cx="100" cy="51" rx="6" ry="4.4" fill="url(#gCream)" stroke="none"/><circle cx="100" cy="52" r="1.8" fill="#4e3b2a" stroke="none"/>
-<circle cx="93" cy="44" r="1.6" fill="#4e3b2a" stroke="none"/><circle cx="92.4" cy="43.4" r="0.5599999999999999" fill="#f1e5c6" stroke="none"/><circle cx="107" cy="44" r="1.6" fill="#4e3b2a" stroke="none"/><circle cx="106.4" cy="43.4" r="0.5599999999999999" fill="#f1e5c6" stroke="none"/></g>
+<circle cx="89" cy="40" r="2.8" fill="url(#gTan)"/><circle cx="111" cy="40" r="2.8" fill="url(#gTan)"/>
+<path d="M87 42C88 33 112 33 113 42C113 51 106 58 100 61C94 58 87 51 87 42Z" fill="url(#gTan)"/><ellipse cx="100" cy="53.5" rx="4.4" ry="5.4" fill="url(#gCream)" stroke="none"/><circle cx="100" cy="58" r="1.5" fill="#4e3b2a" stroke="none"/>
+<circle cx="94" cy="44" r="1.6" fill="#4e3b2a" stroke="none"/><circle cx="93.4" cy="43.4" r="0.56" fill="#f1e5c6" stroke="none"/><circle cx="106" cy="44" r="1.6" fill="#4e3b2a" stroke="none"/><circle cx="105.4" cy="43.4" r="0.56" fill="#f1e5c6" stroke="none"/></g>
 </svg>
