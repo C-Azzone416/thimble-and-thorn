@@ -3,7 +3,7 @@
   Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
   Accent (this card only): dew teal #5aa4a6
   Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
-<defs><linearGradient id="gSage" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab88a"/><stop offset="1" stop-color="#738a55"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b5f3d"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient></defs>
+<defs><linearGradient id="gSage" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab88a"/><stop offset="1" stop-color="#738a55"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#738a55"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient></defs>
 <g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M150 0C160 30 150 60 120 80C130 50 126 20 100 0Z" fill="#4e3b2a" opacity=".45"/><path d="M0 90C20 100 30 120 28 150H0Z" fill="#4e3b2a" opacity=".45"/></g>
 <g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M18 127C10 134 6 140 2 148" fill="none"/>
 <path d="M16 128C38 70 108 32 186 28C172 92 106 134 16 128Z" fill="url(#gSage)"/>
