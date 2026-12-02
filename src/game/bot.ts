@@ -12,6 +12,10 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   const kind = targetKindFor(card);
   if (kind === 'none') return {};
   if (kind === 'slot') {
+    if (def.keywords?.includes('burrow')) {
+      const host = fight.allies.find(a => !a.burrowed);
+      if (host) return { allyUid: host.uid };
+    }
     // Home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
     const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
@@ -43,12 +47,13 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
-export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void): RunState {
+export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: (before: FightState, after: FightState) => void): RunState {
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
     if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
       run = fightAction(run, { type: 'burdock', allyUid: fight.allies[0].uid });
+      onAction?.(fight, run.fight!);
       continue;
     }
     // creatures first, then everything else, most expensive first
@@ -61,26 +66,28 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
       if (!target) continue;
       if (cannotPlayReason(fight, i, target)) continue;
       run = fightAction(run, { type: 'play', handIndex: i, target });
+      onAction?.(fight, run.fight!);
       played = true;
       break;
     }
     if (!played) {
       const result = fightAction(run, { type: 'endTurn' });
       onEndTurn?.(fight, result.fight!);
+      onAction?.(fight, result.fight!);
       return result;
     }
   }
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void): RunState {
   let run = start;
   for (let step = 0; step < maxSteps; step++) {
     const before = run;
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
     if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
-    else if (s.type === 'fight') run = botTurn(run, onEndTurn);
+    else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction);
     else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');

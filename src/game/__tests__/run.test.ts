@@ -3,6 +3,7 @@ import { botRun } from '../bot';
 import { balanceStats } from '../balance';
 import { POST_FIGHT_HEAL, chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { STARTING_DECK } from '../cards';
+import { endTurn, playCard } from '../fight';
 import type { FightState } from '../types';
 
 describe('a run through The Hedge', () => {
@@ -97,8 +98,51 @@ describe('a run through The Hedge', () => {
     expect(run.deck[0].upgraded).toBe(true);
   });
 
+  it('conserves cards through every bot fight action', () => {
+    const allCards = (state: FightState) => [
+      ...state.drawPile, ...state.hand, ...state.discard,
+      ...state.allies.flatMap(a => [a.card, ...(a.gear ? [a.gear] : []), ...(a.burrowed ? [a.burrowed.card] : [])]),
+    ].map(card => card.uid).sort();
+    let actions = 0;
+    let burrows = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      botRun(newRun(seed), 2000, undefined, undefined, (before, after) => {
+        actions++;
+        if (after.allies.some(a => a.burrowed)) burrows++;
+        for (const ally of after.allies) {
+          expect(ally.burrowed?.burrowed).toBeFalsy();
+          expect(ally.burrowed?.gear).toBeFalsy();
+        }
+        expect(allCards(after)).toEqual(allCards(before));
+      });
+    }
+    expect(actions).toBeGreaterThan(120);
+    expect(burrows).toBeGreaterThan(0);
+  });
+
+  it('retains a burrowed card in the deck after victory', () => {
+    const start = newRun(1);
+    const delve = { uid: 'test-delve', defId: 'delve', upgraded: false };
+    start.deck.push(delve);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    let fight = run.fight!;
+    const host = fight.hand.find(c => c.defId === 'fennick')!;
+    fight.hand = [host, delve, { uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
+    fight.drawPile = fight.drawPile.filter(c => c.uid !== host.uid && c.uid !== delve.uid);
+    fight.acorns = 10;
+    fight = playCard(fight, 0);
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    fight.foes = [{ ...fight.foes[0], health: 1 }];
+    run.fight = fight;
+    const won = fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
+    expect(won.screen.type).toBe('reward');
+    expect(won.deck.filter(c => c.uid === delve.uid)).toHaveLength(1);
+    expect(won.fight!.allies[0].burrowed?.card.uid).toBe(delve.uid);
+  });
+
   it('replays health changes on every turn of seeded bot fights', () => {
     let turns = 0;
+    let emergences = 0;
     const verify = (before: FightState, after: FightState) => {
       turns++;
       const health = new Map<string, number>([
@@ -107,6 +151,7 @@ describe('a run through The Hedge', () => {
         ...before.foes.map((f): [string, number] => [f.uid, f.health]),
       ]);
       for (const event of after.lastTurnEvents!) {
+        if (event.kind === 'emerge') emergences++;
         if (event.shown !== undefined && event.text) expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
         if (event.amount !== undefined && event.target) {
           health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
@@ -119,6 +164,15 @@ describe('a run through The Hedge', () => {
     };
     for (let seed = 1; seed <= 120; seed++) botRun(newRun(seed), 2000, verify);
     expect(turns).toBeGreaterThan(120);
+    let fight = chooseNode(newRun(1), nextChoices(newRun(1))[0].id).fight!;
+    fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: false }];
+    fight.acorns = 10;
+    fight = playCard(fight, 0, { layer: 'floor' });
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    fight.allies[0].health = 1;
+    fight.foes.forEach(f => { f.health = 30; f.attack = 3; });
+    verify(fight, endTurn(fight));
+    expect(emergences).toBeGreaterThan(0);
   });
 
   it('every bot run ends in victory or defeat, never stuck', () => {

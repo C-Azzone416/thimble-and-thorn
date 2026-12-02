@@ -32,6 +32,7 @@ Add a seed on the title screen (or leave it blank) to replay the same run.
 
 | Keyword | Meaning |
 | --- | --- |
+| Burrow | May be played under an ally; emerges when its host is knocked out |
 | Den | +1 attack for each other creature in its row |
 | Scurry | Once per turn, may move to a neighbouring row |
 | Prickly | Deals 1 damage back to whatever strikes it |
