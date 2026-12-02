@@ -3,11 +3,12 @@ import { effectiveDef } from '../game/cards';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Keyword, type Layer } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Keyword, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
 import { TimeIcon } from './icons';
+import { playbackNumber } from './playback';
 
 const KEYWORD_NAMES: Record<Keyword, string> = {
   den: 'Den',
@@ -46,9 +47,14 @@ interface Props {
   fight: FightState;
   onAction: (action: FightAction) => void;
   locked: boolean;
+  event?: TurnEvent;
+  eventBefore?: FightState;
+  onSkip?: () => void;
+  skipLabel?: string;
+  highlightLog?: boolean;
 }
 
-export function FightScreen({ fight, onAction, locked }: Props) {
+export function FightScreen({ fight, onAction, locked, event, eventBefore, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
   const intents = useMemo(() => foeIntents(fight), [fight]);
@@ -125,6 +131,7 @@ export function FightScreen({ fight, onAction, locked }: Props) {
   }
 
   function clickAlly(ally: Ally) {
+    if (locked) return;
     if (!live) {
       setSelection({ kind: 'ally', uid: ally.uid });
       return;
@@ -140,6 +147,7 @@ export function FightScreen({ fight, onAction, locked }: Props) {
   }
 
   function clickFoe(foe: Foe) {
+    if (locked) return;
     if (live && selection?.kind === 'hand' && handTarget === 'foe') {
       const reason = cannotPlayReason(fight, selection.index, { foeUid: foe.uid });
       if (reason) return setMessage(reason);
@@ -200,10 +208,14 @@ export function FightScreen({ fight, onAction, locked }: Props) {
               wantsFoe={wantsFoe}
               onAlly={clickAlly}
               onFoe={clickFoe}
+              event={event}
+              number={eventBefore ? playbackNumber(event, eventBefore) : null}
+              locked={locked}
             />
           ))}
           </div>
-          <div className="den">
+          <div className={`den${event?.target === 'burdock' && event.kind === 'strike' ? ' playback-hit' : ''}`}>
+            {event?.target === 'burdock' && eventBefore && <span className="playback-number" key={eventBefore.log.length}>{playbackNumber(event, eventBefore)}</span>}
             <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
             <div className="den-body">
               <div className="den-line">
@@ -266,16 +278,16 @@ export function FightScreen({ fight, onAction, locked }: Props) {
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
+        {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
-        </button>
+        </button>}
       </div>
 
-      <details className="log">
+      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || undefined}>
         <summary>What happened</summary>
         <ol>
           {fight.log.slice(-14).map((line, i) => (
-            <li key={`${fight.log.length}-${i}`}>{line}</li>
+            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
           ))}
         </ol>
       </details>
@@ -295,9 +307,12 @@ interface RowProps {
   wantsFoe: boolean;
   onAlly: (a: Ally) => void;
   onFoe: (f: Foe) => void;
+  event?: TurnEvent;
+  number: string | null;
+  locked: boolean;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, wantsFoe, onAlly, onFoe }: RowProps) {
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, wantsFoe, onAlly, onFoe, event, number, locked }: RowProps) {
   const open = new Set(openSlots(fight, layer));
   const frontUid = fight.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot)[0]?.uid;
   const foes = fight.foes.filter((f) => f.layer === layer);
@@ -331,10 +346,12 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           <button
             key={ally.uid}
             type="button"
-            className={`tok ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
+            disabled={locked}
+            className={`tok${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
+            {event?.target === ally.uid && number && <span className="playback-number" key={fight.log.length}>{number}</span>}
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">
               {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
@@ -362,10 +379,12 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           <button
             key={foe.uid}
             type="button"
-            className={`tok foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
+            disabled={locked}
+            className={`tok${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
+            {event?.target === foe.uid && number && <span className="playback-number" key={fight.log.length}>{number}</span>}
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">{def.species}</span>
             <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
