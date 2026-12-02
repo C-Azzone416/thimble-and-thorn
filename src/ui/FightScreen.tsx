@@ -378,8 +378,10 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
             <span className="tok-content">
+            <span className="tok-heading">
             <span className="tok-name">{def.name}</span>
-            {ally.burrowed && <span className="burrow-badge">↓ {effectiveDef(ally.burrowed.card).name}</span>}
+            {ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
+            </span>
             <span className="tok-sub">
               {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
             </span>

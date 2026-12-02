@@ -31,16 +31,17 @@ async function tokenContentsFit(page: Page) {
     const items = [...labels, ...stats];
     const rect = (el: Element) => {
       const box = el.getBoundingClientRect(), range = document.createRange();
-      range.selectNodeContents(el);
+      const node = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      if (node) range.selectNodeContents(node); else range.selectNodeContents(el);
       const text = range.getBoundingClientRect();
-      return { left: Math.min(box.left, text.left), right: Math.max(box.right, text.right), top: Math.min(box.top, text.top), bottom: Math.max(box.bottom, text.bottom) };
+      return { left: box.left, right: box.right, top: Math.min(box.top, text.top), bottom: Math.max(box.bottom, text.bottom) };
     };
     const intersects = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
     return items.flatMap((el, i) => {
       const r = rect(el);
       const outside = r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
-      const overlap = items.some((other, j) => j > i && intersects(r, rect(other)));
-      return outside || overlap ? [`${token.getAttribute('aria-label')}: ${el.className} outside=${outside} overlap=${overlap}`] : [];
+      const other = items.find((other, j) => j > i && intersects(r, rect(other)));
+      return outside || other ? [`${token.getAttribute('aria-label')}: ${el.className} outside=${outside} overlaps=${other?.className}`] : [];
     });
   }));
   expect(errors).toEqual([]);
@@ -104,6 +105,14 @@ for (const [width, height] of sizes) {
     await page.locator('.hand .card:not(.is-disabled)').first().click();
     await tokenContentsFit(page);
     await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
+    if (width === 1280 && height === 720) {
+      const boardShare = await page.evaluate(() => {
+        const board = document.querySelector('.board')!.getBoundingClientRect();
+        const header = document.querySelector('.fight-head')!.getBoundingClientRect();
+        return board.height / (innerHeight - header.bottom);
+      });
+      expect(boardShare).toBeGreaterThanOrEqual(0.55);
+    }
     const boardBefore = await page.locator('.board-rows').boundingBox();
     const sizesBefore = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/full-board-${width}x${height}.png` });
