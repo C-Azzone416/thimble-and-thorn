@@ -47,7 +47,7 @@ Add a seed on the title screen (or leave it blank) to replay the same run.
 
 - Map: Fight → Fight (pick one of two) → Lost and found / Rest / Trader (two offered) → Fight (pick one of two) → Boss. Every path has three fights.
 - Enemies: Bindweed (grows each turn), Magpies (snatch gear), Barn rats.
-- Boss: **Glint**, the magpie captain (23 health). Calls a magpie every third turn and gains 1 attack each time a magpie snatches gear.
+- Boss: **Glint**, the magpie captain (21 health). Calls a magpie every third turn and gains 1 attack each time a magpie snatches gear.
 - Starting deck (10): Tansy (wren), Sloe (stoat), Fennick ×2 (dormouse), Pebble (toad), Hob (hedgehog), Pin Lance, Thimble Helm, Dewfall, Thrown Acorn.
 
 ## Code layout
