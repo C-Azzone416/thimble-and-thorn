@@ -12,6 +12,10 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   const kind = targetKindFor(card);
   if (kind === 'none') return {};
   if (kind === 'slot') {
+    if (def.keywords?.includes('burrow')) {
+      const host = fight.allies.find(a => !a.burrowed);
+      if (host) return { allyUid: host.uid };
+    }
     // Home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
     const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];

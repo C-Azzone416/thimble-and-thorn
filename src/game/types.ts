@@ -27,6 +27,7 @@ export type CardKind = 'creature' | 'gear' | 'trick';
 
 /** Keywords that live on creatures (printed or granted by gear). */
 export type Keyword =
+  | 'burrow'
   | 'den' // +1 attack for each other ally in its row
   | 'scurry' // once per turn, may move to a neighbouring row
   | 'prickly' // deals 1 damage back to whatever strikes it
@@ -110,6 +111,7 @@ export interface Ally {
   maxHealth: number;
   guard: number;
   gear: CardInstance | null;
+  burrowed?: Ally | null;
   /** Fight-long bonus from tricks like Rally Call. */
   bonusAttack: number;
   movedThisTurn: boolean;
@@ -128,7 +130,7 @@ export interface Foe {
 export type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
-  kind: 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn';
+  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */

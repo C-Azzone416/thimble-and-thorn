@@ -11,6 +11,7 @@ import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
 
 const KEYWORD_NAMES: Record<Keyword, string> = {
+  burrow: 'Burrow',
   den: 'Den',
   scurry: 'Scurry',
   prickly: 'Prickly',
@@ -20,6 +21,7 @@ const KEYWORD_NAMES: Record<Keyword, string> = {
 };
 
 export const KEYWORD_HELP: Record<Keyword, string> = {
+  burrow: 'Can be played tucked under an ally in its row, and comes out when that ally is knocked out.',
   den: '+1 attack for each other creature in its row.',
   scurry: 'Once per turn, may move to a neighbouring row.',
   prickly: 'Deals 1 damage back to whatever strikes it.',

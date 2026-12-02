@@ -94,8 +94,8 @@ add({
 });
 add({
   id: 'delve', name: 'Delve', kind: 'creature', cost: 3, species: 'Mole', rarity: 'uncommon',
-  layer: 'roots', attack: 2, health: 5, onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'floor'] },
-  text: 'When played, deal 1 damage to each enemy in the roots and on the forest floor.',
+  layer: 'roots', attack: 2, health: 5, keywords: ['burrow'], onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'floor'] },
+  text: 'Burrow. When played, deal 1 damage to each enemy in the roots and on the forest floor.',
   flavor: 'The ground shifts, and something gives way.',
 });
 add({

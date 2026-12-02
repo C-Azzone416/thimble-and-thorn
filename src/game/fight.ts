@@ -151,6 +151,15 @@ function knockOut(state: FightState, ally: Ally) {
   state.discard.push(ally.card);
   if (ally.gear) state.discard.push(ally.gear);
   event(state, 'knockout', null, ally.uid, `${effectiveDef(ally.card).name} is knocked out.`);
+  if (ally.burrowed) {
+    const emerged = ally.burrowed;
+    emerged.layer = ally.layer;
+    emerged.slot = ally.slot;
+    emerged.health = emerged.maxHealth;
+    emerged.movedThisTurn = false;
+    state.allies.push(emerged);
+    event(state, 'emerge', ally.uid, emerged.uid, `${effectiveDef(emerged.card).name} digs out of the ${LAYER_NAMES[ally.layer].toLowerCase()}.`, emerged.health);
+  }
 }
 
 function healAlly(ally: Ally, amount: number) {
@@ -228,6 +237,14 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
   const def = effectiveDef(card);
   if (def.cost > state.acorns) return 'Not enough acorns.';
   if (def.kind === 'creature') {
+    if (target.allyUid !== undefined) {
+      if (!def.keywords?.includes('burrow')) return 'This creature cannot burrow.';
+      const host = state.allies.find(a => a.uid === target.allyUid);
+      if (!host) return 'Choose one of your creatures.';
+      if (host.burrowed) return 'That creature already has a burrowed ally.';
+      if (target.layer !== undefined && target.layer !== host.layer) return 'Choose a host in that row.';
+      return null;
+    }
     const layer = target.layer ?? def.layer!;
     const open = openSlots(state, layer);
     if (open.length === 0) return `The ${LAYER_NAMES[layer].toLowerCase()} row is full.`;
@@ -253,9 +270,10 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
   state.acorns -= def.cost;
 
   if (def.kind === 'creature') {
-    const layer = target.layer ?? def.layer!;
-    const slot = target.slot ?? openSlots(state, layer)[0];
-    state.allies.push({
+    const host = target.allyUid ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
+    const layer = host?.layer ?? target.layer ?? def.layer!;
+    const slot = host?.slot ?? target.slot ?? openSlots(state, layer)[0];
+    const ally: Ally = {
       uid: uid(state, 'a'),
       card,
       layer,
@@ -267,8 +285,9 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
       gear: null,
       bonusAttack: 0,
       movedThisTurn: false,
-    });
-    log(state, `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
+    };
+    if (host) host.burrowed = ally; else state.allies.push(ally);
+    log(state, host ? `${def.name} burrows beneath ${effectiveDef(host.card).name}.` : `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
     if (def.onPlay?.type === 'draw') drawCards(state, def.onPlay.amount);
     if (def.onPlay?.type === 'damageLayers') {
       for (const foe of state.foes) if (def.onPlay.layers.includes(foe.layer)) foe.health -= def.onPlay.amount;
@@ -353,6 +372,7 @@ export function moveAlly(prev: FightState, allyUid: string, to: Layer, slot?: nu
   const ally = state.allies.find((a) => a.uid === allyUid)!;
   ally.slot = slot ?? openSlots(state, to)[0];
   ally.layer = to;
+  if (ally.burrowed) { ally.burrowed.layer = to; ally.burrowed.slot = ally.slot; }
   ally.movedThisTurn = true;
   log(state, `${effectiveDef(ally.card).name} scurries to the ${SLOT_NAMES[ally.slot]} of the ${LAYER_NAMES[to].toLowerCase()}.`);
   return state;
