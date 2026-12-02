@@ -452,29 +452,37 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .board { height: 100%; min-height: 0; padding: 6px; gap: 4px; }
 .board-rows { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); }
 .slot, .tok { min-height: 0; }
-.tok { overflow: hidden; padding: 3px 4px 20px; gap: 0; }
+.tok { overflow: hidden; padding: 2px 3px; gap: 0; container-type: size; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.tok-content { display: grid; align-content: start; min-width: 0; min-height: 0; overflow: hidden; }
+.tok-name, .tok-sub, .intent, .burrow-badge { display: block; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tok-name { font-size: .85rem; }
 .tok-sub, .intent { font-size: .65rem; }
 .tok-kw span { font-size: .56rem; padding: 0 3px; }
-.tok-stats { bottom: 2px; left: auto; right: 3px; gap: 3px; }
+.tok-kw { flex-wrap: nowrap; overflow: hidden; }
+.tok-kw .home { order: -1; }
+.tok-stats { position: static; gap: 3px; }
 .tok-stats span { font-size: .8rem; padding: 0 5px; }
+@container (max-height: 90px) { .tok-sub { display: none; } }
+@container (max-height: 75px) { .tok-kw span:not(.home) { display: none; } }
+@container (max-height: 58px) { .burrow-badge { display: none; } }
 .den { flex: 0 0 auto; margin-top: 0; padding: 4px 8px; }
 .den-portrait { width: 38px; height: 38px; }
-.info-line { min-height: 0; max-height: 3em; overflow: auto; }
-.hand-bar, .hand-bar.is-playing { position: static; padding: 2px 0; background: none; }
+.info-line { min-height: 0; height: 3em; overflow: auto; }
+.hand-bar, .hand-bar.is-playing { position: static; height: 194px; padding: 2px 0; background: none; }
 .hand { padding: 2px 4px; }
 .hand .card { width: 138px; height: 190px; aspect-ratio: auto; }
 .hand .card .art { flex: 0 0 50px; min-height: 0; aspect-ratio: auto; }
 .hand .card .species { display: none; }
 .hand .card .text { flex: 0 0 auto; font-size: 11px; white-space: normal; overflow: visible; }
-.log { max-height: 3em; overflow: auto; }
+.log { height: 3em; overflow: auto; }
 @media (max-height: 680px) {
+  .hand-bar, .hand-bar.is-playing { height: 94px; }
   .hand .card { height: 90px; }
   .hand .card .art { display: none; }
   .hand .card .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 480px) {
-  .tok { padding: 3px 2px 24px; }
+  .tok { padding: 2px; }
   .tok-name { font-size: .64rem; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .app:has(.fight) .run-bar { gap: 3px 6px; }
@@ -490,7 +498,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .den-line b { font-size: .9rem; }
   .den .btn.small { font-size: .75rem; padding: 2px 8px; }
   .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
-  .hand-bar, .hand-bar.is-playing { padding: 2px 0; }
+  .info-line:has(.fight-help) { display: block; visibility: hidden; }
+  .hand-bar, .hand-bar.is-playing { height: calc(clamp(80px, 12vh, 100px) + 34px); padding: 2px 0; }
   .hand .card { width: 0; min-height: 0; height: clamp(80px, 12vh, 100px); }
   .hand .card .art { display: none; }
   .hand .card .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }

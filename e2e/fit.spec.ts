@@ -44,6 +44,7 @@ async function load(page: Page, run: RunState) {
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
   await page.reload();
   await page.getByRole('button', { name: 'Continue run' }).click();
+  await page.evaluate(() => document.fonts.ready);
 }
 
 async function noHorizontalOverflow(page: Page) {
@@ -95,12 +96,18 @@ for (const [width, height] of sizes) {
     await fightFits(page);
     await page.locator('.hand .card:not(.is-disabled)').first().click();
     await tokenContentsFit(page);
+    const boardBefore = await page.locator('.board-rows').boundingBox();
+    const sizesBefore = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
+    if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/full-board-${width}x${height}.png` });
     await page.getByRole('button', { name: 'End turn' }).click();
     await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
     await page.clock.fastForward(450);
     await expect(page.locator('.playback-caption')).toBeVisible();
     await fightFits(page, true);
     await tokenContentsFit(page);
+    const boardAfter = await page.locator('.board-rows').boundingBox();
+    const sizesAfter = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
+    expect(Math.abs(boardBefore!.height - boardAfter!.height), JSON.stringify({ sizesBefore, sizesAfter })).toBeLessThanOrEqual(1);
 
     const reward = structuredClone(run);
     reward.fight = null;
