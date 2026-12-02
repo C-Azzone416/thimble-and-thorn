@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 3: Latch Hammer (an old iron gate latch on a twig handle). Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): rust orange #c8703c (the binding strap and rivets)
+  Species markings (this piece only): iron #66615a to #3d3a36
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="gSlate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66615a"/><stop offset="1" stop-color="#3d3a36"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab88a"/><stop offset="1" stop-color="#738a55"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M0 136C40 126 90 132 130 128C160 126 185 130 200 126V150H0Z" fill="#4b5f3d" opacity=".6"/><path d="M148 142C150 128 158 120 168 116C168 128 166 138 164 144Z" fill="#4b5f3d" opacity=".7"/><path d="M30 144C32 134 38 128 46 124C46 132 44 140 42 146Z" fill="#4b5f3d" opacity=".7"/><ellipse cx="100" cy="143" rx="46" ry="4" fill="#4e3b2a" opacity=".35"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><g transform="translate(104 68) rotate(34) scale(1.18)">
+<path d="M-5 -6L5 -6L6 64Q0 68 -6 64Z" fill="url(#gSand)"/><path d="M-3 4L-3 56" fill="none" stroke="#f1e5c6" opacity=".8"/>
+<path d="M-34 -8L-22 -30L24 -30L34 -22L34 -6L22 2L-22 2Z" fill="url(#gSlate)"/><path d="M-20 -26L22 -26" fill="none" stroke="#b0a894" opacity=".7"/>
+<path d="M34 -22C48 -26 52 -14 46 -8C42 -4 38 -6 36 -8" fill="none" stroke="#4e3b2a" stroke-width="7"/><path d="M34 -22C48 -26 52 -14 46 -8C42 -4 38 -6 36 -8" fill="none" stroke="#66615a" stroke-width="4"/>
+<path d="M-12 -4H12L13 12H-13Z" fill="#c8703c"/><path d="M-12 4H13" fill="none" stroke="#4e3b2a" opacity=".5"/>
+<circle cx="-22" cy="-14" r="2.6" fill="#c8703c"/><circle cx="20" cy="-14" r="2.6" fill="#c8703c"/></g>
+<path d="M140 138L158 132L159 135L142 141Z" fill="url(#gSlate)"/><path d="M158 130L162 131L161 136L158 135Z" fill="url(#gSlate)"/></g>
+</svg>
