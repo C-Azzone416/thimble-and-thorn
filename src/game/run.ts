@@ -9,6 +9,7 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 
 export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
+export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
@@ -38,7 +39,7 @@ export interface StockItem {
 export type Screen =
   | { type: 'map' }
   | { type: 'fight'; nodeId: string }
-  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number }
+  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number; healthRecovered?: number }
   | { type: 'lostFound'; nodeId: string; choices: string[] }
   | { type: 'rest'; nodeId: string }
   | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
@@ -225,9 +226,11 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     if (encounter.boss) {
       run.screen = { type: 'victory' };
     } else {
+      const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
       const choices = withRng(run, (rng) => rng.sample(draftableCards(), 3).map((c) => c.id));
-      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts };
+      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
   return run;

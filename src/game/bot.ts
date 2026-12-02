@@ -73,9 +73,10 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void): RunState {
   let run = start;
   for (let step = 0; step < maxSteps; step++) {
+    const before = run;
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
     if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
@@ -88,6 +89,7 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       const idx = s.stock.findIndex((it) => !it.sold && it.price <= run.hazelnuts);
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
+    onStep?.(before, run);
   }
   return run;
 }

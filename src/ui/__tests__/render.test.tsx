@@ -12,6 +12,12 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScre
 const noop = () => {};
 
 describe('screens render without errors', () => {
+  it('shows the actual recovery on rewards and supports old saves', () => {
+    const screen = { type: 'reward' as const, nodeId: 'x', choices: [], hazelnuts: 10 };
+    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 1 }} onTake={noop} />)).toContain('Burdock recovers 1 health.');
+    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 0 }} onTake={noop} />)).toContain('Burdock is at full health.');
+    expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).not.toContain('Burdock recovers');
+  });
   it('title screen', () => {
     expect(renderToString(<App />)).toContain('Thimble');
   });
