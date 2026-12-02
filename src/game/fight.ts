@@ -12,6 +12,7 @@ import {
   type Keyword,
   type Layer,
   type TimeOfDay,
+  type TurnEvent,
 } from './types';
 
 // The fight rules. Every action takes a state and returns a new one; nothing is mutated in place.
@@ -50,6 +51,11 @@ function clone(state: FightState): FightState {
 function log(state: FightState, line: string) {
   state.log.push(line);
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
+}
+
+function event(state: FightState, kind: TurnEvent['kind'], source: string | null, target: string | null, text: string, amount?: number) {
+  state.lastTurnEvents!.push({ kind, source, target, text, ...(amount === undefined ? {} : { amount }) });
+  if (text) log(state, text);
 }
 
 function uid(state: FightState, prefix: string): string {
@@ -128,14 +134,15 @@ function nearestFoeLayer(state: FightState, from: Layer): Layer | null {
   return null;
 }
 
-function removeDeadFoes(state: FightState) {
+function removeDeadFoes(state: FightState, recording = false) {
   for (const foe of state.foes.filter((f) => f.health <= 0)) {
-    log(state, `${enemyDef(foe.defId).name} is driven off.`);
+    const text = `${enemyDef(foe.defId).name} is driven off.`;
+    if (recording) event(state, 'drivenOff', foe.uid, foe.uid, text); else log(state, text);
   }
   state.foes = state.foes.filter((f) => f.health > 0);
   if (state.foes.length === 0 && state.status === 'player') {
     state.status = 'won';
-    log(state, 'The way is clear.');
+    if (recording) event(state, 'clear', null, null, 'The way is clear.'); else log(state, 'The way is clear.');
   }
 }
 
@@ -143,7 +150,7 @@ function knockOut(state: FightState, ally: Ally) {
   state.allies = state.allies.filter((a) => a.uid !== ally.uid);
   state.discard.push(ally.card);
   if (ally.gear) state.discard.push(ally.gear);
-  log(state, `${effectiveDef(ally.card).name} is knocked out.`);
+  event(state, 'knockout', null, ally.uid, `${effectiveDef(ally.card).name} is knocked out.`);
 }
 
 function healAlly(ally: Ally, amount: number) {
@@ -402,11 +409,11 @@ function alliesStrike(state: FightState) {
       for (const foe of row) {
         const dealt = Math.min(remaining, Math.max(foe.health, 0));
         foe.health -= remaining;
+        event(state, 'strike', ally.uid, foe.uid, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : attack}.`, -remaining);
         remaining -= dealt;
-        log(state, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : attack}.`);
         if (!pierce || remaining <= 0 || foe.health > 0) break;
       }
-      removeDeadFoes(state);
+      removeDeadFoes(state, true);
     }
   }
 }
@@ -419,32 +426,33 @@ function foesStrike(state: FightState) {
       const def = enemyDef(foe.defId);
       if (foe.snared) {
         foe.snared = false;
-        log(state, `${def.name} struggles in the snare.`);
+        event(state, 'snare', foe.uid, foe.uid, `${def.name} struggles in the snare.`);
         continue;
       }
       const ally = frontAlly(state, foe.layer);
       if (!ally) {
         state.burdock.health -= foe.attack;
-        log(state, `${def.name} reaches Burdock for ${foe.attack}.`);
+        event(state, 'strike', foe.uid, 'burdock', `${def.name} reaches Burdock for ${foe.attack}.`, -foe.attack);
         if (state.burdock.health <= 0) {
+          const correction = -state.burdock.health;
           state.burdock.health = 0;
           state.status = 'lost';
-          log(state, 'Burdock falls.');
+          event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
         }
         continue;
       }
       const name = effectiveDef(ally.card).name;
       if (ally.guard > 0) {
         ally.guard -= 1;
-        log(state, `${name}'s guard turns aside ${def.name}.`);
+        event(state, 'guard', foe.uid, ally.uid, `${name}'s guard turns aside ${def.name}.`);
       } else {
         const dmg = damageToAlly(ally, foe.attack);
         ally.health -= dmg;
-        log(state, `${def.name} strikes ${name} for ${dmg}.`);
+        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.`, -dmg);
       }
       if (allyKeywords(ally).includes('prickly')) {
         foe.health -= 1;
-        log(state, `${def.name} gets a faceful of prickles.`);
+        event(state, 'prickly', ally.uid, foe.uid, `${def.name} gets a faceful of prickles.`, -1);
       }
       if (ally.health <= 0) {
         knockOut(state, ally);
@@ -452,16 +460,17 @@ function foesStrike(state: FightState) {
         const gearDef = effectiveDef(ally.gear);
         state.discard.push(ally.gear);
         ally.gear = null;
+        const previousHealth = ally.health;
         ally.maxHealth -= gearDef.gear?.health ?? 0;
         ally.health = Math.max(1, Math.min(ally.health, ally.maxHealth));
         ally.guard = 0;
-        log(state, `${def.name} snatches the ${gearDef.name}.`);
+        event(state, 'snatch', foe.uid, ally.uid, `${def.name} snatches the ${gearDef.name}.`, ally.health - previousHealth);
         for (const hoarder of state.foes.filter((f) => enemyDef(f.defId).traits.includes('hoard'))) {
           hoarder.attack += 1;
-          log(state, `${enemyDef(hoarder.defId).name} grows bolder.`);
+          event(state, 'hoard', hoarder.uid, hoarder.uid, `${enemyDef(hoarder.defId).name} grows bolder.`);
         }
       }
-      removeDeadFoes(state);
+      removeDeadFoes(state, true);
     }
   }
 }
@@ -472,6 +481,7 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('creeping')) {
       foe.maxHealth += 1;
       foe.health += 1;
+      event(state, 'growth', foe.uid, foe.uid, '', 1);
     }
   }
   const captain = state.foes.find((f) => enemyDef(f.defId).traits.includes('captain'));
@@ -481,7 +491,8 @@ function enemyUpkeep(state: FightState) {
       .sort((a, b) => b.room - a.room);
     if (open.length > 0) {
       addFoe(state, 'magpie', open[0].layer);
-      log(state, `${enemyDef(captain.defId).name} calls a magpie to the ${LAYER_NAMES[open[0].layer].toLowerCase()}.`);
+      const summoned = state.foes[state.foes.length - 1];
+      event(state, 'summon', captain.uid, summoned.uid, `${enemyDef(captain.defId).name} calls a magpie to the ${LAYER_NAMES[open[0].layer].toLowerCase()}.`, summoned.health);
     }
   }
 }
@@ -489,6 +500,7 @@ function enemyUpkeep(state: FightState) {
 export function endTurn(prev: FightState): FightState {
   if (prev.status !== 'player') return prev;
   const state = clone(prev);
+  state.lastTurnEvents = [];
   state.discard.push(...state.hand);
   state.hand = [];
 
@@ -504,7 +516,7 @@ export function endTurn(prev: FightState): FightState {
   state.turn += 1;
   state.acorns = state.maxAcorns;
   drawCards(state, state.handSize);
-  log(state, `Turn ${state.turn}.`);
+  event(state, 'turn', null, null, `Turn ${state.turn}.`);
   return state;
 }
 
