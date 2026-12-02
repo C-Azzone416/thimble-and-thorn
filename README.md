@@ -18,10 +18,11 @@ Add a seed on the title screen (or leave it blank) to replay the same run.
 
 ## How a fight works
 
-- **Rows are forest layers:** canopy, understory, forest floor and roots. A creature can only be played into its own layer.
+- **Rows are forest layers:** canopy, understory, forest floor and roots, painted as one scene behind the board. Each row has three spots on each side: front, middle and back.
+- **Placing creatures:** you choose the row and the spot. A creature can stand in any layer, but gets +1 attack in its home layer (printed on the card). Put tough creatures at the front and small ones behind them.
 - **Burdock is your life total.** He sits in his den below the board. An enemy with no creature in front of it strikes Burdock.
 - **Acorns** pay for cards. You get 3 a turn and draw 5 cards.
-- **End turn:** your creatures strike first, row by row, hitting the front enemy in their row (or the nearest row that has one). Then each enemy strikes the front creature in its row, or Burdock.
+- **End turn:** your creatures strike first, row by row, hitting the front enemy in their row (or the nearest row that has one); Volley creatures hit the enemy at the back instead. Then each enemy strikes the creature at the front of its row, or Burdock if the row is empty.
 - **Gear** goes on one creature. If the creature is knocked out, its gear goes back to your discard pile.
 - **Hedge-keeper:** once per fight Burdock can give a creature +2 health.
 
@@ -34,6 +35,7 @@ Add a seed on the title screen (or leave it blank) to replay the same run.
 | Prickly | Deals 1 damage back to whatever strikes it |
 | Thick skin | Takes 1 less damage from each hit |
 | Pierce | Extra damage carries on to the next enemy in the row |
+| Volley | Shoots past the enemy front and strikes the enemy at the back of the row |
 | Dawn/Day/Dusk/Night-wake | A bonus that only applies at stops of that time of day |
 
 **Hazelnuts** are run money, earned in fights and spent at the trader.

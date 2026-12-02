@@ -4,19 +4,19 @@ import type { EnemyDef, Encounter } from './types';
 
 export const ENEMIES: Record<string, EnemyDef> = {
   bindweed: {
-    id: 'bindweed', name: 'Bindweed', species: 'Tangle', attack: 2, health: 5, traits: ['creeping'],
+    id: 'bindweed', name: 'Bindweed', species: 'Tangle', attack: 2, health: 6, traits: ['creeping'],
     text: 'Creeping: grows +1 health after each enemy turn.',
   },
   magpie: {
-    id: 'magpie', name: 'Magpie', species: 'Scavenger', attack: 3, health: 3, traits: ['snatch'],
+    id: 'magpie', name: 'Magpie', species: 'Scavenger', attack: 3, health: 4, traits: ['snatch'],
     text: 'Snatch: when it strikes a creature with gear, it knocks the gear loose to your discard pile.',
   },
   barnRat: {
-    id: 'barnRat', name: 'Barn rat', species: 'Raider', attack: 3, health: 2, traits: [],
+    id: 'barnRat', name: 'Barn rat', species: 'Raider', attack: 3, health: 3, traits: [],
     text: 'Hungry and bold.',
   },
   glint: {
-    id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 20, traits: ['snatch', 'captain', 'hoard'], boss: true,
+    id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 24, traits: ['snatch', 'captain', 'hoard'], boss: true,
     text: 'Snatch. Hoard: +1 attack each time a magpie snatches gear. Every third turn, calls a magpie into the row with the most room.',
   },
 };

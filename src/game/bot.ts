@@ -1,7 +1,7 @@
 import { effectiveDef } from './cards';
-import { allyAttack, cannotPlayReason, foeIntents, targetKindFor, type Target } from './fight';
+import { allyAttack, cannotPlayReason, foeIntents, foesIn, openSlots, targetKindFor, type Target } from './fight';
 import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
-import type { FightState } from './types';
+import { LAYERS, type FightState } from './types';
 
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
 // It is not smart, so a human should do better than its win rate.
@@ -11,6 +11,15 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   const def = effectiveDef(card);
   const kind = targetKindFor(card);
   if (kind === 'none') return {};
+  if (kind === 'slot') {
+    // Home layer if there's room, else the first other layer with room (enemies' rows first).
+    // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
+    const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
+    const layer = layers.find((l) => openSlots(fight, l).length > 0);
+    if (!layer) return null;
+    const open = openSlots(fight, layer);
+    return { layer, slot: (def.health ?? 0) >= 4 ? open[0] : open[open.length - 1] };
+  }
   if (kind === 'foe') {
     const intents = foeIntents(fight);
     const sorted = [...fight.foes].sort((a, b) => {

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, targetKindFor, BURDOCK_BOOST } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Keyword, type Layer } from '../game/types';
+import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
 import { TimeIcon } from './icons';
@@ -14,6 +15,7 @@ const KEYWORD_NAMES: Record<Keyword, string> = {
   prickly: 'Prickly',
   thickSkin: 'Thick skin',
   pierce: 'Pierce',
+  volley: 'Volley',
 };
 
 export const KEYWORD_HELP: Record<Keyword, string> = {
@@ -22,9 +24,23 @@ export const KEYWORD_HELP: Record<Keyword, string> = {
   prickly: 'Deals 1 damage back to whatever strikes it.',
   thickSkin: 'Takes 1 less damage from each hit.',
   pierce: 'Extra damage carries on to the next enemy in the row.',
+  volley: 'Shoots past the enemy front and strikes the enemy at the back of the row.',
 };
 
-type Selection = { kind: 'hand'; index: number } | { kind: 'ally'; uid: string } | { kind: 'foe'; uid: string } | { kind: 'burdock' } | null;
+const LAYER_CAPTIONS: Record<Layer, string> = {
+  canopy: 'High branches',
+  understory: 'Shrubs and ferns',
+  floor: 'Leaf litter',
+  roots: 'Under the soil',
+};
+
+type Selection =
+  | { kind: 'hand'; index: number }
+  | { kind: 'ally'; uid: string }
+  | { kind: 'move'; uid: string; to: Layer }
+  | { kind: 'foe'; uid: string }
+  | { kind: 'burdock' }
+  | null;
 
 interface Props {
   fight: FightState;
@@ -42,6 +58,24 @@ export function FightScreen({ fight, onAction, locked }: Props) {
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
   const wantsFoe = selection?.kind === 'hand' && handTarget === 'foe';
+  const placingDef = selection?.kind === 'hand' && handTarget === 'slot' ? effectiveDef(fight.hand[selection.index]) : null;
+  /** Rows whose open spots can be clicked right now. A creature can stand in any layer. */
+  const placingLayers: Layer[] =
+    live && placingDef && placingDef.cost <= fight.acorns
+      ? [...LAYERS]
+      : live && selection?.kind === 'move'
+        ? [selection.to]
+        : [];
+  const homeLayer = placingDef?.layer ?? null;
+
+  function clickSlot(layer: Layer, slot: number) {
+    if (selection?.kind === 'hand' && handTarget === 'slot' && placingLayers.includes(layer)) {
+      return act({ type: 'play', handIndex: selection.index, target: { layer, slot } });
+    }
+    if (selection?.kind === 'move' && selection.to === layer) {
+      return act({ type: 'move', allyUid: selection.uid, to: layer, slot });
+    }
+  }
 
   function act(action: FightAction) {
     try {
@@ -61,6 +95,16 @@ export function FightScreen({ fight, onAction, locked }: Props) {
       return;
     }
     const card = fight.hand[index];
+    if (targetKindFor(card) === 'slot') {
+      const def = effectiveDef(card);
+      setMessage(
+        def.cost > fight.acorns
+          ? 'Not enough acorns.'
+          : `Choose a spot for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
+      );
+      setSelection({ kind: 'hand', index });
+      return;
+    }
     if (targetKindFor(card) === 'none') {
       const reason = cannotPlayReason(fight, index);
       if (reason) {
@@ -131,8 +175,17 @@ export function FightScreen({ fight, onAction, locked }: Props) {
 
       <div className="board-wrap">
         <div className="board" role="grid" aria-label="Fight board">
-          <div className="side-head" style={{ gridColumn: '2 / span 3' }}>Your band</div>
-          <div className="side-head" style={{ gridColumn: '6 / span 3' }}>Enemies</div>
+          <div className="board-grid board-heads">
+            <div className="side-head" style={{ gridColumn: '2 / span 3' }}>Your band</div>
+            <div className="side-head" style={{ gridColumn: '6 / span 3' }}>Enemies</div>
+            <div className="spot-head" style={{ gridColumn: 2 }}>Back</div>
+            <div className="spot-head" style={{ gridColumn: 3 }}>Middle</div>
+            <div className="spot-head front" style={{ gridColumn: 4 }}>Front</div>
+            <div className="spot-head front" style={{ gridColumn: 6 }}>Front</div>
+            <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
+            <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
+          </div>
+          <div className="board-grid board-rows" style={{ backgroundImage: `url(${forestTiers})` }}>
           {LAYERS.map((layer) => (
             <Row
               key={layer}
@@ -140,12 +193,16 @@ export function FightScreen({ fight, onAction, locked }: Props) {
               fight={fight}
               intents={intents}
               selection={selection}
+              placing={placingLayers.includes(layer)}
+              home={homeLayer === layer}
+              onSlot={(slot) => clickSlot(layer, slot)}
               wantsAlly={wantsAlly}
               wantsFoe={wantsFoe}
               onAlly={clickAlly}
               onFoe={clickFoe}
             />
           ))}
+          </div>
           <div className="den">
             <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
             <div className="den-body">
@@ -174,9 +231,19 @@ export function FightScreen({ fight, onAction, locked }: Props) {
 
       <div className="info-line" aria-live="polite">
         {message ??
-          (selectedAlly ? <AllyInfo ally={selectedAlly} fight={fight} onMove={(to) => act({ type: 'move', allyUid: selectedAlly.uid, to })} live={live} /> : null) ??
+          (selectedAlly ? (
+            <AllyInfo
+              ally={selectedAlly}
+              fight={fight}
+              live={live}
+              onMove={(to) => {
+                setSelection({ kind: 'move', uid: selectedAlly.uid, to });
+                setMessage(`Choose a spot in the ${LAYER_NAMES[to].toLowerCase()} for ${effectiveDef(selectedAlly.card).name}.`);
+              }}
+            />
+          ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
-          (fight.status === 'player' ? 'Play creatures into their own row, arm them with gear, then end your turn. Tap anything on the board to read it.' : null)}
+          (fight.status === 'player' ? `Play creatures into any spot. Each gets +${HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.` : null)}
       </div>
 
       <div className="hand-bar">
@@ -221,21 +288,42 @@ interface RowProps {
   fight: FightState;
   intents: ReturnType<typeof foeIntents>;
   selection: Selection;
+  placing: boolean;
+  home: boolean;
+  onSlot: (slot: number) => void;
   wantsAlly: boolean;
   wantsFoe: boolean;
   onAlly: (a: Ally) => void;
   onFoe: (f: Foe) => void;
 }
 
-function Row({ layer, fight, intents, selection, wantsAlly, wantsFoe, onAlly, onFoe }: RowProps) {
-  const allies = fight.allies.filter((a) => a.layer === layer);
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, wantsFoe, onAlly, onFoe }: RowProps) {
+  const open = new Set(openSlots(fight, layer));
+  const frontUid = fight.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot)[0]?.uid;
   const foes = fight.foes.filter((f) => f.layer === layer);
   return (
     <>
-      <div className={`rowlbl r-${layer}`}>{LAYER_NAMES[layer]}</div>
+      <div className="rowlbl">
+        <span className="plaque">
+          <b>{LAYER_NAMES[layer]}</b>
+          <small>{LAYER_CAPTIONS[layer]}</small>
+        </span>
+      </div>
       {Array.from({ length: ROW_SLOTS }, (_, i) => {
-        const ally = allies[i];
-        if (!ally) return <div key={`a${i}`} className={`slot r-${layer}-soft`} />;
+        // Drawn back to front, so the front spot sits next to the enemies.
+        const slot = ROW_SLOTS - 1 - i;
+        const ally = fight.allies.find((a) => a.layer === layer && a.slot === slot);
+        if (!ally) {
+          if (placing && open.has(slot)) {
+            return (
+              <button key={`a${slot}`} type="button" className={`slot is-open${home ? ' is-home' : ''}`} onClick={() => onSlot(slot)}>
+                <span>{SLOT_NAMES[slot][0].toUpperCase() + SLOT_NAMES[slot].slice(1)}</span>
+                {home && <span className="home-tag">Home +{HOME_BONUS}</span>}
+              </button>
+            );
+          }
+          return <div key={`a${slot}`} className="slot" />;
+        }
         const def = effectiveDef(ally.card);
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
@@ -243,7 +331,7 @@ function Row({ layer, fight, intents, selection, wantsAlly, wantsFoe, onAlly, on
           <button
             key={ally.uid}
             type="button"
-            className={`tok ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly ? ' is-target' : ''}`}
+            className={`tok ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
@@ -253,6 +341,7 @@ function Row({ layer, fight, intents, selection, wantsAlly, wantsFoe, onAlly, on
             </span>
             <span className="tok-kw">
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
+              {isHome(ally) && <span className="home">Home</span>}
               {ally.guard > 0 && <span className="guard">Guard</span>}
             </span>
             <span className="tok-stats">
@@ -297,10 +386,13 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   const def = effectiveDef(ally.card);
   const idx = LAYERS.indexOf(ally.layer);
   const moves = [LAYERS[idx - 1], LAYERS[idx + 1]].filter((l): l is Layer => !!l && canMove(fight, ally.uid, l));
+  const isFront = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot)[0]?.uid === ally.uid;
   const kws = allyKeywords(ally);
   return (
     <span className="detail">
-      <b>{def.name}</b> ({def.species}). {def.text}
+      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
+      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
+      {isFront ? ', taking the hits for this row' : ''}. {def.text}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (
         <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>

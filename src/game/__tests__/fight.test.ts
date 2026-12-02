@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allyAttack, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, useBurdock } from '../fight';
+import { allyAttack, cannotPlayReason, endTurn, foeIntents, isHome, moveAlly, playCard, startFight, useBurdock } from '../fight';
 import type { CardInstance, FightState } from '../types';
 
 let n = 0;
@@ -55,31 +55,32 @@ describe('playing cards', () => {
     s = playCard(s, 0);
     const hob = s.allies[0];
     s = playCard(s, 0, { allyUid: hob.uid });
-    expect(allyAttack(s, s.allies[0])).toBe(4);
+    // 2 + 2 from the lance + 1 for standing at home
+    expect(allyAttack(s, s.allies[0])).toBe(5);
     expect(cannotPlayReason(s, 0, { allyUid: hob.uid })).toMatch(/already/);
   });
 
   it('Den counts the other creatures in the row', () => {
     let s = { ...fightWithHand(['sloe', 'fennick', 'fennick']), acorns: 10 };
     s = playCard(s, 0);
-    expect(allyAttack(s, s.allies[0])).toBe(3);
+    expect(allyAttack(s, s.allies[0])).toBe(4);
     s = playCard(s, 0);
     s = playCard(s, 0);
-    expect(allyAttack(s, s.allies[0])).toBe(5);
+    expect(allyAttack(s, s.allies[0])).toBe(6);
   });
 
   it('Wake bonuses apply only at their time of day', () => {
     const dusk = playCard(fightWithHand(['sloe'], 'creep', 'dusk'), 0);
     const dawn = playCard(fightWithHand(['sloe'], 'creep', 'dawn'), 0);
-    expect(allyAttack(dusk, dusk.allies[0])).toBe(5);
-    expect(allyAttack(dawn, dawn.allies[0])).toBe(3);
+    expect(allyAttack(dusk, dusk.allies[0])).toBe(6);
+    expect(allyAttack(dawn, dawn.allies[0])).toBe(4);
   });
 
   it('Thrown Acorn damages and can drive off an enemy', () => {
     let s = { ...fightWithHand(['thrownAcorn', 'thrownAcorn']), acorns: 10 };
     const target = s.foes[0];
     s = playCard(s, 0, { foeUid: target.uid });
-    expect(s.foes.find((f) => f.uid === target.uid)?.health).toBe(2);
+    expect(s.foes.find((f) => f.uid === target.uid)?.health).toBe(3);
     s = playCard(s, 0, { foeUid: target.uid });
     expect(s.foes.find((f) => f.uid === target.uid)).toBeUndefined();
   });
@@ -88,7 +89,7 @@ describe('playing cards', () => {
     const s = startFight({ deck: [card('hob', true)], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
     const played = playCard(s, 0);
     expect(played.allies[0].maxHealth).toBe(5);
-    expect(allyAttack(played, played.allies[0])).toBe(3);
+    expect(allyAttack(played, played.allies[0])).toBe(4);
   });
 });
 
@@ -98,7 +99,7 @@ describe('ending the turn', () => {
     s = playCard(s, 0);
     s = endTurn(s);
     const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
-    // 5 health - 3 damage, then +1 from creeping
+    // 6 health - 4 damage (3 + 1 at home), then +1 from creeping
     expect(understoryWeed.health).toBe(3);
   });
 
@@ -117,18 +118,23 @@ describe('ending the turn', () => {
     s = playCard(s, 0);
     s = endTurn(s);
     const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
+    // Tansy (2 + 1 at home in the canopy) hits the understory: 6 - 3 + 1 creeping
     expect(understoryWeed.health).toBe(4);
   });
 
   it('Pierce carries extra damage to the next enemy', () => {
-    let s = { ...fightWithHand(['tansy', 'pinLance', 'thrownAcorn'], 'magpieRaid'), acorns: 10 };
-    s = playCard(s, 0);
+    // Hob away from home in the canopy: 2 + 2 from the lance = 4 attack
+    let s = { ...fightWithHand(['hob', 'pinLance', 'thrownAcorn'], 'magpieRaid'), acorns: 10 };
+    s = playCard(s, 0, { layer: 'canopy' });
     s = playCard(s, 0, { allyUid: s.allies[0].uid });
     const [first, second] = s.foes.filter((f) => f.layer === 'canopy');
-    s = playCard(s, 0, { foeUid: first.uid }); // first magpie down to... 3 - 3 = gone
-    expect(s.foes.find((f) => f.uid === first.uid)).toBeUndefined();
+    s = playCard(s, 0, { foeUid: first.uid }); // front magpie: 4 - 3 = 1 left
     s = endTurn(s);
+    // 1 finishes the front magpie, the other 3 carry on to the next one (4 - 3 = 1),
+    // and Hob's prickles finish it when it strikes back
+    expect(s.foes.find((f) => f.uid === first.uid)).toBeUndefined();
     expect(s.foes.find((f) => f.uid === second.uid)).toBeUndefined();
+    expect(s.log.some((l) => l.includes('prickles'))).toBe(true);
   });
 
   it('Thimble Helm turns aside the first hit', () => {
@@ -192,3 +198,57 @@ describe('other actions', () => {
     expect(JSON.stringify(s)).toBe(before);
   });
 });
+
+describe('placing creatures', () => {
+  it('can stand in any layer and gets +1 attack only at home', () => {
+    let s = { ...fightWithHand(['hob', 'hob']), acorns: 10 };
+    s = playCard(s, 0, { layer: 'canopy' });
+    s = playCard(s, 0);
+    const away = s.allies.find((a) => a.layer === 'canopy')!;
+    const home = s.allies.find((a) => a.layer === 'floor')!;
+    expect(isHome(away)).toBe(false);
+    expect(allyAttack(s, away)).toBe(2);
+    expect(allyAttack(s, home)).toBe(3);
+  });
+
+  it('takes the front spot unless told otherwise, and refuses a taken spot', () => {
+    let s = { ...fightWithHand(['fennick', 'fennick', 'fennick']), acorns: 10 };
+    s = playCard(s, 0);
+    expect(s.allies[0].slot).toBe(0);
+    s = playCard(s, 0, { slot: 2 });
+    expect(s.allies[1].slot).toBe(2);
+    expect(cannotPlayReason(s, 0, { slot: 2 })).toMatch(/taken/);
+    s = playCard(s, 0);
+    expect(s.allies[2].slot).toBe(1);
+  });
+
+  it('enemies strike whoever stands at the front of their row', () => {
+    let s = { ...fightWithHand(['fennick', 'hob']), acorns: 10 };
+    s = playCard(s, 0, { layer: 'floor', slot: 2 });
+    s = playCard(s, 0, { slot: 0 });
+    const hob = s.allies.find((a) => a.card.defId === 'hob')!;
+    expect(foeIntents(s).find((i) => i.target === hob.uid)).toBeTruthy();
+    s = endTurn(s);
+    const fennick = s.allies.find((a) => a.card.defId === 'fennick')!;
+    expect(fennick.health).toBe(fennick.maxHealth);
+  });
+
+  it('Volley shoots past the front enemy to the one at the back', () => {
+    let s = { ...fightWithHand(['tansy'], 'magpieRaid'), acorns: 10 };
+    const row = s.foes.filter((f) => f.layer === 'canopy');
+    expect(row.length).toBeGreaterThan(1);
+    const [front, back] = [row[0], row[row.length - 1]];
+    s = playCard(s, 0);
+    s = endTurn(s);
+    expect(s.foes.find((f) => f.uid === front.uid)?.health).toBe(front.health);
+    expect(s.foes.find((f) => f.uid === back.uid)?.health ?? 0).toBeLessThan(back.health);
+  });
+
+  it('Scurry can pick the spot in the next row', () => {
+    let s = { ...fightWithHand(['tansy']), acorns: 10 };
+    s = playCard(s, 0);
+    s = moveAlly(s, s.allies[0].uid, 'understory', 2);
+    expect(s.allies[0]).toMatchObject({ layer: 'understory', slot: 2 });
+  });
+});
+

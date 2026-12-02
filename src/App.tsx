@@ -28,7 +28,15 @@ function loadRun(): RunState | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const run = JSON.parse(raw) as RunState;
-    return run.version === 1 ? run : null;
+    if (run.version !== 1) return null;
+    // Saves from before creatures had spots: line them up front to back in the order they were played.
+    if (run.fight) {
+      const seen: Record<string, number> = {};
+      for (const ally of run.fight.allies) {
+        if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
+      }
+    }
+    return run;
   } catch {
     return null;
   }
@@ -165,7 +173,8 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           </label>
         </div>
         <ul className="how">
-          <li><b>Rows are forest layers.</b> Every creature fights in its own layer: canopy, understory, forest floor or roots.</li>
+          <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>
+          <li><b>The front takes the hits.</b> Enemies strike whoever stands at the front of their row, so put tough creatures up front.</li>
           <li><b>Burdock is your life.</b> An enemy with nobody in front of it strikes Burdock. If Burdock falls, the run ends.</li>
           <li><b>Acorns pay for cards.</b> You get 3 each turn. Creatures stay on the board; gear goes on one creature.</li>
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>

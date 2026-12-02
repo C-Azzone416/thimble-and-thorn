@@ -12,8 +12,8 @@ function add(def: CardDef) {
 // ---------- Starting creatures ----------
 add({
   id: 'tansy', name: 'Tansy', kind: 'creature', cost: 1, species: 'Wren', rarity: 'start', art: 'tansy',
-  layer: 'canopy', attack: 2, health: 2, keywords: ['scurry'], wake: { time: 'dawn', attack: 1 },
-  text: 'Scurry. Dawn-wake: +1 attack.',
+  layer: 'canopy', attack: 2, health: 2, keywords: ['scurry', 'volley'], wake: { time: 'dawn', attack: 1 },
+  text: 'Scurry. Volley. Dawn-wake: +1 attack.',
   flavor: 'She found the red wool first. She has not let anyone forget it.',
 });
 add({
@@ -100,8 +100,8 @@ add({
 });
 add({
   id: 'hush', name: 'Hush', kind: 'creature', cost: 3, species: 'Little owl', rarity: 'uncommon',
-  layer: 'canopy', attack: 3, health: 4, wake: { time: 'night', attack: 2 },
-  text: 'Night-wake: +2 attack.',
+  layer: 'canopy', attack: 3, health: 4, keywords: ['volley'], wake: { time: 'night', attack: 2 },
+  text: 'Volley. Night-wake: +2 attack.',
   flavor: 'You never hear her land.',
 });
 add({
@@ -109,6 +109,12 @@ add({
   layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], onPlay: { type: 'draw', amount: 1 },
   text: 'Scurry. When played, draw a card.',
   flavor: 'Climbs a stalk of grass like a ladder.',
+});
+add({
+  id: 'sorrel', name: 'Sorrel', kind: 'creature', cost: 2, species: 'Bank vole', rarity: 'common',
+  layer: 'floor', attack: 2, health: 2, keywords: ['volley'],
+  text: 'Volley.',
+  flavor: 'Sorrel never aims at the bully. Only at whoever hides behind it.',
 });
 
 // ---------- Draftable gear ----------
@@ -135,6 +141,12 @@ add({
   gear: { health: 2 },
   text: 'Equip a creature. +2 health.',
   flavor: 'Crimped edges, very fashionable.',
+});
+add({
+  id: 'hazelSling', name: 'Hazel Sling', kind: 'gear', cost: 1, species: 'Found thing · Weapon', rarity: 'common',
+  gear: { attack: 1, keywords: ['volley'] },
+  text: 'Equip a creature. +1 attack and Volley.',
+  flavor: 'A forked twig and a strip of a lost balloon.',
 });
 
 // ---------- Draftable tricks ----------

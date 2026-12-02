@@ -192,7 +192,7 @@ export function priceFor(defId: string): number {
 
 export type FightAction =
   | { type: 'play'; handIndex: number; target?: Target }
-  | { type: 'move'; allyUid: string; to: Layer }
+  | { type: 'move'; allyUid: string; to: Layer; slot?: number }
   | { type: 'burdock'; allyUid: string }
   | { type: 'endTurn' };
 
@@ -204,7 +204,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       fight = playCard(fight, action.handIndex, action.target);
       break;
     case 'move':
-      fight = moveAlly(fight, action.allyUid, action.to);
+      fight = moveAlly(fight, action.allyUid, action.to, action.slot);
       break;
     case 'burdock':
       fight = useBurdock(fight, action.allyUid);

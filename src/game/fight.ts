@@ -20,7 +20,10 @@ export const ACORNS_PER_TURN = 3;
 export const HAND_SIZE = 5;
 export const BURDOCK_BOOST = 2;
 const LOG_LIMIT = 40;
+export const SLOT_NAMES = ['front', 'middle', 'back'];
 export const CAPTAIN_CALL_EVERY = 3;
+/** Attack bonus for a creature standing in its home layer. */
+export const HOME_BONUS = 1;
 
 export interface FightSetup {
   deck: CardInstance[];
@@ -31,8 +34,12 @@ export interface FightSetup {
   seed: number;
 }
 
-export type Target = { allyUid?: string; foeUid?: string };
-export type TargetKind = 'none' | 'ally' | 'foe';
+/**
+ * For creatures: layer is the row to stand in (left out, its home layer) and slot the spot
+ * in that row (0 = front; left out, the front-most open spot).
+ */
+export type Target = { allyUid?: string; foeUid?: string; layer?: Layer; slot?: number };
+export type TargetKind = 'none' | 'ally' | 'foe' | 'slot';
 
 // ---------- small helpers ----------
 
@@ -64,8 +71,19 @@ function drawCards(state: FightState, count: number) {
   state.rng = rng.state;
 }
 
+/** Allies in a row, front first. The front one is who enemies in that row strike. */
 export function alliesIn(state: FightState, layer: Layer): Ally[] {
-  return state.allies.filter((a) => a.layer === layer);
+  return state.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot);
+}
+
+/** Open spots in a row, front first. */
+export function openSlots(state: FightState, layer: Layer): number[] {
+  const taken = new Set(alliesIn(state, layer).map((a) => a.slot));
+  return Array.from({ length: ROW_SLOTS }, (_, i) => i).filter((i) => !taken.has(i));
+}
+
+export function frontAlly(state: FightState, layer: Layer): Ally | undefined {
+  return alliesIn(state, layer)[0];
 }
 
 export function foesIn(state: FightState, layer: Layer): Foe[] {
@@ -84,7 +102,13 @@ export function allyAttack(state: FightState, ally: Ally): number {
   if (ally.gear) attack += effectiveDef(ally.gear).gear?.attack ?? 0;
   if (def.wake && def.wake.time === state.time) attack += def.wake.attack;
   if (allyKeywords(ally).includes('den')) attack += alliesIn(state, ally.layer).length - 1;
+  if (isHome(ally)) attack += HOME_BONUS;
   return attack;
+}
+
+/** True when a creature stands in the layer printed on its card. */
+export function isHome(ally: Ally): boolean {
+  return effectiveDef(ally.card).layer === ally.layer;
 }
 
 /** Damage a hit would actually do to an ally, after guard and thick skin. */
@@ -175,7 +199,7 @@ function addFoe(state: FightState, defId: string, layer: Layer) {
 
 export function targetKindFor(card: CardInstance): TargetKind {
   const def = effectiveDef(card);
-  if (def.kind === 'creature') return 'none';
+  if (def.kind === 'creature') return 'slot';
   if (def.kind === 'gear') return 'ally';
   switch (def.trick?.type) {
     case 'healAlly':
@@ -197,7 +221,10 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
   const def = effectiveDef(card);
   if (def.cost > state.acorns) return 'Not enough acorns.';
   if (def.kind === 'creature') {
-    if (alliesIn(state, def.layer!).length >= ROW_SLOTS) return `The ${LAYER_NAMES[def.layer!].toLowerCase()} row is full.`;
+    const layer = target.layer ?? def.layer!;
+    const open = openSlots(state, layer);
+    if (open.length === 0) return `The ${LAYER_NAMES[layer].toLowerCase()} row is full.`;
+    if (target.slot !== undefined && !open.includes(target.slot)) return 'That spot is taken.';
     return null;
   }
   const kind = targetKindFor(card);
@@ -219,10 +246,13 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
   state.acorns -= def.cost;
 
   if (def.kind === 'creature') {
+    const layer = target.layer ?? def.layer!;
+    const slot = target.slot ?? openSlots(state, layer)[0];
     state.allies.push({
       uid: uid(state, 'a'),
       card,
-      layer: def.layer!,
+      layer,
+      slot,
       baseAttack: def.attack ?? 0,
       health: def.health ?? 1,
       maxHealth: def.health ?? 1,
@@ -231,7 +261,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
       bonusAttack: 0,
       movedThisTurn: false,
     });
-    log(state, `${def.name} joins the ${LAYER_NAMES[def.layer!].toLowerCase()}.`);
+    log(state, `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
     if (def.onPlay?.type === 'draw') drawCards(state, def.onPlay.amount);
     if (def.onPlay?.type === 'damageLayers') {
       for (const foe of state.foes) if (def.onPlay.layers.includes(foe.layer)) foe.health -= def.onPlay.amount;
@@ -301,24 +331,23 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
 
 // ---------- other player actions ----------
 
-export function canMove(state: FightState, allyUid: string, to: Layer): boolean {
+export function canMove(state: FightState, allyUid: string, to: Layer, slot?: number): boolean {
   if (state.status !== 'player') return false;
   const ally = state.allies.find((a) => a.uid === allyUid);
   if (!ally || ally.movedThisTurn || !allyKeywords(ally).includes('scurry')) return false;
   if (Math.abs(LAYERS.indexOf(ally.layer) - LAYERS.indexOf(to)) !== 1) return false;
-  return alliesIn(state, to).length < ROW_SLOTS;
+  const open = openSlots(state, to);
+  return slot === undefined ? open.length > 0 : open.includes(slot);
 }
 
-export function moveAlly(prev: FightState, allyUid: string, to: Layer): FightState {
-  if (!canMove(prev, allyUid, to)) throw new Error('That creature cannot move there.');
+export function moveAlly(prev: FightState, allyUid: string, to: Layer, slot?: number): FightState {
+  if (!canMove(prev, allyUid, to, slot)) throw new Error('That creature cannot move there.');
   const state = clone(prev);
   const ally = state.allies.find((a) => a.uid === allyUid)!;
-  // Keep row order meaningful: a creature that moves goes to the back of its new row.
-  state.allies = state.allies.filter((a) => a.uid !== allyUid);
+  ally.slot = slot ?? openSlots(state, to)[0];
   ally.layer = to;
   ally.movedThisTurn = true;
-  state.allies.push(ally);
-  log(state, `${effectiveDef(ally.card).name} scurries to the ${LAYER_NAMES[to].toLowerCase()}.`);
+  log(state, `${effectiveDef(ally.card).name} scurries to the ${SLOT_NAMES[ally.slot]} of the ${LAYER_NAMES[to].toLowerCase()}.`);
   return state;
 }
 
@@ -348,7 +377,7 @@ export interface Intent {
 export function foeIntents(state: FightState): Intent[] {
   return state.foes.map((foe) => {
     if (foe.snared) return { foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 };
-    const ally = alliesIn(state, foe.layer)[0];
+    const ally = frontAlly(state, foe.layer);
     if (ally) {
       return { foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, foe.attack) };
     }
@@ -363,11 +392,13 @@ function alliesStrike(state: FightState) {
       if (!state.allies.includes(ally)) continue;
       const targetLayer = nearestFoeLayer(state, ally.layer);
       if (!targetLayer) return;
-      const row = foesIn(state, targetLayer);
+      const kws = allyKeywords(ally);
+      // Front enemy first; Volley shoots past the front and starts from the back instead.
+      const row = kws.includes('volley') ? [...foesIn(state, targetLayer)].reverse() : foesIn(state, targetLayer);
       const attack = allyAttack(state, ally);
       if (attack <= 0) continue;
       let remaining = attack;
-      const pierce = allyKeywords(ally).includes('pierce');
+      const pierce = kws.includes('pierce');
       for (const foe of row) {
         const dealt = Math.min(remaining, Math.max(foe.health, 0));
         foe.health -= remaining;
@@ -391,7 +422,7 @@ function foesStrike(state: FightState) {
         log(state, `${def.name} struggles in the snare.`);
         continue;
       }
-      const ally = alliesIn(state, foe.layer)[0];
+      const ally = frontAlly(state, foe.layer);
       if (!ally) {
         state.burdock.health -= foe.attack;
         log(state, `${def.name} reaches Burdock for ${foe.attack}.`);

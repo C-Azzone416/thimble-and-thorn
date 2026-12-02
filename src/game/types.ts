@@ -20,7 +20,7 @@ export const TIME_NAMES: Record<TimeOfDay, string> = {
   night: 'Night',
 };
 
-/** Slots per side in each row. */
+/** Spots per side in each row. Spot 0 is the front, nearest the enemies. */
 export const ROW_SLOTS = 3;
 
 export type CardKind = 'creature' | 'gear' | 'trick';
@@ -31,7 +31,8 @@ export type Keyword =
   | 'scurry' // once per turn, may move to a neighbouring row
   | 'prickly' // deals 1 damage back to whatever strikes it
   | 'thickSkin' // takes 1 less damage from each hit
-  | 'pierce'; // extra damage carries on to the next enemy in the row
+  | 'pierce' // extra damage carries on to the next enemy in the row
+  | 'volley'; // shoots past the enemy front and strikes the enemy at the back of the row
 
 export type TrickEffect =
   | { type: 'healAlly'; amount: number; dawnRow?: boolean }
@@ -57,6 +58,7 @@ export interface CardDef {
   rarity: 'start' | 'common' | 'uncommon';
   art?: string;
   // creatures
+  /** Home layer: the creature can stand in any layer, but gets +1 attack here. */
   layer?: Layer;
   attack?: number;
   health?: number;
@@ -101,6 +103,8 @@ export interface Ally {
   uid: string;
   card: CardInstance;
   layer: Layer;
+  /** Spot in the row: 0 is the front (nearest the enemies), ROW_SLOTS - 1 is the back. */
+  slot: number;
   baseAttack: number;
   health: number;
   maxHealth: number;
