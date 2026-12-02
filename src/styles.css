@@ -398,7 +398,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .tok { min-width: 0; padding: 3px 2px 24px; }
   .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tok-sub, .tok-kw, .intent { display: none; }
-  .burrow-badge { max-width: 100%; font-size: .55rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .burrow-badge { max-width: 100%; font-size: .6rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
   .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }

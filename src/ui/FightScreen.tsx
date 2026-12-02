@@ -416,7 +416,7 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
       <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
       {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
       {isFront ? ', taking the hits for this row' : ''}. {def.text}
-      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath.</>}
+      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (
         <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>

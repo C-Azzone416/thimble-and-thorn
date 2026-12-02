@@ -107,6 +107,28 @@ describe('Burrow interface', () => {
     expect(JSON.stringify(view.toJSON())).toContain('burrowed underneath');
   });
 
+  it('does not offer an occupied host as a Burrow target', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let fight = run.fight!;
+    fight.hand = [
+      { uid: 'host-card', defId: 'hob', upgraded: false },
+      { uid: 'hidden-card', defId: 'delve', upgraded: false },
+      { uid: 'new-card', defId: 'delve', upgraded: false },
+    ];
+    fight.acorns = 20;
+    fight = playCard(fight, 0);
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    const actions: unknown[] = [];
+    const view = create(<FightScreen fight={fight} locked={false} onAction={action => actions.push(action)} />);
+    const card = view.root.findAllByType('button').find(b => b.props.className?.split(' ').includes('card'))!;
+    act(() => card.props.onClick());
+    const host = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Hob,'))!;
+    expect(host.props.className).not.toContain('is-target');
+    act(() => host.props.onClick());
+    expect(actions).toEqual([]);
+    expect(JSON.stringify(view.toJSON())).toContain('already has a burrowed ally');
+  });
+
   it('replays emergence into the host spot with the event caption', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     let before = run.fight!;
