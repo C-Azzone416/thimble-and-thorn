@@ -253,7 +253,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
             />
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
-          (fight.status === 'player' ? `Play creatures into any spot. Each gets +${HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.` : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
 
       <div className={`hand-bar${locked ? ' is-playing' : ''}`}>
