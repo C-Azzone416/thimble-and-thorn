@@ -115,6 +115,11 @@ p { margin: 0; }
 .map-screen { display: grid; gap: 18px; }
 .map-intro { display: grid; gap: 6px; max-width: 66ch; }
 .map-intro h2 { font-size: clamp(2rem, 5vw, 2.8rem); color: var(--parchment); }
+.map-frame-wrap { position: relative; min-width: 0; }
+.map-frame-wrap::before, .map-frame-wrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 32px; z-index: 1; pointer-events: none; opacity: 0; }
+.map-frame-wrap::before { left: 0; background: linear-gradient(to right, var(--night), transparent); }
+.map-frame-wrap::after { right: 0; background: linear-gradient(to left, var(--night), transparent); }
+.map-frame-wrap.has-left::before, .map-frame-wrap.has-right::after { opacity: 1; }
 .map-frame { overflow-x: auto; border-radius: 18px; }
 .map-svg { display: block; width: 100%; min-width: 640px; height: auto; }
 .map-ground { fill: #1c261f; stroke: var(--rule); }
@@ -259,7 +264,7 @@ p { margin: 0; }
   background: linear-gradient(180deg, rgba(20,27,23,0) 0%, var(--night) 22%);
 }
 .piles { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hand { display: flex; gap: 8px; overflow-x: auto; padding: 14px 4px 6px; min-width: 0; scroll-snap-type: x proximity; }
+.hand { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 14px 4px 6px; min-width: 0; scroll-snap-type: x proximity; }
 .hand .card { flex: 0 0 auto; scroll-snap-align: start; }
 .empty-hand { color: var(--muted); align-self: center; }
 .end-turn { padding: 14px 22px; font-size: 1.05rem; }
@@ -384,7 +389,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .playback-log, .current-event { color: #ffe5a1; font-weight: bold; }
 @keyframes number-rise { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -28px); } }
 @keyframes den-hit { 25% { transform: translateX(-6px) rotate(-1deg); box-shadow: inset 0 0 22px #ffba64, 0 0 24px 8px #e75c39; } 55% { transform: translateX(5px) rotate(1deg); box-shadow: inset 0 0 12px #ff6845, 0 0 30px 10px #e75c39; } }
-@keyframes depart { to { opacity: 0; transform: translateY(32px) scale(.72); } }
+@keyframes depart { to { filter: grayscale(1); opacity: 0; transform: translateY(32px) scale(.72); } }
 @media (prefers-reduced-motion: reduce) { .playback-number, .playback-hit, .playback-depart { animation: none; } }
 .hand-bar.is-playing { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2)); }
 

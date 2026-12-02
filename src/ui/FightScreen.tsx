@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
@@ -56,6 +56,19 @@ interface Props {
 }
 
 export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
+  const pendingSpaceFocus = useRef(false);
+  const endTurn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const release = (event: KeyboardEvent) => {
+      if (event.key === ' ' && pendingSpaceFocus.current) {
+        pendingSpaceFocus.current = false;
+        endTurn.current?.focus();
+      }
+    };
+    window.addEventListener('keyup', release);
+    return () => window.removeEventListener('keyup', release);
+  }, []);
   useEffect(() => {
     if (!locked || !onSkip || skipLabel !== 'Skip') return;
     const skip = (event: KeyboardEvent) => {
@@ -64,6 +77,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       if (event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur();
+        pendingSpaceFocus.current = event.key === ' ';
         onSkip();
       }
     };
@@ -301,7 +315,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         {locked && event && <p className="playback-caption" aria-live="polite">{event.text}</p>}
         <div className="phone-turn-bar">
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
-        {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
+        {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
         </div>

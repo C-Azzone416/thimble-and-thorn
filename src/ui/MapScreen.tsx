@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ENCOUNTERS } from '../game/enemies';
 import { STOP_NAMES, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES } from '../game/types';
@@ -23,20 +23,27 @@ function stopLabel(node: MapNode): string {
 export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: string) => void }) {
   const mapFrame = useRef<HTMLDivElement>(null);
   const col = currentCol(run);
+  const [edges, setEdges] = useState({ left: false, right: false });
   useEffect(() => {
     const frame = mapFrame.current;
-    if (!frame || !window.matchMedia('(max-width: 480px)').matches) return;
+    if (!frame) return;
     const node = frame.querySelector<SVGGElement>('.map-node.can');
-    if (node) {
+    if (node && window.matchMedia('(max-width: 480px)').matches) {
       const frameRect = frame.getBoundingClientRect();
       const nodeRect = node.getBoundingClientRect();
       frame.scrollLeft += nodeRect.left + nodeRect.width / 2 - frameRect.left - frameRect.width / 2;
     }
+    const update = () => setEdges({ left: frame.scrollLeft > 1, right: frame.scrollLeft + frame.clientWidth < frame.scrollWidth - 1 });
+    update();
+    frame.addEventListener('scroll', update);
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    return () => { frame.removeEventListener('scroll', update); observer.disconnect(); };
   }, [col]);
   const choices = new Set(nextChoices(run).map((n) => n.id));
   const visited = new Set(run.path);
-  const edges: [MapNode, MapNode][] = [];
-  for (const a of run.map) for (const b of run.map) if (b.col === a.col + 1) edges.push([a, b]);
+  const paths: [MapNode, MapNode][] = [];
+  for (const a of run.map) for (const b of run.map) if (b.col === a.col + 1) paths.push([a, b]);
 
   return (
     <section className="map-screen">
@@ -48,10 +55,11 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
           stripping the hedge of every shiny thing. Each stop shows its time of day before you go in.
         </p>
       </div>
+      <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}>
         <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group" aria-label="Map of The Hedge">
           <rect x="8" y="8" width={W - 16} height={H - 16} rx="18" className="map-ground" />
-          {edges.map(([a, b]) => {
+          {paths.map(([a, b]) => {
             const [x1, y1] = nodePos(a, run.map);
             const [x2, y2] = nodePos(b, run.map);
             const taken = visited.has(a.id) && visited.has(b.id);
@@ -86,6 +94,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
             );
           })}
         </svg>
+      </div>
       </div>
       <p className="map-hint">
         {choices.size > 0 ? 'Choose where to go next. Lit stops are open to you.' : 'The path ends here.'}
