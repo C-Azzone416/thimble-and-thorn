@@ -1,3 +1,4 @@
+import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../App';
@@ -5,7 +6,7 @@ import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
-import { endTurn } from '../../game/fight';
+import { endTurn, playCard } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
 
@@ -77,5 +78,74 @@ describe('combat playback', () => {
     expect(hit.shown).toBe(2);
     expect(playbackNumber(hit)).toBe('−2');
     expect(playbackNumber({ kind: 'growth', source: 'f', target: before.foes[0].uid, amount: 1, shown: 1, text: '' })).toBe('+1');
+  });
+});
+
+
+describe('Burrow interface', () => {
+  it('highlights valid hosts and places the selected card under the clicked host', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let fight = run.fight!;
+    fight.hand = [{ uid: 'host-card', defId: 'hob', upgraded: false }, { uid: 'delve-card', defId: 'delve', upgraded: false }];
+    fight.acorns = 10;
+    fight = playCard(fight, 0);
+    const host = fight.allies[0];
+    const actions: unknown[] = [];
+    const view = create(<FightScreen fight={fight} locked={false} onAction={action => actions.push(action)} />);
+    const delve = view.root.findAllByType('button').find(b => b.props.className?.split(' ').includes('card'))!;
+    act(() => delve.props.onClick());
+    const token = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Hob,'))!;
+    expect(token.props.className).toContain('is-target');
+    expect(view.root.findAllByType('button').some(b => b.props.className?.includes('slot is-open'))).toBe(true);
+    act(() => token.props.onClick());
+    expect(actions).toEqual([{ type: 'play', handIndex: 0, target: { allyUid: host.uid } }]);
+    fight = playCard(fight, 0, { allyUid: host.uid });
+    act(() => view.update(<FightScreen fight={fight} locked={false} onAction={noop} />));
+    expect(renderToString(<FightScreen fight={fight} locked={false} onAction={noop} />)).toContain('burrow-badge');
+    const updated = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Hob,'))!;
+    act(() => updated.props.onClick());
+    expect(JSON.stringify(view.toJSON())).toContain('burrowed underneath');
+  });
+
+  it('does not offer an occupied host as a Burrow target', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let fight = run.fight!;
+    fight.hand = [
+      { uid: 'host-card', defId: 'hob', upgraded: false },
+      { uid: 'hidden-card', defId: 'delve', upgraded: false },
+      { uid: 'new-card', defId: 'delve', upgraded: false },
+    ];
+    fight.acorns = 20;
+    fight = playCard(fight, 0);
+    fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
+    const actions: unknown[] = [];
+    const view = create(<FightScreen fight={fight} locked={false} onAction={action => actions.push(action)} />);
+    const card = view.root.findAllByType('button').find(b => b.props.className?.split(' ').includes('card'))!;
+    act(() => card.props.onClick());
+    const host = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Hob,'))!;
+    expect(host.props.className).not.toContain('is-target');
+    act(() => host.props.onClick());
+    expect(actions).toEqual([]);
+    expect(JSON.stringify(view.toJSON())).toContain('already has a burrowed ally');
+  });
+
+  it('replays emergence into the host spot with the event caption', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let before = run.fight!;
+    before.hand = [{ uid: 'host-card', defId: 'hob', upgraded: false }, { uid: 'delve-card', defId: 'delve', upgraded: false }];
+    before.acorns = 10;
+    before = playCard(before, 0, { layer: 'floor' });
+    before = playCard(before, 0, { allyUid: before.allies[0].uid });
+    before.allies[0].health = 1;
+    before.allies[0].baseAttack = 0;
+    before.foes.forEach(f => { f.health = 30; f.attack = 3; });
+    const after = endTurn(before);
+    const index = after.lastTurnEvents!.findIndex(e => e.kind === 'emerge');
+    expect(index).toBeGreaterThanOrEqual(0);
+    const event = after.lastTurnEvents![index];
+    const frame = playbackFrame({ before, after, index: index + 1 });
+    expect(frame.allies.find(a => a.uid === event.target)).toMatchObject({ layer: 'floor', slot: 0, health: event.amount });
+    expect(frame.allies.some(a => a.uid === event.source)).toBe(false);
+    expect(renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />)).toContain(event.text);
   });
 });

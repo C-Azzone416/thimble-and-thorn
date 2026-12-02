@@ -16,7 +16,14 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
   for (const event of (after.lastTurnEvents ?? []).slice(0, index)) {
     const ally = state.allies.find(a => a.uid === event.target);
     const foe = state.foes.find(f => f.uid === event.target);
-    if (event.kind === 'summon') {
+    if (event.kind === 'emerge') {
+      const host = before.allies.find(a => a.uid === event.source);
+      const emerged = host?.burrowed;
+      if (host && emerged) {
+        state.allies = state.allies.filter(a => a.uid !== host.uid);
+        state.allies.push({ ...structuredClone(emerged), layer: host.layer, slot: host.slot, health: event.amount ?? emerged.maxHealth, movedThisTurn: false });
+      }
+    } else if (event.kind === 'summon') {
       const summoned = after.foes.find(f => f.uid === event.target);
       if (summoned) state.foes.push({ ...summoned, health: event.amount ?? summoned.health });
     } else if (event.amount !== undefined) {
