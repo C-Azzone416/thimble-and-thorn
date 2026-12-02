@@ -395,8 +395,20 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .slot.is-open { font-size: .58rem; overflow-wrap: anywhere; }
   .home-tag { font-size: .55rem; }
   .tok { min-width: 0; padding: 3px 2px 24px; }
-  .tok-name { font-size: .68rem; line-height: 1; overflow-wrap: anywhere; }
+  .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tok-sub, .tok-kw, .intent { display: none; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
+  .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .hand { gap: 3px; overflow: visible; padding: 14px 0 6px; }
+  .hand .card { flex: 1 1 0; width: 0; min-width: 0; aspect-ratio: auto; min-height: 150px; padding: 3px; border-radius: 6px; }
+  .hand .card .inner { border-radius: 4px; }
+  .hand .card .acorn { width: 17px; height: 19px; }
+  .hand .card .name { display: block; padding: 3px 2px 2px 18px; font-size: .65rem; min-height: 0; overflow-wrap: anywhere; }
+  .hand .card .name small { display: block; font-size: .48rem; padding: 0 2px; white-space: normal; }
+  .hand .card .art, .hand .card .species { display: none; }
+  .hand .card .text { font-size: .59rem; line-height: 1.1; padding: 3px; overflow-wrap: anywhere; }
+  .hand .card .stats { padding: 0 2px 2px; }
+  .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
+
 }
