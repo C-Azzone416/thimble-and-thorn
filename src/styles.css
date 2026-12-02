@@ -371,7 +371,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .hand-bar.is-playing .hand, .hand-bar.is-playing .piles { display: none; }
 .playback-caption { margin: 0; min-width: 0; color: var(--parchment); font-weight: 700; line-height: 1.25; }
 @media (max-width: 640px) { .hand-bar.is-playing .playback-caption { grid-column: 1; grid-row: 1; } .hand-bar.is-playing .end-turn { grid-column: 2; grid-row: 1; } }
-.playback-number { position: absolute; z-index: 5; left: 50%; bottom: 100%; color: #ff665f; font-size: 1.6rem; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; pointer-events: none; animation: number-rise 350ms ease-out both; }
+.playback-number { font-variant-numeric: lining-nums; position: absolute; z-index: 5; left: 50%; bottom: 100%; color: #ff665f; font-size: 1.6rem; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; pointer-events: none; animation: number-rise 350ms ease-out both; }
 .playback-number.is-heal { color: #86ef8c; text-shadow: 0 2px 3px #123c20, 0 0 6px #123c20; }
 .playback-attacker { outline: 3px solid #ffe79a; outline-offset: 2px; box-shadow: 0 0 16px 4px #e7a94d; z-index: 3; }
 .playback-hit { animation: den-hit 350ms ease-out; }

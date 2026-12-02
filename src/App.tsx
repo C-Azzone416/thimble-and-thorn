@@ -56,7 +56,7 @@ export function App() {
     const timer = window.setTimeout(() => {
       if (playback.index >= (playback.after.lastTurnEvents?.length ?? 0)) setPlayback(null);
       else setPlayback({ ...playback, index: playback.index + 1 });
-    }, 350);
+    }, 450);
     return () => window.clearTimeout(timer);
   }, [playback]);
 

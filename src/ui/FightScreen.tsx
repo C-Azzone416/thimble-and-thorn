@@ -57,16 +57,19 @@ interface Props {
 
 export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
   useEffect(() => {
-    if (!onSkip || skipLabel !== 'Skip') return;
+    if (!locked || !onSkip || skipLabel !== 'Skip') return;
     const skip = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (event.repeat || target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
       if (event.key === ' ' || event.key === 'Escape') {
         event.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
         onSkip();
       }
     };
     window.addEventListener('keydown', skip);
     return () => window.removeEventListener('keydown', skip);
-  }, [onSkip, skipLabel]);
+  }, [locked, onSkip, skipLabel]);
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
   const intents = useMemo(() => foeIntents(fight), [fight]);
