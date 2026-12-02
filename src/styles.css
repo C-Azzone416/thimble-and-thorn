@@ -391,7 +391,9 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .board-grid { gap: 2px; grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)); }
   .board-heads { padding: 0 3px; }
   .board-rows { padding: 3px; grid-template-rows: repeat(4, minmax(76px, auto)); }
-  .spot-head { font-size: .52rem; letter-spacing: 0; overflow: hidden; }
+  .spot-head { font-size: .52rem; letter-spacing: 0; overflow: hidden; color: #d1d7c8; }
+  .spot-head.front { color: #f2c87e; }
+  .den .btn:disabled { opacity: 1; color: #c5cbbd; border-color: #718077; }
   .rowlbl .plaque { padding: 2px; transform: none; writing-mode: vertical-rl; }
   .rowlbl:nth-child(odd) .plaque { transform: none; }
   .plaque b { font-size: .65rem; letter-spacing: 0; }
@@ -405,6 +407,9 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .burrow-badge { max-width: 100%; font-size: .6rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
+  .tok-stats .hp { position: static; }
+  .tok-stats .hp .playback-number { left: auto; right: 3px; bottom: 24px; font-size: 1rem; animation-name: phone-number-rise; }
+  .den-hp .playback-number { position: static; display: inline-block; margin-left: 4px; font-size: 1rem; animation: none; }
   .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
   .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .phone-turn-bar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--night); border-top: 1px solid #6b5a3a; }
@@ -414,12 +419,17 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .hand .card .inner { border-radius: 4px; }
   .hand .card .acorn { width: 17px; height: 19px; }
   .hand .card .name { display: block; padding: 3px 2px 2px 18px; font-size: .65rem; min-height: 0; overflow-wrap: anywhere; }
-  .hand .card .name small { display: block; font-size: .48rem; padding: 0 2px; white-space: normal; }
+  .hand .card .name small { display: block; font-size: .48rem; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hand .card .art, .hand .card .species { display: none; }
   .hand .card .text { font-size: .59rem; line-height: 1.1; padding: 3px; overflow-wrap: anywhere; }
   .hand .card .stats { padding: 0 2px 2px; }
   .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
+  .offer .card { aspect-ratio: auto; }
+  .offer .card .inner { min-height: auto; }
+  .offer .card .text { overflow: visible; }
 
   .info-line:has(.fight-help) { display: none; }
   .map-svg { min-width: 840px; }
 }
+@keyframes phone-number-rise { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+@media (prefers-reduced-motion: reduce) { .tok-stats .hp .playback-number { animation: none; } }
