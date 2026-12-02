@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
-import { REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
+import { POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardView } from './CardView';
 
@@ -18,7 +18,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <h2>{isReward ? 'Choose a card for your deck' : 'Something people dropped'}</h2>
       <p className="stop-lede">
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts. One of these creatures or tricks can join the band.`
+          ? `You gather ${screen.hazelnuts} hazelnuts. Burdock recovers up to ${POST_FIGHT_HEAL} health. One of these creatures or tricks can join the band.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">

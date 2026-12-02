@@ -9,6 +9,7 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 
 export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
+export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
@@ -221,6 +222,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     run.screen = { type: 'defeat' };
   } else if (fight.status === 'won') {
     run.fightsWon += 1;
+    run.burdock.health = Math.min(run.burdock.maxHealth, run.burdock.health + POST_FIGHT_HEAL);
     const encounter = ENCOUNTERS[fight.encounterId];
     if (encounter.boss) {
       run.screen = { type: 'victory' };

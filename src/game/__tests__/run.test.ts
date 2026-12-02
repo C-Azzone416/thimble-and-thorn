@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { balanceStats } from '../balance';
-import { chooseNode, newRun, nextChoices, restUpgrade, takeCard } from '../run';
+import { chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { STARTING_DECK } from '../cards';
 import type { FightState } from '../types';
 
 describe('a run through The Hedge', () => {
+  it('caps post-fight healing at Burdock’s maximum health', () => {
+    const start = newRun(1);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const fight = run.fight!;
+    fight.foes = [{ ...fight.foes[0], health: 1 }];
+    fight.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
+    const result = fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
+    expect(result.screen.type).toBe('reward');
+    expect(result.burdock.health).toBe(result.burdock.maxHealth);
+  });
   it('reports seeded balance measurements', () => {
     const stats = balanceStats();
     console.log('Balance statistics (120 runs):');
