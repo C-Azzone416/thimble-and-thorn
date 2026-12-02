@@ -1,0 +1,49 @@
+# How work gets done here
+
+This is the working process for Thimble & Thorn. Agents and people both follow it.
+
+## Who does what
+
+- The orchestrator plans, assigns and reviews work. It doesn't write feature code.
+- Codex helpers do the development, QA and judging. Using Claude for any of these needs the owner's approval first.
+- Each helper is temporary: one task, a narrow brief, one branch. It is removed when the task is accepted.
+
+## Branches
+
+- `main` holds releases only. `develop` is where work comes together.
+- Every change goes on a feature branch from `develop`, and a pull request back into `develop`.
+- A release goes `develop` → `release/x.y.z` → `main`, merged with a merge commit, and only after the owner gives the go-ahead. Tags are unsigned and created through the GitHub release. Afterwards `main` is merged back into `develop`.
+- Never delete `develop`. Never force-push to `develop` or `main`. Dead feature branches and stale worktrees may be deleted.
+
+## Every pull request
+
+1. **Developer** (Codex) builds the change, runs the checks below and opens the PR against `develop`.
+2. **QA** (a separate Codex helper) checks out the PR head, runs the tests and tries to break the change, using mutants or fault injection where that matters. The first QA review is complete: it lists every blocking finding at once.
+3. **Judge** (Codex) decides whether the PR is ready.
+4. **Design review** with screenshots, for any UI or art change.
+
+A PR merges into `develop` only when CI is green and every approval was given on the exact head commit.
+
+- **Blocking** means data loss (saves included), a security issue, or a wrong result on a path players use. Everything else becomes a follow-up issue.
+- Later review rounds only check earlier findings and look for regressions.
+- Keep PRs to about 400 changed lines. Split anything bigger into stacked PRs.
+- Stop after 3 review rounds or 2 rejections of the same kind, and take a choice to the owner: simplify, shelve or continue. After round 2, simplify the design rather than patching each case.
+- Fix the whole class of bug, not one instance. For stateful code (fights, runs, saves), write down the invariant first and test that it holds at every step.
+
+## Checks
+
+CI and the pre-push check both run:
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm audit --audit-level=high
+```
+
+Never skip or bypass a check. If one fails, find out why.
+
+## Branch protection
+
+The repository is private on a free GitHub plan, so GitHub won't enforce branch protection. Until that changes, these rules are kept by agreement.
