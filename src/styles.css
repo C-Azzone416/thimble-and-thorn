@@ -406,7 +406,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .home-tag { font-size: .55rem; }
   .tok { min-width: 0; padding: 3px 2px 24px; }
   .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tok-sub, .tok-kw, .intent { display: none; }
+  .tok-sub, .tok-kw { display: none; }
   .burrow-badge { max-width: 100%; font-size: .6rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
@@ -452,7 +452,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .board { height: 100%; min-height: 0; padding: 6px; gap: 4px; }
 .board-rows { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); }
 .slot, .tok { min-height: 0; }
-.tok { overflow: hidden; padding: 2px 3px; gap: 0; container-type: size; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.tok { zoom: calc(1 / var(--ui-scale)); overflow: hidden; padding: 2px 3px; gap: 0; container-type: size; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.tok-content, .tok-stats { zoom: min(1.2, var(--ui-scale)); }
 .tok-content { display: grid; align-content: start; gap: 3px; min-width: 0; min-height: 0; overflow: hidden; }
 .tok-heading { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .tok-heading .tok-name { flex: 0 1 auto; }
@@ -466,8 +467,12 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok-kw .home { order: -1; }
 .tok-stats { position: static; gap: 3px; }
 .tok-stats span { font-size: .8rem; line-height: 1.4; padding: 0 5px; }
-@container (max-height: 90px) { .tok-sub { display: none; } }
-@container (max-height: 75px) { .tok-kw span:not(.home) { display: none; } }
+/* Query unscaled token dimensions, so larger rendered tokens never lose tiers. */
+.tok-sub .gear::before { content: '⚔ '; }
+@container (max-height: 115px) { .tok-sub:not(:has(.gear)) { display: none; } }
+@container (max-height: 95px) { .tok-kw span:not(.home) { display: none; } }
+@container (max-height: 80px) { .tok-sub { display: none; } }
+
 @container (max-height: 90px) { .burrow-name { display: none; } }
 @container (max-width: 100px) { .burrow-name { display: none; } }
 @container (max-height: 58px) {

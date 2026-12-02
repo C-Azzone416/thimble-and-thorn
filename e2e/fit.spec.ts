@@ -3,7 +3,7 @@ import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run'
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
 
-const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
+const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
 const key = 'thimble-and-thorn/run';
 
 function fixture(): RunState {
