@@ -1,17 +1,42 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
+import type { Layer } from '../src/game/types';
 
-const sizes = [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
+const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
 const key = 'thimble-and-thorn/run';
 
 function fixture(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  const card = fight.drawPile.shift()!;
-  fight.allies.push(createAlly('fit-ally', card, 'canopy', 0));
+  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
+  fight.hand = ['tansy', 'sloe', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
+  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
+  fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
+  fight.allies[0].gear = card('pinLance', 'gear');
+  fight.allies[4].burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };
+  const layers: Layer[] = ['canopy', 'canopy', 'understory', 'floor', 'roots', 'roots'];
+  fight.foes = layers.map((layer, i) => ({ uid: `foe-${i}`, defId: 'bindweed', layer, attack: 2, health: 6, maxHealth: 6, snared: false }));
   return fightRun;
+}
+
+// Every displayed token label and badge stays inside its token; text never overlaps stats.
+async function tokenContentsFit(page: Page) {
+  const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
+    const bounds = token.getBoundingClientRect();
+    const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none'; };
+    const labels = [...token.querySelectorAll('.tok-name, .tok-sub, .gear, .intent, .burrow-badge, .tok-kw span')].filter(visible);
+    const stats = [...token.querySelectorAll('.tok-stats > span')].filter(visible);
+    const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    return [...labels, ...stats].flatMap(el => {
+      const r = el.getBoundingClientRect();
+      const outside = r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
+      const overlap = labels.includes(el) && stats.some(stat => intersects(r, stat.getBoundingClientRect()));
+      return outside || overlap ? [`${token.getAttribute('aria-label')}: ${el.className} outside=${outside} overlap=${overlap}`] : [];
+    });
+  }));
+  expect(errors).toEqual([]);
 }
 
 async function load(page: Page, run: RunState) {
@@ -63,15 +88,19 @@ for (const [width, height] of sizes) {
     await page.clock.pauseAt(new Date('2025-01-01T00:00:00Z'));
     const run = fixture();
     await load(page, run);
-    await expect(page.locator('.tok.ally')).toBeVisible();
+    await expect(page.locator('.tok.ally')).toHaveCount(6);
+    await expect(page.locator('.tok.foe')).toHaveCount(6);
     await expect(page.locator('.tok.foe .intent').first()).toHaveText(/Strikes/);
     await expect(page.locator('.hand .card')).toHaveCount(5);
     await fightFits(page);
+    await page.locator('.hand .card:not(.is-disabled)').first().click();
+    await tokenContentsFit(page);
     await page.getByRole('button', { name: 'End turn' }).click();
     await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
     await page.clock.fastForward(450);
     await expect(page.locator('.playback-caption')).toBeVisible();
     await fightFits(page, true);
+    await tokenContentsFit(page);
 
     const reward = structuredClone(run);
     reward.fight = null;
