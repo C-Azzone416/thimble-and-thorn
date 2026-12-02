@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 2: Sorrel the bank vole. Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): steel teal #2e7f8e (sling band and neckerchief)
+  Species markings (this piece only): chestnut back #a9744a to #7a4e32, grey flanks (stone)
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#dfc896"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="gClay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94704a"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient><linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#b0a894"/></linearGradient><linearGradient id="gChest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9744a"/><stop offset="1" stop-color="#7a4e32"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab88a"/><stop offset="1" stop-color="#738a55"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><g fill="#4b5f3d" opacity=".45"><circle cx="10" cy="110" r="22"/><circle cx="42" cy="122" r="16"/><circle cx="170" cy="108" r="24"/><circle cx="196" cy="124" r="18"/></g><path d="M0 134C40 124 90 130 130 126C160 124 185 128 200 124V150H0Z" fill="#94704a" opacity=".6"/><ellipse cx="58" cy="140" rx="12" ry="6" fill="url(#gStone)"/><ellipse cx="150" cy="141" rx="9" ry="4.5" fill="url(#gStone)"/><ellipse cx="100" cy="143" rx="28" ry="4" fill="#4e3b2a" opacity=".35"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M110 134C130 142 144 136 146 126L142 124C140 130 128 134 112 128Z" fill="url(#gChest)"/>
+<ellipse cx="90" cy="140" rx="8" ry="3.8" fill="url(#gChest)"/><ellipse cx="110" cy="140" rx="8" ry="3.8" fill="url(#gChest)"/>
+<path d="M82 76C76 98 78 118 84 138H116C122 118 124 98 118 76C108 70 92 70 82 76Z" fill="url(#gChest)"/><path d="M94 80C92 100 94 120 96 134H104C106 120 108 100 106 80Z" fill="url(#gCream)" stroke="none"/><path d="M80 114H120V120H80Z" fill="url(#gClay)"/>
+<path d="M84 80C76 88 72 98 72 108L79 110C80 102 84 96 90 90Z" fill="url(#gChest)"/><circle cx="75.5" cy="111" r="4.4" fill="url(#gSand)"/>
+<path d="M116 80C124 86 130 92 134 96L129 102C122 98 116 94 110 90Z" fill="url(#gChest)"/><circle cx="132" cy="100" r="4.4" fill="url(#gSand)"/>
+<path d="M132 100L136 78L142 52M136 78L128 56" fill="none" stroke="#4e3b2a" stroke-width="5"/><path d="M132 100L136 78L142 52M136 78L128 56" fill="none" stroke="#c4a06c" stroke-width="2.6"/>
+<path d="M128 56C128 62 134 66 140 66C143 62 143 58 142 52" fill="none" stroke="#2e7f8e" stroke-width="1.8"/><circle cx="135" cy="66" r="3" fill="url(#gStone)"/>
+<path d="M88 72C94 80 106 80 112 72L112 80C106 86 94 86 88 80Z" fill="#2e7f8e"/>
+<circle cx="87" cy="43" r="3.4" fill="url(#gChest)"/><circle cx="113" cy="43" r="3.4" fill="url(#gChest)"/>
+<ellipse cx="100" cy="51" rx="19" ry="15" fill="url(#gChest)"/><path d="M82 52C84 62 92 66 100 66C108 66 116 62 118 52C110 57 90 57 82 52Z" fill="url(#gStone)" stroke="none"/><ellipse cx="100" cy="58" rx="6" ry="4.4" fill="url(#gCream)" stroke="none"/><ellipse cx="100" cy="55.6" rx="2.6" ry="1.9" fill="#4e3b2a" stroke="none"/>
+<circle cx="91" cy="48" r="2" fill="#4e3b2a" stroke="none"/><circle cx="90.3" cy="47.2" r="0.70" fill="#f1e5c6" stroke="none"/><circle cx="109" cy="48" r="2" fill="#4e3b2a" stroke="none"/><circle cx="108.3" cy="47.2" r="0.70" fill="#f1e5c6" stroke="none"/></g>
+</svg>
