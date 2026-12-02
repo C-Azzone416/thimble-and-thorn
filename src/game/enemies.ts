@@ -16,7 +16,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     text: 'Hungry and bold.',
   },
   glint: {
-    id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 24, traits: ['snatch', 'captain', 'hoard'], boss: true,
+    id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 23, traits: ['snatch', 'captain', 'hoard'], boss: true,
     text: 'Snatch. Hoard: +1 attack each time a magpie snatches gear. Every third turn, calls a magpie into the row with the most room.',
   },
 };

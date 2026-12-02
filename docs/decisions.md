@@ -4,6 +4,7 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 
 | Date | Decision | Why | Who | Revisit when |
 | --- | --- | --- | --- | --- |
+| 2026-12-02 | Balance nudge for 0.2.0: Glint health 24 → 23; greedy bot wins 59/120 (49.2%) → 60/120 (50.0%). | Owner asked to land inside 50–60% before her playtest | Owner | After the owner’s playtest |
 | 2026-12-02 | Card art (#1) waits until fights feel right. Then a small Claude-drawn style test of a few cards. The owner or an artist may supply paintings instead. | Art is costly to redo while the cards still change. | Owner | Burrow and balance have settled |
 | 2026-12-02 | Branch protection is kept by agreement: no GitHub Pro, and the repo stays private. The orchestrator checks CI and approvals on the exact head by hand before every merge. | GitHub won't enforce protection on private repos on the free plan. | Owner | The repo goes public or moves to a paid plan |
 | 2026-12-02 | Balance target: the greedy test bot wins 50–60% of runs. The first pass (#14) heals Burdock 1 after each won non-boss fight, for 66/120. Burrow then brought it to 59/120. | A thoughtful player should beat the greedy bot comfortably. | Owner confirmed the orchestrator's proposal | After the owner's playtest |
