@@ -104,8 +104,10 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       onAction(action);
       setSelection(null);
       setMessage(null);
+      return true;
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
+      return false;
     }
   }
 
@@ -134,7 +136,8 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         setSelection({ kind: 'hand', index });
         return;
       }
-      act({ type: 'play', handIndex: index });
+      const def = effectiveDef(card);
+      if (act({ type: 'play', handIndex: index })) setMessage(`${def.name}: ${def.text}`);
       return;
     }
     const def = effectiveDef(card);
@@ -258,6 +261,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       </div>
 
       <div className="info-line" aria-live="polite">
+        {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
             <AllyInfo
@@ -296,7 +300,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         </div>
         {locked && event && <p className="playback-caption" aria-live="polite">{event.text}</p>}
         <div className="phone-turn-bar">
-        <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming</span>
+        <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
@@ -373,8 +377,11 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
+            <span className="tok-content">
+            <span className="tok-heading">
             <span className="tok-name">{def.name}</span>
-            {ally.burrowed && <span className="burrow-badge">↓ {effectiveDef(ally.burrowed.card).name}</span>}
+            {ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
+            </span>
             <span className="tok-sub">
               {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
             </span>
@@ -382,6 +389,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
               {isHome(ally) && <span className="home">Home</span>}
               {ally.guard > 0 && <span className="guard">Guard</span>}
+            </span>
             </span>
             <span className="tok-stats">
               <span className="atk">{allyAttack(fight, ally)}</span>
@@ -406,10 +414,12 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
+            <span className="tok-content">
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">{def.species}</span>
             <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
               {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+            </span>
             </span>
             <span className="tok-stats">
               <span className="atk">{foe.attack}</span>

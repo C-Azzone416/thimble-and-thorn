@@ -1,0 +1,145 @@
+import { test, expect, type Page } from '@playwright/test';
+import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
+import { createAlly } from '../src/game/fight';
+import type { Layer } from '../src/game/types';
+
+const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
+const key = 'thimble-and-thorn/run';
+
+function fixture(): RunState {
+  const run = newRun(21);
+  const fightRun = chooseNode(run, nextChoices(run)[0].id);
+  const fight = fightRun.fight!;
+  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
+  fight.hand = ['tansy', 'sloe', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
+  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
+  fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
+  fight.allies[0].gear = card('pinLance', 'gear');
+  fight.allies[4].burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };
+  const layers: Layer[] = ['canopy', 'canopy', 'understory', 'floor', 'roots', 'roots'];
+  fight.foes = layers.map((layer, i) => ({ uid: `foe-${i}`, defId: 'bindweed', layer, attack: 2, health: 6, maxHealth: 6, snared: false }));
+  return fightRun;
+}
+
+// Every displayed token label and badge stays inside its token and avoids every other label and badge.
+async function tokenContentsFit(page: Page) {
+  const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
+    const bounds = token.getBoundingClientRect();
+    const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none'; };
+    const labels = [...token.querySelectorAll('.tok-name, .tok-sub:not(:has(.gear)), .gear, .intent, .burrow-badge, .tok-kw span')].filter(visible);
+    const stats = [...token.querySelectorAll('.tok-stats > span')].filter(visible);
+    const items = [...labels, ...stats];
+    const rect = (el: Element) => {
+      const box = el.getBoundingClientRect(), range = document.createRange();
+      const node = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      if (node) range.selectNodeContents(node); else range.selectNodeContents(el);
+      const text = range.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: Math.min(box.top, text.top), bottom: Math.max(box.bottom, text.bottom) };
+    };
+    const intersects = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+    return items.flatMap((el, i) => {
+      const r = rect(el);
+      const outside = r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1;
+      const other = items.find((other, j) => j > i && intersects(r, rect(other)));
+      return outside || other ? [`${token.getAttribute('aria-label')}: ${el.className} outside=${outside} overlaps=${other?.className}`] : [];
+    });
+  }));
+  expect(errors).toEqual([]);
+}
+
+async function load(page: Page, run: RunState) {
+  await page.goto('/');
+  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue run' }).click();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function noHorizontalOverflow(page: Page) {
+  const size = await page.evaluate(() => ({ width: document.scrollingElement!.scrollWidth, viewport: innerWidth }));
+  expect(size.width).toBeLessThanOrEqual(size.viewport + 1);
+}
+
+async function cardTextFits(page: Page, fullText: boolean) {
+  const errors = await page.locator('.card .text').evaluateAll((texts, full) => texts.flatMap((text) => {
+    const el = text as HTMLElement;
+    const inner = el.closest('.inner')!;
+    const rect = el.getBoundingClientRect();
+    const bounds = inner.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return el.scrollHeight > el.clientHeight + 1 || (full && (rect.bottom > bounds.bottom + 1 || el.scrollWidth > el.clientWidth + 1 || style.textOverflow === 'ellipsis')) ? [el.textContent] : [];
+  }), fullText);
+  expect(errors).toEqual([]);
+}
+
+async function fightFits(page: Page, playback = false) {
+  await noHorizontalOverflow(page);
+  const metrics = await page.evaluate((playing) => {
+    const selectors = ['.board-rows', '.den', playing ? '.playback-caption' : '.hand', '.end-turn'];
+    const boxes = selectors.map(s => {
+      const r = document.querySelector(s)!.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    });
+    const inside = boxes.every(r => r.width > 0 && r.height > 0 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1);
+    const overlap = boxes.some((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1));
+    return { height: document.scrollingElement!.scrollHeight, viewport: innerHeight, inside, overlap, boxes };
+  }, playback);
+  expect(metrics.height, JSON.stringify(metrics)).toBeLessThanOrEqual(metrics.viewport + 1);
+  expect(metrics.inside, JSON.stringify(metrics)).toBe(true);
+  expect(metrics.overlap, JSON.stringify(metrics)).toBe(false);
+  if (!playback) await cardTextFits(page, page.viewportSize()!.width >= 1280 && page.viewportSize()!.height >= 900);
+}
+
+for (const [width, height] of sizes) {
+  test(`${width}x${height}: fight, playback, reward and map`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2025-01-01T00:00:00Z'));
+    const run = fixture();
+    await load(page, run);
+    await expect(page.locator('.tok.ally')).toHaveCount(6);
+    await expect(page.locator('.tok.foe')).toHaveCount(6);
+    await expect(page.locator('.tok.foe .intent').first()).toHaveText(/Strikes/);
+    await expect(page.locator('.hand .card')).toHaveCount(5);
+    await fightFits(page);
+    await page.locator('.hand .card:not(.is-disabled)').first().click();
+    await tokenContentsFit(page);
+    await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
+    if (width === 1280 && height === 720) {
+      const boardShare = await page.evaluate(() => {
+        const board = document.querySelector('.board')!.getBoundingClientRect();
+        const header = document.querySelector('.fight-head')!.getBoundingClientRect();
+        return board.height / (innerHeight - header.bottom);
+      });
+      expect(boardShare).toBeGreaterThanOrEqual(0.55);
+    }
+    const boardBefore = await page.locator('.board-rows').boundingBox();
+    const sizesBefore = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
+    if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/full-board-${width}x${height}.png` });
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+    await page.clock.fastForward(450);
+    await expect(page.locator('.playback-caption')).toBeVisible();
+    await fightFits(page, true);
+    await tokenContentsFit(page);
+    await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
+    const boardAfter = await page.locator('.board-rows').boundingBox();
+    const sizesAfter = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
+    expect(Math.abs(boardBefore!.height - boardAfter!.height), JSON.stringify({ sizesBefore, sizesAfter })).toBeLessThanOrEqual(1);
+
+    const reward = structuredClone(run);
+    reward.fight = null;
+    reward.screen = { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 };
+    await load(page, reward);
+    await expect(page.getByRole('heading', { name: 'Choose a card for your deck' })).toBeVisible();
+    await noHorizontalOverflow(page);
+    await cardTextFits(page, true);
+
+    const map = structuredClone(run);
+    map.fight = null;
+    map.screen = { type: 'map' };
+    await load(page, map);
+    await expect(page.locator('.map-svg')).toBeVisible();
+    await noHorizontalOverflow(page);
+  });
+}

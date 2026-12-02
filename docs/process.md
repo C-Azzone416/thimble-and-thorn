@@ -39,10 +39,13 @@ npm ci
 npm run typecheck
 npm test
 npm run build
+npm run test:fit
 npm audit --audit-level=high
 ```
 
 Never skip or bypass a check. If one fails, find out why.
+
+The rendered fit check requires Chromium: install it with `npx playwright install chromium` before the pre-push check. CI installs Chromium and its system dependencies.
 
 ## Branch protection
 
