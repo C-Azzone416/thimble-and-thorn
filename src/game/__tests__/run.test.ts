@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { chooseNode, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { STARTING_DECK } from '../cards';
+import type { FightState } from '../types';
 
 describe('a run through The Hedge', () => {
   it('starts with the ten-card deck and full health', () => {
@@ -41,6 +42,29 @@ describe('a run through The Hedge', () => {
     run = { ...run, screen: { type: 'rest', nodeId: 'c2r0' } };
     run = restUpgrade(run, run.deck[0].uid);
     expect(run.deck[0].upgraded).toBe(true);
+  });
+
+  it('replays health changes on every turn of seeded bot fights', () => {
+    let turns = 0;
+    const verify = (before: FightState, after: FightState) => {
+      turns++;
+      const health = new Map<string, number>([
+        ['burdock', before.burdock.health],
+        ...before.allies.map((a): [string, number] => [a.uid, a.health]),
+        ...before.foes.map((f): [string, number] => [f.uid, f.health]),
+      ]);
+      for (const event of after.lastTurnEvents!) {
+        if (event.amount !== undefined && event.target) {
+          health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
+        }
+        if (event.kind === 'knockout' || event.kind === 'drivenOff') health.delete(event.target!);
+      }
+      expect(health.get('burdock')).toBe(after.burdock.health);
+      expect([...health.keys()].sort()).toEqual(['burdock', ...after.allies.map(a => a.uid), ...after.foes.map(f => f.uid)].sort());
+      for (const creature of [...after.allies, ...after.foes]) expect(health.get(creature.uid)).toBe(creature.health);
+    };
+    for (let seed = 1; seed <= 120; seed++) botRun(newRun(seed), 2000, verify);
+    expect(turns).toBeGreaterThan(120);
   });
 
   it('every bot run ends in victory or defeat, never stuck', () => {
