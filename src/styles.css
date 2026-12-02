@@ -379,3 +379,38 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 @keyframes depart { to { opacity: 0; transform: translateX(18px); } }
 @media (prefers-reduced-motion: reduce) { .playback-number, .playback-hit, .playback-depart { animation: none; } }
 .hand-bar.is-playing { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2)); }
+
+/* Fit the whole fight grid on a phone; details remain available by tapping a token. */
+@media (max-width: 480px) {
+  .board { min-width: 0; padding: 5px; }
+  .board-grid { gap: 2px; grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)); }
+  .board-heads { padding: 0 3px; }
+  .board-rows { padding: 3px; grid-template-rows: repeat(4, minmax(76px, auto)); }
+  .spot-head { font-size: .52rem; letter-spacing: 0; overflow: hidden; }
+  .rowlbl .plaque { padding: 2px; transform: none; writing-mode: vertical-rl; }
+  .rowlbl:nth-child(odd) .plaque { transform: none; }
+  .plaque b { font-size: .65rem; letter-spacing: 0; }
+  .plaque small { display: none; }
+  .slot, .tok { min-height: 76px; border-radius: 5px; }
+  .slot.is-open { font-size: .58rem; overflow-wrap: anywhere; }
+  .home-tag { font-size: .55rem; }
+  .tok { min-width: 0; padding: 3px 2px 24px; }
+  .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tok-sub, .tok-kw, .intent { display: none; }
+  .tok-stats { left: 2px; right: 2px; bottom: 3px; }
+  .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
+  .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .hand { gap: 3px; overflow: visible; padding: 14px 0 6px; }
+  .hand .card { flex: 1 1 0; width: 0; min-width: 0; aspect-ratio: auto; min-height: 150px; padding: 3px; border-radius: 6px; }
+  .hand .card .inner { border-radius: 4px; }
+  .hand .card .acorn { width: 17px; height: 19px; }
+  .hand .card .name { display: block; padding: 3px 2px 2px 18px; font-size: .65rem; min-height: 0; overflow-wrap: anywhere; }
+  .hand .card .name small { display: block; font-size: .48rem; padding: 0 2px; white-space: normal; }
+  .hand .card .art, .hand .card .species { display: none; }
+  .hand .card .text { font-size: .59rem; line-height: 1.1; padding: 3px; overflow-wrap: anywhere; }
+  .hand .card .stats { padding: 0 2px 2px; }
+  .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
+
+  .info-line:has(.fight-help) { display: none; }
+  .map-svg { min-width: 840px; }
+}

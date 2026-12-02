@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ENCOUNTERS } from '../game/enemies';
 import { STOP_NAMES, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES } from '../game/types';
@@ -20,8 +21,19 @@ function stopLabel(node: MapNode): string {
 }
 
 export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: string) => void }) {
-  const choices = new Set(nextChoices(run).map((n) => n.id));
+  const mapFrame = useRef<HTMLDivElement>(null);
   const col = currentCol(run);
+  useEffect(() => {
+    const frame = mapFrame.current;
+    if (!frame || !window.matchMedia('(max-width: 480px)').matches) return;
+    const node = frame.querySelector<SVGGElement>('.map-node.can');
+    if (node) {
+      const frameRect = frame.getBoundingClientRect();
+      const nodeRect = node.getBoundingClientRect();
+      frame.scrollLeft += nodeRect.left + nodeRect.width / 2 - frameRect.left - frameRect.width / 2;
+    }
+  }, [col]);
+  const choices = new Set(nextChoices(run).map((n) => n.id));
   const visited = new Set(run.path);
   const edges: [MapNode, MapNode][] = [];
   for (const a of run.map) for (const b of run.map) if (b.col === a.col + 1) edges.push([a, b]);
@@ -36,7 +48,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
           stripping the hedge of every shiny thing. Each stop shows its time of day before you go in.
         </p>
       </div>
-      <div className="map-frame">
+      <div className="map-frame" ref={mapFrame}>
         <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group" aria-label="Map of The Hedge">
           <rect x="8" y="8" width={W - 16} height={H - 16} rx="18" className="map-ground" />
           {edges.map(([a, b]) => {
@@ -63,6 +75,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                 onClick={can ? () => onChoose(node.id) : undefined}
                 onKeyDown={can ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
+                <circle r="22" fill="transparent" pointerEvents="all" />
                 <circle r={r} className="node-disc" />
                 <g transform="translate(-12.5 -12.5) scale(1.25)"><StopIcon kind={node.kind} /></g>
                 <g transform={`translate(-8 ${-r - 19})`} className={`node-time t-${node.time}`}>
