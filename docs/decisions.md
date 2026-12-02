@@ -4,6 +4,7 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 
 | Date | Decision | Why | Who | Revisit when |
 | --- | --- | --- | --- | --- |
+| 2026-12-02 | Art grounds (placeholder pass 3): grounds are not all dark green. Warm dusk brown and dusk blue-grey are allowed alongside the moss, sand and bark grounds, and the subject must still contrast with its ground in value, in either direction. | Four dark-green grounds in a row made the creatures look alike; the blue-grey and brown grounds separate them. | art-pass-3 (art developer) | The paintings arrive |
 | 2026-12-02 | Art direction (2026-12-02): option B. PR #30 pieces merged as placeholders; one consistent placeholder pass; real paintings from the owner or an artist are the final art; fight tokens show no art until then; nothing more on art style after the pass until paintings arrive. | Placeholders are enough to test the frame and the screens; polishing code-drawn art would be wasted once real paintings arrive. | Owner, via Scout | The paintings arrive |
 | 2026-12-02 | Balance nudge for 0.2.0: Glint health 24 → 21; greedy bot wins 59/120 (49.2%) → 63/120 (52.5%). | Owner asked to land inside 50–60% before her playtest | Owner | After the owner’s playtest |
 | 2026-12-02 | Card art (#1) waits until fights feel right. Then a small Claude-drawn style test of a few cards. The owner or an artist may supply paintings instead. | Art is costly to redo while the cards still change. | Owner | Burrow and balance have settled |

@@ -4,6 +4,12 @@ import woolCloak from '../art/woolCloak.svg';
 import latchHammer from '../art/latchHammer.svg';
 import bottlecapBuckler from '../art/bottlecapBuckler.svg';
 import hazelSling from '../art/hazelSling.svg';
+import thrownAcorn from '../art/thrownAcorn.svg';
+import forage from '../art/forage.svg';
+import rallyCall from '../art/rallyCall.svg';
+import brambleSnare from '../art/brambleSnare.svg';
+import hedgeMend from '../art/hedgeMend.svg';
+import gust from '../art/gust.svg';
 import bindweed from '../art/bindweed.svg';
 import bracken from '../art/bracken.svg';
 import burdock from '../art/burdock.svg';
@@ -32,6 +38,7 @@ const ART: Record<string, string> = {
   fennick, hob, hush, pebble, pinLance, sloe,
   sorrel, tansy, thimbleHelm, thistledown, wick,
   buttonShield, woolCloak, latchHammer, bottlecapBuckler, hazelSling,
+  thrownAcorn, forage, rallyCall, brambleSnare, hedgeMend, gust,
 };
 
 // Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
