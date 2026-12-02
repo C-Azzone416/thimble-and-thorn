@@ -3,7 +3,7 @@ import { botRun } from '../bot';
 import { balanceStats } from '../balance';
 import { POST_FIGHT_HEAL, chooseNode, fightAction, newRun, nextChoices, restUpgrade, takeCard } from '../run';
 import { effectiveDef, STARTING_DECK } from '../cards';
-import { canMove, cannotPlayReason, endTurn, moveAlly, playCard, startFight, targetKindFor, useBurdock, type Target } from '../fight';
+import { canMove, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, targetKindFor, useBurdock, type Target } from '../fight';
 import { Rng } from '../rng';
 import { LAYERS, ROW_SLOTS } from '../types';
 import type { FightState } from '../types';
@@ -161,11 +161,15 @@ describe('a run through The Hedge', () => {
     const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats'];
     for (let seed = 1; seed <= 300; seed++) {
       const rng = new Rng(seed);
-      const deck = ids.map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));
+      const deck = [...ids, ...(seed % 2 ? ['delve', 'delve', 'delve'] : [])].map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));
       let fight = startFight({ deck, encounterId: encounters[(seed - 1) % encounters.length], time: 'day', burdockHealth: 24, burdockMax: 24, seed });
+      if (seed % 2 && !fight.hand.some(c => c.defId === 'delve')) {
+        const index = fight.drawPile.findIndex(c => c.defId === 'delve');
+        [fight.hand[0], fight.drawPile[index]] = [fight.drawPile[index], fight.hand[0]];
+      }
       let steps = 0;
       while (fight.status === 'player' && steps++ < 300) {
-        const actions: { kind: string; run: () => FightState }[] = [{ kind: 'end', run: () => endTurn(fight) }];
+        const actions: { kind: string; threatened?: boolean; placement?: boolean; run: () => FightState }[] = [{ kind: 'end', run: () => endTurn(fight) }];
         for (let i = 0; i < fight.hand.length; i++) {
           const kind = targetKindFor(fight.hand[i]);
           const targets: Target[] = kind === 'none' ? [{}] : kind === 'foe' ? fight.foes.map(f => ({ foeUid: f.uid })) :
@@ -173,7 +177,7 @@ describe('a run through The Hedge', () => {
               ...fight.allies.map(a => ({ allyUid: a.uid })),
               ...LAYERS.flatMap(layer => Array.from({ length: ROW_SLOTS }, (_, slot) => ({ layer, slot }))) ];
           for (const target of targets) if (!cannotPlayReason(fight, i, target)) {
-            actions.push({ kind: target.allyUid && kind === 'slot' ? 'burrow' : effectiveDef(fight.hand[i]).kind === 'gear' ? 'gear' : 'play', run: () => playCard(fight, i, target) });
+            actions.push({ placement: kind === 'slot' && target.layer !== undefined && fight.foes.some(f => f.layer === target.layer), threatened: foeIntents(fight).some(intent => intent.target === target.allyUid && intent.damage > 0), kind: target.allyUid && kind === 'slot' ? 'burrow' : effectiveDef(fight.hand[i]).kind === 'gear' ? 'gear' : 'play', run: () => playCard(fight, i, target) });
           }
         }
         for (const ally of fight.allies) {
@@ -183,7 +187,12 @@ describe('a run through The Hedge', () => {
           }
         }
         const before = fight;
-        const action = rng.pick(actions);
+        const burrowActions = actions.filter(a => a.kind === 'burrow');
+        const threatened = burrowActions.filter(a => a.threatened);
+        const placements = actions.filter(a => a.placement);
+        const options = burrowActions.length && rng.next() < 0.7 ? (threatened.length ? threatened : burrowActions) :
+          !fight.allies.length && placements.length ? placements : actions.filter(a => a.kind !== 'burrow');
+        const action = rng.pick(options);
         fight = action.run();
         verifyState(before, fight);
         if (action.kind === 'burrow') burrows++;
@@ -197,7 +206,9 @@ describe('a run through The Hedge', () => {
       expect(steps).toBeLessThanOrEqual(300);
     }
     console.log(`fuzz: ${burrows} burrows, ${emergences} emergences, ${scurries} scurries, ${gear} gear equips`);
-    expect(Math.min(burrows, emergences, scurries, gear)).toBeGreaterThan(0);
+    expect(burrows).toBeGreaterThanOrEqual(150);
+    expect(emergences).toBeGreaterThanOrEqual(50);
+    expect(Math.min(scurries, gear)).toBeGreaterThan(0);
   });
 
   it('retains a burrowed card in the deck after victory', () => {
