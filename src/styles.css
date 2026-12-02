@@ -412,5 +412,5 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
 
   .info-line:has(.fight-help) { display: none; }
-  .map-svg { min-width: 0; }
+  .map-svg { min-width: 840px; }
 }
