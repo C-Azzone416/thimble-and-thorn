@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 3: Rally Call (a horn with a ribbon, sounding). Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): ribbon teal #2e7f8e (the horn ribbon)
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#b0a894"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#738a55"/><stop offset="1" stop-color="#4b5f3d"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M0 134C40 124 90 130 130 126C160 124 185 128 200 124V150H0Z" fill="#33472a" opacity=".6"/><path d="M0 100C30 86 56 92 76 104C60 112 20 112 0 108Z" fill="#4b5f3d" opacity=".5"/><ellipse cx="96" cy="142" rx="44" ry="4" fill="#4e3b2a" opacity=".4"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M155 30.599999999999998A26 26 0 0 1 168 59.2" fill="none" stroke="#f1e5c6" stroke-width="2.6" opacity="0.95"/><path d="M161 19.799999999999997A38 38 0 0 1 180 61.6" fill="none" stroke="#f1e5c6" stroke-width="2.6" opacity="0.75"/><path d="M167 9A50 50 0 0 1 192 64" fill="none" stroke="#f1e5c6" stroke-width="2.6" opacity="0.55"/>
+<path d="M50 118C48 112 56 108 62 110C86 114 110 96 124 66C128 56 128 52 130 46L156 62C152 76 144 92 130 106C108 128 74 134 56 124Z" fill="url(#gStone)"/>
+<ellipse cx="143" cy="54" rx="9" ry="19" transform="rotate(-30 143 54)" fill="#4e3b2a"/><ellipse cx="141" cy="52" rx="5.4" ry="14" transform="rotate(-30 141 52)" fill="#2c2018" stroke="none"/>
+<path d="M60 112C74 112 100 98 114 78" fill="none" stroke="#f1e5c6" stroke-width="2" opacity=".8"/>
+<path d="M92 112L104 126M92 112L106 100" fill="none" stroke="#4e3b2a" stroke-width="1" opacity="0"/>
+<path d="M92 104C98 106 102 112 104 122L96 126C94 118 92 112 88 108Z" fill="#2e7f8e"/>
+<path d="M96 126C94 134 88 140 80 142M104 122C108 130 116 134 124 134" fill="none" stroke="#2e7f8e" stroke-width="2.6"/>
+<path d="M104 70C112 82 118 90 128 98" fill="none" stroke="#4e3b2a" stroke-width="1" opacity=".5"/>
+<ellipse cx="56" cy="118" rx="6" ry="4.4" transform="rotate(20 56 118)" fill="url(#gSand)"/></g>
+</svg>
