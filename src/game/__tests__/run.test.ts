@@ -113,7 +113,14 @@ describe('a run through The Hedge', () => {
           expect(ally.burrowed?.burrowed).toBeFalsy();
           expect(ally.burrowed?.gear).toBeFalsy();
         }
-        expect(allCards(after)).toEqual(allCards(before));
+        const cards = allCards(after);
+        expect(new Set(cards).size).toBe(cards.length);
+        expect(cards).toEqual(allCards(before));
+        const slots = after.allies.map(a => `${a.layer}:${a.slot}`);
+        expect(new Set(slots).size).toBe(slots.length);
+        const uids = [...after.allies.map(a => a.uid), ...after.foes.map(f => f.uid)];
+        expect(new Set(uids).size).toBe(uids.length);
+        expect(after.allies.every(a => a.health > 0)).toBe(true);
       });
     }
     expect(actions).toBeGreaterThan(120);
