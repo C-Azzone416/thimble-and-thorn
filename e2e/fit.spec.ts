@@ -90,6 +90,34 @@ async function fightFits(page: Page, playback = false) {
   if (!playback) await cardTextFits(page, page.viewportSize()!.width >= 1280 && page.viewportSize()!.height >= 900);
 }
 
+test('token chips remain visible as the viewport grows', async ({ page }) => {
+  const tierSizes = [[1280, 720], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644]];
+  let previous: string[][] = [];
+  let previousSize = '';
+  for (const [width, height] of tierSizes) {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    await expect(page.locator('.tok')).toHaveCount(12);
+    const chips = await page.locator('.tok').evaluateAll(tokens => tokens.map(token => {
+      const visible = (el: Element) => {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility === 'visible';
+      };
+      return [...token.querySelectorAll('.tok-sub, .tok-kw span, .intent, .burrow-badge')]
+        .filter(visible).map(el => `${el.className}:${el.textContent?.trim()}`);
+    }));
+    const size = `${width}x${height}`;
+    for (let i = 0; i < previous.length; i++) {
+      expect.soft(chips[i], `token ${i}: chips from ${previousSize} must remain at ${size}`).toEqual(expect.arrayContaining(previous[i]));
+    }
+    if (width >= 1920) {
+      await expect.soft(page.locator('.tok.ally').filter({ has: page.locator('.gear') }).locator('.gear'), `gear at ${size}`).toBeVisible();
+    }
+    previous = chips;
+    previousSize = size;
+  }
+});
+
 for (const [width, height] of sizes) {
   test(`${width}x${height}: fight, playback, reward and map`, async ({ page }) => {
     await page.setViewportSize({ width, height });
