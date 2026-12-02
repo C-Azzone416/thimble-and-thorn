@@ -211,6 +211,7 @@ p { margin: 0; }
 }
 .tok:hover { transform: translateY(-1px); }
 .tok-name { font-family: var(--display); font-size: 1.02rem; }
+.burrow-badge { color: #fff2d7; background: #5a4334; border-radius: 4px; padding: 1px 4px; width: fit-content; font-size: .68rem; font-weight: 700; }
 .tok-sub { color: inherit; opacity: .75; }
 .tok-sub .gear { color: #8a5a10; font-weight: 700; opacity: 1; }
 .tok-kw { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -231,7 +232,7 @@ p { margin: 0; }
 .intent { font-size: .72rem; color: #f0c9a8; }
 .intent.at-burdock { color: #ffb38a; font-weight: 700; }
 .tok.is-selected { outline: 3px solid var(--amber); outline-offset: 1px; }
-.tok.is-target { animation: spot-pulse 1.4s ease-in-out infinite; }
+.tok.is-target { outline: 3px solid var(--amber); outline-offset: -3px; animation: spot-pulse 1.4s ease-in-out infinite; }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 2px var(--amber); } 50% { box-shadow: 0 0 0 5px rgba(224,168,78,.35); } }
 
 .den {
@@ -397,6 +398,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .tok { min-width: 0; padding: 3px 2px 24px; }
   .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tok-sub, .tok-kw, .intent { display: none; }
+  .burrow-badge { max-width: 100%; font-size: .55rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
   .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }

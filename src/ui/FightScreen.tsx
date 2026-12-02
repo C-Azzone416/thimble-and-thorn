@@ -64,6 +64,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
 
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
+  const burrowSelection = selection?.kind === 'hand' && handTarget === 'slot' && effectiveDef(fight.hand[selection.index]).keywords?.includes('burrow');
   const wantsFoe = selection?.kind === 'hand' && handTarget === 'foe';
   const placingDef = selection?.kind === 'hand' && handTarget === 'slot' ? effectiveDef(fight.hand[selection.index]) : null;
   /** Rows whose open spots can be clicked right now. A creature can stand in any layer. */
@@ -107,7 +108,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       setMessage(
         def.cost > fight.acorns
           ? 'Not enough acorns.'
-          : `Choose a spot for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
+          : `${def.keywords?.includes('burrow') ? 'Choose a spot or an ally to burrow under' : 'Choose a spot'} for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
       );
       setSelection({ kind: 'hand', index });
       return;
@@ -137,7 +138,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       setSelection({ kind: 'ally', uid: ally.uid });
       return;
     }
-    if (selection?.kind === 'hand' && handTarget === 'ally') {
+    if (selection?.kind === 'hand' && (handTarget === 'ally' || burrowSelection)) {
       const reason = cannotPlayReason(fight, selection.index, { allyUid: ally.uid });
       if (reason) return setMessage(reason);
       return act({ type: 'play', handIndex: selection.index, target: { allyUid: ally.uid } });
@@ -206,6 +207,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
               home={homeLayer === layer}
               onSlot={(slot) => clickSlot(layer, slot)}
               wantsAlly={wantsAlly}
+              hostTargets={burrowSelection && selection?.kind === 'hand' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : []}
               wantsFoe={wantsFoe}
               onAlly={clickAlly}
               onFoe={clickFoe}
@@ -305,6 +307,7 @@ interface RowProps {
   home: boolean;
   onSlot: (slot: number) => void;
   wantsAlly: boolean;
+  hostTargets: string[];
   wantsFoe: boolean;
   onAlly: (a: Ally) => void;
   onFoe: (f: Foe) => void;
@@ -313,7 +316,7 @@ interface RowProps {
   locked: boolean;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, wantsFoe, onAlly, onFoe, event, number, locked }: RowProps) {
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, number, locked }: RowProps) {
   const open = new Set(openSlots(fight, layer));
   const frontUid = fight.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot)[0]?.uid;
   const foes = fight.foes.filter((f) => f.layer === layer);
@@ -330,7 +333,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const slot = ROW_SLOTS - 1 - i;
         const ally = fight.allies.find((a) => a.layer === layer && a.slot === slot);
         if (!ally) {
-          if (placing && open.has(slot)) {
+          const valid = selection?.kind === 'hand' ? !cannotPlayReason(fight, selection.index, { layer, slot }) : selection?.kind === 'move' && canMove(fight, selection.uid, layer, slot);
+          if (placing && open.has(slot) && valid) {
             return (
               <button key={`a${slot}`} type="button" className={`slot is-open${home ? ' is-home' : ''}`} onClick={() => onSlot(slot)}>
                 <span>{SLOT_NAMES[slot][0].toUpperCase() + SLOT_NAMES[slot].slice(1)}</span>
@@ -348,11 +352,12 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             key={ally.uid}
             type="button"
             disabled={locked}
-            className={`tok${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
+            className={`tok${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
             <span className="tok-name">{def.name}</span>
+            {ally.burrowed && <span className="burrow-badge">↓ {effectiveDef(ally.burrowed.card).name}</span>}
             <span className="tok-sub">
               {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
             </span>
@@ -411,6 +416,7 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
       <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
       {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
       {isFront ? ', taking the hits for this row' : ''}. {def.text}
+      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath.</>}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (
         <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
