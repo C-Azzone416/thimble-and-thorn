@@ -6,8 +6,10 @@ import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
-import { artUrl } from './art';
+import { artUrl, enemyArtUrl } from './art';
 import { CardView } from './CardView';
+import { MiniCard } from './MiniCard';
+import { CardInspect, type InspectState, type InspectUnit } from './CardInspect';
 import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
@@ -40,6 +42,7 @@ interface Props {
 }
 
 export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange }: Props) {
+  const [inspect, setInspect] = useState<InspectState | null>(null);
   const handSlots = useRef<{ turn: number; encounter: string; cards: CardInstance[] }>({ turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] });
   if (handSlots.current.turn !== fight.turn || handSlots.current.encounter !== fight.encounterId) {
     handSlots.current = { turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] };
@@ -283,6 +286,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
               event={event}
               number={playbackNumber(event)}
               locked={locked}
+              setInspect={setInspect}
             />
           ))}
           </div>
@@ -349,6 +353,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
         <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
+      {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}
       {helpOpen && <HelpPanel onClose={() => { setHelpOpen(false); onHelpChange?.(false); }} />}
     </div>
   );
@@ -370,9 +375,13 @@ interface RowProps {
   event?: TurnEvent;
   number: string | null;
   locked: boolean;
+  setInspect: React.Dispatch<React.SetStateAction<InspectState | null>>;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, number, locked }: RowProps) {
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, number, locked, setInspect }: RowProps) {
+  const preview = (unit: InspectUnit, anchor: HTMLElement) => setInspect(current => current?.pinned ? current : { unit, anchor, pinned: false });
+  const leave = () => setInspect(current => current?.pinned ? current : null);
+  const pin = (unit: InspectUnit, anchor: HTMLElement) => setInspect({ unit, anchor, pinned: true });
   const open = new Set(openSlots(fight, layer));
   const frontUid = fight.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot)[0]?.uid;
   const foes = fight.foes.filter((f) => f.layer === layer);
@@ -404,33 +413,32 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
+          <div key={`ally-${ally.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
           <button
-            key={`ally-${ally.uid}`}
             type="button"
             disabled={locked}
             className={`tok${event?.source === ally.uid ? ' playback-attacker' : ''}${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
-            <span className="tok-content">
-            <span className="tok-heading">
-            <span className="tok-name">{def.name}</span>
-            {ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
-            </span>
-            <span className="tok-sub">
-              {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
-            </span>
-            <span className="tok-kw">
+            <MiniCard
+              def={def}
+              artUrl={artUrl(def.art ?? def.id)}
+              attack={allyAttack(fight, ally)}
+              hp={ally.health}
+              hurt={ally.health < ally.maxHealth}
+              headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
+              subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
+              badges={<>
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
               {isHome(ally) && <span className="home">Home</span>}
               {ally.guard > 0 && <span className="guard">Guard</span>}
-            </span>
-            </span>
-            <span className="tok-stats">
-              <span className="atk">{allyAttack(fight, ally)}</span>
-              <span className={`hp${ally.health < ally.maxHealth ? ' hurt' : ''}`}>{Math.max(0, ally.health)}{event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}</span>
-            </span>
+              </>}
+              playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+            />
           </button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}>i</button>
+          </div>
         );
       })}
       <div className="divider" />
@@ -441,27 +449,28 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const intent = intents.find((it) => it.foeUid === foe.uid);
         const selected = selection?.kind === 'foe' && selection.uid === foe.uid;
         return (
+          <div key={`foe-${foe.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
           <button
-            key={`foe-${foe.uid}`}
             type="button"
             disabled={locked}
             className={`tok${event?.source === foe.uid && event.kind !== 'advance' ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
-            <span className="tok-content">
-            <span className="tok-name">{def.name}</span>
-            <span className="tok-sub">{def.species}</span>
-            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
-            <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
-              {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
-            </span>
-            </span>
-            <span className="tok-stats">
-              <span className="atk">{foe.attack}</span>
-              <span className="hp">{Math.max(0, foe.health)}{event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}</span>
-            </span>
+            <MiniCard
+              def={def}
+              artUrl={enemyArtUrl(foe.defId)}
+              attack={foe.attack}
+              hp={foe.health}
+              badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
+              intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
+                {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+              </span>}
+              playback={event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+            />
           </button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}>i</button>
+          </div>
         );
       })}
     </>

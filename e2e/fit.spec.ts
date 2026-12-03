@@ -542,3 +542,89 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
     }
   });
 }
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
+  test(`${width}x${height}: populated mini cards and pinned preview fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    await expect(page.locator('.tok')).toHaveCount(12);
+    await tokenContentsFit(page);
+    const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
+      const slot = token.closest('.inspect-slot')!.getBoundingClientRect();
+      return ['.tok-name', '.tok-stats > .atk', '.tok-stats > .hp'].flatMap(selector => {
+        const el = token.querySelector(selector) as HTMLElement | null;
+        if (!el) return [selector + ' missing'];
+        const r = el.getBoundingClientRect();
+        return !el.textContent?.trim() || r.width <= 0 || r.height <= 0 || r.left < slot.left - 1 || r.right > slot.right + 1 || r.top < slot.top - 1 || r.bottom > slot.bottom + 1 || el.scrollWidth > el.clientWidth + 1 ? [selector + ' outside or clipped'] : [];
+      });
+    }));
+    expect(errors).toEqual([]);
+    const pinOverlaps = await page.locator('.inspect-slot').evaluateAll(slots => slots.flatMap(slot => {
+      const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
+      return [...slot.querySelectorAll('.tok-name, .tok-stats > .atk, .tok-stats > .hp')].flatMap(el => {
+        const r = el.getBoundingClientRect();
+        return pin.left < r.right && pin.right > r.left && pin.top < r.bottom && pin.bottom > r.top ? [el.className] : [];
+      });
+    }));
+    expect(pinOverlaps).toEqual([]);
+    const clippedChips = await page.locator('.tok .tok-kw span').evaluateAll(chips => chips.flatMap(chip => {
+      const el = chip as HTMLElement;
+      const bounds = el.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0 && getComputedStyle(el).visibility === 'visible' && el.scrollWidth > el.clientWidth + 1
+        ? [`${el.textContent}: ${el.scrollWidth} > ${el.clientWidth}`] : [];
+    }));
+    expect(clippedChips).toEqual([]);
+    for (const selector of ['.board-rows', '.hand', '.end-turn']) {
+      await expect(page.locator(selector)).toBeVisible();
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    }
+    await expect(page.locator('.end-turn')).toBeEnabled();
+    await expect(page.locator('.hand .card:not(.is-disabled)').first()).toBeEnabled();
+    const pin = page.getByRole('button', { name: 'Inspect Tansy' });
+    await pin.click();
+    const panel = page.getByRole('region', { name: 'Unit preview' });
+    await expect(panel).toBeVisible();
+    const p = (await panel.boundingBox())!, u = (await pin.locator('..').boundingBox())!;
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.y).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.width).toBeLessThanOrEqual(width + 1);
+    expect(p.y + p.height).toBeLessThanOrEqual(height + 1);
+    expect(p.x >= u.x + u.width || p.x + p.width <= u.x || p.y >= u.y + u.height || p.y + p.height <= u.y).toBe(true);
+    await panel.getByRole('button', { name: 'Close' }).click();
+  });
+}
+
+test('a hover preview does not intercept another token click', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await load(page, fixture());
+  await page.getByRole('button', { name: /^Tansy,/ }).hover();
+  await expect(page.getByRole('region', { name: 'Unit preview' })).toBeVisible();
+  const foe = page.getByRole('button', { name: /^Bindweed,/ }).first();
+  await foe.click();
+  await expect(foe).toHaveClass(/is-selected/);
+});
+
+for (const key of ['Enter', 'Space']) {
+  test(`${key} pins inspect without changing the selected card, Escape closes`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await load(page, fixture());
+    const card = page.locator('.hand .card:not(.is-disabled)').first();
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    const token = page.getByRole('button', { name: /^Tansy,/ });
+    const originalClass = await token.getAttribute('class');
+    const pin = page.getByRole('button', { name: 'Inspect Tansy' });
+    await pin.focus();
+    await page.keyboard.press(key);
+    await expect(page.locator('.card-inspect.is-pinned')).toBeVisible();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(token).toHaveAttribute('class', originalClass!);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.card-inspect.is-pinned')).toHaveCount(0);
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+  });
+}
