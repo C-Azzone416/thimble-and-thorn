@@ -672,7 +672,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Large desktop layouts use the height available beneath the run bar. */
 @media (min-width: 2560px) and (min-height: 1000px) {
   .app:has(.stop) .stage { align-items: flex-start; }
-  .stop { min-height: 62vh; padding-top: 3vh; align-content: start; gap: 2vh; font-size: clamp(26px, 1.2vw, 38px); }
+  .stop { padding-top: 3vh; align-content: start; gap: 2vh; font-size: clamp(26px, 1.2vw, 38px); }
   .stop h2 { font-size: clamp(4rem, 3vw, 5.5rem); }
   .stop-lede { font-size: clamp(26px, 1.2vw, 38px); }
   .stop .eyebrow { font-size: clamp(22px, 1vw, 30px); }

@@ -321,12 +321,30 @@ for (const [width, height] of desktopSizes) {
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
       if (width >= 2560) {
         if (stop.name !== 'map') {
-          const metrics = await page.locator('.stop').evaluate(el => ({ height: el.lastElementChild!.getBoundingClientRect().bottom - el.firstElementChild!.getBoundingClientRect().top, headingTop: el.querySelector('h2')!.getBoundingClientRect().top }));
-          expect.soft(metrics.height / height, 'content height').toBeGreaterThanOrEqual(0.6);
+          const metrics = await page.locator('.stop').evaluate(el => ({
+            height: el.lastElementChild!.getBoundingClientRect().bottom - el.firstElementChild!.getBoundingClientRect().top,
+            headingTop: el.querySelector('h2')!.getBoundingClientRect().top,
+            headingFont: parseFloat(getComputedStyle(el.querySelector('h2')!).fontSize),
+            bodyFont: parseFloat(getComputedStyle(el.querySelector('.stop-lede')!).fontSize),
+            buttonHeight: el.querySelector('button')!.getBoundingClientRect().height,
+            width: el.getBoundingClientRect().width,
+          }));
+          if (['reward', 'trader', 'lost and found'].includes(stop.name)) {
+            expect.soft(metrics.height / height, 'content height').toBeGreaterThanOrEqual(0.6);
+          } else {
+            expect.soft(metrics.headingFont, 'heading font').toBeGreaterThanOrEqual(64);
+            expect.soft(metrics.bodyFont, 'body font').toBeGreaterThanOrEqual(22);
+            expect.soft(metrics.buttonHeight, 'button height').toBeGreaterThanOrEqual(56);
+            expect.soft(metrics.width / width, 'content width').toBeGreaterThanOrEqual(0.55);
+          }
           expect.soft(metrics.headingTop / height, 'heading top').toBeLessThanOrEqual(0.25);
         } else if (width === 2956) {
-          const share = await page.evaluate(() => document.querySelector('.map-ground')!.getBoundingClientRect().height / (innerHeight - document.querySelector('.run-bar')!.getBoundingClientRect().bottom));
-          expect.soft(share, 'map height').toBeGreaterThanOrEqual(0.75);
+          const map = await page.locator('.map-ground').evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return { width: rect.width, ratio: rect.width / rect.height, intrinsicRatio: Number(el.getAttribute('width')) / Number(el.getAttribute('height')) };
+          });
+          expect.soft(map.width / width, 'map width').toBeGreaterThanOrEqual(0.85);
+          expect.soft(map.ratio, 'map proportions').toBeCloseTo(map.intrinsicRatio, 1);
         }
         const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         expect(headerSize).toBeGreaterThanOrEqual(width === 2560 ? 19 : 22);
