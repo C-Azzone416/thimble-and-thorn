@@ -553,8 +553,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
   .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
-  .info-line { height: 5em; overflow: auto; }
-  .info-line .detail { display: inline; }
+  .info-line { height: 4em; overflow: auto; }
+  .info-line .detail { display: inline; font-size: .8em; }
   .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
 }
 @media (min-width: 641px) and (max-width: 1500px) {
