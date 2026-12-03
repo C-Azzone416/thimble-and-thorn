@@ -537,3 +537,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; color: var(--muted); font-size: 0.85rem; }
 .map-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .map-legend p { flex-basis: 100%; margin: 0; }
+
+/* Stop screen clarity. */
+.unaffordable-offer { opacity: .5; }

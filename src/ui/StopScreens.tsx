@@ -18,7 +18,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <h2>{isReward ? 'Choose one card to add to your deck.' : 'Something people dropped'}</h2>
       <p className="stop-lede">
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts. ${screen.healthRecovered === undefined ? '' : screen.healthRecovered === 0 ? 'Burdock is at full health. ' : `Burdock recovers ${screen.healthRecovered} health. `}Hazelnuts are run money for the trader; acorns refill each fight turn.`
+          ? `You gather ${screen.hazelnuts} hazelnuts. ${screen.healthRecovered === undefined ? '' : screen.healthRecovered === 0 ? 'Burdock is at full health. ' : `Burdock recovers ${screen.healthRecovered} health (a small heal between fights). `}Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">
@@ -50,10 +50,10 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
         </div>
       ) : (
         <>
-          <p>Pick a card to season. Creatures get +1 attack and +1 health; gear and tricks get a little stronger.</p>
+          <p>Choose a card to improve. Each preview shows its upgraded stats and effect.</p>
           <div className="offer deck-grid">
             {upgradable.map((card) => (
-              <CardView key={card.uid} card={card} onClick={() => onUpgrade(card.uid)} />
+              <CardView key={card.uid} card={{ ...card, upgraded: true }} onClick={() => onUpgrade(card.uid)} />
             ))}
           </div>
           <button type="button" className="btn" onClick={() => setChoosing(false)}>Back</button>
@@ -77,19 +77,18 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
     <section className="stop">
       <span className="eyebrow">Trader</span>
       <h2>A vole with a barrow of odds and ends</h2>
-      <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts.</p>
+      <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts. Remove a card permanently from your deck to draw your other cards more often.</p>
       {!removing ? (
         <>
           <div className="offer">
             {screen.stock.map((item, i) => (
-              <CardView
-                key={`${item.defId}-${i}`}
+              <div className={item.price > run.hazelnuts && !item.sold ? "unaffordable-offer" : undefined} key={`${item.defId}-${i}`}><CardView
                 card={tempCard(item.defId)}
                 size="large"
                 disabled={item.sold || item.price > run.hazelnuts}
                 onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
                 note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
-              />
+              /></div>
             ))}
           </div>
           <div className="stop-actions">
