@@ -250,6 +250,18 @@ for (const [width, height] of desktopSizes) {
       run.screen = stop.screen;
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
+      if (width >= 2560) {
+        const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        expect(headerSize).toBeGreaterThanOrEqual(width === 2560 ? 19 : 22);
+      }
+      if (stop.name === 'trader') {
+        const overlaps = await page.locator('.card-note').evaluateAll(notes => notes.filter(note => {
+          const tag = note.getBoundingClientRect();
+          const card = note.closest('.card')!.getBoundingClientRect();
+          return tag.top < card.bottom - 1;
+        }).map(note => note.textContent));
+        expect(overlaps).toEqual([]);
+      }
       await page.getByRole('button', { name: /^Deck/ }).click();
       await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
       await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);
