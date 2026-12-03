@@ -42,7 +42,7 @@ describe('screens render without errors', () => {
   });
   it('title screen', () => {
     const html = renderToString(<App />);
-    for (const copy of ['Thimble', 'until the fight ends', 'Unplayed hand cards are discarded', 'nearest row with enemies', 'role="tooltip"']) expect(html).toContain(copy);
+    for (const copy of ['Thimble', 'unless they are knocked out', 'Unplayed hand cards are discarded', 'nearest row with enemies', 'role="tooltip"']) expect(html).toContain(copy);
   });
 
   it('map, fight, reward, stops and deck', () => {
@@ -55,7 +55,7 @@ describe('screens render without errors', () => {
     expect(fightHtml).toContain('Grows +1 health after each enemy turn.');
     const glint = { ...run.fight!, foes: run.fight!.foes.map((foe, i) => i === 0 ? { ...foe, defId: 'glint' } : foe) };
     const tags = renderToString(<FightScreen fight={glint} onAction={noop} locked={false} />);
-    for (const tag of ['Steals equipped gear', 'Hoard', 'Captain']) expect(tags).toContain(tag);
+    for (const tag of ['when it strikes a creature that survives', 'Hoard', 'Captain']) expect(tags).toContain(tag);
     expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance.');
     // play a few turns and render mid-fight
     run = botTurn(run);
@@ -197,7 +197,7 @@ describe('fight teaching', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const html = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
     expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
-    expect(html).toContain('End turn: your creatures attack the front enemy in their row');
+    expect(html).toContain('Your creatures attack, then enemies strike.');
     expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
     for (const encounterId of ['magpieRaid', 'barnRats']) {
       expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);

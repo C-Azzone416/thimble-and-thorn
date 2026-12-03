@@ -11,6 +11,8 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
   await page.reload();
   await page.getByRole('button', { name: 'Continue run' }).click();
+  await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+  await page.evaluate(() => document.fonts.ready);
   const second = page.locator('.hand .card').filter({ hasText: 'Sloe' });
   const before = await second.boundingBox();
   await page.locator('.hand .card').filter({ hasText: 'Tansy' }).click();
@@ -28,4 +30,41 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   expect(aligned).toBe(true);
   await page.getByRole('button', { name: 'End turn' }).click();
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
+});
+
+for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
+  test(`${width}: enemy trait chips have readable, contained text`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    run.fight!.foes[0].defId = 'glint';
+    await page.goto('/');
+    await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
+    await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+    const chips = page.locator('.foe').filter({ hasText: 'Glint' }).locator('.tok-kw span');
+    await expect(chips).toHaveCount(3);
+    const errors = await chips.evaluateAll(chips => chips.map(chip => {
+      const rect = chip.getBoundingClientRect(), token = chip.closest('.tok')!.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(chip);
+      const text = range.getBoundingClientRect();
+      return { textHeight: text.height, inside: text.top >= rect.top - 1 && text.bottom <= rect.bottom + 1 && rect.top >= token.top && rect.bottom <= token.bottom && rect.right <= token.right };
+    }));
+    for (const item of errors) { expect(item.inside).toBe(true); expect(item.textHeight).toBeGreaterThanOrEqual(width === 1920 ? 11 : width === 2560 ? 14 : 16); }
+  });
+}
+
+test('log shows whole wrapped entries with their numbers', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  run.fight!.log = Array.from({ length: 10 }, (_, i) => i % 2 ? `Entry ${i}: A long line that wraps across several lines of the canopy.` : `Short entry ${i}.`);
+  await page.goto('/'); await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
+  await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+  const log = page.locator('.log ol');
+  for (const offset of [0, 25, 60, 110, 200, 10000]) {
+    await log.evaluate((el, n) => { el.scrollTop = n; }, offset); await page.waitForTimeout(250);
+    const clipped = await log.evaluate(el => {
+      const bounds = el.getBoundingClientRect();
+      return [...el.children].some(child => { const r = child.getBoundingClientRect(); return getComputedStyle(child).visibility !== 'hidden' && r.bottom > bounds.top + 1 && r.top < bounds.bottom - 1 && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1); });
+    });
+    expect(clipped).toBe(false);
+  }
 });

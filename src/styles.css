@@ -674,9 +674,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .hand-placeholder .card { visibility: hidden; }
 .log ol { scroll-snap-type: y mandatory; overscroll-behavior: contain; list-style-position: outside; }
 .log li { scroll-snap-align: end; scroll-snap-stop: always; }
-.foe .tok-content { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
-.foe .tok-name { grid-column: 1; grid-row: 1; }
+ .foe .tok-content { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 2px 5px; }
+.foe .tok-name { flex: 0 0 auto; }
 .foe .tok-sub { display: none; }
-.foe .tok-kw { grid-column: 2; grid-row: 1; }
-.foe .intent { grid-column: 1 / -1; grid-row: 2; }
-.foe .tok-kw span { display: inline; font-size: .55rem; line-height: 1.2; }
+.foe .tok-kw { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px 4px; overflow: visible; }
+.foe .tok-kw span { display: inline-flex; align-items: center; font-size: clamp(.7rem, 5.7cqw, 1.6rem); line-height: 1.25; padding: 1px 4px; }
+.foe .intent { flex: 1 0 100%; }

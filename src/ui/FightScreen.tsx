@@ -47,10 +47,24 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
+  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats'].includes(fight.encounterId));
   useLayoutEffect(() => {
     const list = logList.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [fight.log, event, locked]);
+    if (!list) return;
+    const showWholeEntries = () => {
+      const bounds = list.getBoundingClientRect();
+      for (const child of Array.from(list.children) as HTMLElement[]) {
+        const rect = child.getBoundingClientRect();
+        child.style.visibility = rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1 ? 'hidden' : '';
+      }
+    };
+    list.scrollTop = list.scrollHeight;
+    showWholeEntries();
+    list.addEventListener('scroll', showWholeEntries);
+    const observer = new ResizeObserver(showWholeEntries);
+    observer.observe(list);
+    return () => { list.removeEventListener('scroll', showWholeEntries); observer.disconnect(); };
+  }, [fight.log, event, locked, logOpen]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const release = (event: KeyboardEvent) => {
@@ -80,7 +94,6 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
   // These encounters occupy the first two fight columns of every route.
-  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats'].includes(fight.encounterId));
   const intents = useMemo(() => foeIntents(fight), [fight]);
   const encounter = ENCOUNTERS[fight.encounterId];
   const live = fight.status === 'player' && !locked;
@@ -322,7 +335,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         </ol>
       </details>
         <div className="phone-turn-bar">
-        <span className="end-turn-hint">End turn: your creatures attack the front enemy in their row, or the nearest row with enemies if theirs is empty. Volley hits the back enemy; Pierce carries excess damage over. Then enemies strike.</span>
+        <span className="end-turn-hint">Your creatures attack, then enemies strike.</span>
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
@@ -433,7 +446,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             <span className="tok-content">
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">{def.species}</span>
-            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={{ snatch: 'Steals equipped gear when it strikes; the gear goes to your discard pile.', hoard: '+1 attack each time a magpie snatches gear.', creeping: 'Grows +1 health after each enemy turn.', captain: 'Every third turn, calls a magpie into the row with the most room.' }[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
+            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={{ snatch: "Snatch: when it strikes a creature that survives, it knocks that creature's gear into your discard pile.", hoard: '+1 attack each time a magpie snatches gear.', creeping: 'Grows +1 health after each enemy turn.', captain: 'Every third turn, calls a magpie into the row with the most room.' }[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
             <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
               {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
             </span>
