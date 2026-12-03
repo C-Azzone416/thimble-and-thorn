@@ -10,7 +10,7 @@
 <g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M88 132C54 140 34 116 40 88C44 68 60 62 66 72C68 78 62 82 58 88C52 104 62 118 84 118Z" fill="url(#gGold)"/><path d="M66 72C60 62 48 66 44 78C50 70 58 70 62 78Z" fill="url(#gCream)"/>
 <path d="M76 70C68 96 64 120 66 140H134C136 120 132 96 124 70Z" fill="url(#gStone)"/><path d="M68 132H132" fill="none" stroke="#94704a"/>
 <ellipse cx="90" cy="140" rx="8" ry="4" fill="url(#gSand)"/><ellipse cx="110" cy="140" rx="8" ry="4" fill="url(#gSand)"/>
-<ellipse cx="100" cy="102" rx="21" ry="30" fill="url(#gGold)"/><ellipse cx="100" cy="108" rx="12" ry="20" fill="url(#gCream)" stroke="none"/>
+<ellipse cx="100" cy="66" rx="12" ry="9" fill="url(#gGold)"/><ellipse cx="100" cy="102" rx="21" ry="30" fill="url(#gGold)"/><ellipse cx="100" cy="108" rx="12" ry="20" fill="url(#gCream)" stroke="none"/>
 <path d="M82 78C74 88 72 100 76 112L83 110C81 102 83 94 88 86Z" fill="url(#gGold)"/><circle cx="79.5" cy="112" r="4.2" fill="url(#gSand)"/>
 <path d="M118 80C126 86 130 94 132 100L125 104C123 98 120 92 114 88Z" fill="url(#gGold)"/><circle cx="129" cy="102" r="4.2" fill="url(#gSand)"/>
 <path d="M125 96H137V101H125Z" fill="url(#gSand)"/><path d="M127 98V80H135V98Z" fill="url(#gCream)"/><path d="M131 79C127 74 129 69 131 65C133 69 135 74 131 79Z" fill="#d6a436"/>
