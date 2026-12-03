@@ -57,7 +57,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         <p>{enemy.text}</p>
       </div>}
       <div className="inspect-details">
-        <strong>Attack {ally ? allyAttack(fight, ally) : foe?.attack} · HP {ally ? ally.health : foe?.health} / {ally ? ally.maxHealth : foe?.maxHealth}</strong>
+        <strong>Now: attack {ally ? allyAttack(fight, ally) : foe?.attack} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
         {ally?.gear && <p>Gear: {effectiveDef(ally.gear).name}</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}

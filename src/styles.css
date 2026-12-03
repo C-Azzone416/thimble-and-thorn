@@ -843,3 +843,5 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .card-inspect .card .inner { flex: none; }
 .card-inspect .card .art { flex: none; height: 100px; aspect-ratio: auto; }
 .card-inspect .card .text { flex: none; overflow: visible; }
+
+.card-inspect .card .stats { opacity: .5; }

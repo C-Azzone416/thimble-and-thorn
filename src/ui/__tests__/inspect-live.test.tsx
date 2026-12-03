@@ -24,7 +24,7 @@ it('updates a pinned preview from the current fight and closes when its unit lea
   act(() => view.update(<FightScreen fight={next} locked={false} onAction={action} />));
   const preview = view.root.findByProps({ 'aria-label': 'Unit preview' });
   expect(JSON.stringify(view.toJSON())).toContain('Pin Lance');
-  expect(preview.findAllByType('strong')[0].props.children.join('')).toBe(`Attack ${allyAttack(next, next.allies[0])} · HP 1 / ${next.allies[0].maxHealth}`);
+  expect(preview.findAllByType('strong')[0].props.children.join('')).toBe(`Now: attack ${allyAttack(next, next.allies[0])} · health 1/${next.allies[0].maxHealth}`);
   const removed = structuredClone(next);
   removed.allies = [];
   act(() => view.update(<FightScreen fight={removed} locked={false} onAction={action} />));
