@@ -857,3 +857,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok .tok-kw span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .tok.ally .tok-kw:has(.home) span:not(.home), .tok.ally .tok-kw:not(:has(.home)) span:not(:first-child) { display: none; }
 .tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); letter-spacing: 0; padding: 1px 3px; }
+@media (min-width: 2560px) {
+  .tok.foe .tok-kw span { font-size: clamp(1rem, 6cqw, 1.5rem); max-width: 50%; }
+}
