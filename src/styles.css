@@ -815,11 +815,11 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* mini cards (#57) */
 .tok .mini-card-portrait {
   position: absolute;
-  inset: 22% 22% 18%;
-  width: 56%;
-  height: 60%;
+  inset: 27% 2% 3% auto;
+  width: 64%;
+  height: 70%;
   object-fit: contain;
-  opacity: .35;
+  opacity: 1;
   pointer-events: none;
 }
 .tok .tok-content { position: relative; }
@@ -845,3 +845,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .card-inspect .card .text { flex: none; overflow: visible; }
 
 .card-inspect .card .stats { opacity: .5; }
+
+/* Keep the portrait beside the status chips and the text on solid strips. */
+.tok .tok-kw { max-width: 34%; }
+.tok.ally .tok-heading, .tok.ally .tok-sub, .tok.ally .tok-kw { background: var(--parchment); }
+.tok.foe .tok-name, .tok.foe .intent, .tok.foe .tok-kw { background: #3a2620; }
+.tok.foe.boss .tok-name, .tok.foe.boss .intent, .tok.foe.boss .tok-kw { background: #2a1d2c; }
