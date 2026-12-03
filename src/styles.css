@@ -677,9 +677,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .foe .tok-content { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 2px 5px; }
 .foe .tok-name { flex: 0 0 auto; }
 .foe .tok-sub { display: none; }
-.foe .tok-kw { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px 4px; overflow: visible; }
+.foe .tok-kw { display: flex; order: 1; flex: 1 0 100%; flex-wrap: wrap; gap: 2px 4px; overflow: visible; }
 .foe .tok-kw span { display: inline-flex; align-items: center; font-size: clamp(.7rem, 5.7cqw, 1.6rem); line-height: 1.25; padding: 1px 4px; }
-.foe .intent { flex: 1 0 100%; }
+.foe .intent { flex: 1 1 0; }
 /* Large desktop layouts use the height available beneath the run bar. */
 @media (min-width: 2560px) and (min-height: 1000px) {
   .app:has(.stop) .stage { align-items: flex-start; }
