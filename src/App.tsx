@@ -205,12 +205,13 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>
           <li><b>The front takes the hits.</b> Enemies strike whoever stands at the front of their row, so put tough creatures up front.</li>
           <li><b>Burdock is your life.</b> An enemy with nobody in front of it strikes Burdock. If Burdock falls, the run ends.</li>
-          <li><b>Acorns pay for cards.</b> They refill each fight turn. Hazelnuts are run money for the trader. Creatures stay on the board; gear goes on one creature.</li>
+          <li><b>Acorns pay for cards.</b> They refill each fight turn. Hazelnuts are run money for the trader. Creatures stay on the board until the fight ends; gear goes on one creature. Unplayed hand cards are discarded at end of turn, then you draw a new hand.</li>
+          <li><b>Your creatures attack first.</b> They target the front enemy in their own row, or the nearest row with enemies if theirs is empty. Volley hits the back enemy; Pierce carries excess damage over.</li>
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
         </ul>
         <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>
       </div>
-      <div className="title-art" aria-hidden="true">
+      <div className="title-art">
         <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
         <div className="title-fan">
           {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
@@ -231,9 +232,9 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
       <span className="eyebrow">{won ? 'The Hedge is safe' : 'The run is over'}</span>
       <h2>{won ? 'Glint flees the hedge' : 'Burdock falls'}</h2>
       <p className="stop-lede">
-        {won ? 'End of the playtest slice: the Wildwood comes later.' : defeat}
+        {won ? 'More of the forest is still to come.' : defeat}
       </p>
-      <p>Fights won: {run.fightsWon} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
+      <p>Route: 3 fights and Glint · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
         <button type="button" className="btn" onClick={onViewDeck}>View deck</button>

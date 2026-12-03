@@ -254,7 +254,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
               disabled={!live || fight.burdock.abilityUsed || fight.allies.length === 0}
               onClick={() => {
                 setSelection(selection?.kind === 'burdock' ? null : { kind: 'burdock' });
-                setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to steady.');
+                setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to give +2 health.');
               }}
               title="Burdock's ability, once per fight: +2 health to one creature"
             >
@@ -302,7 +302,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : 'Combat in progress'}</p>}
+        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? event.text : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>
@@ -312,7 +312,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         </ol>
       </details>
         <div className="phone-turn-bar">
-        <span className="end-turn-hint">End turn: your creatures attack first, row by row, then enemies strike.</span>
+        <span className="end-turn-hint">End turn: your creatures attack the front enemy in their row, or the nearest row with enemies if theirs is empty. Volley hits the back enemy; Pierce carries excess damage over. Then enemies strike.</span>
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
@@ -423,6 +423,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             <span className="tok-content">
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">{def.species}</span>
+            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={{ snatch: 'Steals equipped gear when it strikes; the gear goes to your discard pile.', hoard: '+1 attack each time a magpie snatches gear.', creeping: 'Grows +1 health after each enemy turn.', captain: 'Every third turn, calls a magpie into the row with the most room.' }[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
             <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
               {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
             </span>
