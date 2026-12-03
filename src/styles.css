@@ -460,19 +460,20 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .slot, .tok { min-height: 0; }
 .tok { zoom: calc(1 / var(--ui-scale)); overflow: hidden; padding: 2px 3px; gap: 0; container-type: size; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
 .tok-content, .tok-stats { zoom: min(1.2, var(--ui-scale)); }
-.tok-content { display: grid; align-content: start; gap: 3px; min-width: 0; min-height: 0; overflow: hidden; }
+.tok-content { display: grid; align-content: start; gap: 1px; min-width: 0; min-height: 0; overflow: hidden; }
 .tok-heading { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .tok-heading .tok-name { flex: 0 1 auto; }
 .tok-heading .burrow-badge { flex: 0 0 auto; }
 .tok-name, .tok-sub, .intent, .burrow-badge { display: block; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tok-name { font-size: .85rem; line-height: 1.35; }
-.tok-sub, .intent { font-size: .65rem; line-height: 1.4; }
+.tok-name { font-size: clamp(.85rem, 7cqw, 2rem); line-height: 1.35; }
+.tok-sub { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; }
+.intent { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; }
 .burrow-badge { line-height: 1.4; }
-.tok-kw span { font-size: .56rem; line-height: 1.4; padding: 0 3px; }
+.tok-kw span { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; padding: 0 3px; }
 .tok-kw { flex-wrap: nowrap; overflow: hidden; }
 .tok-kw .home { order: -1; }
 .tok-stats { position: static; gap: 3px; }
-.tok-stats span { font-size: .8rem; line-height: 1.4; padding: 0 5px; }
+.tok-stats span { font-size: clamp(.8rem, 6.6cqw, 1.9rem); line-height: 1.4; padding: 0 5px; }
 /* Query unscaled token dimensions, so larger rendered tokens never lose tiers. */
 .tok-sub .gear::before { content: '⚔ '; }
 @container (max-height: 115px) { .tok-sub:not(:has(.gear)) { display: none; } }
@@ -552,8 +553,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
   .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
-  .info-line { height: auto; overflow: visible; }
-  .info-line .detail { display: inline; }
+  .info-line { height: 4em; overflow: auto; }
+  .info-line .detail { display: inline; font-size: .8em; }
   .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
 }
 @media (min-width: 641px) and (max-width: 1500px) {
@@ -654,3 +655,16 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 1000px) and (max-height: 700px) {
   .stop .offer .card .art { height: 65px; }
 }
+
+@media (min-width: 641px) and (max-height: 680px) {
+  .info-line { height: 3em; overflow: hidden; }
+  .info-line:has(.detail-actions button) .detail { display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: 0; }
+  .detail-actions { flex: none; display: flex; gap: 4px; }
+  .info-line:has(.detail-actions button) .detail-copy { display: block; min-width: 0; min-height: 0; flex: 1; overflow: auto; }
+}
+
+/* Keep the gear and keyword badges on one line when token text grows. */
+.tok.ally .tok-content { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+.tok.ally .tok-heading { grid-column: 1; grid-row: 1; }
+.tok.ally .tok-sub { grid-column: 2; grid-row: 1; }
+.tok.ally .tok-kw { grid-column: 1 / -1; grid-row: 2; }

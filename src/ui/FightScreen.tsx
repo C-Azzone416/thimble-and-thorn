@@ -453,12 +453,12 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   ];
   return (
     <span className="detail">
-      {live && moves.map((to) => (
+      <span className="detail-actions">{live && moves.map((to) => (
         <button key={to} type="button" className="btn small" onClick={() => onMove(to)}>
           Scurry to {LAYER_NAMES[to].toLowerCase()}
         </button>
-      ))}{' '}
-      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
+      ))}</span>{' '}
+      <span className="detail-copy"><b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
       {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
       {isFront ? ', taking the hits for this row' : ''}. {def.text}
       {' '}<span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
@@ -466,7 +466,7 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (
         <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
-      ))}
+      ))}</span>
     </span>
   );
 }
