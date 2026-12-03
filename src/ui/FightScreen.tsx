@@ -29,6 +29,7 @@ type Selection =
 
 interface Props {
   fight: FightState;
+  carriedOver?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
   event?: TurnEvent;
@@ -38,7 +39,7 @@ interface Props {
   onHelpChange?: (open: boolean) => void;
 }
 
-export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange }: Props) {
+export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange }: Props) {
   const handSlots = useRef<{ turn: number; encounter: string; cards: CardInstance[] }>({ turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] });
   if (handSlots.current.turn !== fight.turn || handSlots.current.encounter !== fight.encounterId) {
     handSlots.current = { turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] };
@@ -223,6 +224,32 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           ))}
           <b>{fight.acorns}</b> acorns
         </span>
+          <div className={`den${event?.target === 'burdock' && event.kind === 'strike' ? ' playback-hit' : ''}`}>
+            <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
+            <div className="den-body">
+              <div className="den-line">
+                <b>Burdock's den</b>
+                <span className="den-hp" title="Burdock’s health carries between fights.">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}{event?.target === 'burdock' && playbackNumber(event) && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{playbackNumber(event)}</span>}</span>
+                {burdockThreat > 0 && <span className="threat">−{burdockThreat} next turn</span>}
+              </div>
+              <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
+              {fight.turn === 1 && carriedOver && <div className="health-carry">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}, health carries between fights</div>}
+            </div>
+            <span className="keeper-help"><span id="keeper-explanation">Burdock's ability, once per fight: +2 health to one creature</span>
+            <button
+              type="button"
+              aria-describedby="keeper-explanation"
+              className={`btn small${selection?.kind === 'burdock' ? ' is-on' : ''}`}
+              disabled={!live || fight.burdock.abilityUsed || fight.allies.length === 0}
+              onClick={() => {
+                setSelection(selection?.kind === 'burdock' ? null : { kind: 'burdock' });
+                setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to give +2 health.');
+              }}
+              title="Burdock's ability, once per fight: +2 health to one creature"
+            >
+              {fight.burdock.abilityUsed ? 'Hedge-keeper used' : `Hedge-keeper: +${BURDOCK_BOOST} health`}
+            </button></span>
+          </div>
       </header>
 
       <div className="board-wrap">
@@ -259,31 +286,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
             />
           ))}
           </div>
-          <div className={`den${event?.target === 'burdock' && event.kind === 'strike' ? ' playback-hit' : ''}`}>
-            <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
-            <div className="den-body">
-              <div className="den-line">
-                <b>Burdock's den</b>
-                <span className="den-hp">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}{event?.target === 'burdock' && playbackNumber(event) && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{playbackNumber(event)}</span>}</span>
-                {burdockThreat > 0 && <span className="threat">{burdockThreat} incoming</span>}
-              </div>
-              <div className="hpbar"><span style={{ width: `${healthPct}%` }} /></div>
-            </div>
-            <span className="keeper-help"><span id="keeper-explanation">Burdock's ability, once per fight: +2 health to one creature</span>
-            <button
-              type="button"
-              aria-describedby="keeper-explanation"
-              className={`btn small${selection?.kind === 'burdock' ? ' is-on' : ''}`}
-              disabled={!live || fight.burdock.abilityUsed || fight.allies.length === 0}
-              onClick={() => {
-                setSelection(selection?.kind === 'burdock' ? null : { kind: 'burdock' });
-                setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to give +2 health.');
-              }}
-              title="Burdock's ability, once per fight: +2 health to one creature"
-            >
-              {fight.burdock.abilityUsed ? 'Hedge-keeper used' : `Hedge-keeper: +${BURDOCK_BOOST} health`}
-            </button></span>
-          </div>
+
         </div>
       </div>
 

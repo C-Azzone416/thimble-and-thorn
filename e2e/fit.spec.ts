@@ -357,7 +357,7 @@ for (const [width, height] of desktopSizes) {
         }).map(note => note.textContent));
         expect(overlaps).toEqual([]);
       }
-      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
+      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'rest', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
       await page.getByRole('button', { name: /^Deck/ }).click();
       await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
       await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);
@@ -493,5 +493,30 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     expect(box.y + box.height).toBeLessThanOrEqual(height);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+  });
+}
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
+  test(`health carry and projection fit at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    await load(page, run);
+    await expect(page.locator('.health-carry')).toHaveCount(0);
+    run.fightsWon = 1;
+    run.burdock.health = 19;
+    run.fight!.burdock.health = 19;
+    run.fight!.allies = [];
+    await load(page, run);
+    await expect(page.locator('.health-carry')).toBeVisible();
+    await expect(page.locator('.hp-ghost')).toBeVisible();
+    const errors = await page.locator('.den').evaluate(den => {
+      const bounds = den.getBoundingClientRect();
+      return [...den.querySelectorAll('.den-line, .hpbar, .health-carry, .keeper-help')].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1 || el.scrollWidth > el.clientWidth + 1;
+      }).map(el => el.className);
+    });
+    expect(errors).toEqual([]);
+    if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/den-${width}x${height}.png` });
   });
 }

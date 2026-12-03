@@ -781,3 +781,18 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 2560px) and (min-height: 1000px) {
   .map-screen { width: 100%; }
 }
+
+/* hp clarity (#50/#51) */
+.hpbar { position: relative; }
+.hpbar .hp-ghost { position: absolute; top: 0; background: repeating-linear-gradient(135deg, #f4c56c 0 4px, #9a432b 4px 8px); }
+.health-carry { font-size: .75rem; color: var(--parchment); }
+@media (max-width: 700px) { .health-carry, .hpbar .hp-ghost { display: none; } }
+
+@media (min-width: 701px) {
+  .app:has(.fight) .run-burdock { display: none; }
+  .fight-head .den { flex: 1 1 470px; min-width: 0; max-width: 620px; flex-wrap: nowrap; }
+  .fight-head .den-body { gap: 2px; }
+  .fight-head .den-line { gap: 2px 8px; }
+  .fight-head .den-portrait { width: 30px; height: 30px; }
+  .fight-head .health-carry { line-height: 1.1; }
+}
