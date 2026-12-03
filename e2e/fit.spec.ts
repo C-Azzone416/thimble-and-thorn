@@ -567,6 +567,13 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
       });
     }));
     expect(pinOverlaps).toEqual([]);
+    const clippedChips = await page.locator('.tok .tok-kw span').evaluateAll(chips => chips.flatMap(chip => {
+      const el = chip as HTMLElement;
+      const bounds = el.getBoundingClientRect();
+      return bounds.width > 0 && bounds.height > 0 && getComputedStyle(el).visibility === 'visible' && el.scrollWidth > el.clientWidth + 1
+        ? [`${el.textContent}: ${el.scrollWidth} > ${el.clientWidth}`] : [];
+    }));
+    expect(clippedChips).toEqual([]);
     for (const selector of ['.board-rows', '.hand', '.end-turn']) {
       await expect(page.locator(selector)).toBeVisible();
       const box = (await page.locator(selector).boundingBox())!;

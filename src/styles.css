@@ -852,8 +852,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.foe .tok-name, .tok.foe .intent, .tok.foe .tok-kw { background: #3a2620; }
 .tok.foe.boss .tok-name, .tok.foe.boss .intent, .tok.foe.boss .tok-kw { background: #2a1d2c; }
 .tok.foe .tok-kw { flex: 0 0 100%; max-width: none; background: transparent; }
-.tok.foe .tok-kw span { max-width: 34%; background: #3a2620; }
+.tok.foe .tok-kw span { max-width: 40%; background: #3a2620; }
 .tok.foe.boss .tok-kw span { background: #2a1d2c; }
 .tok .tok-kw span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
 .tok.ally .tok-kw:has(.home) span:not(.home), .tok.ally .tok-kw:not(:has(.home)) span:not(:first-child) { display: none; }
-.tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); }
+.tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); letter-spacing: 0; padding: 1px 3px; }
