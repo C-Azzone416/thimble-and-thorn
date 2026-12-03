@@ -706,3 +706,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .hand .card { height: 156px; max-width: 158px; }
   .hand .card .art { flex-basis: 34px; }
 }
+/* Compact trait chips leave room for intent on short desktop screens. */
+@media (max-height: 650px) {
+  .foe .tok-kw span { font-size: .55rem; line-height: 1; padding: 0 3px; }
+}
