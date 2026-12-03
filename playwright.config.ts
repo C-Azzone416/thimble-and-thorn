@@ -17,6 +17,8 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // One worker: local machines share a one-heavy-job-at-a-time lock, and CI runners are small.
+  workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL, screenshot: 'only-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
