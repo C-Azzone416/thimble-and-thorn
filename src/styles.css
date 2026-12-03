@@ -548,3 +548,30 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .deck-grid .card .name { flex-wrap: wrap; }
 .deck-grid .card .name small { max-width: 100%; }
 .deck-grid .card .text { flex: 0 0 auto; overflow: visible; }
+
+/* Desktop scaling for stop screens and the deck overlay. */
+@media (min-width: 1000px) {
+  .app:has(.stop) {
+    max-width: min(94vw, 1900px);
+  }
+  .stop {
+    width: 100%;
+    gap: clamp(10px, 1.1vh, 24px);
+    padding-block: 8px 24px;
+    font-size: clamp(16px, 1vw, 24px);
+  }
+  .stop h2 { font-size: clamp(2.1rem, 2.5vw, 4rem); }
+  .stop-lede { font-size: clamp(17px, 1vw, 24px); }
+  .stop .eyebrow { font-size: clamp(15px, .9vw, 22px); }
+  .stop .btn { font-size: inherit; }
+  .stop .offer:not(.deck-grid) { width: 100%; gap: clamp(16px, 1.4vw, 32px); }
+  .stop .offer:not(.deck-grid) .card { width: clamp(190px, 13vw, 350px); }
+  .stop .offer .card .art { height: clamp(75px, 15vh, 260px); aspect-ratio: auto; flex: none; }
+  .stop .offer .card .text, .overlay-panel .card .text { font-size: clamp(13px, .78vw, 20px); }
+  .stop .offer .card .name, .overlay-panel .card .name { font-size: clamp(16px, 1vw, 25px); }
+  .stop .offer .card .species, .overlay-panel .card .species { font-size: clamp(11px, .65vw, 16px); }
+  .stop .offer .card .text i { font-size: inherit; }
+  .stop .deck-grid, .overlay-panel .deck-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 12vw, 320px), 1fr)); gap: clamp(14px, 1vw, 28px); }
+  .overlay-panel { width: min(90vw, 1900px); padding: clamp(16px, 1vw, 30px); }
+  .overlay-head h2 { font-size: clamp(24px, 1.5vw, 40px); }
+}
