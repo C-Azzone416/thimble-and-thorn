@@ -130,7 +130,7 @@ export interface Foe {
 export type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
-  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn';
+  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */

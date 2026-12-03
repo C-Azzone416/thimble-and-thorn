@@ -90,6 +90,20 @@ describe('combat playback', () => {
     expect(html).toContain('open=""');
   });
 
+  it('shows and highlights an advancing enemy without repeating its caption', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const fight = run.fight!;
+    const foe = fight.foes[0];
+    const event = { kind: 'advance' as const, source: foe.uid, target: foe.uid, text: 'Bindweed steps up to the front of the floor.' };
+    const after = { ...fight, lastTurnEvents: [event] };
+    const frame = playbackFrame({ before: fight, after, index: 1 });
+    const html = renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />);
+    expect(html).toContain('playback-advance');
+    expect(html).toContain('playback-caption advance-caption" aria-live="polite">An enemy advances');
+    expect(html).toContain(`class="current-event">${event.text}</li>`);
+    expect(html.split(event.text).length - 1).toBe(1);
+  });
+
   it('uses the logged damage and displays growth', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const before = run.fight!;
@@ -169,5 +183,41 @@ describe('Burrow interface', () => {
     expect(frame.allies.find(a => a.uid === event.target)).toMatchObject({ layer: 'floor', slot: 0, health: event.amount });
     expect(frame.allies.some(a => a.uid === event.source)).toBe(false);
     expect(renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />)).toContain(event.text);
+  });
+});
+
+describe('fight teaching', () => {
+  it('shows the ability, turn hint, and early combat log', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const html = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
+    expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
+    expect(html).toContain('End turn: your creatures attack first, row by row, then enemies strike.');
+    expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
+    for (const encounterId of ['magpieRaid', 'barnRats']) {
+      expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);
+    }
+    expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId: 'tangleThief' }} onAction={noop} locked={false} />)).toContain('<details class="log"><summary>Combat log');
+  });
+
+  it('renders each playback event once in the DOM', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const before = run.fight!;
+    const after = endTurn(before);
+    const event = after.lastTurnEvents![0];
+    const frame = playbackFrame({ before, after, index: 1 });
+    const html = renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />);
+    expect(html.split(event.text).length - 1).toBe(1);
+  });
+
+  it('shows a complete attack breakdown for a selected ally', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let fight = run.fight!;
+    fight.hand = [{ uid: 'tansy', defId: 'tansy', upgraded: false }];
+    fight = playCard(fight, 0);
+    const view = create(<FightScreen fight={fight} locked={false} onAction={noop} />);
+    const token = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Tansy,'))!;
+    act(() => token.props.onClick());
+    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).toContain('base 2 + home 1 + wake 1');
+    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).not.toMatch(/gear|den|other/);
   });
 });

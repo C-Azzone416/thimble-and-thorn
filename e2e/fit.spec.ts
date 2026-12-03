@@ -3,7 +3,8 @@ import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run'
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
 
-const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600], [390, 844], [360, 740]];
+// v1 is desktop only (docs/decisions.md)
+const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
 const key = 'thimble-and-thorn/run';
 
 function fixture(): RunState {
@@ -75,7 +76,7 @@ async function cardTextFits(page: Page, fullText: boolean) {
 async function fightFits(page: Page, playback = false) {
   await noHorizontalOverflow(page);
   const metrics = await page.evaluate((playing) => {
-    const selectors = ['.board-rows', '.den', playing ? '.playback-caption' : '.hand', '.end-turn'];
+    const selectors = ['.board-rows', '.den', '.info-line', playing ? '.playback-caption' : '.hand', '.end-turn'];
     const boxes = selectors.map(s => {
       const r = document.querySelector(s)!.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
@@ -129,7 +130,29 @@ for (const [width, height] of sizes) {
     await expect(page.locator('.tok.foe')).toHaveCount(6);
     await expect(page.locator('.tok.foe .intent').first()).toHaveText(/Strikes/);
     await expect(page.locator('.hand .card')).toHaveCount(5);
+    const cardClipping = await page.locator('.hand').evaluate(hand => {
+      const bounds = hand.getBoundingClientRect();
+      return [...hand.querySelectorAll('.card')].flatMap(card => {
+        const rect = card.getBoundingClientRect();
+        const tag = card.querySelector('.name small')!.getBoundingClientRect();
+        const inner = card.querySelector('.inner')!.getBoundingClientRect();
+        return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || tag.right > inner.right + 1 ? [card.textContent] : [];
+      });
+    });
+    expect(cardClipping).toEqual([]);
+    await page.locator('.tok.ally').first().click();
     await fightFits(page);
+    await fightFits(page);
+    // The expanded log must not obscure the board, den, hand, or turn controls.
+    await expect(page.locator('.log')).toHaveAttribute('open', '');
+    const logOverlaps = await page.evaluate(() => {
+      const log = document.querySelector('.log')!.getBoundingClientRect();
+      return ['.board', '.den', '.hand', '.piles', '.phone-turn-bar'].filter(selector => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect();
+        return log.left < rect.right && log.right > rect.left && log.top < rect.bottom && log.bottom > rect.top;
+      });
+    });
+    expect(logOverlaps).toEqual([]);
     await page.locator('.hand .card:not(.is-disabled)').first().click();
     await tokenContentsFit(page);
     await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
@@ -211,3 +234,51 @@ test('map signals overflow on each scrollable edge and brings choices into view'
   await expect(wrap).not.toHaveClass(/has-left|has-right/);
   await noHorizontalOverflow(page);
 });
+
+for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+  test(`${width}x${height}: combat log follows playback and the latest event`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2025-01-01T00:00:00Z'));
+    const run = fixture();
+    run.fight!.log = Array.from({ length: 20 }, (_, i) => `Earlier combat event ${i + 1}.`);
+    await load(page, run);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await page.clock.fastForward(450);
+    const visible = async (selector: string) => page.locator(selector).evaluate(el => {
+      const box = el.getBoundingClientRect(), area = el.closest('ol')!.getBoundingClientRect();
+      return box.top >= area.top - 1 && box.bottom <= area.bottom + 1 && box.top >= 0 && box.bottom <= innerHeight + 1;
+    });
+    await expect(page.locator('.log .current-event')).toHaveCount(1);
+    await expect.poll(() => visible('.log .current-event')).toBe(true);
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await expect.poll(() => visible('.log li:last-child')).toBe(true);
+  });
+}
+
+for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+  test(`${width}x${height}: ally details and action buttons fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    run.fight!.allies[2].gear = { uid: 'cloak', defId: 'woolCloak', upgraded: false };
+    await load(page, run);
+    for (const name of ['Tansy', 'Sloe']) {
+      await page.getByRole('button', { name: new RegExp(`^${name},`) }).click();
+      const detail = page.locator('.info-line');
+      await expect(detail.getByRole('button', { name: /Scurry to/ }).first()).toBeVisible();
+      const metrics = await detail.evaluate(el => {
+        const panel = el.getBoundingClientRect();
+        return {
+          scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
+          clippedButtons: [...el.querySelectorAll('button')].filter(button => {
+            const b = button.getBoundingClientRect();
+            return b.top < panel.top - 1 || b.bottom > panel.bottom + 1 || b.left < panel.left - 1 || b.right > panel.right + 1 || b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth;
+          }).map(b => b.textContent),
+        };
+      });
+      expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+      expect(metrics.clippedButtons).toEqual([]);
+      await fightFits(page);
+    }
+  });
+}

@@ -1,34 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
+import { KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Keyword, type Layer, type TurnEvent } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
 import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
-
-const KEYWORD_NAMES: Record<Keyword, string> = {
-  burrow: 'Burrow',
-  den: 'Den',
-  scurry: 'Scurry',
-  prickly: 'Prickly',
-  thickSkin: 'Thick skin',
-  pierce: 'Pierce',
-  volley: 'Volley',
-};
-
-export const KEYWORD_HELP: Record<Keyword, string> = {
-  burrow: 'Can be played tucked under an ally in its row, and comes out when that ally is knocked out.',
-  den: '+1 attack for each other creature in its row.',
-  scurry: 'Once per turn, may move to a neighbouring row.',
-  prickly: 'Deals 1 damage back to whatever strikes it.',
-  thickSkin: 'Takes 1 less damage from each hit.',
-  pierce: 'Extra damage carries on to the next enemy in the row.',
-  volley: 'Shoots past the enemy front and strikes the enemy at the back of the row.',
-};
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
@@ -58,6 +39,11 @@ interface Props {
 export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
+  const logList = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = logList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [fight.log, event, locked]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const release = (event: KeyboardEvent) => {
@@ -86,6 +72,8 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
   }, [locked, onSkip, skipLabel]);
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // These encounters occupy the first two fight columns of every route.
+  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats'].includes(fight.encounterId));
   const intents = useMemo(() => foeIntents(fight), [fight]);
   const encounter = ENCOUNTERS[fight.encounterId];
   const live = fight.status === 'player' && !locked;
@@ -258,18 +246,20 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
               </div>
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} /></div>
             </div>
+            <span className="keeper-help"><span id="keeper-explanation">Burdock's ability, once per fight: +2 health to one creature</span>
             <button
               type="button"
+              aria-describedby="keeper-explanation"
               className={`btn small${selection?.kind === 'burdock' ? ' is-on' : ''}`}
               disabled={!live || fight.burdock.abilityUsed || fight.allies.length === 0}
               onClick={() => {
                 setSelection(selection?.kind === 'burdock' ? null : { kind: 'burdock' });
                 setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to steady.');
               }}
-              title={`Once per fight, give a creature +${BURDOCK_BOOST} health.`}
+              title="Burdock's ability, once per fight: +2 health to one creature"
             >
               {fight.burdock.abilityUsed ? 'Hedge-keeper used' : `Hedge-keeper: +${BURDOCK_BOOST} health`}
-            </button>
+            </button></span>
           </div>
         </div>
       </div>
@@ -312,8 +302,17 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className="playback-caption" aria-live="polite">{event.text}</p>}
+        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : 'Combat in progress'}</p>}
+      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
+        <summary>Combat log</summary>
+        <ol ref={logList}>
+          {fight.log.slice(-14).map((line, i) => (
+            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
+          ))}
+        </ol>
+      </details>
         <div className="phone-turn-bar">
+        <span className="end-turn-hint">End turn: your creatures attack first, row by row, then enemies strike.</span>
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
@@ -321,14 +320,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         </div>
       </div>
 
-      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || undefined}>
-        <summary>What happened</summary>
-        <ol>
-          {fight.log.slice(-14).map((line, i) => (
-            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
-          ))}
-        </ol>
-      </details>
+
     </div>
   );
 }
@@ -424,7 +416,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             key={`foe-${foe.uid}`}
             type="button"
             disabled={locked}
-            className={`tok${event?.source === foe.uid ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
+            className={`tok${event?.source === foe.uid && event.kind !== 'advance' ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
@@ -452,20 +444,28 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   const moves = [LAYERS[idx - 1], LAYERS[idx + 1]].filter((l): l is Layer => !!l && canMove(fight, ally.uid, l));
   const isFront = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot)[0]?.uid === ally.uid;
   const kws = allyKeywords(ally);
+  const attackParts: [string, number][] = [
+    ['home', isHome(ally) ? HOME_BONUS : 0],
+    ['wake', def.wake?.time === fight.time ? def.wake.attack : 0],
+    ['gear', ally.gear ? effectiveDef(ally.gear).gear?.attack ?? 0 : 0],
+    ['den', kws.includes('den') ? fight.allies.filter(a => a.layer === ally.layer).length - 1 : 0],
+    ['other', ally.bonusAttack],
+  ];
   return (
     <span className="detail">
-      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
-      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
-      {isFront ? ', taking the hits for this row' : ''}. {def.text}
-      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
-      {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
-      {kws.map((k) => (
-        <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
-      ))}
       {live && moves.map((to) => (
         <button key={to} type="button" className="btn small" onClick={() => onMove(to)}>
           Scurry to {LAYER_NAMES[to].toLowerCase()}
         </button>
+      ))}{' '}
+      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
+      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
+      {isFront ? ', taking the hits for this row' : ''}. {def.text}
+      {' '}<span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
+      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
+      {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
+      {kws.map((k) => (
+        <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
       ))}
     </span>
   );
