@@ -134,6 +134,30 @@ describe('ending the turn', () => {
     for (const kind of ['drivenOff', 'clear']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
   });
 
+  it('records the new front foe only when a front is driven off and a foe remains', () => {
+    let s = playCard(fightWithHand(['sloe'], 'creep'), 0);
+    const front = { ...s.foes[0], uid: 'front', layer: 'understory' as const, health: 1 };
+    const back = { ...front, uid: 'back', health: 20, maxHealth: 20 };
+    s.foes = [front, back];
+    const before = s;
+    s = endTurn(s);
+    const advance = s.lastTurnEvents!.find(e => e.kind === 'advance');
+    expect(advance).toEqual({ kind: 'advance', source: 'back', target: 'back', text: 'Bindweed steps up to the front of the understory.' });
+    expect(s.lastTurnEvents!.findIndex(e => e.kind === 'drivenOff')).toBeLessThan(s.lastTurnEvents!.indexOf(advance!));
+    expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
+
+    const emptyRow = endTurn({ ...before, foes: [front] });
+    expect(emptyRow.lastTurnEvents!.some(e => e.kind === 'advance')).toBe(false);
+  });
+
+  it('does not advance the front when a back foe is removed', () => {
+    let s = playCard(fightWithHand(['tansy'], 'creep'), 0);
+    const front = { ...s.foes[0], uid: 'front', layer: 'canopy' as const, health: 20, maxHealth: 20 };
+    s.foes = [front, { ...front, uid: 'back', health: 1 }];
+    s = endTurn(s);
+    expect(s.lastTurnEvents!.some(e => e.kind === 'advance')).toBe(false);
+  });
+
   it('records gear snatched, hoarding and a summon', () => {
     let s = { ...fightWithHand(['tansy', 'thimbleHelm'], 'glintsHoard'), acorns: 10, enemyTurns: 2 };
     s = playCard(s, 0);

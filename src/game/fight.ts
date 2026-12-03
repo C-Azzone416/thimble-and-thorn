@@ -135,11 +135,20 @@ function nearestFoeLayer(state: FightState, from: Layer): Layer | null {
 }
 
 function removeDeadFoes(state: FightState, recording = false) {
+  // A row advances exactly when its former front is removed and a survivor remains.
+  const fronts = LAYERS.map(layer => ({ layer, front: foesIn(state, layer)[0] }));
   for (const foe of state.foes.filter((f) => f.health <= 0)) {
     const text = `${enemyDef(foe.defId).name} is driven off.`;
     if (recording) event(state, 'drivenOff', foe.uid, foe.uid, text); else log(state, text);
   }
   state.foes = state.foes.filter((f) => f.health > 0);
+  for (const { layer, front } of fronts) {
+    const next = foesIn(state, layer)[0];
+    if (front && front.health <= 0 && next) {
+      const text = `${enemyDef(next.defId).name} steps up to the front of the ${LAYER_NAMES[layer].toLowerCase()}.`;
+      if (recording) event(state, 'advance', next.uid, next.uid, text); else log(state, text);
+    }
+  }
   if (state.foes.length === 0 && state.status === 'player') {
     state.status = 'won';
     if (recording) event(state, 'clear', null, null, 'The way is clear.'); else log(state, 'The way is clear.');

@@ -1,4 +1,6 @@
+import { useId } from 'react';
 import { effectiveDef } from '../game/cards';
+import { KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { LAYER_NAMES, type CardInstance } from '../game/types';
 import { CardArt } from './art';
 
@@ -31,6 +33,7 @@ interface Props {
 
 export function CardView({ card, size = 'hand', selected, disabled, onClick, note }: Props) {
   const def = effectiveDef(card);
+  const helpId = useId();
   const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
   const Tag = onClick ? 'button' : 'div';
   return (
@@ -53,7 +56,11 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
         </span>
         <span className="species">{def.species}</span>
         <span className="text">
-          {def.text}
+          {def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
+            const keyword = Object.entries(KEYWORD_NAMES).find(([, name]) => name.toLowerCase() === part.toLowerCase());
+            const help = keyword ? KEYWORD_HELP[keyword[0] as keyof typeof KEYWORD_HELP] : /^(dawn|day|dusk|night)-wake$/i.test(part) ? WAKE_HELP : undefined;
+            return help ? <abbr key={index} tabIndex={0} aria-describedby={`${helpId}-${index}`} className="card-keyword">{part}<span role="tooltip" id={`${helpId}-${index}`}>{help}</span></abbr> : part;
+          })}
           {def.flavor && size === 'large' && <i>{def.flavor}</i>}
         </span>
         {def.kind === 'creature' && (

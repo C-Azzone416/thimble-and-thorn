@@ -395,6 +395,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 
 /* Fit the whole fight grid on a phone; details remain available by tapping a token. */
 @media (max-width: 480px) {
+  .end-turn-hint { display: none; }
   .board { min-width: 0; padding: 5px; }
   .board-grid { gap: 2px; grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)); }
   .board-heads { padding: 0 3px; }
@@ -533,6 +534,38 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .hand .card .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }
 
+/* Card keyword explanations */
+.card:has(.card-keyword:hover), .card:has(.card-keyword:focus) { z-index: 20; }
+.card:has(.card-keyword:hover) .inner, .card:has(.card-keyword:focus) .inner,
+.card:has(.card-keyword:hover) .text, .card:has(.card-keyword:focus) .text { overflow: visible; }
+.card-keyword { text-decoration: underline dotted; cursor: help; }
+.card-keyword [role="tooltip"] { display: none; position: absolute; z-index: 30; width: 200px; padding: 8px; background: #30291f; color: #fff8e8; border-radius: 4px; font-size: 12px; line-height: 1.3; text-align: left; }
+.card-keyword:hover [role="tooltip"], .card-keyword:focus [role="tooltip"] { display: block; }
+
+/* Fight rule explanations */
+.keeper-help { display: flex; align-items: center; gap: 8px; font-size: .72rem; }
+.keeper-help > span { max-width: 240px; }
+.end-turn-hint { align-self: center; max-width: 210px; font-size: .72rem; line-height: 1.2; }
+@media (min-width: 641px) {
+  .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; grid-template-rows: minmax(0, 1fr); }
+  .hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) 170px auto; }
+  .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
+  .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
+  .info-line { height: auto; overflow: visible; }
+  .info-line .detail { display: inline; }
+  .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
+}
+@media (min-width: 641px) and (max-width: 1500px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+
+}
+
+/* Advancing enemies during combat playback */
+.playback-advance { animation: enemy-advance 700ms ease-out; }
+@keyframes enemy-advance { 25%, 60% { box-shadow: inset 0 0 0 3px #ffe79a, 0 0 16px 4px #e7a94d; } }
+@media (prefers-reduced-motion: reduce) { .playback-advance { animation: none; } }
 /* Map legend (screen clarity). */
 .map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; color: var(--muted); font-size: 0.85rem; }
 .map-legend span { display: inline-flex; align-items: center; gap: 4px; }
@@ -600,3 +633,5 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .title-burdock { width: min(100%, 300px); }
   .title-fan .card { width: 105px; }
 }
+/* Advance playback caption */
+.advance-caption { font-size: 1.1rem; }
