@@ -182,7 +182,7 @@ for (const [width, height] of sizes) {
     reward.fight = null;
     reward.screen = { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 };
     await load(page, reward);
-    await expect(page.getByRole('heading', { name: 'Choose a card for your deck' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Choose one card to add to your deck.' })).toBeVisible();
     await noHorizontalOverflow(page);
     await cardTextFits(page, true);
 

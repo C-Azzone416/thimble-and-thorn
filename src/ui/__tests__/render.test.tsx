@@ -1,7 +1,7 @@
 import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { App } from '../../App';
+import { App, EndScreen } from '../../App';
 import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
@@ -15,9 +15,30 @@ const noop = () => {};
 describe('screens render without errors', () => {
   it('shows the actual recovery on rewards and supports old saves', () => {
     const screen = { type: 'reward' as const, nodeId: 'x', choices: [], hazelnuts: 10 };
-    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 1 }} onTake={noop} />)).toContain('Burdock recovers 1 health.');
-    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 0 }} onTake={noop} />)).toContain('Burdock is at full health.');
-    expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).not.toContain('Burdock recovers');
+    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 1 }} onTake={noop} />)).toContain('Burdock heals 1 after each fight; recovered 1 health.');
+    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 0 }} onTake={noop} />)).toContain('Burdock heals 1 after each fight; already at full health.');
+    expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).toContain('Burdock heals 1 after each fight.');
+  });
+  it('renders the map legend and end-screen recaps', () => {
+    const run = newRun(21);
+    const map = renderToString(<MapScreen run={run} onChoose={noop} />);
+    for (const label of ['Fight', 'Boss', 'Dawn', 'Day', 'Dusk', 'Night', 'wake bonuses']) expect(map).toContain(label);
+    for (const kind of ['trader', 'rest', 'lostFound'] as const) expect(map.split('aria-label="Map legend"')[1].includes(kind === 'lostFound' ? 'Lost and found' : kind === 'rest' ? 'Rest' : 'Trader')).toBe(run.map.some(node => node.kind === kind));
+    const fightRun = chooseNode(run, nextChoices(run)[0].id);
+    const fight = fightRun.fight!;
+    fight.foes[0].defId = 'glint';
+    fight.encounterId = 'glintsHoard';
+    fight.turn = 4;
+    fight.lastTurnEvents = [{ kind: 'fall', source: fight.foes[0].uid, target: 'burdock', text: 'Burdock falls.' }];
+    const props = { run: { ...fightRun, fightsWon: 3, hazelnuts: 12 }, onAgain: noop, onMenu: noop, onViewDeck: noop };
+    const defeat = renderToString(<EndScreen {...props} won={false} />);
+    expect(defeat).toContain('Felled by Glint at Glint&#x27;s hoard, turn 4.');
+    expect(defeat).toContain('Fights won: <!-- -->3');
+    expect(defeat).toContain('Hazelnuts: <!-- -->12');
+    expect(defeat).toContain('View deck');
+    const victory = renderToString(<EndScreen {...props} won />);
+    expect(victory).toContain('End of the playtest slice: the Wildwood comes later.');
+    expect(victory).toContain('Deck:');
   });
   it('title screen', () => {
     expect(renderToString(<App />)).toContain('Thimble');
@@ -36,7 +57,8 @@ describe('screens render without errors', () => {
     run = { ...run, screen: { type: 'reward', nodeId: 'c0r0', choices: ['wick', 'gust', 'latchHammer'], hazelnuts: 10 } };
     expect(renderToString(<RewardScreen screen={run.screen as never} onTake={noop} />)).toContain('Wick');
     run = takeCard(run, 'wick');
-    expect(renderToString(<RestScreen run={{ ...run, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />)).toContain('Rest');
+    const rest = renderToString(<RestScreen run={{ ...run, burdock: { ...run.burdock, health: run.burdock.maxHealth }, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />);
+    expect(rest).toMatch(/disabled=""[^>]*>Rest: already at full health/);
     const trader = { type: 'trader' as const, nodeId: 'x', stock: [{ defId: 'hush', price: 9, sold: false }], removed: false };
     expect(renderToString(<TraderScreen run={{ ...run, screen: trader }} screen={trader} onBuy={noop} onRemove={noop} onLeave={noop} />)).toContain('Hush');
     expect(renderToString(<DeckOverlay deck={run.deck} onClose={noop} />)).toContain('Tansy');

@@ -566,3 +566,18 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .playback-advance { animation: enemy-advance 700ms ease-out; }
 @keyframes enemy-advance { 25%, 60% { box-shadow: inset 0 0 0 3px #ffe79a, 0 0 16px 4px #e7a94d; } }
 @media (prefers-reduced-motion: reduce) { .playback-advance { animation: none; } }
+/* Map legend (screen clarity). */
+.map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; color: var(--muted); font-size: 0.85rem; }
+.map-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.map-legend p { flex-basis: 100%; margin: 0; }
+
+/* Stop screen clarity. */
+.unaffordable-offer { opacity: .5; }
+
+/* Deck and rest improvement cards: keep labels and rules fully visible. */
+.deck-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.deck-grid .card { aspect-ratio: auto; }
+.deck-grid .card .inner { min-height: auto; }
+.deck-grid .card .name { flex-wrap: wrap; }
+.deck-grid .card .name small { max-width: 100%; }
+.deck-grid .card .text { flex: 0 0 auto; overflow: visible; }

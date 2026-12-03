@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ENCOUNTERS, enemyDef } from './game/enemies';
 import { STARTING_DECK } from './game/cards';
 import { randomSeed, seedFromText } from './game/rng';
 import {
@@ -95,10 +96,10 @@ export function App() {
       <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill" title="Burdock's health carries from fight to fight.">
-          Burdock <b>{shownFight?.burdock.health ?? run.burdock.health}</b>/{run.burdock.maxHealth}
+          Burdock <b>{screen.type === 'fight' ? (shownFight?.burdock.health ?? run.burdock.health) : run.burdock.health}</b>/{run.burdock.maxHealth}
         </span>
         <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
-        <button type="button" className="stat-pill as-button" disabled={!!playback} onClick={() => setShowDeck(true)}>
+        <button type="button" className="stat-pill as-button" onClick={() => setShowDeck(true)}>
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
@@ -152,6 +153,7 @@ export function App() {
           <EndScreen
             won={screen.type === 'victory'}
             run={run}
+            onViewDeck={() => setShowDeck(true)}
             onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
             onMenu={() => {
               resetPlayback();
@@ -203,7 +205,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>
           <li><b>The front takes the hits.</b> Enemies strike whoever stands at the front of their row, so put tough creatures up front.</li>
           <li><b>Burdock is your life.</b> An enemy with nobody in front of it strikes Burdock. If Burdock falls, the run ends.</li>
-          <li><b>Acorns pay for cards.</b> You get 3 each turn. Creatures stay on the board; gear goes on one creature.</li>
+          <li><b>Acorns pay for cards.</b> They refill each fight turn. Hazelnuts are run money for the trader. Creatures stay on the board; gear goes on one creature.</li>
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
         </ul>
         <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>
@@ -218,18 +220,24 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
   );
 }
 
-function EndScreen({ won, run, onAgain, onMenu }: { won: boolean; run: RunState; onAgain: () => void; onMenu: () => void }) {
+export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: boolean; run: RunState; onAgain: () => void; onMenu: () => void; onViewDeck: () => void }) {
+  const fight = run.fight;
+  const fall = fight?.lastTurnEvents?.find((event) => event.kind === 'fall' && event.target === 'burdock');
+  const foe = fight?.foes.find((f) => f.uid === fall?.source);
+  const location = fight && ENCOUNTERS[fight.encounterId]?.name;
+  const defeat = foe && location ? `Felled by ${enemyDef(foe.defId).name} at ${location}, turn ${fight!.turn}.` : 'Burdock fell in battle.';
   return (
     <section className="stop end">
       <span className="eyebrow">{won ? 'The Hedge is safe' : 'The run is over'}</span>
       <h2>{won ? 'Glint flees the hedge' : 'Burdock falls'}</h2>
       <p className="stop-lede">
-        {won
-          ? `Burdock finished with ${run.burdock.health} health and a deck of ${run.deck.length} cards. The Wildwood is next, once it is built.`
-          : `Your band won ${run.fightsWon} ${run.fightsWon === 1 ? 'fight' : 'fights'} before Burdock fell. The hedge will be waiting.`}
+        {won ? 'End of the playtest slice: the Wildwood comes later.' : defeat}
       </p>
+      <p>Fights won: {run.fightsWon} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
+      {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
-        <button type="button" className="btn primary" onClick={onAgain}>Play again</button>
+        <button type="button" className="btn" onClick={onViewDeck}>View deck</button>
+        <button type="button" className="btn primary" onClick={onAgain}>New run</button>
         <button type="button" className="btn" onClick={onMenu}>Back to the start</button>
       </div>
     </section>
