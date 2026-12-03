@@ -194,6 +194,12 @@ for (const [width, height] of sizes) {
       });
     });
     expect(cardClipping).toEqual([]);
+    const clippedBadges = await page.locator('.hand .card .name small').evaluateAll(badges => badges.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent));
+    expect.soft(clippedBadges, 'hand badges').toEqual([]);
+    if (width === 2560 || width === 2956) {
+      const artHeights = await page.locator('.hand .card .art').evaluateAll(arts => arts.map(a => a.getBoundingClientRect().height));
+      for (const artHeight of artHeights) expect.soft(artHeight, 'hand art height').toBeGreaterThanOrEqual(60);
+    }
     await page.locator('.tok.ally').first().click();
     await fightFits(page);
     await fightFits(page);
@@ -305,6 +311,14 @@ for (const [width, height] of desktopSizes) {
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
       if (width >= 2560) {
+        if (stop.name !== 'map') {
+          const metrics = await page.locator('.stop').evaluate(el => ({ height: el.getBoundingClientRect().height, headingTop: el.querySelector('h2')!.getBoundingClientRect().top }));
+          expect.soft(metrics.height / height, 'content height').toBeGreaterThanOrEqual(0.6);
+          expect.soft(metrics.headingTop / height, 'heading top').toBeLessThanOrEqual(0.25);
+        } else if (width === 2956) {
+          const share = await page.evaluate(() => document.querySelector('.map-svg')!.getBoundingClientRect().height / (innerHeight - document.querySelector('.run-bar')!.getBoundingClientRect().bottom));
+          expect.soft(share, 'map height').toBeGreaterThanOrEqual(0.75);
+        }
         const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         expect(headerSize).toBeGreaterThanOrEqual(width === 2560 ? 19 : 22);
       }
