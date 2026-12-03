@@ -732,3 +732,4 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .phone-turn-bar { display: grid; grid-template-columns: auto auto; align-content: center; }
   .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den { grid-column: 1 / -1; }
 }
+.help-backdrop { zoom: calc(1 / var(--ui-scale, 1)); }
