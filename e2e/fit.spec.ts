@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
+import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
 
 // v1 is desktop only (docs/decisions.md)
@@ -104,7 +105,7 @@ test('fight typography and cards scale with the board', async ({ page }) => {
     expect.soft((await page.locator('.board-rows').boundingBox())!.height, `selection at ${width}x${height}`).toBeCloseTo(board, 0);
     const metrics = await page.evaluate(() => ({
       token: document.querySelector('.tok.foe')!.getBoundingClientRect().width,
-      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
+      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span', '.tok.ally .tok-sub:has(.gear)', '.tok.ally .tok-kw .home'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
       card: document.querySelector('.hand .card')!.getBoundingClientRect().height,
     }));
     if (width === 1920) {
@@ -117,6 +118,31 @@ test('fight typography and cards scale with the board', async ({ page }) => {
       expect.soft(metrics.card, `hand card at ${width}`).toBeGreaterThan(baseline.card);
     }
   }
+});
+
+test('1280x600: detail actions stay visible while reading and hand text is reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const run = fixture();
+  run.fight!.allies[2].gear = { uid: 'cloak', defId: 'woolCloak', upgraded: false };
+  await load(page, run);
+  const card = page.locator('.hand .card:not(.is-disabled)').first();
+  const text = effectiveDef(run.fight!.hand[0]).text;
+  expect(await card.getAttribute('title')).toContain(text);
+  await card.click();
+  await expect(page.locator('.info-line')).toContainText(text);
+  await page.getByRole('button', { name: /^Sloe,/ }).click();
+  const detail = page.locator('.info-line');
+  await expect(detail.getByRole('button', { name: /Scurry to/ }).first()).toBeVisible();
+  const scrolled = await detail.locator('.detail-copy').evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+  expect(scrolled).toBeGreaterThan(0);
+  const clipped = await detail.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return [...el.querySelectorAll('button')].filter(button => {
+      const r = button.getBoundingClientRect();
+      return r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1 || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth;
+    }).map(button => button.textContent);
+  });
+  expect(clipped).toEqual([]);
 });
 
 test('token chips remain visible as the viewport grows', async ({ page }) => {
