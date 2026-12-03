@@ -8,6 +8,7 @@ import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstanc
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
+import { MiniCard } from './MiniCard';
 import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
@@ -412,24 +413,21 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
-            <span className="tok-content">
-            <span className="tok-heading">
-            <span className="tok-name">{def.name}</span>
-            {ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
-            </span>
-            <span className="tok-sub">
-              {ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
-            </span>
-            <span className="tok-kw">
+            <MiniCard
+              def={def}
+              artUrl={artUrl(def.art ?? def.id)}
+              attack={allyAttack(fight, ally)}
+              hp={ally.health}
+              hurt={ally.health < ally.maxHealth}
+              headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
+              subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
+              badges={<>
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
               {isHome(ally) && <span className="home">Home</span>}
               {ally.guard > 0 && <span className="guard">Guard</span>}
-            </span>
-            </span>
-            <span className="tok-stats">
-              <span className="atk">{allyAttack(fight, ally)}</span>
-              <span className={`hp${ally.health < ally.maxHealth ? ' hurt' : ''}`}>{Math.max(0, ally.health)}{event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}</span>
-            </span>
+              </>}
+              playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+            />
           </button>
         );
       })}

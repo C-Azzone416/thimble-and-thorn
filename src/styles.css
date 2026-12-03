@@ -812,3 +812,14 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 701px) {
   .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
 }
+/* mini cards (#57) */
+.tok.ally .mini-card-portrait {
+  position: absolute;
+  inset: 22% 22% 18%;
+  width: 56%;
+  height: 60%;
+  object-fit: contain;
+  opacity: .35;
+  pointer-events: none;
+}
+.tok.ally .tok-content, .tok.ally .tok-stats { position: relative; }
