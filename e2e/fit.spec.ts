@@ -13,7 +13,7 @@ function fixture(): RunState {
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
   const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
-  fight.hand = ['tansy', 'sloe', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
+  fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
   const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
   fight.allies[0].gear = card('pinLance', 'gear');
@@ -193,7 +193,22 @@ for (const [width, height] of sizes) {
         return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || tag.right > inner.right + 1 ? [card.textContent] : [];
       });
     });
-    expect(cardClipping).toEqual([]);
+    expect.soft(cardClipping).toEqual([]);
+    const clippedBadges = await page.locator('.hand .card .name small').evaluateAll(badges => badges.flatMap(b => {
+      const rect = b.getBoundingClientRect();
+      const card = b.closest('.card')!.getBoundingClientRect();
+      const inner = b.closest('.inner')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const text = range.getBoundingClientRect();
+      const clipped = b.scrollWidth > b.clientWidth + 1 || rect.left < card.left - 1 || rect.right > card.right + 1 || rect.top < card.top - 1 || rect.bottom > card.bottom + 1 || rect.right > inner.right + 1 || (getComputedStyle(b).fontSize !== '0px' && (text.left < inner.left - 1 || text.right > inner.right + 1));
+      return clipped ? [b.textContent] : [];
+    }));
+    expect.soft(clippedBadges, 'hand badges').toEqual([]);
+    if (width === 2560 || width === 2956) {
+      const artHeights = await page.locator('.hand .card .art').evaluateAll(arts => arts.map(a => a.getBoundingClientRect().height));
+      for (const artHeight of artHeights) expect.soft(artHeight, 'hand art height').toBeGreaterThanOrEqual(60);
+    }
     await page.locator('.tok.ally').first().click();
     await fightFits(page);
     await fightFits(page);
@@ -305,6 +320,32 @@ for (const [width, height] of desktopSizes) {
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
       if (width >= 2560) {
+        if (stop.name !== 'map') {
+          const metrics = await page.locator('.stop').evaluate(el => ({
+            height: el.lastElementChild!.getBoundingClientRect().bottom - el.firstElementChild!.getBoundingClientRect().top,
+            headingTop: el.querySelector('h2')!.getBoundingClientRect().top,
+            headingFont: parseFloat(getComputedStyle(el.querySelector('h2')!).fontSize),
+            bodyFont: parseFloat(getComputedStyle(el.querySelector('.stop-lede')!).fontSize),
+            buttonHeight: el.querySelector('button')!.getBoundingClientRect().height,
+            width: el.getBoundingClientRect().width,
+          }));
+          if (['reward', 'trader', 'lost and found'].includes(stop.name)) {
+            expect.soft(metrics.height / height, 'content height').toBeGreaterThanOrEqual(0.6);
+          } else {
+            expect.soft(metrics.headingFont, 'heading font').toBeGreaterThanOrEqual(64);
+            expect.soft(metrics.bodyFont, 'body font').toBeGreaterThanOrEqual(22);
+            expect.soft(metrics.buttonHeight, 'button height').toBeGreaterThanOrEqual(56);
+            expect.soft(metrics.width / width, 'content width').toBeGreaterThanOrEqual(0.55);
+          }
+          expect.soft(metrics.headingTop / height, 'heading top').toBeLessThanOrEqual(0.25);
+        } else if (width === 2956) {
+          const map = await page.locator('.map-ground').evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            return { width: rect.width, ratio: rect.width / rect.height, intrinsicRatio: Number(el.getAttribute('width')) / Number(el.getAttribute('height')) };
+          });
+          expect.soft(map.width / width, 'map width').toBeGreaterThanOrEqual(0.85);
+          expect.soft(map.ratio, 'map proportions').toBeCloseTo(map.intrinsicRatio, 1);
+        }
         const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         expect(headerSize).toBeGreaterThanOrEqual(width === 2560 ? 19 : 22);
       }
@@ -316,6 +357,7 @@ for (const [width, height] of desktopSizes) {
         }).map(note => note.textContent));
         expect(overlaps).toEqual([]);
       }
+      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
       await page.getByRole('button', { name: /^Deck/ }).click();
       await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
       await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);

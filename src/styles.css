@@ -674,9 +674,35 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .hand-placeholder .card { visibility: hidden; }
 .log ol { scroll-snap-type: y mandatory; overscroll-behavior: contain; list-style-position: outside; }
 .log li { scroll-snap-align: end; scroll-snap-stop: always; }
- .foe .tok-content { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 2px 5px; }
+.foe .tok-content { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 2px 5px; }
 .foe .tok-name { flex: 0 0 auto; }
 .foe .tok-sub { display: none; }
 .foe .tok-kw { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 2px 4px; overflow: visible; }
 .foe .tok-kw span { display: inline-flex; align-items: center; font-size: clamp(.7rem, 5.7cqw, 1.6rem); line-height: 1.25; padding: 1px 4px; }
 .foe .intent { flex: 1 0 100%; }
+/* Large desktop layouts use the height available beneath the run bar. */
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .app:has(.stop) .stage { align-items: flex-start; }
+  .stop { padding-top: 3vh; align-content: start; gap: 2vh; font-size: clamp(26px, 1.2vw, 38px); }
+  .stop h2 { font-size: clamp(4rem, 3vw, 5.5rem); }
+  .stop-lede { font-size: clamp(26px, 1.2vw, 38px); }
+  .stop .eyebrow { font-size: clamp(22px, 1vw, 30px); }
+  .stop .offer:not(.deck-grid) .card { width: clamp(350px, 16vw, 470px); }
+  .stop .offer .card .art { height: 21vh; }
+  .stop .offer .card .name { font-size: clamp(26px, 1.2vw, 36px); }
+  .stop .offer .card .text { font-size: clamp(21px, .9vw, 28px); }
+  .stop .offer .card .species { font-size: clamp(17px, .7vw, 22px); }
+  .stop .btn { padding: 18px 28px; }
+  .map-screen { width: 100%; }
+}
+
+/* Keep long layer names legible within the hand at every desktop size. */
+@media (min-width: 1501px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .hand-bar, .hand-bar.is-playing { height: 160px; }
+  .hand .card { height: 156px; max-width: 158px; }
+  .hand .card .art { flex-basis: 34px; }
+}
