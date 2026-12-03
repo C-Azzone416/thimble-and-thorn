@@ -42,6 +42,11 @@ for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
     await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
     const chips = page.locator('.foe').filter({ hasText: 'Glint' }).locator('.tok-kw span');
     await expect(chips).toHaveCount(3);
+    const gap = await chips.first().evaluate(chip => {
+      const name = chip.closest('.foe')!.querySelector('.tok-name')!.getBoundingClientRect();
+      return chip.getBoundingClientRect().top - name.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(2);
     const errors = await chips.evaluateAll(chips => chips.map(chip => {
       const rect = chip.getBoundingClientRect(), token = chip.closest('.tok')!.getBoundingClientRect();
       const range = document.createRange(); range.selectNodeContents(chip);
@@ -67,4 +72,17 @@ test('log shows whole wrapped entries with their numbers', async ({ page }) => {
     });
     expect(clipped).toBe(false);
   }
+});
+
+test('title sample keyword shows its help on hover', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const keyword = page.locator('.title-fan .card').filter({ hasText: 'Tansy' }).locator('.card-keyword').filter({ hasText: 'Scurry' });
+  const point = await keyword.evaluate(el => {
+    const range = document.createRange(); range.selectNodeContents(el.firstChild!);
+    const rect = range.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect(keyword.getByRole('tooltip')).toBeVisible();
+  await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.');
 });

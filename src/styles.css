@@ -710,3 +710,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (max-height: 650px) {
   .foe .tok-kw span { font-size: .55rem; line-height: 1; padding: 0 3px; }
 }
+/* Keep title sample keyword help reachable while the fan is hovered. */
+.title-fan .card { transition: none; }
+.title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; }
+.title-fan .card .text i { pointer-events: none; }
