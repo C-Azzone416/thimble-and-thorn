@@ -76,7 +76,7 @@ async function cardTextFits(page: Page, fullText: boolean) {
 async function fightFits(page: Page, playback = false) {
   await noHorizontalOverflow(page);
   const metrics = await page.evaluate((playing) => {
-    const selectors = ['.board-rows', '.den', playing ? '.playback-caption' : '.hand', '.end-turn'];
+    const selectors = ['.board-rows', '.den', '.info-line', playing ? '.playback-caption' : '.hand', '.end-turn'];
     const boxes = selectors.map(s => {
       const r = document.querySelector(s)!.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
@@ -130,6 +130,18 @@ for (const [width, height] of sizes) {
     await expect(page.locator('.tok.foe')).toHaveCount(6);
     await expect(page.locator('.tok.foe .intent').first()).toHaveText(/Strikes/);
     await expect(page.locator('.hand .card')).toHaveCount(5);
+    const cardClipping = await page.locator('.hand').evaluate(hand => {
+      const bounds = hand.getBoundingClientRect();
+      return [...hand.querySelectorAll('.card')].flatMap(card => {
+        const rect = card.getBoundingClientRect();
+        const tag = card.querySelector('.name small')!.getBoundingClientRect();
+        const inner = card.querySelector('.inner')!.getBoundingClientRect();
+        return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || tag.right > inner.right + 1 ? [card.textContent] : [];
+      });
+    });
+    expect(cardClipping).toEqual([]);
+    await page.locator('.tok.ally').first().click();
+    await fightFits(page);
     await fightFits(page);
     // The expanded log must not obscure the board, den, hand, or turn controls.
     await expect(page.locator('.log')).toHaveAttribute('open', '');
@@ -222,3 +234,24 @@ test('map signals overflow on each scrollable edge and brings choices into view'
   await expect(wrap).not.toHaveClass(/has-left|has-right/);
   await noHorizontalOverflow(page);
 });
+
+for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+  test(`${width}x${height}: combat log follows playback and the latest event`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2025-01-01T00:00:00Z'));
+    const run = fixture();
+    run.fight!.log = Array.from({ length: 20 }, (_, i) => `Earlier combat event ${i + 1}.`);
+    await load(page, run);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await page.clock.fastForward(450);
+    const visible = async (selector: string) => page.locator(selector).evaluate(el => {
+      const box = el.getBoundingClientRect(), area = el.closest('ol')!.getBoundingClientRect();
+      return box.top >= area.top - 1 && box.bottom <= area.bottom + 1 && box.top >= 0 && box.bottom <= innerHeight + 1;
+    });
+    await expect(page.locator('.log .current-event')).toHaveCount(1);
+    await expect.poll(() => visible('.log .current-event')).toBe(true);
+    await page.getByRole('button', { name: 'Skip' }).click();
+    await expect.poll(() => visible('.log li:last-child')).toBe(true);
+  });
+}

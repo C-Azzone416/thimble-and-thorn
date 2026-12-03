@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
@@ -39,6 +39,11 @@ interface Props {
 export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
+  const logList = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = logList.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [fight.log, event, locked]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const release = (event: KeyboardEvent) => {
@@ -300,7 +305,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         {locked && event && <p className="playback-caption" aria-live="polite">{event.kind === 'advance' ? event.text : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
-        <ol>
+        <ol ref={logList}>
           {fight.log.slice(-14).filter((line, i, lines) => !(event?.kind === 'advance' && i === lines.length - 1 && line === event.text)).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
           ))}

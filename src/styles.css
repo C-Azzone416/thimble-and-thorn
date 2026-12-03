@@ -547,12 +547,19 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .keeper-help > span { max-width: 240px; }
 .end-turn-hint { align-self: center; max-width: 210px; font-size: .72rem; line-height: 1.2; }
 @media (min-width: 641px) {
-  .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; }
+  .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; grid-template-rows: minmax(0, 1fr); }
   .hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) 170px auto; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .log { align-self: stretch; height: auto; min-height: 0; overflow: auto; }
-  .log ol { margin-top: 4px; }
-  .info-line .detail { flex-wrap: nowrap; white-space: nowrap; }
+  .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
+  .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
+  .info-line { height: 3em; overflow-y: auto; }
+  .info-line .detail { display: inline; }
+  .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
+}
+@media (min-width: 641px) and (max-width: 1500px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+
 }
 
 /* Advancing enemies during combat playback */
