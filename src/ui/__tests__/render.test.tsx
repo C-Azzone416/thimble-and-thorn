@@ -33,15 +33,16 @@ describe('screens render without errors', () => {
     const props = { run: { ...fightRun, fightsWon: 3, hazelnuts: 12 }, onAgain: noop, onMenu: noop, onViewDeck: noop };
     const defeat = renderToString(<EndScreen {...props} won={false} />);
     expect(defeat).toContain('Felled by Glint at Glint&#x27;s hoard, turn 4.');
-    expect(defeat).toContain('Fights won: <!-- -->3');
+    expect(defeat).toContain('Route: 3 fights and Glint');
     expect(defeat).toContain('Hazelnuts: <!-- -->12');
     expect(defeat).toContain('View deck');
     const victory = renderToString(<EndScreen {...props} won />);
-    expect(victory).toContain('End of the playtest slice: the Wildwood comes later.');
+    expect(victory).toContain('More of the forest is still to come.');
     expect(victory).toContain('Deck:');
   });
   it('title screen', () => {
-    expect(renderToString(<App />)).toContain('Thimble');
+    const html = renderToString(<App />);
+    for (const copy of ['Thimble', 'unless they are knocked out', 'Unplayed hand cards are discarded', 'nearest row with enemies', 'role="tooltip"']) expect(html).toContain(copy);
   });
 
   it('map, fight, reward, stops and deck', () => {
@@ -51,6 +52,11 @@ describe('screens render without errors', () => {
     const fightHtml = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
     expect(fightHtml).toContain('Creeping bindweed');
     expect(fightHtml).toContain('Bindweed');
+    expect(fightHtml).toContain('Grows +1 health after each enemy turn.');
+    const glint = { ...run.fight!, foes: run.fight!.foes.map((foe, i) => i === 0 ? { ...foe, defId: 'glint' } : foe) };
+    const tags = renderToString(<FightScreen fight={glint} onAction={noop} locked={false} />);
+    for (const tag of ['when it strikes a creature that survives', 'Hoard', 'Captain']) expect(tags).toContain(tag);
+    expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance.');
     // play a few turns and render mid-fight
     run = botTurn(run);
     if (run.fight) renderToString(<FightScreen fight={run.fight} onAction={noop} locked={false} />);
@@ -191,7 +197,7 @@ describe('fight teaching', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const html = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
     expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
-    expect(html).toContain('End turn: your creatures attack first, row by row, then enemies strike.');
+    expect(html).toContain('Your creatures attack, then enemies strike.');
     expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
     for (const encounterId of ['magpieRaid', 'barnRats']) {
       expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);
