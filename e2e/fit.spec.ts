@@ -542,3 +542,43 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
     }
   });
 }
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
+  test(`${width}x${height}: populated mini cards and pinned preview fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    await expect(page.locator('.tok')).toHaveCount(12);
+    await tokenContentsFit(page);
+    const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
+      const slot = token.closest('.inspect-slot')!.getBoundingClientRect();
+      return ['.tok-name', '.tok-stats > .atk', '.tok-stats > .hp'].flatMap(selector => {
+        const el = token.querySelector(selector) as HTMLElement | null;
+        if (!el) return [selector + ' missing'];
+        const r = el.getBoundingClientRect();
+        return !el.textContent?.trim() || r.width <= 0 || r.height <= 0 || r.left < slot.left - 1 || r.right > slot.right + 1 || r.top < slot.top - 1 || r.bottom > slot.bottom + 1 || el.scrollWidth > el.clientWidth + 1 ? [selector + ' outside or clipped'] : [];
+      });
+    }));
+    expect(errors).toEqual([]);
+    for (const selector of ['.board-rows', '.hand', '.end-turn']) {
+      await expect(page.locator(selector)).toBeVisible();
+      const box = (await page.locator(selector).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+    }
+    await expect(page.locator('.end-turn')).toBeEnabled();
+    await expect(page.locator('.hand .card:not(.is-disabled)').first()).toBeEnabled();
+    const pin = page.getByRole('button', { name: 'Inspect Tansy' });
+    await pin.click();
+    const panel = page.getByRole('region', { name: 'Unit preview' });
+    await expect(panel).toBeVisible();
+    const p = (await panel.boundingBox())!, u = (await pin.locator('..').boundingBox())!;
+    expect(p.x).toBeGreaterThanOrEqual(0);
+    expect(p.y).toBeGreaterThanOrEqual(0);
+    expect(p.x + p.width).toBeLessThanOrEqual(width + 1);
+    expect(p.y + p.height).toBeLessThanOrEqual(height + 1);
+    expect(p.x >= u.x + u.width || p.x + p.width <= u.x || p.y >= u.y + u.height || p.y + p.height <= u.y).toBe(true);
+    await panel.getByRole('button', { name: 'Close' }).click();
+  });
+}

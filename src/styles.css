@@ -822,9 +822,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   opacity: .35;
   pointer-events: none;
 }
-.tok .tok-content, .tok .tok-stats { position: relative; }
+.tok .tok-content { position: relative; }
 @container (max-height: 58px) {
-  .tok.ally .tok-sub, .tok.ally .tok-kw, .tok.ally .burrow-badge { display: none; }
+  .tok.ally .tok-sub, .tok.ally .tok-kw { display: none; }
 }
 .inspect-slot { position: relative; min-width: 0; min-height: 0; }
 .inspect-slot > .tok { width: 100%; height: 100%; }
@@ -836,3 +836,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .inspect-details p { margin: 5px 0; }
 .inspect-enemy-card { display: flex; flex-direction: column; min-height: 230px; padding: 12px; border: 5px solid #5a3528; border-radius: 10px; background: #e9e2cf; }
 .inspect-enemy-card img { width: 100%; height: 130px; object-fit: contain; }
+.card-inspect .card { aspect-ratio: auto; }
+.card-inspect .card .inner { flex: none; }
+.card-inspect .card .art { flex: none; height: 100px; aspect-ratio: auto; }
+.card-inspect .card .text { flex: none; overflow: visible; }
