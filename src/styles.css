@@ -554,3 +554,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .log ol { margin-top: 4px; }
   .info-line .detail { flex-wrap: nowrap; white-space: nowrap; }
 }
+
+/* Advancing enemies during combat playback */
+.playback-advance { animation: enemy-advance 700ms ease-out; }
+@keyframes enemy-advance { 25%, 60% { box-shadow: inset 0 0 0 3px #ffe79a, 0 0 16px 4px #e7a94d; } }
+@media (prefers-reduced-motion: reduce) { .playback-advance { animation: none; } }

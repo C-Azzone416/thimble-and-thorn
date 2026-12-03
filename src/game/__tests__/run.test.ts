@@ -35,7 +35,7 @@ function verifyEventLog(before: FightState, after: FightState) {
     [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
     [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
     [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
-    [/is driven off/, 'drivenOff'], [/^The way is clear/, 'clear'],
+    [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
     [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
     [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
   ];

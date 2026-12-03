@@ -68,6 +68,18 @@ describe('combat playback', () => {
     expect(html).toContain('open=""');
   });
 
+  it('shows and highlights an advancing enemy without repeating its caption', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const fight = run.fight!;
+    const foe = fight.foes[0];
+    const event = { kind: 'advance' as const, source: foe.uid, target: foe.uid, text: 'Bindweed steps up to the front of the floor.' };
+    fight.log.push(event.text);
+    const html = renderToString(<FightScreen fight={fight} event={event} locked onAction={noop} />);
+    expect(html).toContain('playback-advance');
+    expect(html).toContain(`playback-caption" aria-live="polite">${event.text}`);
+    expect(html.split(event.text).length - 1).toBe(1);
+  });
+
   it('uses the logged damage and displays growth', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const before = run.fight!;

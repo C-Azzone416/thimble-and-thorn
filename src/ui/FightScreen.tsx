@@ -297,11 +297,11 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className="playback-caption">Combat in progress</p>}
+        {locked && event && <p className="playback-caption" aria-live="polite">{event.kind === 'advance' ? event.text : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol>
-          {fight.log.slice(-14).map((line, i) => (
+          {fight.log.slice(-14).filter((line, i, lines) => !(event?.kind === 'advance' && i === lines.length - 1 && line === event.text)).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
           ))}
         </ol>
@@ -411,7 +411,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             key={`foe-${foe.uid}`}
             type="button"
             disabled={locked}
-            className={`tok${event?.source === foe.uid ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
+            className={`tok${event?.source === foe.uid && event.kind !== 'advance' ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
