@@ -91,6 +91,34 @@ async function fightFits(page: Page, playback = false) {
   if (!playback) await cardTextFits(page, page.viewportSize()!.width >= 1280 && page.viewportSize()!.height >= 900);
 }
 
+test('fight typography and cards scale with the board', async ({ page }) => {
+  let baseline: { token: number; fonts: number[]; card: number } | undefined;
+  for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2560, 1440], [2956, 1644]]) {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    run.fight!.allies[2].gear = { uid: 'cloak', defId: 'woolCloak', upgraded: false };
+    await load(page, run);
+    if (height >= 720) await cardTextFits(page, true, true);
+    const board = (await page.locator('.board-rows').boundingBox())!.height;
+    await page.getByRole('button', { name: /^Sloe,/ }).click();
+    expect.soft((await page.locator('.board-rows').boundingBox())!.height, `selection at ${width}x${height}`).toBeCloseTo(board, 0);
+    const metrics = await page.evaluate(() => ({
+      token: document.querySelector('.tok.foe')!.getBoundingClientRect().width,
+      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
+      card: document.querySelector('.hand .card')!.getBoundingClientRect().height,
+    }));
+    if (width === 1920) {
+      baseline = metrics;
+      for (const font of metrics.fonts) expect.soft(font, 'token font at 1920').toBeGreaterThanOrEqual(11);
+    } else if (width > 1920 && baseline) {
+      for (let i = 0; i < metrics.fonts.length; i++) {
+        expect.soft(metrics.fonts[i] / baseline.fonts[i], `token font ${i} at ${width}`).toBeGreaterThanOrEqual(metrics.token / baseline.token - 0.05);
+      }
+      expect.soft(metrics.card, `hand card at ${width}`).toBeGreaterThan(baseline.card);
+    }
+  }
+});
+
 test('token chips remain visible as the viewport grows', async ({ page }) => {
   const tierSizes = [[1280, 720], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644]];
   let previous: string[][] = [];
