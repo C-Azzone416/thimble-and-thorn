@@ -365,6 +365,42 @@ for (const [width, height] of desktopSizes) {
   }
 }
 
+// Route map (#52): a fork with mixed times and an open night stop fits, with every open stop marked.
+for (const [width, height] of [[1280, 600], [1920, 1080], [2956, 1644]]) {
+  test(`${width}x${height}: route map stops and legend fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = newRun(21);
+    const times: Record<string, RunState['map'][number]['time']> = { c1r0: 'night', c1r1: 'dawn', c2r0: 'day', c2r1: 'dusk', c3r0: 'dawn', c3r1: 'dusk' };
+    for (const node of run.map) node.time = times[node.id] ?? node.time;
+    run.map.find(node => node.id === 'c2r1')!.kind = 'rest';
+    run.path = ['c0r0'];
+    run.screen = { type: 'map' };
+    await load(page, run);
+    await expect(page.locator('.map-node')).toHaveCount(run.map.length);
+    await noHorizontalOverflow(page);
+    const result = await page.evaluate(() => {
+      const inView = (r: DOMRect) => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+      const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const nodes = [...document.querySelectorAll<SVGGElement>('.map-node')];
+      const frame = document.querySelector('.map-svg')!.getBoundingClientRect();
+      const legend = document.querySelector('.map-legend')!.getBoundingClientRect();
+      const parts = nodes.flatMap(n => [...n.querySelectorAll('.node-disc, .node-label, .node-time, .avail-ring')].map(el => ({ id: n.dataset.node, el: el.getAttribute('class'), r: el.getBoundingClientRect() })));
+      return {
+        outside: parts.filter(p => !inView(p.r) || p.r.left < frame.left || p.r.right > frame.right || p.r.top < frame.top || p.r.bottom > frame.bottom).map(p => `${p.id} ${p.el}`),
+        overlaps: parts.flatMap((a, i) => parts.slice(i + 1).filter(b => b.id !== a.id && overlap(a.r, b.r)).map(b => `${a.id} ${a.el} / ${b.id} ${b.el}`)),
+        legendInView: inView(legend) && legend.top >= frame.bottom,
+        open: nodes.filter(n => n.classList.contains('can')).map(n => ({ id: n.dataset.node, ring: !!n.querySelector('.avail-ring'), cursor: getComputedStyle(n).cursor })),
+      };
+    });
+    expect(result.outside).toEqual([]);
+    expect(result.overlaps).toEqual([]);
+    expect(result.legendInView).toBe(true);
+    expect(result.open).toEqual([{ id: 'c1r0', ring: true, cursor: 'pointer' }, { id: 'c1r1', ring: true, cursor: 'pointer' }]);
+    await expect(page.locator('.map-node[data-node="c1r0"]')).toHaveClass(/\bt-night\b/);
+    if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/route-map-${width}x${height}.png` });
+  });
+}
+
 for (const [width, height] of [[1280, 720], [1920, 1080]]) {
   test(`${width}x${height}: combat log follows playback and the latest event`, async ({ page }) => {
     await page.setViewportSize({ width, height });

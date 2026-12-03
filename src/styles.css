@@ -122,29 +122,52 @@ p { margin: 0; }
 .map-frame-wrap.has-left::before, .map-frame-wrap.has-right::after { opacity: 1; }
 .map-frame { overflow-x: auto; border-radius: 18px; }
 .map-svg { display: block; width: 100%; min-width: 640px; height: auto; }
-.map-ground { fill: #1c261f; stroke: var(--rule); }
-.map-path { stroke: #4a5a4f; stroke-width: 2; stroke-dasharray: 5 7; }
-.map-path.taken { stroke: var(--amber); stroke-dasharray: none; stroke-width: 3; }
-.map-path.open { stroke: var(--amber); opacity: .7; }
-.map-node .node-disc { fill: var(--moss-2); stroke: #5a6b5f; stroke-width: 2; }
-.map-node { color: var(--muted); }
-.map-node .node-label { fill: var(--muted); font-family: var(--body); font-size: 12.5px; }
-.map-node .node-time { color: #7d8778; }
-.map-node.visited .node-disc { fill: #3a2f1c; stroke: var(--amber); }
-.map-node.visited { color: var(--amber); }
-.map-node.passed { opacity: .35; }
-.map-node.can { cursor: pointer; color: var(--parchment); }
-.map-node.can .node-disc { stroke: var(--amber); stroke-width: 2.5; animation: breathe 2.4s ease-in-out infinite; }
-.map-node.can .node-label { fill: var(--parchment); }
-.map-node.can:hover .node-disc, .map-node.can:focus-visible .node-disc { fill: #3a2f1c; }
-.map-node.can:focus-visible { outline: none; }
-.map-node.k-boss .node-disc { stroke-width: 3; }
-.map-node .node-time.t-dawn, .time-badge.t-dawn { color: #f2c27a; }
-.map-node .node-time.t-day, .time-badge.t-day { color: #f4e3a1; }
-.map-node .node-time.t-dusk, .time-badge.t-dusk { color: #e39a62; }
-.map-node .node-time.t-night, .time-badge.t-night { color: #a9b8e0; }
+.map-ground { fill: #4b5f3d; }
+.map-border { fill: none; stroke: #4e3b2a; stroke-width: 3; }
+/* Trails: a worn earth bed with a centre line; taken trails are solid, open ones gold. */
+.map-path { fill: none; stroke-linecap: round; }
+.map-path .trail-bed { stroke: #94704a; stroke-width: 9; opacity: .45; }
+.map-path .trail-line { stroke: #dfc896; stroke-width: 1.6; stroke-dasharray: 2 6; opacity: .7; }
+.map-path.taken .trail-bed { stroke: #c4a06c; opacity: .9; }
+.map-path.taken .trail-line { stroke: #f1e5c6; stroke-dasharray: none; stroke-width: 2.4; opacity: 1; }
+.map-path.open .trail-bed { stroke: #c4a06c; opacity: .75; }
+.map-path.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+/* Stops: parchment medallions tinted by their own time of day. */
+.map-node .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
+.map-node.t-dawn .node-disc { fill: #fbe6c4; }
+.map-node.t-day .node-disc { fill: #f8edc6; }
+.map-node.t-dusk .node-disc { fill: #dba58f; }
+.map-node.t-night .node-disc { fill: #c2cbe4; }
+.map-node .node-icon { color: #4e3b2a; }
+.map-node .node-label { fill: #f1e5c6; font-family: var(--body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 4px; stroke-linejoin: round; }
+.map-node .node-time { paint-order: stroke; }
+.map-node .node-time .time-icon { filter: drop-shadow(0 0 1.5px #1e2618) drop-shadow(0 0 1px #1e2618); }
 .map-node .time-icon { width: 16px; height: 16px; overflow: visible; }
 .map-node .stop-icon { width: 20px; height: 20px; overflow: visible; }
+.map-node.t-dawn .node-time, .map-legend .t-dawn, .time-badge.t-dawn { color: #f2c27a; }
+.map-node.t-day .node-time, .map-legend .t-day, .time-badge.t-day { color: #f4e3a1; }
+.map-node.t-dusk .node-time, .map-legend .t-dusk, .time-badge.t-dusk { color: #e39a62; }
+.map-node.t-night .node-time, .map-legend .t-night, .time-badge.t-night { color: #a9b8e0; }
+/* Not yet reachable: dashed rim. Skipped: faded. Visited: tan disc with a check. */
+.map-node.locked .node-disc { stroke-dasharray: 4 3; stroke-width: 1.6; }
+.map-node.locked .node-icon { opacity: .75; }
+.map-node.passed { opacity: .45; }
+.map-node.passed .node-disc { fill: #b9b3a2; }
+.map-node.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+.map-node.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
+.map-node .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
+.map-node .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Open: a solid gold ring (shape, not brightness), a gentle pulse and a pointer. */
+.map-node.can { cursor: pointer; }
+.map-node .avail-ring { fill: none; stroke: var(--amber); stroke-width: 4; }
+.map-node .avail-pulse { fill: none; stroke: var(--amber); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: map-pulse 2.4s ease-out infinite; }
+.map-node.can .node-disc { stroke: #4e3b2a; stroke-width: 2.5; }
+.map-node.can .node-label { fill: #ffe7b0; }
+.map-node.can:hover .avail-ring, .map-node.can:focus-visible .avail-ring { stroke: #f1e5c6; stroke-width: 5; }
+.map-node.can:focus-visible { outline: none; }
+.map-node.k-boss .node-disc { stroke-width: 3; }
+@keyframes map-pulse { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .map-node .avail-pulse { display: none; } }
 .map-hint { color: var(--muted); }
 @keyframes breathe { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
 
@@ -571,6 +594,11 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; color: var(--muted); font-size: 0.85rem; }
 .map-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .map-legend p { flex-basis: 100%; margin: 0; }
+.map-legend small { font-size: inherit; }
+.map-legend .swatch { display: inline-block; width: 1em; height: 1em; border-radius: 50%; background: #efe5cf; border: 2px solid #4e3b2a; }
+.map-legend .swatch.avail { box-shadow: 0 0 0 3px var(--amber); }
+.map-legend .swatch.visited { background: #c4a06c; }
+.map-legend .swatch.locked { border-style: dashed; }
 
 /* Stop screen clarity. */
 .unaffordable-offer { opacity: .5; }
@@ -736,3 +764,20 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den { grid-column: 1 / -1; }
 }
 .help-backdrop { zoom: calc(1 / var(--ui-scale, 1)); }
+
+/* route map (#52): size the illustrated map so stops, legend and hint fit the desktop viewport. */
+@media (min-width: 1000px) {
+  .map-screen { width: min(100%, calc((100vh - 330px) * 1000 / 320)); }
+  .map-svg { min-width: 0; }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .map-screen { gap: 8px; width: min(100%, calc((100vh - 255px) * 1000 / 320)); }
+  .map-intro { gap: 2px; max-width: none; }
+  .map-intro h2 { font-size: 2rem; line-height: 1.1; }
+  .map-intro p { margin: 0; }
+  .map-legend { margin-top: 0; gap: 2px 14px; }
+  .map-hint { margin: 0; }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .map-screen { width: 100%; }
+}
