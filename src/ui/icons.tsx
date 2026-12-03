@@ -7,7 +7,7 @@ export function TimeIcon({ time }: { time: TimeOfDay }) {
       {time === 'dawn' && <><path d="M-6 3 A6 6 0 0 1 6 3 Z" fill="currentColor" /><path d="M-7 5 H7" stroke="currentColor" strokeWidth="1.4" /></>}
       {time === 'day' && <><circle r="4" fill="currentColor" /><path d="M0 -7 V-5.5 M0 5.5 V7 M-7 0 H-5.5 M5.5 0 H7 M-5 -5 L-4 -4 M4 4 L5 5 M-5 5 L-4 4 M4 -4 L5 -5" stroke="currentColor" strokeWidth="1.2" /></>}
       {time === 'dusk' && <><path d="M-6 -1 A6 6 0 0 0 6 -1 Z" fill="currentColor" /><path d="M-7 -3 H7" stroke="currentColor" strokeWidth="1.4" /></>}
-      {time === 'night' && <path d="M2 -6 A6 6 0 1 0 2 6 A4.5 4.5 0 1 1 2 -6Z" fill="currentColor" />}
+      {time === 'night' && <path d="M2 -6 A6 6 0 1 0 2 6 A4.5 4.5 0 0 1 2 -6Z" fill="currentColor" />}
     </svg>
   );
 }

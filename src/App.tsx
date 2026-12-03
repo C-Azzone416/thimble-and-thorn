@@ -203,7 +203,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>
           <li><b>The front takes the hits.</b> Enemies strike whoever stands at the front of their row, so put tough creatures up front.</li>
           <li><b>Burdock is your life.</b> An enemy with nobody in front of it strikes Burdock. If Burdock falls, the run ends.</li>
-          <li><b>Acorns pay for cards.</b> You get 3 each turn. Creatures stay on the board; gear goes on one creature.</li>
+          <li><b>Acorns pay for cards.</b> They refill each fight turn. Hazelnuts are run money for the trader. Creatures stay on the board; gear goes on one creature.</li>
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
         </ul>
         <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>

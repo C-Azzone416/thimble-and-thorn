@@ -15,10 +15,10 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
   return (
     <section className="stop">
       <span className="eyebrow">{isReward ? 'The way is clear' : 'Lost and found'}</span>
-      <h2>{isReward ? 'Choose a card for your deck' : 'Something people dropped'}</h2>
+      <h2>{isReward ? 'Choose one card to add to your deck.' : 'Something people dropped'}</h2>
       <p className="stop-lede">
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts. ${screen.healthRecovered === undefined ? '' : screen.healthRecovered === 0 ? 'Burdock is at full health. ' : `Burdock recovers ${screen.healthRecovered} health. `}One of these creatures or tricks can join the band.`
+          ? `You gather ${screen.hazelnuts} hazelnuts. ${screen.healthRecovered === undefined ? '' : screen.healthRecovered === 0 ? 'Burdock is at full health. ' : `Burdock recovers ${screen.healthRecovered} health. `}Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">
@@ -88,7 +88,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 size="large"
                 disabled={item.sold || item.price > run.hazelnuts}
                 onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
-                note={item.sold ? 'Sold' : `${item.price} hazelnuts`}
+                note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
               />
             ))}
           </div>
@@ -99,7 +99,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
               disabled={screen.removed || run.hazelnuts < REMOVE_PRICE || run.deck.length <= 5}
               onClick={() => setRemoving(true)}
             >
-              {screen.removed ? 'Card already removed' : `Remove a card (${REMOVE_PRICE} hazelnuts)`}
+              {screen.removed ? 'Card already removed' : `Remove a card (🌰 ${REMOVE_PRICE} hazelnuts)`}
             </button>
             <button type="button" className="btn primary" onClick={onLeave}>Move on</button>
           </div>

@@ -40,6 +40,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
     observer.observe(frame);
     return () => { frame.removeEventListener('scroll', update); observer.disconnect(); };
   }, [col]);
+  const fights = new Set(run.map.filter((n) => n.kind === 'fight').map((n) => n.col)).size;
   const choices = new Set(nextChoices(run).map((n) => n.id));
   const visited = new Set(run.path);
   const paths: [MapNode, MapNode][] = [];
@@ -48,11 +49,9 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
   return (
     <section className="map-screen">
       <div className="map-intro">
-        <span className="eyebrow">Area 1 of 4</span>
         <h2>The Hedge</h2>
         <p>
-          Hawthorn and bramble at the field's edge. Three fights stand between Burdock and Glint, the magpie captain who has been
-          stripping the hedge of every shiny thing. Each stop shows its time of day before you go in.
+          Choose one path through the hedge: {fights} fights stand between Burdock and Glint. At each fork, the other stops are skipped.
         </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
@@ -83,6 +82,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                 onClick={can ? () => onChoose(node.id) : undefined}
                 onKeyDown={can ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
+                <title>{stopLabel(node)} · {TIME_NAMES[node.time]}</title>
                 <circle r="22" fill="transparent" pointerEvents="all" />
                 <circle r={r} className="node-disc" />
                 <g transform="translate(-12.5 -12.5) scale(1.25)"><StopIcon kind={node.kind} /></g>
@@ -95,6 +95,11 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
           })}
         </svg>
       </div>
+      </div>
+      <div className="map-legend" aria-label="Map legend">
+        {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).map((kind) => <span key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</span>)}
+        {(['dawn', 'day', 'dusk', 'night'] as const).map((time) => <span key={time}><TimeIcon time={time} /> {TIME_NAMES[time]}</span>)}
+        <p>Time of day determines when wake bonuses apply.</p>
       </div>
       <p className="map-hint">
         {choices.size > 0 ? 'Choose where to go next. Lit stops are open to you.' : 'The path ends here.'}
