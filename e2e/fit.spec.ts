@@ -357,6 +357,7 @@ for (const [width, height] of desktopSizes) {
         }).map(note => note.textContent));
         expect(overlaps).toEqual([]);
       }
+      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
       await page.getByRole('button', { name: /^Deck/ }).click();
       await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
       await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);

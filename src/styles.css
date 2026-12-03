@@ -684,3 +684,14 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .stop .btn { padding: 18px 28px; }
   .map-screen { width: 100%; }
 }
+
+/* Keep long layer names legible within the hand at every desktop size. */
+@media (min-width: 1501px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .hand-bar, .hand-bar.is-playing { height: 160px; }
+  .hand .card { height: 156px; max-width: 158px; }
+  .hand .card .art { flex-basis: 34px; }
+}
