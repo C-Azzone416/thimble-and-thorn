@@ -28,9 +28,11 @@ describe('screens render without errors', () => {
     fight.allies = [];
     fight.burdock.health = 1;
     const threat = foeIntents(fight).filter(i => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
-    expect(threat).toBeGreaterThan(0);
+    expect(threat).toBeGreaterThan(fight.burdock.health);
     const html = renderToString(<FightScreen fight={fight} onAction={noop} locked={false} />);
-    expect(html).toContain(`width:${Math.min(threat, fight.burdock.health) / fight.burdock.maxHealth * 100}%`);
+    const ghost = html.match(/<span class="hp-ghost" style="([^"]*)"/);
+    expect(ghost).not.toBeNull();
+    expect(ghost![1].match(/(?:^|;)width:([^;]+)/)?.[1]).toBe(`${Math.min(threat, fight.burdock.health) / fight.burdock.maxHealth * 100}%`);
     fight.foes = [];
     expect(renderToString(<FightScreen fight={fight} onAction={noop} locked={false} />)).not.toContain('hp-ghost');
   });

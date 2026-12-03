@@ -808,3 +808,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Keep ally keyword chips within their lane at intermediate sizes. */
 .tok.ally .tok-kw { gap: 1px; }
 .tok.ally .tok-kw span { font-size: clamp(.58rem, 4.8cqw, 1.4rem); letter-spacing: 0; padding-inline: 2px; }
+
+@media (min-width: 701px) {
+  .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
+}

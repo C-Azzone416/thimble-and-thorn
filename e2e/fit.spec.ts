@@ -503,6 +503,10 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
     await load(page, run);
     await expect(page.locator('.health-carry')).toHaveCount(0);
     run.fightsWon = 1;
+    const secondNode = run.map.find(node => node.col === 1)!;
+    run.path = [run.map.find(node => node.col === 0)!.id, secondNode.id];
+    run.screen = { type: 'fight', nodeId: secondNode.id };
+    run.fight!.encounterId = secondNode.encounterId!;
     run.burdock.health = 19;
     run.fight!.burdock.health = 19;
     run.fight!.allies = [];
@@ -527,5 +531,14 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
     });
     expect(overlap).toBe(false);
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/den-${width}x${height}.png` });
+    if (width === 1280 && height === 720) {
+      const firstTurn = await page.locator('.board-rows').boundingBox();
+      run.fight!.turn = 2;
+      await load(page, run);
+      await expect(page.locator('.health-carry')).toHaveCount(0);
+      const secondTurn = await page.locator('.board-rows').boundingBox();
+      expect(secondTurn!.y).toBe(firstTurn!.y);
+      expect(secondTurn!.height).toBe(firstTurn!.height);
+    }
   });
 }
