@@ -32,9 +32,10 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
       const anchor = inspect.anchor.getBoundingClientRect();
       const box = panel.current.getBoundingClientRect();
       const gap = 8;
-      let left = anchor.right + gap;
+      let left = inspect.unit.side === 'foe' ? anchor.left - box.width - gap : anchor.right + gap;
       let top = Math.max(gap, Math.min(anchor.top, window.innerHeight - box.height - gap));
       if (left + box.width > window.innerWidth - gap) left = anchor.left - box.width - gap;
+      if (left < gap && anchor.right + gap + box.width <= window.innerWidth - gap) left = anchor.right + gap;
       if (left < gap) {
         left = Math.max(gap, Math.min(anchor.left, window.innerWidth - box.width - gap));
         top = anchor.bottom + gap + box.height <= window.innerHeight - gap ? anchor.bottom + gap : Math.max(gap, anchor.top - box.height - gap);
