@@ -181,6 +181,7 @@ describe('fight teaching', () => {
     const view = create(<FightScreen fight={fight} locked={false} onAction={noop} />);
     const token = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Tansy,'))!;
     act(() => token.props.onClick());
-    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).toContain('base 2 + home 1 + wake 1 + gear 0 + den 0 + other 0');
+    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).toContain('base 2 + home 1 + wake 1');
+    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).not.toMatch(/gear|den|other/);
   });
 });

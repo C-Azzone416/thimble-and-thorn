@@ -546,9 +546,11 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .keeper-help { display: flex; align-items: center; gap: 8px; font-size: .72rem; }
 .keeper-help > span { max-width: 240px; }
 .end-turn-hint { align-self: center; max-width: 210px; font-size: .72rem; line-height: 1.2; }
-.log[open] { height: 4.5em; }
 @media (min-width: 641px) {
+  .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; }
+  .hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) 170px auto; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .log { align-self: stretch; height: auto; min-height: 0; overflow: auto; }
+  .log ol { margin-top: 4px; }
+  .info-line .detail { flex-wrap: nowrap; white-space: nowrap; }
 }
-.log[open] { height: 1.6em; overflow: visible; position: relative; }
-.log[open] ol { position: absolute; bottom: 100%; left: 0; z-index: 10; max-height: 9em; overflow: auto; width: min(38em, 90vw); padding: 8px 8px 8px 2em; background: #30291f; }

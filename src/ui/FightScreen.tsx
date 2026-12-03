@@ -298,6 +298,14 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
         {locked && event && <p className="playback-caption">Combat in progress</p>}
+      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
+        <summary>Combat log</summary>
+        <ol>
+          {fight.log.slice(-14).map((line, i) => (
+            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
+          ))}
+        </ol>
+      </details>
         <div className="phone-turn-bar">
         <span className="end-turn-hint">End turn: your creatures attack first, row by row, then enemies strike.</span>
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
@@ -307,14 +315,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         </div>
       </div>
 
-      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
-        <summary>Combat log</summary>
-        <ol>
-          {fight.log.slice(-14).map((line, i) => (
-            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
-          ))}
-        </ol>
-      </details>
+
     </div>
   );
 }
@@ -438,12 +439,19 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   const moves = [LAYERS[idx - 1], LAYERS[idx + 1]].filter((l): l is Layer => !!l && canMove(fight, ally.uid, l));
   const isFront = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot)[0]?.uid === ally.uid;
   const kws = allyKeywords(ally);
+  const attackParts: [string, number][] = [
+    ['home', isHome(ally) ? HOME_BONUS : 0],
+    ['wake', def.wake?.time === fight.time ? def.wake.attack : 0],
+    ['gear', ally.gear ? effectiveDef(ally.gear).gear?.attack ?? 0 : 0],
+    ['den', kws.includes('den') ? fight.allies.filter(a => a.layer === ally.layer).length - 1 : 0],
+    ['other', ally.bonusAttack],
+  ];
   return (
     <span className="detail">
       <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
       {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
       {isFront ? ', taking the hits for this row' : ''}. {def.text}
-      <span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack} + home {isHome(ally) ? HOME_BONUS : 0} + wake {def.wake?.time === fight.time ? def.wake.attack : 0} + gear {ally.gear ? effectiveDef(ally.gear).gear?.attack ?? 0 : 0} + den {kws.includes('den') ? fight.allies.filter(a => a.layer === ally.layer).length - 1 : 0} + other {ally.bonusAttack}.</span>
+      <span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
       {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (

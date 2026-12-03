@@ -131,6 +131,16 @@ for (const [width, height] of sizes) {
     await expect(page.locator('.tok.foe .intent').first()).toHaveText(/Strikes/);
     await expect(page.locator('.hand .card')).toHaveCount(5);
     await fightFits(page);
+    // The expanded log must not obscure the board, den, hand, or turn controls.
+    await expect(page.locator('.log')).toHaveAttribute('open', '');
+    const logOverlaps = await page.evaluate(() => {
+      const log = document.querySelector('.log')!.getBoundingClientRect();
+      return ['.board', '.den', '.hand', '.piles', '.phone-turn-bar'].filter(selector => {
+        const rect = document.querySelector(selector)!.getBoundingClientRect();
+        return log.left < rect.right && log.right > rect.left && log.top < rect.bottom && log.bottom > rect.top;
+      });
+    });
+    expect(logOverlaps).toEqual([]);
     await page.locator('.hand .card:not(.is-disabled)').first().click();
     await tokenContentsFit(page);
     await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
