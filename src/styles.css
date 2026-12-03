@@ -540,3 +540,11 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 
 /* Stop screen clarity. */
 .unaffordable-offer { opacity: .5; }
+
+/* Deck and rest improvement cards: keep labels and rules fully visible. */
+.deck-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.deck-grid .card { aspect-ratio: auto; }
+.deck-grid .card .inner { min-height: auto; }
+.deck-grid .card .name { flex-wrap: wrap; }
+.deck-grid .card .name small { max-width: 100%; }
+.deck-grid .card .text { flex: 0 0 auto; overflow: visible; }

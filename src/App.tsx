@@ -96,7 +96,7 @@ export function App() {
       <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill" title="Burdock's health carries from fight to fight.">
-          Burdock <b>{shownFight?.burdock.health ?? run.burdock.health}</b>/{run.burdock.maxHealth}
+          Burdock <b>{screen.type === 'fight' ? (shownFight?.burdock.health ?? run.burdock.health) : run.burdock.health}</b>/{run.burdock.maxHealth}
         </span>
         <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
         <button type="button" className="stat-pill as-button" onClick={() => setShowDeck(true)}>

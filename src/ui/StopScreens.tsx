@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
-import { REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
+import { POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardView } from './CardView';
 
@@ -18,7 +18,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <h2>{isReward ? 'Choose one card to add to your deck.' : 'Something people dropped'}</h2>
       <p className="stop-lede">
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts. ${screen.healthRecovered === undefined ? '' : screen.healthRecovered === 0 ? 'Burdock is at full health. ' : `Burdock recovers ${screen.healthRecovered} health (a small heal between fights). `}Hazelnuts are run money for the trader; acorns refill each fight turn.`
+          ? `You gather ${screen.hazelnuts} hazelnuts. Burdock heals ${POST_FIGHT_HEAL} after each fight${screen.healthRecovered === 0 ? '; already at full health' : screen.healthRecovered === undefined ? '' : `; recovered ${screen.healthRecovered} health`}. Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">
@@ -41,8 +41,8 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
       <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Rest, or spend the time sharpening one card.</p>
       {!choosing ? (
         <div className="stop-actions">
-          <button type="button" className="btn primary" onClick={onHeal}>
-            Rest: heal {Math.min(REST_HEAL, run.burdock.maxHealth - run.burdock.health)}
+          <button type="button" className="btn primary" onClick={onHeal} disabled={run.burdock.health >= run.burdock.maxHealth}>
+            {run.burdock.health >= run.burdock.maxHealth ? 'Rest: already at full health' : `Rest: heal ${Math.min(REST_HEAL, run.burdock.maxHealth - run.burdock.health)}`}
           </button>
           <button type="button" className="btn" onClick={() => setChoosing(true)} disabled={upgradable.length === 0}>
             Improve a card

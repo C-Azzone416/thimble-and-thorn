@@ -97,7 +97,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
       </div>
       </div>
       <div className="map-legend" aria-label="Map legend">
-        {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).map((kind) => <span key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</span>)}
+        {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => <span key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</span>)}
         {(['dawn', 'day', 'dusk', 'night'] as const).map((time) => <span key={time}><TimeIcon time={time} /> {TIME_NAMES[time]}</span>)}
         <p>Time of day determines when wake bonuses apply.</p>
       </div>
