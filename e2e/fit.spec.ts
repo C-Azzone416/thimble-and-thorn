@@ -412,3 +412,29 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     }
   });
 }
+
+for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 1644]]) {
+  test(`${width}x${height}: help controls fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    const help = page.getByRole('button', { name: 'Help', exact: true });
+    await expect(help).toBeVisible();
+    const a = (await help.boundingBox())!;
+    const b = (await page.getByRole('button', { name: 'End turn' }).boundingBox())!;
+    expect(a.x).toBeGreaterThanOrEqual(0);
+    expect(a.y).toBeGreaterThanOrEqual(0);
+    expect(a.x + a.width).toBeLessThanOrEqual(width);
+    expect(a.y + a.height).toBeLessThanOrEqual(height);
+    expect(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height).toBe(true);
+    await help.click();
+    const dialog = page.getByRole('dialog', { name: 'Help' });
+    await expect(dialog).toBeVisible();
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+}

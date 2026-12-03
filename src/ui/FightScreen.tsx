@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
-import { KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
+import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
@@ -8,6 +8,7 @@ import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstanc
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
+import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
 
@@ -44,6 +45,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
   for (const card of fight.hand) {
     if (!handSlots.current.cards.some(slot => slot.uid === card.uid)) handSlots.current.cards.push(card);
   }
+  const [helpOpen, setHelpOpen] = useState(false);
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
@@ -77,7 +79,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
     return () => window.removeEventListener('keyup', release);
   }, []);
   useEffect(() => {
-    if (!locked || !onSkip || skipLabel !== 'Skip') return;
+    if (helpOpen || !locked || !onSkip || skipLabel !== 'Skip') return;
     const skip = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.repeat || target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
@@ -90,7 +92,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
     };
     window.addEventListener('keydown', skip);
     return () => window.removeEventListener('keydown', skip);
-  }, [locked, onSkip, skipLabel]);
+  }, [locked, onSkip, skipLabel, helpOpen]);
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
   // These encounters occupy the first two fight columns of every route.
@@ -340,10 +342,10 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
+        <button type="button" className="btn help-button" aria-label="Help" onClick={() => setHelpOpen(true)}>?</button>
         </div>
       </div>
-
-
+      {helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
@@ -446,7 +448,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             <span className="tok-content">
             <span className="tok-name">{def.name}</span>
             <span className="tok-sub">{def.species}</span>
-            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={{ snatch: "Snatch: when it strikes a creature that survives, it knocks that creature's gear into your discard pile.", hoard: '+1 attack each time a magpie snatches gear.', creeping: 'Grows +1 health after each enemy turn.', captain: 'Every third turn, calls a magpie into the row with the most room.' }[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
+            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
             <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
               {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
             </span>

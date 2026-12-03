@@ -714,3 +714,21 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .title-fan .card { transition: none; }
 .title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; }
 .title-fan .card .text i { pointer-events: none; }
+
+/* help panel (#49) */
+.help-backdrop { position: fixed; inset: 0; z-index: 100; background: #000a; display: grid; place-items: center; }
+.help-panel { background: var(--night); color: #fff; width: min(850px, 94vw); max-height: 94vh; overflow: auto; padding: 20px; border: 2px solid #aa8954; border-radius: 12px; }
+.help-panel header { display: flex; justify-content: space-between; align-items: center; }
+.help-content { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+.help-content section:last-child { grid-column: 1 / -1; }
+.help-example { display: flex; align-items: center; gap: 12px; }
+.help-example .card { flex: 0 0 150px; height: 220px; }
+.help-panel dl { margin: 0; }
+.help-panel dl div { margin-bottom: 8px; }
+.help-panel dt { font-weight: bold; text-transform: capitalize; }
+.help-panel dd { margin-left: 0; }
+@media (max-width: 767px) { .help-button { display: none; } }
+@media (min-width: 768px) {
+  .phone-turn-bar { display: grid; grid-template-columns: auto auto; align-content: center; }
+  .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den { grid-column: 1 / -1; }
+}
