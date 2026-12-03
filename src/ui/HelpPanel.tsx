@@ -23,8 +23,9 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
   }, []);
   return <div className="help-backdrop"><div className="help-panel" role="dialog" aria-modal="true" aria-labelledby="help-title" ref={panel}>
     <header><h2 id="help-title">Help</h2><button type="button" className="btn" onClick={onClose}>Close</button></header>
-    <div className="help-content"><section><h3>Reading a card</h3><div className="help-example"><CardView card={{ uid: 'help-example', defId: 'sloe', upgraded: false }} /><p>Acorn at the top: cost. Bottom left: attack. Bottom right: health. The label shows its type or home layer; text describes its keywords.</p></div></section>
-    <section><h3>Glossary</h3><dl>{Object.entries(KEYWORD_HELP).map(([key, help]) => <div key={key}><dt>{KEYWORD_NAMES[key as keyof typeof KEYWORD_NAMES]}</dt><dd>{help}</dd></div>)}<div><dt>Wake</dt><dd>{WAKE_HELP}</dd></div>{Object.entries(ENEMY_TRAIT_HELP).map(([key, help]) => <div key={key}><dt>{key[0].toUpperCase() + key.slice(1)}</dt><dd>{help}</dd></div>)}</dl></section>
-    <section><h3>Turn hint</h3><p>1 Place cards (they cost acorns) → 2 End turn → 3 your creatures attack → 4 enemies strike. Acorns refill to 3 each turn.</p></section></div>
+    <section className="help-turn-hint" aria-label="Turn hint"><strong>Turn hint</strong><p>1 Place cards (they cost acorns) → 2 End turn → 3 your creatures attack → 4 enemies strike. Acorns refill to 3 each turn.</p></section>
+    <div className="help-scroll"><div className="help-content"><section><h3>Reading a card</h3><div className="help-example"><CardView card={{ uid: 'help-example', defId: 'sloe', upgraded: false }} /><p>Acorn at the top: cost. Bottom left: attack. Bottom right: health. The label shows its type or home layer; text describes its keywords.</p></div></section>
+    <section><h3>Glossary</h3><dl>{Object.entries(KEYWORD_HELP).map(([key, help]) => <div key={key}><dt>{KEYWORD_NAMES[key as keyof typeof KEYWORD_NAMES]}</dt><dd>{help}</dd></div>)}<div><dt>Wake</dt><dd>{WAKE_HELP}</dd></div></dl><h3>Enemy traits</h3><dl>{Object.entries(ENEMY_TRAIT_HELP).map(([key, help]) => <div key={key}><dt>{key[0].toUpperCase() + key.slice(1)}</dt><dd>{help}</dd></div>)}</dl></section>
+    </div></div><div className="help-scroll-cue" aria-hidden="true">Scroll for more</div>
   </div></div>;
 }

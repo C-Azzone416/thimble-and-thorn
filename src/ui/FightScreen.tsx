@@ -35,9 +35,10 @@ interface Props {
   onSkip?: () => void;
   skipLabel?: string;
   highlightLog?: boolean;
+  onHelpChange?: (open: boolean) => void;
 }
 
-export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
+export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange }: Props) {
   const handSlots = useRef<{ turn: number; encounter: string; cards: CardInstance[] }>({ turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] });
   if (handSlots.current.turn !== fight.turn || handSlots.current.encounter !== fight.encounterId) {
     handSlots.current = { turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] };
@@ -342,10 +343,10 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
-        <button type="button" className="btn help-button" aria-label="Help" onClick={() => setHelpOpen(true)}>?</button>
+        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
-      {helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
+      {helpOpen && <HelpPanel onClose={() => { setHelpOpen(false); onHelpChange?.(false); }} />}
     </div>
   );
 }

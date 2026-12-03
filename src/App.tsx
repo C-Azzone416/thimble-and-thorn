@@ -51,15 +51,16 @@ export function App() {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);
   const [reviewResult, setReviewResult] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
-    if (!playback) return;
+    if (!playback || helpOpen) return;
     const timer = window.setTimeout(() => {
       if (playback.index >= (playback.after.lastTurnEvents?.length ?? 0)) setPlayback(null);
       else setPlayback({ ...playback, index: playback.index + 1 });
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [playback]);
+  }, [playback, helpOpen]);
 
   useEffect(() => {
     if (run) saveRun(run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
@@ -67,6 +68,7 @@ export function App() {
 
   const resetPlayback = () => {
     setPlayback(null);
+    setHelpOpen(false);
     setReviewResult(false);
     setHighlightLog(false);
   };
@@ -120,7 +122,7 @@ export function App() {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen fight={shownFight} locked={!!playback || reviewResult} event={currentEvent}
+          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} locked={!!playback || reviewResult} event={currentEvent}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
             onAction={(a: FightAction) => {
               const next = fightAction(run, a);

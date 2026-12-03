@@ -58,6 +58,25 @@ describe('App playback lifecycle', () => {
     expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
   });
 
+  it('pauses the current playback frame while Help is open and resumes on close', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const after = endTurn(run.fight!);
+    hooks.values[0] = run;
+    hooks.values[3] = { before: run.fight, after, index: 0 };
+    let screen = find(render(), e => e.type === FightScreen);
+    const frame = structuredClone(screen.props.fight);
+    const playback = structuredClone(hooks.values[3]);
+    screen.props.onHelpChange(true);
+    screen = find(render(), e => e.type === FightScreen);
+    vi.advanceTimersByTime(5000);
+    expect(hooks.values[3]).toEqual(playback);
+    expect(find(render(), e => e.type === FightScreen).props.fight).toEqual(frame);
+    screen.props.onHelpChange(false);
+    render();
+    vi.advanceTimersByTime(450);
+    expect((hooks.values[3] as { index: number }).index).toBe(1);
+  });
+
   it('does not offer Skip when playback is not running', () => {
     hooks.values[0] = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const screen = find(render(), e => e.type === FightScreen);
