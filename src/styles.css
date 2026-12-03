@@ -674,3 +674,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .hand-placeholder .card { visibility: hidden; }
 .log ol { scroll-snap-type: y mandatory; overscroll-behavior: contain; list-style-position: outside; }
 .log li { scroll-snap-align: end; scroll-snap-stop: always; }
+.foe .tok-content { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+.foe .tok-name { grid-column: 1; grid-row: 1; }
+.foe .tok-sub { display: none; }
+.foe .tok-kw { grid-column: 2; grid-row: 1; }
+.foe .intent { grid-column: 1 / -1; grid-row: 2; }
+.foe .tok-kw span { display: inline; font-size: .55rem; line-height: 1.2; }
