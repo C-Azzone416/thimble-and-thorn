@@ -57,7 +57,7 @@ describe('screens render without errors', () => {
     run = { ...run, screen: { type: 'reward', nodeId: 'c0r0', choices: ['wick', 'gust', 'latchHammer'], hazelnuts: 10 } };
     expect(renderToString(<RewardScreen screen={run.screen as never} onTake={noop} />)).toContain('Wick');
     run = takeCard(run, 'wick');
-    const rest = renderToString(<RestScreen run={{ ...run, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />);
+    const rest = renderToString(<RestScreen run={{ ...run, burdock: { ...run.burdock, health: run.burdock.maxHealth }, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />);
     expect(rest).toMatch(/disabled=""[^>]*>Rest: already at full health/);
     const trader = { type: 'trader' as const, nodeId: 'x', stock: [{ defId: 'hush', price: 9, sold: false }], removed: false };
     expect(renderToString(<TraderScreen run={{ ...run, screen: trader }} screen={trader} onBuy={noop} onRemove={noop} onLeave={noop} />)).toContain('Hush');
