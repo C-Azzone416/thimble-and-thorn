@@ -575,3 +575,28 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .overlay-panel { width: min(90vw, 1900px); padding: clamp(16px, 1vw, 30px); }
   .overlay-head h2 { font-size: clamp(24px, 1.5vw, 40px); }
 }
+
+/* Desktop map and title scaling. */
+@media (min-width: 1000px) {
+  .app:has(.map-screen) { max-width: min(94vw, 2600px); }
+  .map-screen { width: min(100%, calc(55vh * 840 / 230)); gap: clamp(12px, 1vw, 28px); }
+  .map-intro { max-width: 75ch; font-size: clamp(16px, 1vw, 24px); }
+  .map-intro h2 { font-size: clamp(2.4rem, 2.8vw, 4.5rem); }
+  .map-intro .eyebrow, .map-hint, .map-legend { font-size: clamp(15px, .9vw, 22px); }
+  .title { max-width: min(94vw, 2400px); gap: clamp(30px, 3vw, 80px); }
+  .title-copy { font-size: clamp(16px, 1vw, 24px); }
+  .title .lede { font-size: clamp(18px, 1.15vw, 28px); }
+  .title .eyebrow, .title .fine, .title .seed-field { font-size: clamp(15px, .85vw, 21px); }
+  .title h1 { font-size: clamp(4.5rem, 5vw, 8.5rem); }
+  .title-burdock { width: min(100%, 32vw, 700px); }
+  .title-fan .card { width: clamp(150px, 9vw, 240px); }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .title { padding-block: 12px; gap: 24px; }
+  .title-copy { gap: 8px; }
+  .title h1 { font-size: 3.8rem; }
+  .title .lede { font-size: 1rem; }
+  .title .how { gap: 1px; font-size: .9rem; line-height: 1.2; }
+  .title-burdock { width: min(100%, 300px); }
+  .title-fan .card { width: 105px; }
+}
