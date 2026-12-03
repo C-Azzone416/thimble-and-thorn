@@ -559,6 +559,14 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
       });
     }));
     expect(errors).toEqual([]);
+    const pinOverlaps = await page.locator('.inspect-slot').evaluateAll(slots => slots.flatMap(slot => {
+      const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
+      return [...slot.querySelectorAll('.tok-name, .tok-stats > .atk, .tok-stats > .hp')].flatMap(el => {
+        const r = el.getBoundingClientRect();
+        return pin.left < r.right && pin.right > r.left && pin.top < r.bottom && pin.bottom > r.top ? [el.className] : [];
+      });
+    }));
+    expect(pinOverlaps).toEqual([]);
     for (const selector of ['.board-rows', '.hand', '.end-turn']) {
       await expect(page.locator(selector)).toBeVisible();
       const box = (await page.locator(selector).boundingBox())!;
@@ -582,3 +590,13 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     await panel.getByRole('button', { name: 'Close' }).click();
   });
 }
+
+test('a hover preview does not intercept another token click', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await load(page, fixture());
+  await page.getByRole('button', { name: /^Tansy,/ }).hover();
+  await expect(page.getByRole('region', { name: 'Unit preview' })).toBeVisible();
+  const foe = page.getByRole('button', { name: /^Bindweed,/ }).first();
+  await foe.click();
+  await expect(foe).toHaveClass(/is-selected/);
+});

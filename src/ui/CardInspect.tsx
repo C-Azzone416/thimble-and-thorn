@@ -16,9 +16,13 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
   const [position, setPosition] = useState({ left: 0, top: 0, visibility: 'hidden' as 'hidden' | 'visible' });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    const onPointerDown = (event: PointerEvent) => {
+      if (inspect.pinned && !panel.current?.contains(event.target as Node) && !inspect.anchor.contains(event.target as Node)) close();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [close]);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointerDown, true); };
+  }, [close, inspect]);
   useLayoutEffect(() => {
     const place = () => {
       if (!panel.current) return;
@@ -43,7 +47,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
   const foe = 'foe' in inspect.unit ? inspect.unit.foe : undefined;
   const enemy = foe ? enemyDef(foe.defId) : undefined;
   return createPortal(
-    <div ref={panel} className="card-inspect" style={position} role="region" aria-label="Unit preview">
+    <div ref={panel} className={`card-inspect${inspect.pinned ? ' is-pinned' : ''}`} style={position} role="region" aria-label="Unit preview">
       {inspect.pinned && <button type="button" className="inspect-close" onClick={close}>Close</button>}
       {ally ? <CardView card={ally.card} size="large" /> : enemy && <div className="inspect-enemy-card">
         <strong>{enemy.name}</strong><small>{enemy.species}</small>
