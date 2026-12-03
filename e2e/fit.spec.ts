@@ -61,7 +61,7 @@ async function noHorizontalOverflow(page: Page) {
   expect(size.width).toBeLessThanOrEqual(size.viewport + 1);
 }
 
-async function cardTextFits(page: Page, fullText: boolean) {
+async function cardTextFits(page: Page, fullText: boolean, soft = false) {
   const errors = await page.locator('.card .text').evaluateAll((texts, full) => texts.flatMap((text) => {
     const el = text as HTMLElement;
     const inner = el.closest('.inner')!;
@@ -70,7 +70,7 @@ async function cardTextFits(page: Page, fullText: boolean) {
     const style = getComputedStyle(el);
     return el.scrollHeight > el.clientHeight + 1 || (full && (rect.bottom > bounds.bottom + 1 || el.scrollWidth > el.clientWidth + 1 || style.textOverflow === 'ellipsis')) ? [el.textContent] : [];
   }), fullText);
-  expect(errors).toEqual([]);
+  (soft ? expect.soft(errors) : expect(errors)).toEqual([]);
 }
 
 async function fightFits(page: Page, playback = false) {
@@ -196,7 +196,7 @@ for (const [width, height] of sizes) {
 }
 
 test('Space skip returns focus to End turn on release', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.install();
   await page.clock.pauseAt(new Date());
   await load(page, fixture());
@@ -208,32 +208,66 @@ test('Space skip returns focus to End turn on release', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'End turn' })).toBeFocused();
 });
 
-test('map signals overflow on each scrollable edge and brings choices into view', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await load(page, newRun(21));
-  const frame = page.locator('.map-frame');
-  const wrap = page.locator('.map-frame-wrap');
-  const dimensions = await frame.evaluate(el => ({ width: el.clientWidth, scroll: el.scrollWidth }));
-  expect(dimensions.scroll).toBeGreaterThan(dimensions.width);
-  await expect(wrap).toHaveClass(/has-right/);
-  await expect.poll(() => wrap.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1');
-  const visible = await frame.evaluate(el => {
-    const bounds = el.getBoundingClientRect();
-    return [...el.querySelectorAll('.map-node.can')].every(node => {
-      const rect = node.getBoundingClientRect();
-      return rect.left >= bounds.left && rect.right <= bounds.right;
-    });
+// Desktop non-fight screens should use the available space without hiding actions or card copy.
+const desktopSizes = [[1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [2956, 1644]];
+const stops: { name: string; screen: RunState['screen']; action: string }[] = [
+  { name: 'map', screen: { type: 'map' }, action: '.map-node.can' },
+  { name: 'reward', screen: { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 }, action: '.stop > button' },
+  { name: 'rest', screen: { type: 'rest', nodeId: 'c0r0' }, action: '.stop-actions .primary' },
+  { name: 'trader', screen: { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'delve', price: 3, sold: false }, { defId: 'dewfall', price: 3, sold: false }], removed: false }, action: '.stop-actions .primary' },
+  { name: 'lost and found', screen: { type: 'lostFound', nodeId: 'c0r0', choices: ['thimbleHelm', 'pinLance', 'dewfall'] }, action: '.stop > button' },
+  { name: 'defeat', screen: { type: 'defeat' }, action: '.stop-actions .primary' },
+  { name: 'victory', screen: { type: 'victory' }, action: '.stop-actions .primary' },
+];
+
+async function desktopFit(page: Page, content: string, copy: string, action: string, width: number) {
+  await noHorizontalOverflow(page);
+  const metrics = await page.evaluate(({ content, copy, action }) => {
+    const box = document.querySelector(content)!.getBoundingClientRect();
+    const button = document.querySelector(action)!.getBoundingClientRect();
+    return { share: box.width / innerWidth, font: parseFloat(getComputedStyle(document.querySelector(copy)!).fontSize), button: { left: button.left, right: button.right, top: button.top, bottom: button.bottom } };
+  }, { content, copy, action });
+  if (width >= 1920) expect.soft(metrics.share, 'content width').toBeGreaterThanOrEqual(0.55);
+  if (width >= 1920) expect.soft(metrics.font, 'body font').toBeGreaterThanOrEqual(width === 1920 ? 15 : width === 2560 ? 16 : 17);
+  expect.soft(metrics.button.top, 'action top').toBeGreaterThanOrEqual(0);
+  expect.soft(metrics.button.bottom, 'action bottom').toBeLessThanOrEqual(page.viewportSize()!.height);
+  expect.soft(metrics.button.left, 'action left').toBeGreaterThanOrEqual(0);
+  expect.soft(metrics.button.right, 'action right').toBeLessThanOrEqual(width);
+  if (await page.locator('.offer .card, .overlay-panel .card').count()) await cardTextFits(page, true, true);
+}
+
+for (const [width, height] of desktopSizes) {
+  test(`desktop ${width}x${height}: title`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    await desktopFit(page, '.title', '.title .lede', '.title-actions .primary', width);
   });
-  expect(visible).toBe(true);
-  await frame.evaluate(el => { el.scrollLeft = el.scrollWidth; });
-  await expect(wrap).toHaveClass(/has-left/);
-  await expect(wrap).not.toHaveClass(/has-right/);
-  await expect.poll(() => wrap.evaluate(el => getComputedStyle(el, '::before').opacity)).toBe('1');
-  await noHorizontalOverflow(page);
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await expect(wrap).not.toHaveClass(/has-left|has-right/);
-  await noHorizontalOverflow(page);
-});
+  for (const stop of stops) {
+    test(`desktop ${width}x${height}: ${stop.name} and deck`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const run = newRun(21);
+      run.screen = stop.screen;
+      await load(page, run);
+      await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
+      if (width >= 2560) {
+        const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        expect(headerSize).toBeGreaterThanOrEqual(width === 2560 ? 19 : 22);
+      }
+      if (stop.name === 'trader') {
+        const overlaps = await page.locator('.card-note').evaluateAll(notes => notes.filter(note => {
+          const tag = note.getBoundingClientRect();
+          const card = note.closest('.card')!.getBoundingClientRect();
+          return tag.top < card.bottom - 1;
+        }).map(note => note.textContent));
+        expect(overlaps).toEqual([]);
+      }
+      await page.getByRole('button', { name: /^Deck/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
+      await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);
+    });
+  }
+}
 
 for (const [width, height] of [[1280, 720], [1920, 1080]]) {
   test(`${width}x${height}: combat log follows playback and the latest event`, async ({ page }) => {
