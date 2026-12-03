@@ -13,7 +13,7 @@ function fixture(): RunState {
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
   const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
-  fight.hand = ['tansy', 'sloe', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
+  fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
   const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
   fight.allies[0].gear = card('pinLance', 'gear');
@@ -193,8 +193,17 @@ for (const [width, height] of sizes) {
         return rect.left < bounds.left - 1 || rect.right > bounds.right + 1 || tag.right > inner.right + 1 ? [card.textContent] : [];
       });
     });
-    expect(cardClipping).toEqual([]);
-    const clippedBadges = await page.locator('.hand .card .name small').evaluateAll(badges => badges.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1).map(b => b.textContent));
+    expect.soft(cardClipping).toEqual([]);
+    const clippedBadges = await page.locator('.hand .card .name small').evaluateAll(badges => badges.flatMap(b => {
+      const rect = b.getBoundingClientRect();
+      const card = b.closest('.card')!.getBoundingClientRect();
+      const inner = b.closest('.inner')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const text = range.getBoundingClientRect();
+      const clipped = b.scrollWidth > b.clientWidth + 1 || rect.left < card.left - 1 || rect.right > card.right + 1 || rect.top < card.top - 1 || rect.bottom > card.bottom + 1 || rect.right > inner.right + 1 || (getComputedStyle(b).fontSize !== '0px' && (text.left < inner.left - 1 || text.right > inner.right + 1));
+      return clipped ? [b.textContent] : [];
+    }));
     expect.soft(clippedBadges, 'hand badges').toEqual([]);
     if (width === 2560 || width === 2956) {
       const artHeights = await page.locator('.hand .card .art').evaluateAll(arts => arts.map(a => a.getBoundingClientRect().height));
