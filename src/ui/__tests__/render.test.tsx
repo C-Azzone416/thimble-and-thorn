@@ -95,10 +95,12 @@ describe('combat playback', () => {
     const fight = run.fight!;
     const foe = fight.foes[0];
     const event = { kind: 'advance' as const, source: foe.uid, target: foe.uid, text: 'Bindweed steps up to the front of the floor.' };
-    fight.log.push(event.text);
-    const html = renderToString(<FightScreen fight={fight} event={event} locked onAction={noop} />);
+    const after = { ...fight, lastTurnEvents: [event] };
+    const frame = playbackFrame({ before: fight, after, index: 1 });
+    const html = renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />);
     expect(html).toContain('playback-advance');
-    expect(html).toContain(`playback-caption" aria-live="polite">${event.text}`);
+    expect(html).toContain('playback-caption advance-caption" aria-live="polite">An enemy advances');
+    expect(html).toContain(`class="current-event">${event.text}</li>`);
     expect(html.split(event.text).length - 1).toBe(1);
   });
 

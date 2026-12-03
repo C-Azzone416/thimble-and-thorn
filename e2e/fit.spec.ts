@@ -255,3 +255,30 @@ for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     await expect.poll(() => visible('.log li:last-child')).toBe(true);
   });
 }
+
+for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+  test(`${width}x${height}: ally details and action buttons fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    run.fight!.allies[2].gear = { uid: 'cloak', defId: 'woolCloak', upgraded: false };
+    await load(page, run);
+    for (const name of ['Tansy', 'Sloe']) {
+      await page.getByRole('button', { name: new RegExp(`^${name},`) }).click();
+      const detail = page.locator('.info-line');
+      await expect(detail.getByRole('button', { name: /Scurry to/ }).first()).toBeVisible();
+      const metrics = await detail.evaluate(el => {
+        const panel = el.getBoundingClientRect();
+        return {
+          scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
+          clippedButtons: [...el.querySelectorAll('button')].filter(button => {
+            const b = button.getBoundingClientRect();
+            return b.top < panel.top - 1 || b.bottom > panel.bottom + 1 || b.left < panel.left - 1 || b.right > panel.right + 1 || b.top < 0 || b.bottom > innerHeight || b.left < 0 || b.right > innerWidth;
+          }).map(b => b.textContent),
+        };
+      });
+      expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight + 1);
+      expect(metrics.clippedButtons).toEqual([]);
+      await fightFits(page);
+    }
+  });
+}

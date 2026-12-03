@@ -302,11 +302,11 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className="playback-caption" aria-live="polite">{event.kind === 'advance' ? event.text : 'Combat in progress'}</p>}
+        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>
-          {fight.log.slice(-14).filter((line, i, lines) => !(event?.kind === 'advance' && i === lines.length - 1 && line === event.text)).map((line, i) => (
+          {fight.log.slice(-14).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
           ))}
         </ol>
@@ -453,19 +453,19 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   ];
   return (
     <span className="detail">
-      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
-      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
-      {isFront ? ', taking the hits for this row' : ''}. {def.text}
-      <span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
-      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
-      {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
-      {kws.map((k) => (
-        <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
-      ))}
       {live && moves.map((to) => (
         <button key={to} type="button" className="btn small" onClick={() => onMove(to)}>
           Scurry to {LAYER_NAMES[to].toLowerCase()}
         </button>
+      ))}{' '}
+      <b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
+      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
+      {isFront ? ', taking the hits for this row' : ''}. {def.text}
+      {' '}<span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
+      {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
+      {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
+      {kws.map((k) => (
+        <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
       ))}
     </span>
   );

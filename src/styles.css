@@ -552,7 +552,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
   .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
-  .info-line { height: 3em; overflow-y: auto; }
+  .info-line { height: auto; overflow: visible; }
   .info-line .detail { display: inline; }
   .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
 }
@@ -581,3 +581,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .deck-grid .card .name { flex-wrap: wrap; }
 .deck-grid .card .name small { max-width: 100%; }
 .deck-grid .card .text { flex: 0 0 auto; overflow: visible; }
+
+/* Advance playback caption */
+.advance-caption { font-size: 1.1rem; }
