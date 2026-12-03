@@ -51,7 +51,7 @@ The rendered fit check requires Chromium: install it with `npx playwright instal
 
 Before any build goes to the owner for a playtest, run a readiness check:
 
-1. **Scripted full run:** play one whole run, from the title to victory or defeat, with Playwright, saving screenshots at desktop (1920x1080) and phone (390x844) sizes.
+1. **Scripted full run:** play one whole run, from the title to victory or defeat, with Playwright, saving screenshots at desktop sizes from a small laptop (1280x720) to a large monitor (2560x1440). v1 is desktop only, so there are no phone sizes.
 2. **First-time player:** a helper with no prior knowledge (no README, code or docs) plays through the UI only and writes down every point of confusion.
 3. **Design review:** a review of the full-run screenshots.
 
