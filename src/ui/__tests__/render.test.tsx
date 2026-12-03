@@ -149,3 +149,38 @@ describe('Burrow interface', () => {
     expect(renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />)).toContain(event.text);
   });
 });
+
+describe('fight teaching', () => {
+  it('shows the ability, turn hint, and early combat log', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const html = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
+    expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
+    expect(html).toContain('End turn: your creatures attack first, row by row, then enemies strike.');
+    expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
+    for (const encounterId of ['magpieRaid', 'barnRats']) {
+      expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);
+    }
+    expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId: 'tangleThief' }} onAction={noop} locked={false} />)).toContain('<details class="log"><summary>Combat log');
+  });
+
+  it('renders each playback event once in the DOM', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const before = run.fight!;
+    const after = endTurn(before);
+    const event = after.lastTurnEvents![0];
+    const frame = playbackFrame({ before, after, index: 1 });
+    const html = renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />);
+    expect(html.split(event.text).length - 1).toBe(1);
+  });
+
+  it('shows a complete attack breakdown for a selected ally', () => {
+    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    let fight = run.fight!;
+    fight.hand = [{ uid: 'tansy', defId: 'tansy', upgraded: false }];
+    fight = playCard(fight, 0);
+    const view = create(<FightScreen fight={fight} locked={false} onAction={noop} />);
+    const token = view.root.findAllByType('button').find(b => b.props['aria-label']?.startsWith('Tansy,'))!;
+    act(() => token.props.onClick());
+    expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).toContain('base 2 + home 1 + wake 1 + gear 0 + den 0 + other 0');
+  });
+});
