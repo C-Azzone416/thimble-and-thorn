@@ -4,7 +4,7 @@ import { KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
@@ -37,6 +37,13 @@ interface Props {
 }
 
 export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog }: Props) {
+  const handSlots = useRef<{ turn: number; encounter: string; cards: CardInstance[] }>({ turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] });
+  if (handSlots.current.turn !== fight.turn || handSlots.current.encounter !== fight.encounterId) {
+    handSlots.current = { turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] };
+  }
+  for (const card of fight.hand) {
+    if (!handSlots.current.cards.some(slot => slot.uid === card.uid)) handSlots.current.cards.push(card);
+  }
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
@@ -288,7 +295,10 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
           <span title="Discard pile">Discard {fight.discard.length}</span>
         </div>
         <div className="hand" aria-label="Your hand">
-          {fight.hand.map((card, i) => {
+          {handSlots.current.cards.map((slot) => {
+            const i = fight.hand.findIndex(card => card.uid === slot.uid);
+            if (i < 0) return <div key={slot.uid} className="hand-placeholder" aria-hidden="true"><CardView card={slot} /></div>;
+            const card = fight.hand[i];
             const def = effectiveDef(card);
             return (
               <CardView
@@ -306,7 +316,7 @@ export function FightScreen({ fight, onAction, locked, event, onSkip, skipLabel 
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>
-          {fight.log.slice(-14).map((line, i) => (
+          {fight.log.filter(line => line.trim()).slice(-14).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
           ))}
         </ol>

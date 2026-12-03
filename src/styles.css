@@ -668,3 +668,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.ally .tok-heading { grid-column: 1; grid-row: 1; }
 .tok.ally .tok-sub { grid-column: 2; grid-row: 1; }
 .tok.ally .tok-kw { grid-column: 1 / -1; grid-row: 2; }
+
+/* Clarity: preserve played-card slots and align combat log entries. */
+.hand-placeholder { display: contents; }
+.hand-placeholder .card { visibility: hidden; }
+.log ol { scroll-snap-type: y mandatory; overscroll-behavior: contain; list-style-position: outside; }
+.log li { scroll-snap-align: end; scroll-snap-stop: always; }
