@@ -47,6 +47,16 @@ Never skip or bypass a check. If one fails, find out why.
 
 The rendered fit check requires Chromium: install it with `npx playwright install chromium` before the pre-push check. CI installs Chromium and its system dependencies.
 
+## Before asking the owner to playtest
+
+Before any build goes to the owner for a playtest, run a readiness check:
+
+1. **Scripted full run:** play one whole run, from the title to victory or defeat, with Playwright, saving screenshots at desktop (1920x1080) and phone (390x844) sizes.
+2. **First-time player:** a helper with no prior knowledge (no README, code or docs) plays through the UI only and writes down every point of confusion.
+3. **Design review:** a review of the full-run screenshots.
+
+Fix what they find first. Then send the owner ONE stable file or address, with about 5 lines on what to try. Don't send piecemeal builds that aren't yet understandable or playable.
+
 ## Branch protection
 
 The repository is private on a free GitHub plan, so GitHub won't enforce branch protection. Until that changes, these rules are kept by agreement.
