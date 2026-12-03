@@ -1,0 +1,34 @@
+import { act, create } from 'react-test-renderer';
+import { afterEach, expect, it, vi } from 'vitest';
+import { allyAttack, createAlly } from '../../game/fight';
+import { chooseNode, newRun, nextChoices } from '../../game/run';
+import { FightScreen } from '../FightScreen';
+
+vi.mock('react-dom', () => ({ createPortal: (node: unknown) => node }));
+afterEach(() => vi.unstubAllGlobals());
+
+it('updates a pinned preview from the current fight and closes when its unit leaves', () => {
+  vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
+  const run = newRun(21), fight = chooseNode(run, nextChoices(run)[0].id).fight!;
+  fight.allies = [createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'floor', 0)];
+  const anchor = { getBoundingClientRect: () => ({ top: 100, left: 100, right: 200, bottom: 180 }), contains: () => false };
+  let view!: ReturnType<typeof create>;
+  const action = vi.fn();
+  act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={action} />, { createNodeMock: () => null }); });
+  act(() => view.root.findByProps({ 'aria-label': 'Inspect Hob' }).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
+  const next = structuredClone(fight);
+  next.allies[0].health = 1;
+  next.allies[0].bonusAttack += 3;
+  next.allies[0].gear = { uid: 'gear', defId: 'pinLance', upgraded: false };
+  act(() => view.update(<FightScreen fight={next} locked={false} onAction={action} />));
+  const preview = view.root.findByProps({ 'aria-label': 'Unit preview' });
+  expect(JSON.stringify(view.toJSON())).toContain('Pin Lance');
+  expect(preview.findAllByType('strong')[0].props.children.join('')).toBe(`Attack ${allyAttack(next, next.allies[0])} · HP 1 / ${next.allies[0].maxHealth}`);
+  const removed = structuredClone(next);
+  removed.allies = [];
+  act(() => view.update(<FightScreen fight={removed} locked={false} onAction={action} />));
+  expect(view.root.findAllByProps({ 'aria-label': 'Unit preview' })).toHaveLength(0);
+  expect(action).not.toHaveBeenCalled();
+  act(() => view.unmount());
+});

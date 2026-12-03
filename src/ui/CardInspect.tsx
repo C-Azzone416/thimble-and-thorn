@@ -4,15 +4,18 @@ import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords } from '../game/fight';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
-import type { Ally, FightState, Foe } from '../game/types';
+import type { FightState } from '../game/types';
 import { enemyArtUrl } from './art';
 import { CardView } from './CardView';
 
-export type InspectUnit = { ally: Ally } | { foe: Foe };
+export type InspectUnit = { side: 'ally' | 'foe'; uid: string };
 export interface InspectState { unit: InspectUnit; anchor: HTMLElement; pinned: boolean }
 
 export function CardInspect({ inspect, fight, close }: { inspect: InspectState; fight: FightState; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
+  const ally = inspect.unit.side === 'ally' ? fight.allies.find(a => a.uid === inspect.unit.uid) : undefined;
+  const foe = inspect.unit.side === 'foe' ? fight.foes.find(f => f.uid === inspect.unit.uid) : undefined;
+  useEffect(() => { if (!ally && !foe) close(); }, [ally, foe, close]);
   const [position, setPosition] = useState({ left: 0, top: 0, visibility: 'hidden' as 'hidden' | 'visible' });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
@@ -43,9 +46,8 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
     window.addEventListener('scroll', place, true);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [inspect]);
-  const ally = 'ally' in inspect.unit ? inspect.unit.ally : undefined;
-  const foe = 'foe' in inspect.unit ? inspect.unit.foe : undefined;
   const enemy = foe ? enemyDef(foe.defId) : undefined;
+  if (!ally && !foe) return null;
   return createPortal(
     <div ref={panel} className={`card-inspect${inspect.pinned ? ' is-pinned' : ''}`} style={position} role="region" aria-label="Unit preview">
       {inspect.pinned && <button type="button" className="inspect-close" onClick={close}>Close</button>}

@@ -413,7 +413,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
-          <div key={`ally-${ally.uid}`} className="inspect-slot" onMouseEnter={e => preview({ ally }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ ally }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
+          <div key={`ally-${ally.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
           <button
             type="button"
             disabled={locked}
@@ -437,7 +437,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
             />
           </button>
-          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ ally }, e.currentTarget.parentElement!); }}>i</button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}>i</button>
           </div>
         );
       })}
@@ -449,7 +449,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const intent = intents.find((it) => it.foeUid === foe.uid);
         const selected = selection?.kind === 'foe' && selection.uid === foe.uid;
         return (
-          <div key={`foe-${foe.uid}`} className="inspect-slot" onMouseEnter={e => preview({ foe }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ foe }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
+          <div key={`foe-${foe.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
           <button
             type="button"
             disabled={locked}
@@ -469,7 +469,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               playback={event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
             />
           </button>
-          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ foe }, e.currentTarget.parentElement!); }}>i</button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}>i</button>
           </div>
         );
       })}
