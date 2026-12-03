@@ -412,3 +412,50 @@ for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     }
   });
 }
+
+for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 1644]]) {
+  test(`${width}x${height}: help controls fit`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    const help = page.getByRole('button', { name: 'Help', exact: true });
+    await expect(help).toBeVisible();
+    const a = (await help.boundingBox())!;
+    const b = (await page.getByRole('button', { name: 'End turn' }).boundingBox())!;
+    expect(a.x).toBeGreaterThanOrEqual(0);
+    expect(a.y).toBeGreaterThanOrEqual(0);
+    expect(a.x + a.width).toBeLessThanOrEqual(width);
+    expect(a.y + a.height).toBeLessThanOrEqual(height);
+    expect(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height).toBe(true);
+    await help.click();
+    const dialog = page.getByRole('dialog', { name: 'Help' });
+    await expect(dialog).toBeVisible();
+    if (width === 1280 && height === 600) {
+      const panelBounds = (await dialog.boundingBox())!;
+      const fixedItems = [dialog.getByRole('button', { name: 'Close' }), dialog.getByLabel('Turn hint')];
+      for (const item of fixedItems) {
+        const rect = (await item.boundingBox())!;
+        expect(rect.x).toBeGreaterThanOrEqual(0);
+        expect(rect.y).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(width);
+        expect(rect.y + rect.height).toBeLessThanOrEqual(height);
+        expect(rect.y).toBeGreaterThanOrEqual(panelBounds.y);
+        expect(rect.y + rect.height).toBeLessThanOrEqual(panelBounds.y + panelBounds.height);
+      }
+      await dialog.locator('.help-scroll').evaluate(el => { el.scrollTop = el.scrollHeight; });
+      for (const item of fixedItems) {
+        const rect = (await item.boundingBox())!;
+        expect(rect.y).toBeGreaterThanOrEqual(panelBounds.y);
+        expect(rect.y + rect.height).toBeLessThanOrEqual(panelBounds.y + panelBounds.height);
+      }
+      await dialog.locator('.help-scroll').evaluate(el => { el.scrollTop = 0; });
+      if (process.env.HELP_SCREENSHOT) await page.screenshot({ path: process.env.HELP_SCREENSHOT });
+    }
+    const box = (await dialog.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+}

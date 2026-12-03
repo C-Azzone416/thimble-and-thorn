@@ -21,3 +21,10 @@ export const KEYWORD_HELP: Record<Keyword, string> = {
 };
 
 export const WAKE_HELP = 'Gains the listed attack bonus when the fight is at this time of day.';
+
+export const ENEMY_TRAIT_HELP = {
+  snatch: "when it strikes a creature that survives, it knocks that creature's gear into your discard pile.",
+  hoard: '+1 attack each time a magpie snatches gear.',
+  creeping: 'Grows +1 health after each enemy turn.',
+  captain: 'Every third turn, calls a magpie into the row with the most room.',
+};
