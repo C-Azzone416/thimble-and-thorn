@@ -668,3 +668,19 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.ally .tok-heading { grid-column: 1; grid-row: 1; }
 .tok.ally .tok-sub { grid-column: 2; grid-row: 1; }
 .tok.ally .tok-kw { grid-column: 1 / -1; grid-row: 2; }
+
+/* Large desktop layouts use the height available beneath the run bar. */
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .app:has(.stop) .stage { align-items: flex-start; }
+  .stop { min-height: 62vh; padding-top: 3vh; align-content: start; gap: 2vh; font-size: clamp(26px, 1.2vw, 38px); }
+  .stop h2 { font-size: clamp(4rem, 3vw, 5.5rem); }
+  .stop-lede { font-size: clamp(26px, 1.2vw, 38px); }
+  .stop .eyebrow { font-size: clamp(22px, 1vw, 30px); }
+  .stop .offer:not(.deck-grid) .card { width: clamp(350px, 16vw, 470px); }
+  .stop .offer .card .art { height: 21vh; }
+  .stop .offer .card .name { font-size: clamp(26px, 1.2vw, 36px); }
+  .stop .offer .card .text { font-size: clamp(21px, .9vw, 28px); }
+  .stop .offer .card .species { font-size: clamp(17px, .7vw, 22px); }
+  .stop .btn { padding: 18px 28px; }
+  .map-screen { width: 100%; }
+}

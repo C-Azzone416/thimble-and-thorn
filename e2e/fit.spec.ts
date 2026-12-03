@@ -321,11 +321,11 @@ for (const [width, height] of desktopSizes) {
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
       if (width >= 2560) {
         if (stop.name !== 'map') {
-          const metrics = await page.locator('.stop').evaluate(el => ({ height: el.getBoundingClientRect().height, headingTop: el.querySelector('h2')!.getBoundingClientRect().top }));
+          const metrics = await page.locator('.stop').evaluate(el => ({ height: el.lastElementChild!.getBoundingClientRect().bottom - el.firstElementChild!.getBoundingClientRect().top, headingTop: el.querySelector('h2')!.getBoundingClientRect().top }));
           expect.soft(metrics.height / height, 'content height').toBeGreaterThanOrEqual(0.6);
           expect.soft(metrics.headingTop / height, 'heading top').toBeLessThanOrEqual(0.25);
         } else if (width === 2956) {
-          const share = await page.evaluate(() => document.querySelector('.map-svg')!.getBoundingClientRect().height / (innerHeight - document.querySelector('.run-bar')!.getBoundingClientRect().bottom));
+          const share = await page.evaluate(() => document.querySelector('.map-ground')!.getBoundingClientRect().height / (innerHeight - document.querySelector('.run-bar')!.getBoundingClientRect().bottom));
           expect.soft(share, 'map height').toBeGreaterThanOrEqual(0.75);
         }
         const headerSize = await page.locator('.run-bar .stat-pill').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
