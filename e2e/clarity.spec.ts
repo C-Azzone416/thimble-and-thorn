@@ -78,11 +78,15 @@ test('title sample keyword shows its help on hover', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const keyword = page.locator('.title-fan .card').filter({ hasText: 'Tansy' }).locator('.card-keyword').filter({ hasText: 'Scurry' });
-  const point = await keyword.evaluate(el => {
-    const range = document.createRange(); range.selectNodeContents(el.firstChild!);
-    const rect = range.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  });
-  await page.mouse.move(point.x, point.y);
-  await expect(keyword.getByRole('tooltip')).toBeVisible();
+  // Layout can still shift after load (web fonts, overlapping fan cards), so re-measure and hover until the tooltip shows (#44).
+  await expect(async () => {
+    const point = await keyword.evaluate(el => {
+      const range = document.createRange(); range.selectNodeContents(el.firstChild!);
+      const rect = range.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    });
+    await page.mouse.move(0, 0);
+    await page.mouse.move(point.x, point.y);
+    await expect(keyword.getByRole('tooltip')).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.');
 });
