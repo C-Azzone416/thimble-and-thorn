@@ -813,7 +813,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
 }
 /* mini cards (#57) */
-.tok.ally .mini-card-portrait {
+.tok .mini-card-portrait {
   position: absolute;
   inset: 22% 22% 18%;
   width: 56%;
@@ -822,4 +822,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   opacity: .35;
   pointer-events: none;
 }
-.tok.ally .tok-content, .tok.ally .tok-stats { position: relative; }
+.tok .tok-content, .tok .tok-stats { position: relative; }
+@container (max-height: 58px) {
+  .tok.ally .tok-sub, .tok.ally .tok-kw, .tok.ally .burrow-badge { display: none; }
+}

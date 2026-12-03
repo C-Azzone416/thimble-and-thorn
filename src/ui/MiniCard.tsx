@@ -9,20 +9,22 @@ interface Props {
   headingBadge?: ReactNode;
   subtitle?: ReactNode;
   badges?: ReactNode;
+  intent?: ReactNode;
   playback?: ReactNode;
 }
 
-export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle, badges, playback }: Props) {
+export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle, badges, intent, playback }: Props) {
   return (
     <>
       {artUrl && <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />}
       <span className="tok-content">
-        <span className="tok-heading">
+        {intent ? <span className="tok-name">{def.name}</span> : <span className="tok-heading">
           <span className="tok-name">{def.name}</span>
           {headingBadge}
-        </span>
+        </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
         <span className="tok-kw">{badges}</span>
+        {intent}
       </span>
       <span className="tok-stats">
         <span className="atk">{attack}</span>

@@ -6,7 +6,7 @@ import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
-import { artUrl } from './art';
+import { artUrl, enemyArtUrl } from './art';
 import { CardView } from './CardView';
 import { MiniCard } from './MiniCard';
 import { HelpPanel } from './HelpPanel';
@@ -447,18 +447,17 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
-            <span className="tok-content">
-            <span className="tok-name">{def.name}</span>
-            <span className="tok-sub">{def.species}</span>
-            <span className="tok-kw">{def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}</span>
-            <span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
-              {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
-            </span>
-            </span>
-            <span className="tok-stats">
-              <span className="atk">{foe.attack}</span>
-              <span className="hp">{Math.max(0, foe.health)}{event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}</span>
-            </span>
+            <MiniCard
+              def={def}
+              artUrl={enemyArtUrl(foe.defId)}
+              attack={foe.attack}
+              hp={foe.health}
+              badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
+              intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
+                {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+              </span>}
+              playback={event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+            />
           </button>
         );
       })}
