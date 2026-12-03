@@ -235,7 +235,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
               {fight.turn === 1 && carriedOver && <div className="health-carry">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}, health carries between fights</div>}
             </div>
-            <span className="keeper-help"><span id="keeper-explanation">Burdock's ability, once per fight: +2 health to one creature</span>
+            <span className="keeper-help"><span id="keeper-explanation">Once per fight: +2 health to a creature</span>
             <button
               type="button"
               aria-describedby="keeper-explanation"

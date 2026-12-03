@@ -796,3 +796,12 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .fight-head .den-portrait { width: 30px; height: 30px; }
   .fight-head .health-carry { line-height: 1.1; }
 }
+
+@media (min-width: 701px) {
+  .fight-head .den { max-width: none; gap: 6px; }
+  .fight-head .den-body { flex: 1 1 250px; }
+  .fight-head .den-line, .fight-head .health-carry { white-space: nowrap; }
+  .fight-head .den-line { flex-wrap: nowrap; }
+  .fight-head .keeper-help > span { max-width: 115px; line-height: 1.1; }
+  .fight-head .keeper-help .btn { white-space: nowrap; }
+}

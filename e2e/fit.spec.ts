@@ -509,6 +509,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
     await load(page, run);
     await expect(page.locator('.health-carry')).toBeVisible();
     await expect(page.locator('.hp-ghost')).toBeVisible();
+    if (width === 1280 && height === 720) expect((await page.locator('.board-rows').boundingBox())!.height).toBeGreaterThanOrEqual(336); // develop: 296px
     const errors = await page.locator('.den').evaluate(den => {
       const bounds = den.getBoundingClientRect();
       return [...den.querySelectorAll('.den-line, .hpbar, .health-carry, .keeper-help')].filter(el => {
@@ -517,6 +518,14 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
       }).map(el => el.className);
     });
     expect(errors).toEqual([]);
+    const overlap = await page.locator('.den').evaluate(den => {
+      const elements = [...den.querySelectorAll('.den-body, .keeper-help, .den-portrait')];
+      return elements.some((el, i) => elements.slice(i + 1).some(other => {
+        const a = el.getBoundingClientRect(), b = other.getBoundingClientRect();
+        return a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      }));
+    });
+    expect(overlap).toBe(false);
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/den-${width}x${height}.png` });
   });
 }
