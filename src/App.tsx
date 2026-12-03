@@ -97,7 +97,7 @@ export function App() {
     <div className="app">
       <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
-        <span className="stat-pill" title="Burdock's health carries from fight to fight.">
+        <span className="stat-pill run-burdock" title="Burdock's health carries from fight to fight.">
           Burdock <b>{screen.type === 'fight' ? (shownFight?.burdock.health ?? run.burdock.health) : run.burdock.health}</b>/{run.burdock.maxHealth}
         </span>
         <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
@@ -122,7 +122,7 @@ export function App() {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} locked={!!playback || reviewResult} event={currentEvent}
+          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
             onAction={(a: FightAction) => {
               const next = fightAction(run, a);

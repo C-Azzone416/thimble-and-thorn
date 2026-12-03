@@ -781,3 +781,34 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 2560px) and (min-height: 1000px) {
   .map-screen { width: 100%; }
 }
+
+/* hp clarity (#50/#51) */
+.hpbar { position: relative; }
+.hpbar .hp-ghost { position: absolute; top: 0; background: repeating-linear-gradient(135deg, #f4c56c 0 4px, #9a432b 4px 8px); }
+.health-carry { font-size: .75rem; color: var(--parchment); }
+@media (max-width: 700px) { .health-carry, .hpbar .hp-ghost { display: none; } }
+
+@media (min-width: 701px) {
+  .app:has(.fight) .run-burdock { display: none; }
+  .fight-head .den { flex: 1 1 470px; min-width: 0; max-width: 620px; flex-wrap: nowrap; }
+  .fight-head .den-body { gap: 2px; }
+  .fight-head .den-line { gap: 2px 8px; }
+  .fight-head .den-portrait { width: 30px; height: 30px; }
+  .fight-head .health-carry { line-height: 1.1; }
+}
+
+@media (min-width: 701px) {
+  .fight-head .den { max-width: none; gap: 6px; }
+  .fight-head .den-body { flex: 1 1 250px; }
+  .fight-head .den-line, .fight-head .health-carry { white-space: nowrap; }
+  .fight-head .den-line { flex-wrap: nowrap; }
+  .fight-head .keeper-help > span { max-width: 115px; line-height: 1.1; }
+  .fight-head .keeper-help .btn { white-space: nowrap; }
+}
+/* Keep ally keyword chips within their lane at intermediate sizes. */
+.tok.ally .tok-kw { gap: 1px; }
+.tok.ally .tok-kw span { font-size: clamp(.58rem, 4.8cqw, 1.4rem); letter-spacing: 0; padding-inline: 2px; }
+
+@media (min-width: 701px) {
+  .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
+}

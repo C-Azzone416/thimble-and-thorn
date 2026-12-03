@@ -357,7 +357,7 @@ for (const [width, height] of desktopSizes) {
         }).map(note => note.textContent));
         expect(overlaps).toEqual([]);
       }
-      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
+      if (process.env.FIT_SCREENSHOT_DIR && ['reward', 'rest', 'defeat', 'map'].includes(stop.name)) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/${stop.name}-${width}x${height}.png` });
       await page.getByRole('button', { name: /^Deck/ }).click();
       await expect(page.getByRole('dialog', { name: 'Your deck' })).toBeVisible();
       await desktopFit(page, '.overlay-panel', '.overlay-head h2', '.overlay-head button', width);
@@ -493,5 +493,52 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     expect(box.y + box.height).toBeLessThanOrEqual(height);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+  });
+}
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
+  test(`health carry and projection fit at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    await load(page, run);
+    await expect(page.locator('.health-carry')).toHaveCount(0);
+    run.fightsWon = 1;
+    const secondNode = run.map.find(node => node.col === 1)!;
+    run.path = [run.map.find(node => node.col === 0)!.id, secondNode.id];
+    run.screen = { type: 'fight', nodeId: secondNode.id };
+    run.fight!.encounterId = secondNode.encounterId!;
+    run.burdock.health = 19;
+    run.fight!.burdock.health = 19;
+    run.fight!.allies = [];
+    await load(page, run);
+    await expect(page.locator('.health-carry')).toBeVisible();
+    await expect(page.locator('.hp-ghost')).toBeVisible();
+    if (width === 1280 && height === 720) expect((await page.locator('.board-rows').boundingBox())!.height).toBeGreaterThanOrEqual(336); // develop: 296px
+    const errors = await page.locator('.den').evaluate(den => {
+      const bounds = den.getBoundingClientRect();
+      return [...den.querySelectorAll('.den-line, .hpbar, .health-carry, .keeper-help')].filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.left < bounds.left - 1 || r.right > bounds.right + 1 || r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1 || el.scrollWidth > el.clientWidth + 1;
+      }).map(el => el.className);
+    });
+    expect(errors).toEqual([]);
+    const overlap = await page.locator('.den').evaluate(den => {
+      const elements = [...den.querySelectorAll('.den-body, .keeper-help, .den-portrait')];
+      return elements.some((el, i) => elements.slice(i + 1).some(other => {
+        const a = el.getBoundingClientRect(), b = other.getBoundingClientRect();
+        return a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      }));
+    });
+    expect(overlap).toBe(false);
+    if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/den-${width}x${height}.png` });
+    if (width === 1280 && height === 720) {
+      const firstTurn = await page.locator('.board-rows').boundingBox();
+      run.fight!.turn = 2;
+      await load(page, run);
+      await expect(page.locator('.health-carry')).toHaveCount(0);
+      const secondTurn = await page.locator('.board-rows').boundingBox();
+      expect(secondTurn!.y).toBe(firstTurn!.y);
+      expect(secondTurn!.height).toBe(firstTurn!.height);
+    }
   });
 }

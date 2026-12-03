@@ -3,21 +3,38 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { App, EndScreen } from '../../App';
 import { botTurn } from '../../game/bot';
-import { chooseNode, newRun, nextChoices, takeCard, type RunState } from '../../game/run';
+import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
-import { endTurn, playCard } from '../../game/fight';
+import { endTurn, playCard, foeIntents } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
 
 const noop = () => {};
 
 describe('screens render without errors', () => {
-  it('shows the actual recovery on rewards and supports old saves', () => {
-    const screen = { type: 'reward' as const, nodeId: 'x', choices: [], hazelnuts: 10 };
-    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 1 }} onTake={noop} />)).toContain('Burdock heals 1 after each fight; recovered 1 health.');
-    expect(renderToString(<RewardScreen screen={{ ...screen, healthRecovered: 0 }} onTake={noop} />)).toContain('Burdock heals 1 after each fight; already at full health.');
-    expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).toContain('Burdock heals 1 after each fight.');
+  it('explains recovery on reward and rest screens', () => {
+    const run = newRun(21);
+    const reward = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 10 }} onTake={noop} />);
+    const rest = renderToString(<RestScreen run={run} onHeal={noop} onUpgrade={noop} />);
+    for (const html of [reward, rest]) {
+      expect(html.replace(/<!-- -->/g, '')).toContain(`up to ${POST_FIGHT_HEAL} after a normal fight, and ${REST_HEAL} at a rest stop`);
+      expect(html).toContain('Health does not reset between fights.');
+    }
+  });
+  it('clamps the incoming damage segment to current health', () => {
+    const run = newRun(21);
+    const fight = chooseNode(run, nextChoices(run)[0].id).fight!;
+    fight.allies = [];
+    fight.burdock.health = 1;
+    const threat = foeIntents(fight).filter(i => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
+    expect(threat).toBeGreaterThan(fight.burdock.health);
+    const html = renderToString(<FightScreen fight={fight} onAction={noop} locked={false} />);
+    const ghost = html.match(/<span class="hp-ghost" style="([^"]*)"/);
+    expect(ghost).not.toBeNull();
+    expect(ghost![1].match(/(?:^|;)width:([^;]+)/)?.[1]).toBe(`${Math.min(threat, fight.burdock.health) / fight.burdock.maxHealth * 100}%`);
+    fight.foes = [];
+    expect(renderToString(<FightScreen fight={fight} onAction={noop} locked={false} />)).not.toContain('hp-ghost');
   });
   it('renders the map legend and end-screen recaps', () => {
     const run = newRun(21);
