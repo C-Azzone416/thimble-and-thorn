@@ -1,34 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
+import { KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Keyword, type Layer, type TurnEvent } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
 import { artUrl } from './art';
 import { CardView } from './CardView';
 import { TimeIcon } from './icons';
 import { playbackNumber } from './playback';
-
-const KEYWORD_NAMES: Record<Keyword, string> = {
-  burrow: 'Burrow',
-  den: 'Den',
-  scurry: 'Scurry',
-  prickly: 'Prickly',
-  thickSkin: 'Thick skin',
-  pierce: 'Pierce',
-  volley: 'Volley',
-};
-
-export const KEYWORD_HELP: Record<Keyword, string> = {
-  burrow: 'Can be played tucked under an ally in its row, and comes out when that ally is knocked out.',
-  den: '+1 attack for each other creature in its row.',
-  scurry: 'Once per turn, may move to a neighbouring row.',
-  prickly: 'Deals 1 damage back to whatever strikes it.',
-  thickSkin: 'Takes 1 less damage from each hit.',
-  pierce: 'Extra damage carries on to the next enemy in the row.',
-  volley: 'Shoots past the enemy front and strikes the enemy at the back of the row.',
-};
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
