@@ -600,3 +600,24 @@ test('a hover preview does not intercept another token click', async ({ page }) 
   await foe.click();
   await expect(foe).toHaveClass(/is-selected/);
 });
+
+for (const key of ['Enter', 'Space']) {
+  test(`${key} pins inspect without changing the selected card, Escape closes`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await load(page, fixture());
+    const card = page.locator('.hand .card:not(.is-disabled)').first();
+    await card.click();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    const token = page.getByRole('button', { name: /^Tansy,/ });
+    const originalClass = await token.getAttribute('class');
+    const pin = page.getByRole('button', { name: 'Inspect Tansy' });
+    await pin.focus();
+    await page.keyboard.press(key);
+    await expect(page.locator('.card-inspect.is-pinned')).toBeVisible();
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await expect(token).toHaveAttribute('class', originalClass!);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.card-inspect.is-pinned')).toHaveCount(0);
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+  });
+}

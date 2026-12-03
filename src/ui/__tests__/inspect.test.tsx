@@ -7,22 +7,23 @@ import { FightScreen } from '../FightScreen';
 vi.mock('../CardInspect', () => ({ CardInspect: ({ close }: { close: () => void }) => <button onClick={close}>Close preview</button> }));
 afterEach(() => vi.unstubAllGlobals());
 
-for (const mode of ['placing', 'keeper'] as const) {
+for (const mode of ['placing', 'keeper', 'target', 'playback'] as const) {
   it(`inspection preserves ${mode} mode and fight state`, () => {
     vi.stubGlobal('document', { activeElement: null, addEventListener: () => {}, removeEventListener: () => {} });
     const run = newRun(21);
     const fight = chooseNode(run, nextChoices(run)[0].id).fight!;
-    fight.hand = [{ uid: 'hand', defId: 'sloe', upgraded: false }];
+    fight.hand = [{ uid: 'hand', defId: mode === 'target' ? 'pinLance' : 'sloe', upgraded: false }];
     fight.allies = [createAlly('ally', { uid: 'ally-card', defId: 'hob', upgraded: false }, 'floor', 0)];
     const before = structuredClone(fight);
     const action = vi.fn();
     let view!: ReturnType<typeof create>;
     act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={action} />); });
-    const selected = () => mode === 'placing'
+    const selected = () => mode !== 'keeper'
       ? view.root.findAllByType('button').find(b => b.props.className?.includes('card-hand'))!
       : view.root.findAllByType('button').find(b => String(b.props.title).startsWith("Burdock's ability"))!;
     act(() => selected().props.onClick());
-    const selection = () => mode === 'placing' ? selected().props['aria-pressed'] : selected().props.className;
+    if (mode === 'playback') act(() => view.update(<FightScreen fight={fight} locked onAction={action} />));
+    const selection = () => mode !== 'keeper' ? selected().props['aria-pressed'] : selected().props.className;
     const initialSelection = selection();
     const unchanged = () => { expect(selection()).toEqual(initialSelection); expect(fight).toEqual(before); expect(action).not.toHaveBeenCalled(); };
     const slot = view.root.findAllByProps({ className: 'inspect-slot' }).find(s => s.findAllByProps({ 'aria-label': 'Inspect Hob' }).length)!;
