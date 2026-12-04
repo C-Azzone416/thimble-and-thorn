@@ -11,7 +11,7 @@ interface Props {
   subtitle?: ReactNode;
   badges?: ReactNode;
   /** Badges beyond the first, shown as "+N" when the token is too narrow for them all. */
-  more?: number;
+  more?: string[];
   intent?: ReactNode;
   playback?: ReactNode;
 }
@@ -26,7 +26,7 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
           {headingBadge}
         </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
-        <span className="tok-kw" data-more={more && more > 0 ? `+${more}` : undefined}>{badges}</span>
+        <span className="tok-kw">{badges}{!!more?.length && <b className="tok-more" title={`Also: ${more.join(', ')}`} aria-label={`Also: ${more.join(', ')}`}><i className="tok-more-full">+{more.length} more</i><i className="tok-more-short">…+{more.length}</i></b>}</span>
         {intent}
       </span>
       <span className="tok-stats">

@@ -430,7 +430,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hurt={ally.health < ally.maxHealth}
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
-              more={Math.max(0, kws.length + (ally.guard > 0 ? 1 : 0) - 1)}
+              more={[...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])].slice(1)}
               badges={<>
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
               {ally.guard > 0 && <span className="guard">Guard</span>}
@@ -463,7 +463,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              more={Math.max(0, def.traits.length - 1)}
+              more={def.traits.slice(1).map(trait => trait[0].toUpperCase() + trait.slice(1))}
               badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
                 {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
