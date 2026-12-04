@@ -92,6 +92,28 @@ async function fightFits(page: Page, playback = false) {
   if (!playback) await cardTextFits(page, page.viewportSize()!.width >= 1280 && page.viewportSize()!.height >= 900);
 }
 
+test('hand cost digits are readable', async ({ page }) => {
+  for (const height of [600, 720]) {
+    await page.setViewportSize({ width: 1280, height });
+    await load(page, fixture());
+    const digits = page.locator('.hand .card .acorn text');
+    expect(await digits.count()).toBeGreaterThan(0);
+    const measurements = await digits.evaluateAll(elements => elements.map(element => {
+      const text = element.getBoundingClientRect();
+      const badge = element.closest('svg')!.getBoundingClientRect();
+      return {
+        height: text.height,
+        inside: text.left >= badge.left && text.right <= badge.right &&
+          text.top >= badge.top && text.bottom <= badge.bottom,
+      };
+    }));
+    for (const measurement of measurements) {
+      expect(measurement.height).toBeGreaterThanOrEqual(18);
+      expect(measurement.inside).toBe(true);
+    }
+  }
+});
+
 test('fight typography and cards scale with the board', async ({ page }) => {
   let baseline: { token: number; fonts: number[]; card: number } | undefined;
   for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2560, 1440], [2956, 1644]]) {
