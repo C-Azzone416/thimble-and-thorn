@@ -736,3 +736,39 @@ for (const height of [600, 720]) {
     expect(errors).toEqual([]);
   });
 }
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
+  test(`snatched badge fits at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const run = fixture();
+    run.fight!.allies[0].gear = null;
+    run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
+    await load(page, run);
+    const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
+    const badge = slot.locator('.snatch-cue');
+    await expect(badge).toHaveText(/Snatched!/);
+    const errors = await slot.evaluate(slot => {
+      const badge = slot.querySelector('.snatch-cue') as HTMLElement;
+      const token = slot.querySelector('.tok')!;
+      const b = badge.getBoundingClientRect(), t = token.getBoundingClientRect();
+      const overlap = [...slot.querySelectorAll('.atk, .hp, .home-attack, .tok-kw span, .tok-more, .inspect-pin')].some(el => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1;
+      });
+      return overlap || b.left < t.left - 1 || b.right > t.right + 1 || b.top < t.top - 1 || b.bottom > t.bottom + 1 || badge.scrollWidth > badge.clientWidth + 1;
+    });
+    expect(errors).toBe(false);
+  });
+}
+
+test('capture snatch cue comparison', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const run = fixture();
+  run.fight!.allies[0].gear = null;
+  run.fight!.lastTurnEvents = [];
+  await load(page, run);
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/before.png' });
+  run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
+  await load(page, run);
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/after.png' });
+});

@@ -950,3 +950,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .end .victory-support { margin-top: -8px; font-size: clamp(1.2rem, 1.4vw, 2.6rem); }
   .end:has(.victory-title) > p:nth-of-type(3) { font-size: clamp(1rem, .9vw, 1.5rem); }
 }
+
+/* snatch cue */
+.gear-slot.snatch-cue { outline: 2px solid #a12727; outline-offset: -2px; font-weight: 700; }

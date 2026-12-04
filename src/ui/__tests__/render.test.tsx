@@ -6,13 +6,30 @@ import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
-import { endTurn, playCard, foeIntents } from '../../game/fight';
+import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
 
 const noop = () => {};
 
 describe('screens render without errors', () => {
+  it('marks only the snatched ally until the next turn, including unparseable events', () => {
+    const run = newRun(21);
+    const fight = chooseNode(run, nextChoices(run)[0].id).fight!;
+    fight.allies = ['tansy', 'fennick'].map((defId, i) => createAlly(`ally-${i}`, { uid: `card-${i}`, defId, upgraded: false }, 'canopy', i));
+    fight.foes = [];
+    fight.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Thimble Helm.' }];
+    const render = () => renderToString(<FightScreen fight={fight} locked={false} onAction={noop} />);
+    expect(render()).toContain('aria-label="Glint snatched Thimble Helm"');
+    expect(render().match(/Snatched!/g)).toHaveLength(1);
+    expect(render()).toContain('Gear <!-- -->0/1');
+    fight.lastTurnEvents[0].text = 'Unexpected event text';
+    expect(render()).toContain('aria-label="Gear snatched"');
+    expect(render()).toContain('Snatched!');
+    const next = endTurn(fight);
+    expect(renderToString(<FightScreen fight={next} locked={false} onAction={noop} />)).not.toContain('Snatched!');
+  });
+
   it('shows the pouch, affordability and ownership in trader stock', () => {
     const run = newRun(21);
     const screen = { type: 'trader' as const, nodeId: 'x', stock: [{ kind: 'pouch' as const, price: 20, sold: false }], removed: false };

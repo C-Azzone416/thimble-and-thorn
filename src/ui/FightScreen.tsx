@@ -410,6 +410,13 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           return <div key={`a${slot}`} className="slot" />;
         }
         const def = effectiveDef(ally.card);
+        const snatch = locked
+          ? (event?.kind === 'snatch' && event.target === ally.uid ? event : undefined)
+          : fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid);
+        const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
+        const source = fight.foes.find(foe => foe.uid === snatch?.source);
+        const enemy = source ? enemyDef(source.defId).name : match?.[1];
+        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}` : 'Gear snatched') : undefined;
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
@@ -430,6 +437,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hurt={ally.health < ally.maxHealth}
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
+              snatchLabel={snatchLabel}
               subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
               more={[...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])].slice(1)}
               badges={<>
