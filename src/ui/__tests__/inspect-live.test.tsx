@@ -32,3 +32,23 @@ it('updates a pinned preview from the current fight and closes when its unit lea
   expect(action).not.toHaveBeenCalled();
   act(() => view.unmount());
 });
+
+it('shows home attack and equipped keywords on board allies', () => {
+  vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
+  const run = newRun(21), fight = chooseNode(run, nextChoices(run)[0].id).fight!;
+  const ally = createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'floor', 0);
+  ally.gear = { uid: 'gear', defId: 'pinLance', upgraded: false };
+  fight.allies = [ally];
+  let view!: ReturnType<typeof create>;
+  act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
+  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health` });
+  expect(token().findByProps({ className: 'atk' }).props.children).toBe(allyAttack(fight, ally));
+  expect(token().findByProps({ 'aria-label': 'Home: +1 attack (included)' }).props.children).toBe('+1');
+  expect(token().findAllByType('span').some(span => span.children.includes('Pierce'))).toBe(true);
+  expect(token().findAllByProps({ className: 'home' })).toHaveLength(0);
+  ally.layer = 'canopy';
+  act(() => view.update(<FightScreen fight={{ ...fight }} locked={false} onAction={vi.fn()} />));
+  expect(token().findAllByProps({ 'aria-label': 'Home: +1 attack (included)' })).toHaveLength(0);
+  act(() => view.unmount());
+});

@@ -92,6 +92,18 @@ async function fightFits(page: Page, playback = false) {
   if (!playback) await cardTextFits(page, page.viewportSize()!.width >= 1280 && page.viewportSize()!.height >= 900);
 }
 
+
+for (const [width, height] of [[1280, 720], [2956, 1644]]) {
+  test(`ally keywords and home marker fit at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    await expect(page.locator('.tok.ally .home-attack').first()).toBeVisible();
+    await expect(page.locator('.tok.ally .tok-kw span').first()).toBeVisible();
+    await expect(page.locator('.tok.ally .tok-kw .home')).toHaveCount(0);
+    await tokenContentsFit(page);
+  });
+}
+
 test('hand cost digits are readable', async ({ page }) => {
   for (const height of [600, 720]) {
     await page.setViewportSize({ width: 1280, height });
@@ -127,7 +139,7 @@ test('fight typography and cards scale with the board', async ({ page }) => {
     expect.soft((await page.locator('.board-rows').boundingBox())!.height, `selection at ${width}x${height}`).toBeCloseTo(board, 0);
     const metrics = await page.evaluate(() => ({
       token: document.querySelector('.tok.foe')!.getBoundingClientRect().width,
-      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span', '.tok.ally .tok-sub:has(.gear)', '.tok.ally .tok-kw .home'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
+      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span', '.tok.ally .tok-sub:has(.gear)', '.tok.ally .tok-kw span'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
       card: document.querySelector('.hand .card')!.getBoundingClientRect().height,
     }));
     if (width === 1920) {
