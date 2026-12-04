@@ -867,7 +867,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.ally .tok-kw span:first-child { min-width: 0; flex-shrink: 1; }
 .tok-stats { z-index: 1; justify-content: flex-start; }
 .tok-stats .hp { margin-left: auto; }
-.tok-stats .home-attack { min-width: 0; font-size: 1rem; font-weight: 700; padding: 0 2px; color: #fff8e8; background: #8a5a12; border-radius: 3px; }
+.tok-stats .home-attack { font-family: var(--body); font-variant-numeric: lining-nums tabular-nums; min-width: 0; font-size: 1rem; font-weight: 700; padding: 0 2px; color: #fff8e8; background: #8a5a12; border-radius: 3px; }
 @container (max-height: 95px) { .tok.ally .tok-kw span:first-child { display: inline; } }
 .tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); letter-spacing: 0; padding: 1px 3px; }
 @media (min-width: 2560px) {
