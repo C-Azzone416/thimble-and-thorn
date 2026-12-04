@@ -376,7 +376,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .offer .card .inner { min-height: auto; }
 .offer .card .text { overflow: visible; }
 .pouch-offer .name { padding-left: 7px; }
-.pouch-offer:disabled { cursor: default; }
+.pouch-offer[aria-disabled="true"] { cursor: default; }
 .pouch-status { display: block; margin-top: 8px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; width: 100%; }
 .deck-grid .card { width: 100%; }

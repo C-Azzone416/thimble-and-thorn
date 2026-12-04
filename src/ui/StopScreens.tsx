@@ -91,7 +91,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
               /></div>
             ) : (
-              <button key={`pouch-${i}`} type="button" className={`card card-large pouch-offer${item.sold || run.acornPouch || item.price > run.hazelnuts ? ' is-disabled' : ''}`} disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => onBuy(i)}>
+              <button key={`pouch-${i}`} type="button" className={`card card-large pouch-offer${item.sold || run.acornPouch || item.price > run.hazelnuts ? ' is-disabled' : ''}`} aria-disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => { if (!item.sold && !run.acornPouch && item.price <= run.hazelnuts) onBuy(i); }}>
                 <span className="inner">
                   <span className="name"><span>Acorn pouch</span><small>Upgrade</small></span>
                   <span className="art"><svg viewBox="0 0 180 135" aria-hidden="true">

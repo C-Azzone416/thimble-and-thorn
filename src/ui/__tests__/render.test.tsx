@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen } from '../../App';
 import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
@@ -25,6 +25,13 @@ describe('screens render without errors', () => {
     expect(affordable).not.toContain('disabled=""');
     expect(render(10)).toContain('Need <!-- -->10<!-- --> more hazelnuts');
     expect(render(20, true)).toContain('Owned');
+    const onBuy = vi.fn();
+    const view = create(<TraderScreen run={{ ...run, hazelnuts: 10, screen }} screen={screen} onBuy={onBuy} onRemove={noop} onLeave={noop} />);
+    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' });
+    expect(button.props['aria-disabled']).toBe(true);
+    expect(button.props.disabled).toBeUndefined();
+    act(() => button.props.onClick());
+    expect(onBuy).not.toHaveBeenCalled();
   });
   it('explains recovery on reward and rest screens', () => {
     const run = newRun(21);
