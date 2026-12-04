@@ -89,7 +89,14 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
                 note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
               /></div>
-            ) : null)}
+            ) : (
+              <button key={`pouch-${i}`} type="button" className="pouch-offer" disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => onBuy(i)}>
+                <strong>Acorn pouch</strong>
+                <span>+1 acorn every turn for the rest of the run (4 instead of 3).</span>
+                <b>🌰 {item.price} hazelnuts</b>
+                {(item.sold || run.acornPouch) ? <span>Owned</span> : item.price > run.hazelnuts ? <span>Need {item.price - run.hazelnuts} more hazelnuts</span> : <span>Buy pouch</span>}
+              </button>
+            ))}
           </div>
           <div className="stop-actions">
             <button

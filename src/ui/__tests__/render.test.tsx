@@ -13,6 +13,18 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScre
 const noop = () => {};
 
 describe('screens render without errors', () => {
+  it('shows the pouch, affordability and ownership in trader stock', () => {
+    const run = newRun(21);
+    const screen = { type: 'trader' as const, nodeId: 'x', stock: [{ kind: 'pouch' as const, price: 20, sold: false }], removed: false };
+    const render = (hazelnuts: number, owned = false) => renderToString(<TraderScreen run={{ ...run, hazelnuts, acornPouch: owned, screen }} screen={screen} onBuy={noop} onRemove={noop} onLeave={noop} />);
+    const affordable = render(20);
+    expect(affordable).toContain('Acorn pouch');
+    expect(affordable).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
+    expect(affordable).toContain('20<!-- --> hazelnuts');
+    expect(affordable).toContain('Buy pouch');
+    expect(render(10)).toContain('Need <!-- -->10<!-- --> more hazelnuts');
+    expect(render(20, true)).toContain('Owned');
+  });
   it('explains recovery on reward and rest screens', () => {
     const run = newRun(21);
     const reward = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 10 }} onTake={noop} />);

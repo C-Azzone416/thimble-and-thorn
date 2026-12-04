@@ -374,6 +374,9 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .offer .card { aspect-ratio: auto; }
 .offer .card .inner { min-height: auto; }
 .offer .card .text { overflow: visible; }
+.pouch-offer { width: 200px; max-width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px; border: 2px solid #886a3e; border-radius: 12px; color: #2a1c0e; background: #e9e2cf; text-align: left; line-height: 1.35; cursor: pointer; }
+.pouch-offer strong { font-family: var(--display); font-size: 1.25rem; }
+.pouch-offer:disabled { cursor: default; opacity: .75; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; width: 100%; }
 .deck-grid .card { width: 100%; }
 .end h2 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
