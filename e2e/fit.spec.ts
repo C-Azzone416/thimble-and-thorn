@@ -108,7 +108,7 @@ test('hand cost digits are readable', async ({ page }) => {
       };
     }));
     for (const measurement of measurements) {
-      expect(measurement.height).toBeGreaterThanOrEqual(12);
+      expect(measurement.height).toBeGreaterThanOrEqual(18);
       expect(measurement.inside).toBe(true);
     }
   }
