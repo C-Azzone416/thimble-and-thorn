@@ -929,3 +929,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 700px) {
   .tok { padding: 3px 5px 5px; }
 }
+
+/* victory */
+@media (min-width: 1024px) {
+  .end .victory-title { font-size: clamp(2.6rem, 5vw, 9rem); }
+  .end .victory-support { margin-top: -8px; font-size: clamp(1.2rem, 1.4vw, 2.6rem); }
+  .end:has(.victory-title) > p:nth-of-type(3) { font-size: clamp(1rem, .9vw, 1.5rem); }
+}
