@@ -4,6 +4,7 @@ interface Props {
   def: { name: string; species: string };
   artUrl: string | null;
   attack: number;
+  homeAttack?: boolean;
   hp: number;
   hurt?: boolean;
   headingBadge?: ReactNode;
@@ -15,7 +16,7 @@ interface Props {
   playback?: ReactNode;
 }
 
-export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle, badges, more, intent, playback }: Props) {
+export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBadge, subtitle, badges, more, intent, playback }: Props) {
   return (
     <>
       {artUrl && <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />}
@@ -30,6 +31,7 @@ export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle
       </span>
       <span className="tok-stats">
         <span className="atk">{attack}</span>
+        {homeAttack && <span className="home-attack" aria-label="Home: +1 attack (included)" title="Home: +1 attack (included)">+1</span>}
         <span className={`hp${hurt ? ' hurt' : ''}`}>{Math.max(0, hp)}{playback}</span>
       </span>
     </>

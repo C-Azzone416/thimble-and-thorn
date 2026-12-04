@@ -425,6 +425,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               def={def}
               artUrl={artUrl(def.art ?? def.id)}
               attack={allyAttack(fight, ally)}
+              homeAttack={isHome(ally)}
               hp={ally.health}
               hurt={ally.health < ally.maxHealth}
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
