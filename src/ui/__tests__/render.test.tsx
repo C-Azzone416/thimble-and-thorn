@@ -21,7 +21,8 @@ describe('screens render without errors', () => {
     expect(affordable).toContain('Acorn pouch');
     expect(affordable).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
     expect(affordable).toContain('20<!-- --> hazelnuts');
-    expect(affordable).toContain('Buy pouch');
+    expect(affordable).toContain('card-note');
+    expect(affordable).not.toContain('disabled=""');
     expect(render(10)).toContain('Need <!-- -->10<!-- --> more hazelnuts');
     expect(render(20, true)).toContain('Owned');
   });

@@ -90,11 +90,21 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
               /></div>
             ) : (
-              <button key={`pouch-${i}`} type="button" className="pouch-offer" disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => onBuy(i)}>
-                <strong>Acorn pouch</strong>
-                <span>+1 acorn every turn for the rest of the run (4 instead of 3).</span>
-                <b>🌰 {item.price} hazelnuts</b>
-                {(item.sold || run.acornPouch) ? <span>Owned</span> : item.price > run.hazelnuts ? <span>Need {item.price - run.hazelnuts} more hazelnuts</span> : <span>Buy pouch</span>}
+              <button key={`pouch-${i}`} type="button" className={`card card-large pouch-offer${item.sold || run.acornPouch || item.price > run.hazelnuts ? ' is-disabled' : ''}`} disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => onBuy(i)}>
+                <span className="inner">
+                  <span className="name"><span>Acorn pouch</span><small>Upgrade</small></span>
+                  <span className="art"><svg viewBox="0 0 180 135" aria-hidden="true">
+                    <rect width="180" height="135" fill="#a8b18a" />
+                    <path d="M63 31 Q58 17 65 12 L90 19 L115 12 Q122 17 117 31 L110 40 Q133 55 136 92 Q139 121 90 123 Q41 121 44 92 Q47 55 70 40 Z" fill="#b7834f" stroke="#553a25" strokeWidth="4" />
+                    <path d="M65 35 Q90 44 115 35" fill="none" stroke="#624329" strokeWidth="5" strokeLinecap="round" />
+                    <path d="M89 57 V63 M76 72 Q76 62 90 62 Q104 62 104 72 Z" fill="#6b4a26" stroke="#3b2a17" strokeWidth="2" />
+                    <path d="M78 72 Q78 91 90 96 Q102 91 102 72 Z" fill="#d7a75c" stroke="#3b2a17" strokeWidth="2" />
+                    <path d="M79 68 H101 M82 64 H98" stroke="#4e3519" strokeWidth="1" />
+                  </svg></span>
+                  <span className="species">Run upgrade</span>
+                  <span className="text">+1 acorn every turn for the rest of the run (4 instead of 3).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
+                </span>
+                <span className="card-note">🌰 {item.price} hazelnuts</span>
               </button>
             ))}
           </div>
