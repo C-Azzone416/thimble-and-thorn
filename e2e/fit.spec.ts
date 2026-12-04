@@ -760,3 +760,15 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     expect(errors).toBe(false);
   });
 }
+
+test('capture snatch cue comparison', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const run = fixture();
+  run.fight!.allies[0].gear = null;
+  run.fight!.lastTurnEvents = [];
+  await load(page, run);
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/before.png' });
+  run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
+  await load(page, run);
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/after.png' });
+});
