@@ -22,6 +22,7 @@ it('preserves selection and fight state while showing every keyword', () => {
   const text = JSON.stringify(view.toJSON());
   expect(text).toContain('Acorns refill to ');
   expect(view.root.findByProps({ 'aria-label': 'Turn hint' }).findByType('p').children.join('')).toContain('Acorns refill to 4 each turn.');
+  expect(text).toContain('sold only by the trader (20 hazelnuts). +1 acorn every turn for the rest of the run.');
   for (const help of Object.values(KEYWORD_HELP)) expect(text).toContain(help);
   act(() => view.root.findAllByType('button').find(b => b.props.children === 'Close')!.props.onClick());
   expect(card().props['aria-pressed']).toBe(true);
