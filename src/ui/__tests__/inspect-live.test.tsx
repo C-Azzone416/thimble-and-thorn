@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
-import { allyAttack, createAlly } from '../../game/fight';
+import { allyAttack, createAlly, playCard, endTurn } from '../../game/fight';
 import { chooseNode, newRun, nextChoices } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 
@@ -50,5 +50,27 @@ it('shows home attack and equipped keywords on board allies', () => {
   ally.layer = 'canopy';
   act(() => view.update(<FightScreen fight={{ ...fight }} locked={false} onAction={vi.fn()} />));
   expect(token().findAllByProps({ 'aria-label': 'Home: +1 attack (included)' })).toHaveLength(0);
+  act(() => view.unmount());
+});
+
+
+it('reflects equip, rejected second gear, and snatch on the board', () => {
+  vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
+  const run = newRun(21); let fight = chooseNode(run, nextChoices(run)[0].id).fight!;
+  fight.allies = [createAlly('ally', { uid: 'card', defId: 'tansy', upgraded: false }, 'canopy', 0)];
+  fight.hand = [{ uid: 'lance', defId: 'pinLance', upgraded: false }, { uid: 'helm', defId: 'thimbleHelm', upgraded: false }];
+  fight.acorns = 20;
+  let view!: ReturnType<typeof create>;
+  const render = () => act(() => { if (view) view.update(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); else view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
+  render(); expect(view.root.findByProps({ 'aria-label': 'Gear: empty' }).children.join('')).toContain('0/1');
+  fight = playCard(fight, 0, { allyUid: 'ally' }); render();
+  expect(view.root.findByProps({ 'aria-label': 'Gear: Pin Lance' }).children.join('')).toContain('1/1');
+  expect(() => playCard(fight, 0, { allyUid: 'ally' })).toThrow(/already carries gear/);
+  render(); expect(view.root.findByProps({ 'aria-label': 'Gear: Pin Lance' })).toBeTruthy();
+  fight.foes = [{ uid: 'foe', defId: 'magpie', layer: 'canopy', attack: 1, health: 20, maxHealth: 20, snared: false }];
+  fight.allies[0].health = 20; fight.allies[0].maxHealth = 20;
+  fight = endTurn(fight); render();
+  expect(view.root.findByProps({ 'aria-label': 'Gear: empty' }).children.join('')).toContain('0/1');
   act(() => view.unmount());
 });
