@@ -34,6 +34,11 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     id: 'barnRats', name: 'Barn rats', hazelnuts: 12,
     enemies: [{ defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'roots' }],
   },
+  // Wide: one thief in each of three rows, so blockers must spread out. Snatch comes in through the understory.
+  scatteredThieves: {
+    id: 'scatteredThieves', name: 'Scattered thieves', hazelnuts: 12,
+    enemies: [{ defId: 'magpie', layer: 'understory' }, { defId: 'barnRat', layer: 'floor' }, { defId: 'barnRat', layer: 'roots' }],
+  },
   tangleThief: {
     id: 'tangleThief', name: 'Tangle and thief', hazelnuts: 14,
     enemies: [
@@ -46,6 +51,14 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     enemies: [
       { defId: 'magpie', layer: 'canopy' }, { defId: 'bindweed', layer: 'understory' },
       { defId: 'bindweed', layer: 'floor' }, { defId: 'bindweed', layer: 'roots' },
+    ],
+  },
+  // Deep: two magpies shelter behind bindweed on the floor, all striking the floor's front blocker.
+  brambleScreen: {
+    id: 'brambleScreen', name: 'Bramble screen', hazelnuts: 14,
+    enemies: [
+      { defId: 'bindweed', layer: 'floor' }, { defId: 'magpie', layer: 'floor' },
+      { defId: 'magpie', layer: 'floor' }, { defId: 'bindweed', layer: 'roots' },
     ],
   },
   glintsHoard: {

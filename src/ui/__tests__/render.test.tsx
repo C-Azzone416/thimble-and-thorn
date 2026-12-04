@@ -255,7 +255,7 @@ describe('fight teaching', () => {
     expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
     expect(html).toContain('Your creatures attack, then enemies strike.');
     expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
-    for (const encounterId of ['magpieRaid', 'barnRats']) {
+    for (const encounterId of ['magpieRaid', 'barnRats', 'scatteredThieves']) {
       expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);
     }
     expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId: 'tangleThief' }} onAction={noop} locked={false} />)).toContain('<details class="log"><summary>Combat log');
