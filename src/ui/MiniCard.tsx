@@ -9,6 +9,7 @@ interface Props {
   hurt?: boolean;
   headingBadge?: ReactNode;
   subtitle?: ReactNode;
+  gearSlot?: string | null;
   badges?: ReactNode;
   /** Badges beyond the first, shown as "+N" when the token is too narrow for them all. */
   more?: string[];
@@ -16,7 +17,7 @@ interface Props {
   playback?: ReactNode;
 }
 
-export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBadge, subtitle, badges, more, intent, playback }: Props) {
+export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBadge, subtitle, gearSlot, badges, more, intent, playback }: Props) {
   return (
     <>
       {artUrl && <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />}
@@ -27,6 +28,7 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
         </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
         <span className="tok-kw">{badges}{!!more?.length && <b className="tok-more" title={`Also: ${more.join(', ')}`} aria-label={`Also: ${more.join(', ')}`}><i className="tok-more-full">+{more.length} more</i><i className="tok-more-short">…+{more.length}</i></b>}</span>
+        {gearSlot !== undefined && <span className={`gear-slot${gearSlot ? " occupied" : ""}`} title={gearSlot ? `Gear: ${gearSlot}` : "Gear: empty"} aria-label={gearSlot ? `Gear: ${gearSlot}` : "Gear: empty"}>{gearSlot && <span aria-hidden="true">⚙ </span>}Gear {gearSlot ? "1/1" : "0/1"}</span>}
         {intent}
       </span>
       <span className="tok-stats">

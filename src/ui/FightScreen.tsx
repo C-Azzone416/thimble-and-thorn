@@ -429,6 +429,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hp={ally.health}
               hurt={ally.health < ally.maxHealth}
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
+              gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
               subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
               more={[...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])].slice(1)}
               badges={<>

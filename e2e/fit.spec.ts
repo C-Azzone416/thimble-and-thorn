@@ -673,3 +673,38 @@ for (const key of ['Enter', 'Space']) {
     await expect(card).toHaveAttribute('aria-pressed', 'true');
   });
 }
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
+  test(`gear slots fit at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, fixture());
+    await expect(page.locator('.tok.ally .gear-slot')).toHaveCount(6);
+    const errors = await page.locator('.tok.ally').evaluateAll(tokens => tokens.flatMap(token => {
+      const badge = token.querySelector('.gear-slot') as HTMLElement;
+      const b = badge.getBoundingClientRect(), t = token.getBoundingClientRect();
+      const overlap = [...token.querySelectorAll('.atk, .hp, .home-attack, .tok-kw span, .tok-more')].some(el => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1;
+      });
+      const tooClose = [...token.querySelectorAll('.atk, .hp')].some(el => el.getBoundingClientRect().top - b.bottom < 2);
+      return tooClose || b.width <= 0 || b.height <= 0 || b.left < t.left - 1 || b.right > t.right + 1 || b.top < t.top - 1 || b.bottom > t.bottom + 1 || badge.scrollWidth > badge.clientWidth + 1 || overlap ? [token.getAttribute('aria-label')] : [];
+    }));
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const height of [600, 720]) {
+  test(`equipped ally content clears inspect at 1280x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height }); await load(page, fixture());
+    const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
+    const errors = await slot.evaluate(slot => {
+      const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
+      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-slot, .atk, .hp, .home-attack')].flatMap(node => {
+        const el = node as HTMLElement, r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return [];
+        return el.scrollWidth > el.clientWidth + 1 || (r.left < pin.right && r.right > pin.left && r.top < pin.bottom && r.bottom > pin.top) ? [el.className] : [];
+      });
+    });
+    expect(errors).toEqual([]);
+  });
+}
