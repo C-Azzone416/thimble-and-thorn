@@ -19,7 +19,7 @@ describe('screens render without errors', () => {
     const render = (hazelnuts: number, owned = false) => renderToString(<TraderScreen run={{ ...run, hazelnuts, acornPouch: owned, screen }} screen={screen} onBuy={noop} onRemove={noop} onLeave={noop} />);
     const affordable = render(20);
     expect(affordable).toContain('Acorn pouch');
-    expect(affordable).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
+    expect(affordable.replace(/<!-- -->/g, '')).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
     expect(affordable).toContain('20<!-- --> hazelnuts');
     expect(affordable).toContain('card-note');
     expect(affordable).not.toContain('disabled=""');

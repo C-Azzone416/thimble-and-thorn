@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
+import { ACORNS_PER_TURN } from '../game/fight';
 import { POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardView } from './CardView';
@@ -102,7 +103,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                     <path d="M79 68 H101 M82 64 H98" stroke="#4e3519" strokeWidth="1" />
                   </svg></span>
                   <span className="species">Run upgrade</span>
-                  <span className="text">+1 acorn every turn for the rest of the run (4 instead of 3).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
+                  <span className="text">+1 acorn every turn for the rest of the run ({ACORNS_PER_TURN + 1} instead of {ACORNS_PER_TURN}).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
                 </span>
                 <span className="card-note">🌰 {item.price} hazelnuts</span>
               </button>

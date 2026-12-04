@@ -1,6 +1,6 @@
 import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS } from './enemies';
-import { endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
+import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { Rng } from './rng';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
@@ -182,7 +182,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
         time: node.time,
         burdockHealth: run.burdock.health,
         burdockMax: run.burdock.maxHealth,
-        maxAcorns: run.acornPouch ? 4 : 3,
+        maxAcorns: ACORNS_PER_TURN + (run.acornPouch ? 1 : 0),
         seed,
       });
       run.screen = { type: 'fight', nodeId: node.id };
