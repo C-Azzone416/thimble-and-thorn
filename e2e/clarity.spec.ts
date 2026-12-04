@@ -87,6 +87,6 @@ test('title sample keyword shows its help on hover', async ({ page }) => {
     await page.mouse.move(0, 0);
     await page.mouse.move(point.x, point.y);
     await expect(keyword.getByRole('tooltip')).toBeVisible({ timeout: 500 });
+    await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.', { timeout: 500 });
   }).toPass({ timeout: 10_000 });
-  await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.');
 });
