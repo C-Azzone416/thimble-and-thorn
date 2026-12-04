@@ -28,6 +28,17 @@ describe('acorn pouch', () => {
     expect(owned.screen.type === 'trader' && owned.screen.stock.some(item => item.kind === 'pouch')).toBe(false);
   });
 
+  it('rejects a second pouch even if a forged save still offers one', () => {
+    const forged = atStop('trader');
+    if (forged.screen.type !== 'trader') throw Error();
+    const index = forged.screen.stock.findIndex(item => item.kind === 'pouch');
+    forged.acornPouch = true;
+    forged.hazelnuts = ACORN_POUCH_PRICE;
+    expect(forged.screen.stock[index].sold).toBe(false);
+    expect(() => buy(forged, index)).toThrow('Already have an acorn pouch.');
+    expect(forged.hazelnuts).toBe(ACORN_POUCH_PRICE);
+  });
+
   it('starts every subsequent fight at four acorns and earlier fights at three', () => {
     let run = newRun(1);
     expect(chooseNode(run, nextChoices(run)[0].id).fight).toMatchObject({ acorns: 3, maxAcorns: 3 });
