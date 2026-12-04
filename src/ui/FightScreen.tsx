@@ -54,7 +54,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
-  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats'].includes(fight.encounterId));
+  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats', 'scatteredThieves'].includes(fight.encounterId));
   useLayoutEffect(() => {
     const list = logList.current;
     if (!list) return;

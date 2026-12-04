@@ -89,20 +89,30 @@ export interface RunState {
 
 // ---------- map ----------
 
-const AREA_PLAN: { kinds: StopKind[]; encounters?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean }[] = [
+/**
+ * One entry per column. `encounterPool` is a combat fork: the run seed samples two distinct
+ * fights from it, so the branches never repeat and replay the same for a given seed.
+ */
+const AREA_PLAN: { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean }[] = [
   { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
-  { kinds: ['fight', 'fight'], encounters: ['magpieRaid', 'barnRats'] },
+  { encounterPool: ['magpieRaid', 'barnRats', 'scatteredThieves'] },
   { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
-  { kinds: ['fight', 'fight'], encounters: ['tangleThief', 'chokedHollow'] },
+  { encounterPool: ['tangleThief', 'chokedHollow', 'brambleScreen'] },
   { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
 ];
 
 export function buildHedgeMap(rng: Rng): MapNode[] {
   const nodes: MapNode[] = [];
   AREA_PLAN.forEach((col, colIdx) => {
-    let entries = col.kinds.map((kind, i) => ({ kind, encounterId: col.encounters?.[i] }));
-    if (col.pickTwo) entries = rng.sample(entries, 2);
-    else if (entries.length > 1) entries = rng.shuffle(entries);
+    let entries: { kind: StopKind; encounterId?: string }[];
+    if (col.encounterPool) {
+      // sample() already returns its picks in random order.
+      entries = rng.sample(col.encounterPool, 2).map((encounterId) => ({ kind: 'fight', encounterId }));
+    } else {
+      entries = col.kinds!.map((kind, i) => ({ kind, encounterId: col.encounters?.[i] }));
+      if (col.pickTwo) entries = rng.sample(entries, 2);
+      else if (entries.length > 1) entries = rng.shuffle(entries);
+    }
     entries.forEach((entry, row) => {
       nodes.push({
         id: `c${colIdx}r${row}`,

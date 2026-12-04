@@ -91,11 +91,15 @@ describe('a run through The Hedge', () => {
       'Losses by encounter': JSON.stringify(stats.lossesByEncounter),
       'Average boss entry health': stats.avgBurdockHealthAtBoss.toFixed(2),
       'Average turns by encounter': JSON.stringify(stats.avgTurnsByEncounter),
+      'Appearances by encounter': JSON.stringify(stats.appearancesByEncounter),
+      'Average Burdock health lost by encounter': JSON.stringify(stats.avgBurdockLostByEncounter),
       'Hazelnuts earned': stats.hazelnutsEarned,
       'Hazelnuts spent': stats.hazelnutsSpent,
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
-    expect(stats.wins).toBe(71);
+    // 86 / 120 (71.7%). The earlier 71 (59.2%) was 120-seed sampling noise: over 1000 seeds the bot
+    // won 70.3% before the fork pools and 71.2% after, so the new fights add about +1 point.
+    expect(stats.wins).toBe(86);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);
@@ -153,7 +157,7 @@ describe('a run through The Hedge', () => {
   it('preserves fight invariants during 300 seeded random legal fights', () => {
     let burrows = 0, emergences = 0, scurries = 0, gear = 0;
     const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn'];
-    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats'];
+    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats', 'scatteredThieves', 'brambleScreen'];
     for (let seed = 1; seed <= 300; seed++) {
       const rng = new Rng(seed);
       const deck = [...ids, ...(seed % 2 ? ['delve', 'delve', 'delve'] : [])].map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));
