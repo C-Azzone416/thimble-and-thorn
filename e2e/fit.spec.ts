@@ -101,6 +101,13 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
     await expect(page.locator('.tok.ally .tok-kw span').first()).toBeVisible();
     await expect(page.locator('.tok.ally .tok-kw .home')).toHaveCount(0);
     await tokenContentsFit(page);
+    const errors = await page.locator('.tok.ally:has(.home-attack)').evaluateAll(tokens => tokens.flatMap(token => {
+      const marker = token.querySelector('.home-attack')!, attack = token.querySelector('.atk')!;
+      const m = marker.getBoundingClientRect(), a = attack.getBoundingClientRect();
+      const top = document.elementFromPoint((m.left + m.right) / 2, (m.top + m.bottom) / 2);
+      return m.left < a.right - 1 || m.left - a.right > 6 || !(top === marker || marker.contains(top)) ? [token.getAttribute('aria-label')] : [];
+    }));
+    expect(errors).toEqual([]);
   });
 }
 
