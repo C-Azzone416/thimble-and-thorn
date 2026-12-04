@@ -929,3 +929,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 700px) {
   .tok { padding: 3px 5px 5px; }
 }
+
+/* victory */
+@media (min-width: 1024px) {
+  .end .victory-support { margin-top: -8px; font-size: clamp(1.08rem, 1.2vw, 2rem); }
+}

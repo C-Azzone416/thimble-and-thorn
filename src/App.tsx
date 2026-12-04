@@ -232,8 +232,9 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   const defeat = foe && location ? `Felled by ${enemyDef(foe.defId).name} at ${location}, turn ${fight!.turn}.` : 'Burdock fell in battle.';
   return (
     <section className="stop end">
-      <span className="eyebrow">{won ? 'The Hedge is safe' : 'The run is over'}</span>
-      <h2>{won ? 'Glint flees the hedge' : 'Burdock falls'}</h2>
+      <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
+      <h2>{won ? 'The Hedge is safe!' : 'Burdock falls'}</h2>
+      {won && <p className="victory-support">Glint flees the hedge.</p>}
       <p className="stop-lede">
         {won ? 'More of the forest is still to come.' : defeat}
       </p>
