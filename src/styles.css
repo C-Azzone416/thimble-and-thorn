@@ -754,6 +754,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .help-content { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
 .help-turn-hint { flex: none; padding: 10px 0; border-bottom: 1px solid #aa8954; font-size: 1rem; }
 .help-turn-hint p { margin: 4px 0 0; }
+.help-pouch { margin: 10px 0 16px; }
 .help-scroll { overflow-y: auto; min-height: 0; }
 .help-scroll-cue { flex: none; text-align: center; font-size: .8rem; color: #e2caa6; background: linear-gradient(transparent, #30291f); padding: 4px; }
 .help-example { display: flex; align-items: center; gap: 12px; }
