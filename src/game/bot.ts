@@ -1,6 +1,6 @@
 import { effectiveDef } from './cards';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
-import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import { chooseNode, fightAction, nextChoices, restHeal, restPouch, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
@@ -96,9 +96,10 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
     else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
-      run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
+      run = run.burdock.health <= 12 ? restHeal(run) : !run.acornPouch ? restPouch(run) : run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
     } else if (s.type === 'trader') {
-      const idx = s.stock.findIndex((it) => !it.sold && it.price <= run.hazelnuts);
+      const pouch = s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts);
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);

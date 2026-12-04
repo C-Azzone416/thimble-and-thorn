@@ -81,7 +81,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
       {!removing ? (
         <>
           <div className="offer">
-            {screen.stock.map((item, i) => (
+            {screen.stock.map((item, i) => item.kind === 'card' ? (
               <div className={item.price > run.hazelnuts && !item.sold ? "unaffordable-offer" : undefined} key={`${item.defId}-${i}`}><CardView
                 card={tempCard(item.defId)}
                 size="large"
@@ -89,7 +89,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
                 note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
               /></div>
-            ))}
+            ) : null)}
           </div>
           <div className="stop-actions">
             <button

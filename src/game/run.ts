@@ -12,6 +12,11 @@ export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState;
     if (run.version !== 1) return null;
+    run.acornPouch ??= false;
+    if (run.screen.type === 'trader') {
+      const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];
+      run.screen.stock = stock.map(item => item.kind ? item : { ...item, kind: 'card' });
+    }
     if (run.fight) {
       const seen: Record<string, number> = {};
       for (const ally of run.fight.allies) {
@@ -30,6 +35,7 @@ export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
+export const ACORN_POUCH_PRICE = 10;
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
 
@@ -49,11 +55,10 @@ export interface MapNode {
   encounterId?: string;
 }
 
-export interface StockItem {
-  defId: string;
+export type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
   price: number;
   sold: boolean;
-}
+};
 
 export type Screen =
   | { type: 'map' }
@@ -72,6 +77,7 @@ export interface RunState {
   area: string;
   burdock: { health: number; maxHealth: number };
   hazelnuts: number;
+  acornPouch: boolean;
   deck: CardInstance[];
   map: MapNode[];
   path: string[];
@@ -136,6 +142,7 @@ export function newRun(seed: number): RunState {
     area: 'The Hedge',
     burdock: { health: BURDOCK_MAX, maxHealth: BURDOCK_MAX },
     hazelnuts: 0,
+    acornPouch: false,
     deck: [],
     map: [],
     path: [],
@@ -175,6 +182,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
         time: node.time,
         burdockHealth: run.burdock.health,
         burdockMax: run.burdock.maxHealth,
+        maxAcorns: run.acornPouch ? 4 : 3,
         seed,
       });
       run.screen = { type: 'fight', nodeId: node.id };
@@ -193,7 +201,10 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       run.screen = {
         type: 'trader',
         nodeId: node.id,
-        stock: picks.map((c) => ({ defId: c.id, price: priceFor(c.id), sold: false })),
+        stock: [
+          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(c.id), sold: false })),
+          ...(!run.acornPouch ? [{ kind: 'pouch' as const, price: ACORN_POUCH_PRICE, sold: false }] : []),
+        ],
         removed: false,
       };
       break;
@@ -268,6 +279,15 @@ export function takeCard(prev: RunState, defId: string | null): RunState {
 
 // ---------- rest ----------
 
+export function restPouch(prev: RunState): RunState {
+  if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
+  if (prev.acornPouch) throw new Error('Already have an acorn pouch.');
+  const run = structuredClone(prev);
+  run.acornPouch = true;
+  run.screen = { type: 'map' };
+  return run;
+}
+
 export function restHeal(prev: RunState): RunState {
   if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
   const run = structuredClone(prev);
@@ -292,12 +312,14 @@ export function buy(prev: RunState, index: number): RunState {
   if (prev.screen.type !== 'trader') throw new Error('Not at a trader.');
   const item = prev.screen.stock[index];
   if (!item || item.sold) throw new Error('Already sold.');
+  if (item.kind === 'pouch' && prev.acornPouch) throw new Error('Already have an acorn pouch.');
   if (prev.hazelnuts < item.price) throw new Error('Not enough hazelnuts.');
   const run = structuredClone(prev);
   const screen = run.screen as Extract<Screen, { type: 'trader' }>;
   screen.stock[index].sold = true;
   run.hazelnuts -= item.price;
-  run.deck.push(makeCard(run, item.defId));
+  if (item.kind === 'pouch') run.acornPouch = true;
+  else run.deck.push(makeCard(run, item.defId));
   return run;
 }
 
