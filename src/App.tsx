@@ -233,7 +233,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   return (
     <section className="stop end">
       <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
-      <h2>{won ? 'The Hedge is safe!' : 'Burdock falls'}</h2>
+      <h2 className={won ? "victory-title" : undefined}>{won ? 'The Hedge is safe!' : 'Burdock falls'}</h2>
       {won && <p className="victory-support">Glint flees the hedge.</p>}
       <p className="stop-lede">
         {won ? 'More of the forest is still to come.' : defeat}
