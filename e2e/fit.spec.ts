@@ -196,6 +196,7 @@ test('token chips remain visible as the viewport grows', async ({ page }) => {
     await page.setViewportSize({ width, height });
     await load(page, fixture());
     await expect(page.locator('.tok')).toHaveCount(12);
+    if (width === 1280 && height === 720 && process.env.PLUS_LABELS_SCREENSHOT) await page.screenshot({ path: process.env.PLUS_LABELS_SCREENSHOT });
     const chips = await page.locator('.tok').evaluateAll(tokens => tokens.map(token => {
       const visible = (el: Element) => {
         const rect = el.getBoundingClientRect();
@@ -591,6 +592,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     await page.setViewportSize({ width, height });
     await load(page, fixture());
     await expect(page.locator('.tok')).toHaveCount(12);
+    if (width === 1280 && height === 720 && process.env.PLUS_LABELS_SCREENSHOT) await page.screenshot({ path: process.env.PLUS_LABELS_SCREENSHOT });
     await tokenContentsFit(page);
     const errors = await page.locator('.tok').evaluateAll(tokens => tokens.flatMap(token => {
       const slot = token.closest('.inspect-slot')!.getBoundingClientRect();
@@ -610,7 +612,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
       });
     }));
     expect(pinOverlaps).toEqual([]);
-    const clippedChips = await page.locator('.tok .tok-kw span').evaluateAll(chips => chips.flatMap(chip => {
+    const clippedChips = await page.locator('.tok .tok-kw span, .tok .tok-more').evaluateAll(chips => chips.flatMap(chip => {
       const el = chip as HTMLElement;
       const bounds = el.getBoundingClientRect();
       return bounds.width > 0 && bounds.height > 0 && getComputedStyle(el).visibility === 'visible' && el.scrollWidth > el.clientWidth + 1
