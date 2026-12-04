@@ -772,3 +772,19 @@ test('capture snatch cue comparison', async ({ page }) => {
   await load(page, run);
   await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/after.png' });
 });
+
+test('capture the new fork fights at 1280x720', async ({ page }) => {
+  test.skip(!process.env.VARIETY_SCREENSHOTS, 'Set VARIETY_SCREENSHOTS=1 to refresh docs/screenshots/variety.');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const [encounterId, col] of [['scatteredThieves', 1], ['brambleScreen', 3]] as const) {
+    // The first seed whose fork offers this fight, reached along the top row of the map.
+    let seed = 1;
+    while (!newRun(seed).map.some(n => n.col === col && n.encounterId === encounterId)) seed++;
+    const run = newRun(seed);
+    run.path = run.map.filter(n => n.col < col && n.id.endsWith('r0')).map(n => n.id);
+    const fightRun = chooseNode(run, run.map.find(n => n.col === col && n.encounterId === encounterId)!.id);
+    await load(page, fightRun);
+    await expect(page.locator('.tok').first()).toBeVisible();
+    await page.screenshot({ path: `docs/screenshots/variety/${encounterId}-1280x720.png` });
+  }
+});

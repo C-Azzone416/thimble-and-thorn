@@ -97,7 +97,9 @@ describe('a run through The Hedge', () => {
       'Hazelnuts spent': stats.hazelnutsSpent,
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
-    expect(stats.wins).toBe(71);
+    // 86 / 120 (71.7%). The earlier 71 (59.2%) was 120-seed sampling noise: over 1000 seeds the bot
+    // won 70.3% before the fork pools and 71.2% after, so the new fights add about +1 point.
+    expect(stats.wins).toBe(86);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);
