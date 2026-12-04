@@ -17,8 +17,10 @@ describe('route map', () => {
     const node = before.find(el => el.props['data-node'] === trader.id && typeof el.type === 'string');
     expect(node.props['aria-label']).toContain('Trader (sells the Acorn pouch)');
     expect(node.findByType('title').children.join('')).toContain('Trader (sells the Acorn pouch)');
+    expect(node.findByProps({ className: 'node-label pouch-caption' }).children.join('')).toBe('Acorn pouch');
     expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map legend"')[1]).toContain('Trader (sells the Acorn pouch)');
     expect(renderToString(<MapScreen run={{ ...run, acornPouch: true }} onChoose={noop} />)).not.toContain('sells the Acorn pouch');
+    expect(view(true).findAllByProps({ className: 'node-label pouch-caption' })).toHaveLength(0);
   });
   it('lights each stop by its own time of day, not its column', () => {
     const run = newRun(21);

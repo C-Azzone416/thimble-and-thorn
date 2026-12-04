@@ -137,6 +137,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                   </g>
                 )}
                 <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{stopLabel(node)}</text>
+                {node.kind === 'trader' && !run.acornPouch && <text y={r + (can ? 40 : 34)} textAnchor="middle" className="node-label pouch-caption">Acorn pouch</text>}
               </g>
             );
           })}

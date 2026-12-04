@@ -140,6 +140,7 @@ p { margin: 0; }
 .map-node.t-night .node-disc { fill: #c2cbe4; }
 .map-node .node-icon { color: #4e3b2a; }
 .map-node .node-label { fill: #f1e5c6; font-family: var(--body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 4px; stroke-linejoin: round; }
+.map-node .pouch-caption { fill: #ffd68c; font-size: 12px; }
 .map-node .node-time { paint-order: stroke; }
 .map-node .node-time .time-icon { filter: drop-shadow(0 0 1.5px #1e2618) drop-shadow(0 0 1px #1e2618); }
 .map-node .time-icon { width: 16px; height: 16px; overflow: visible; }
