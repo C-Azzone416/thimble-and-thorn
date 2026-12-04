@@ -18,7 +18,9 @@ describe('route map', () => {
     expect(node.props['aria-label']).toContain('Trader (sells the Acorn pouch)');
     expect(node.findByType('title').children.join('')).toContain('Trader (sells the Acorn pouch)');
     expect(node.findByProps({ className: 'node-label pouch-caption' }).children.join('')).toBe('Acorn pouch');
-    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map legend"')[1]).toContain('Trader (sells the Acorn pouch)');
+    const key = (r: typeof run) => renderToString(<MapScreen run={r} onChoose={noop} />).split('aria-label="Map key"')[1];
+    expect(key(run)).toContain('Trader sells the Acorn pouch.');
+    expect(key({ ...run, acornPouch: true })).not.toContain('Acorn pouch');
     expect(renderToString(<MapScreen run={{ ...run, acornPouch: true }} onChoose={noop} />)).not.toContain('sells the Acorn pouch');
     expect(view(true).findAllByProps({ className: 'node-label pouch-caption' })).toHaveLength(0);
   });
@@ -52,7 +54,7 @@ describe('route map', () => {
     }
     const rest = tree.find(el => el.props['data-node'] === 'c2r0' && typeof el.type === 'string');
     expect(rest.props['aria-label']).toContain(`heals Burdock ${REST_HEAL}`);
-    const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map legend"')[1];
-    expect(legend).toContain(`heals Burdock ${REST_HEAL}`);
+    const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
+    expect(legend).toContain(`Rest heals Burdock ${REST_HEAL}`);
   });
 });

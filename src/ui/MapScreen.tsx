@@ -65,7 +65,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
         <h2>The Hedge</h2>
         <p>
           Choose one path through the hedge: {fights} fights stand between Burdock and Glint. At each fork, the other stops are skipped.
-        </p>
+            </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}>
@@ -144,18 +144,41 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
         </svg>
       </div>
       </div>
-      <div className="map-legend" aria-label="Map legend">
-        {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
-          <span key={kind}><StopIcon kind={kind} /> {kind === 'trader' && !run.acornPouch ? 'Trader (sells the Acorn pouch)' : STOP_NAMES[kind]}{kind === 'rest' && <small> ({REST_NOTE})</small>}</span>
-        ))}
-        {TIMES.map((time) => <span key={time} className={`t-${time}`}><TimeIcon time={time} /> {TIME_NAMES[time]}</span>)}
-        <span className="legend-state"><i className="swatch avail" aria-hidden="true" /> Open</span>
-        <span className="legend-state"><i className="swatch visited" aria-hidden="true" /> Visited</span>
-        <span className="legend-state"><i className="swatch locked" aria-hidden="true" /> Not yet</span>
-        <p>Each stop is lit by its own time of day, which determines when wake bonuses apply.</p>
+      <div className="map-key" role="group" aria-label="Map key">
+        <h3 className="map-key-title">Map key</h3>
+        <div className="map-key-cols">
+          <section className="map-key-group map-key-stops" aria-label="Stops">
+            <h4>Stops</h4>
+            <ul>
+              {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
+                <li key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</li>
+              ))}
+            </ul>
+            <p className="map-key-note">
+              {run.map.some((node) => node.kind === 'rest') && `Rest ${REST_NOTE}. `}
+              {!run.acornPouch && run.map.some((node) => node.kind === 'trader') && 'Trader sells the Acorn pouch.'}
+            </p>
+          </section>
+          <div className="map-key-side">
+            <section className="map-key-group" aria-label="Time of day">
+              <h4>Time of day</h4>
+              <ul>
+                {TIMES.map((time) => <li key={time} className={`t-${time}`}><TimeIcon time={time} /> {TIME_NAMES[time]}</li>)}
+              </ul>
+            </section>
+            <section className="map-key-group" aria-label="Route status">
+              <h4>Route status</h4>
+              <ul>
+                <li><i className="swatch avail" aria-hidden="true" /> Open</li>
+                <li><i className="swatch visited" aria-hidden="true" /> Visited</li>
+                <li><i className="swatch locked" aria-hidden="true" /> Not yet</li>
+              </ul>
+            </section>
+          </div>
+        </div>
       </div>
       <p className="map-hint">
-        {choices.size > 0 ? 'Choose where to go next: open stops have a gold ring.' : 'The path ends here.'}
+        {choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
       </p>
     </section>
   );
