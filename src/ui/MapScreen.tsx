@@ -108,6 +108,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
             const locked = !can && !visited.has(node.id) && !passed;
             const r = node.kind === 'boss' ? 26 : 21;
             const note = node.kind === 'rest' ? ` · ${REST_NOTE}` : '';
+            const label = node.kind === 'trader' && !run.acornPouch ? 'Trader (sells the Acorn pouch)' : stopLabel(node);
             return (
               <g
                 key={node.id}
@@ -116,11 +117,11 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                 className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${locked ? ' locked' : ''}`}
                 role={can ? 'button' : undefined}
                 tabIndex={can ? 0 : undefined}
-                aria-label={`${stopLabel(node)}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can ? ', go here' : ''}`}
+                aria-label={`${label}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can ? ', go here' : ''}`}
                 onClick={can ? () => onChoose(node.id) : undefined}
                 onKeyDown={can ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
-                <title>{`${stopLabel(node)} · ${TIME_NAMES[node.time]}${note}`}</title>
+                <title>{`${label} · ${TIME_NAMES[node.time]}${note}`}</title>
                 <circle r={r + 10} fill="transparent" pointerEvents="all" />
                 {can && <circle r={r + 6} className="avail-pulse" />}
                 {can && <circle r={r + 6} className="avail-ring" />}
@@ -144,7 +145,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
       </div>
       <div className="map-legend" aria-label="Map legend">
         {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
-          <span key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}{kind === 'rest' && <small> ({REST_NOTE})</small>}</span>
+          <span key={kind}><StopIcon kind={kind} /> {kind === 'trader' && !run.acornPouch ? 'Trader (sells the Acorn pouch)' : STOP_NAMES[kind]}{kind === 'rest' && <small> ({REST_NOTE})</small>}</span>
         ))}
         {TIMES.map((time) => <span key={time} className={`t-${time}`}><TimeIcon time={time} /> {TIME_NAMES[time]}</span>)}
         <span className="legend-state"><i className="swatch avail" aria-hidden="true" /> Open</span>

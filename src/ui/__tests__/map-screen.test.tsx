@@ -8,6 +8,18 @@ import { MapScreen } from '../MapScreen';
 const noop = () => {};
 
 describe('route map', () => {
+  it('identifies the pouch trader until it is owned', () => {
+    const run = newRun(21);
+    run.map.find(node => node.col === 2)!.kind = 'trader';
+    const trader = run.map.find(node => node.kind === 'trader')!;
+    const view = (owned: boolean) => create(<MapScreen run={{ ...run, acornPouch: owned }} onChoose={noop} />).root;
+    const before = view(false);
+    const node = before.find(el => el.props['data-node'] === trader.id && typeof el.type === 'string');
+    expect(node.props['aria-label']).toContain('Trader (sells the Acorn pouch)');
+    expect(node.findByType('title').children.join('')).toContain('Trader (sells the Acorn pouch)');
+    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map legend"')[1]).toContain('Trader (sells the Acorn pouch)');
+    expect(renderToString(<MapScreen run={{ ...run, acornPouch: true }} onChoose={noop} />)).not.toContain('sells the Acorn pouch');
+  });
   it('lights each stop by its own time of day, not its column', () => {
     const run = newRun(21);
     run.map.forEach((node, i) => { node.time = TIMES[i % TIMES.length]; });
