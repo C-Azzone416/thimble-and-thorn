@@ -425,13 +425,14 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               def={def}
               artUrl={artUrl(def.art ?? def.id)}
               attack={allyAttack(fight, ally)}
+              homeAttack={isHome(ally)}
               hp={ally.health}
               hurt={ally.health < ally.maxHealth}
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
+              more={Math.max(0, kws.length + (ally.guard > 0 ? 1 : 0) - 1)}
               badges={<>
               {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
-              {isHome(ally) && <span className="home">Home</span>}
               {ally.guard > 0 && <span className="guard">Guard</span>}
               </>}
               playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
