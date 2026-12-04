@@ -863,7 +863,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.ally .tok-kw { max-width: 70%; background: transparent; }
 .tok.ally .tok-kw span { background: var(--parchment); }
 .tok.ally .tok-kw span:not(:first-child) { display: none; }
-.tok.ally .tok-kw[data-more]::after { content: attr(data-more); flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 0 2px; font-size: clamp(.58rem, 4.8cqw, 1.4rem); line-height: 1.4; opacity: .8; }
+.tok.ally .tok-kw .tok-more { display: inline-flex; flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 0 2px; font-size: clamp(.58rem, 4.8cqw, 1.4rem); line-height: 1.4; opacity: .8; }
 .tok.ally .tok-kw span:first-child { min-width: 0; flex-shrink: 1; }
 .tok-stats { z-index: 1; justify-content: flex-start; }
 .tok-stats .hp { margin-left: auto; }
@@ -902,10 +902,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .help-panel { zoom: var(--ui-scale, 1); width: min(850px, calc(94vw / var(--ui-scale, 1))); max-height: calc(94vh / var(--ui-scale, 1)); }
 /* Narrow enemy tokens show their first trait and a count; the full list stays in the preview. */
 .tok.foe .tok-kw { flex-wrap: nowrap; }
-.tok.foe .tok-kw[data-more]::after { display: none; content: attr(data-more); flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 1px 3px; font-size: clamp(.69rem, 4cqw, 1.3rem); line-height: 1.25; opacity: .8; }
+.tok.foe .tok-kw .tok-more { display: none; flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 1px 3px; font-size: clamp(.69rem, 4cqw, 1.3rem); line-height: 1.25; opacity: .8; }
 @container (max-width: 220px) {
   .tok.foe .tok-kw span:not(:first-child) { display: none; }
-  .tok.foe .tok-kw[data-more]::after { display: inline-flex; }
+  .tok.foe .tok-kw .tok-more { display: inline-flex; }
 }
 /* Ally HOME chips read as solid labels; large mini cards drop the species and centre the portrait. */
 .tok.ally .tok-kw .home { color: #fff8e8; background: #8a5a12; border-color: #8a5a12; opacity: 1; font-weight: 700; }
@@ -914,3 +914,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .tok.ally .mini-card-portrait { inset: 26% 0 3% 0; width: 100%; height: 71%; object-position: center; }
   .tok.ally .tok-kw { background: none; } .tok.ally .tok-kw span { background: var(--parchment); }
 }
+
+.tok-kw .tok-more { white-space: nowrap; font-weight: normal; }
+.tok-more i { font-style: normal; }
+.tok-more-short { display: none; }
+@container (max-width: 220px) { .tok-more-full { display: none; } .tok-more-short { display: inline; } }

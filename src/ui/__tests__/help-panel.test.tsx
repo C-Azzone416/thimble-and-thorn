@@ -20,6 +20,7 @@ it('preserves selection and fight state while showing every keyword', () => {
   expect(card().props['aria-pressed']).toBe(true);
   act(() => view.root.findByProps({ 'aria-label': 'Help' }).props.onClick());
   const text = JSON.stringify(view.toJSON());
+  expect(text).toContain('Gold +1 beside attack: this creature is in its home layer (+1 attack, already counted).');
   expect(text).toContain('Acorns refill to ');
   expect(view.root.findByProps({ 'aria-label': 'Turn hint' }).findByType('p').children.join('')).toContain('Acorns refill to 4 each turn.');
   expect(view.root.findAllByType('p').some(p => p.children.join('').includes('sold only by the trader (20 hazelnuts). +1 acorn every turn for the rest of the run.'))).toBe(true);

@@ -67,20 +67,18 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     const hits = await glint.evaluate(token => {
       const stats = [...token.querySelectorAll('.tok-stats .atk, .tok-stats .hp')].map(el => el.getBoundingClientRect());
       const chips = [...token.querySelectorAll('.tok-kw span')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect());
-      const more = token.querySelector('.tok-kw')!;
-      if (getComputedStyle(more, '::after').display !== 'none') chips.push(more.getBoundingClientRect());
+      const more = token.querySelector('.tok-more');
+      if (more && getComputedStyle(more).display !== 'none') chips.push(more.getBoundingClientRect());
       return { chips: chips.length, hits: chips.filter(c => stats.some(s => c.left < s.right && c.right > s.left && c.top < s.bottom && c.bottom > s.top)).length };
     });
     expect(hits.chips).toBeGreaterThan(0);
     expect(hits.hits, 'chips covering attack or health').toBe(0);
     // A foe without traits (Barn rat) shows no count chip and no empty pill.
     const rat = await page.locator('.tok.foe').filter({ hasText: 'Barn rat' }).locator('.tok-kw').evaluate(kw => ({
-      more: kw.getAttribute('data-more'),
-      after: getComputedStyle(kw, '::after').content,
+      more: kw.querySelector('.tok-more'),
       pills: [...kw.querySelectorAll('span')].filter(el => getComputedStyle(el).display !== 'none').length,
     }));
     expect(rat.more).toBeNull();
-    expect(['none', 'normal']).toContain(rat.after);
     expect(rat.pills).toBe(0);
   });
 }
