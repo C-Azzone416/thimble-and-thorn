@@ -350,7 +350,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
         {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
           End turn
         </button>}
-        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setHelpOpen(true); onHelpChange?.(true); }}>?</button>
+        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
       {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}
@@ -462,6 +462,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
+              more={Math.max(0, def.traits.length - 1)}
               badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
                 {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}

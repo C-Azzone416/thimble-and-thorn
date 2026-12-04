@@ -9,11 +9,13 @@ interface Props {
   headingBadge?: ReactNode;
   subtitle?: ReactNode;
   badges?: ReactNode;
+  /** Badges beyond the first, shown as "+N" when the token is too narrow for them all. */
+  more?: number;
   intent?: ReactNode;
   playback?: ReactNode;
 }
 
-export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle, badges, intent, playback }: Props) {
+export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle, badges, more, intent, playback }: Props) {
   return (
     <>
       {artUrl && <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />}
@@ -23,7 +25,7 @@ export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle
           {headingBadge}
         </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
-        <span className="tok-kw">{badges}</span>
+        <span className="tok-kw" data-more={more && more > 0 ? `+${more}` : undefined}>{badges}</span>
         {intent}
       </span>
       <span className="tok-stats">
