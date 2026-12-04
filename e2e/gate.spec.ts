@@ -73,6 +73,15 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     });
     expect(hits.chips).toBeGreaterThan(0);
     expect(hits.hits, 'chips covering attack or health').toBe(0);
+    // A foe without traits (Barn rat) shows no count chip and no empty pill.
+    const rat = await page.locator('.tok.foe').filter({ hasText: 'Barn rat' }).locator('.tok-kw').evaluate(kw => ({
+      more: kw.getAttribute('data-more'),
+      after: getComputedStyle(kw, '::after').content,
+      pills: [...kw.querySelectorAll('span')].filter(el => getComputedStyle(el).display !== 'none').length,
+    }));
+    expect(rat.more).toBeNull();
+    expect(['none', 'normal']).toContain(rat.after);
+    expect(rat.pills).toBe(0);
   });
 }
 

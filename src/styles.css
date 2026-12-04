@@ -898,4 +898,5 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 1920px) {
   .tok.ally .tok-sub:not(:has(.gear)) { display: none; }
   .tok.ally .mini-card-portrait { inset: 26% 0 3% 0; width: 100%; height: 71%; object-position: center; }
+  .tok.ally .tok-kw { background: none; } .tok.ally .tok-kw span { background: var(--parchment); }
 }

@@ -25,7 +25,7 @@ export function MiniCard({ def, artUrl, attack, hp, hurt, headingBadge, subtitle
           {headingBadge}
         </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
-        <span className="tok-kw" data-more={more ? `+${more}` : undefined}>{badges}</span>
+        <span className="tok-kw" data-more={more && more > 0 ? `+${more}` : undefined}>{badges}</span>
         {intent}
       </span>
       <span className="tok-stats">

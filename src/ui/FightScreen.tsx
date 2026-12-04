@@ -462,7 +462,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              more={def.traits.length - 1}
+              more={Math.max(0, def.traits.length - 1)}
               badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
                 {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
