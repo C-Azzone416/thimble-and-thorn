@@ -865,8 +865,9 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Hand cards show cost, name, art, text and stats; the art takes whatever height the text leaves. */
 @media (min-width: 641px) {
   .hand .card { padding: 4px; }
-  .hand .card .acorn { width: 22px; height: 24px; }
-  .hand .card .name { min-height: 26px; padding: 3px 5px 2px 24px; font-size: .85rem; line-height: 1; }
+  .hand .card .acorn { width: 26px; height: 29px; }
+  .hand .card .acorn text { font-size: 26px; font-weight: 700; }
+  .hand .card .name { min-height: 26px; padding: 3px 5px 2px 28px; font-size: .85rem; line-height: 1; }
   .hand .card .art { display: block; flex: 1 1 0; min-height: 40px; margin: 0 5px; }
   .hand .card .text { flex: 0 0 auto; font-size: 10.5px; line-height: 1.15; padding: 2px 5px; }
   .hand .card .stats { flex: none; padding: 0 4px 3px; }
