@@ -691,3 +691,19 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     expect(errors).toEqual([]);
   });
 }
+
+for (const height of [600, 720]) {
+  test(`equipped ally content clears inspect at 1280x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height }); await load(page, fixture());
+    const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
+    const errors = await slot.evaluate(slot => {
+      const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
+      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-slot, .atk, .hp, .home-attack')].flatMap(node => {
+        const el = node as HTMLElement, r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return [];
+        return el.scrollWidth > el.clientWidth + 1 || (r.left < pin.right && r.right > pin.left && r.top < pin.bottom && r.bottom > pin.top) ? [el.className] : [];
+      });
+    });
+    expect(errors).toEqual([]);
+  });
+}
