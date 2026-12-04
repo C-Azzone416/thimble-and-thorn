@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { endTurn } from '../fight';
-import { ACORN_POUCH_PRICE, buy, chooseNode, loadRun, newRun, nextChoices, restPouch } from '../run';
+import { ACORN_POUCH_PRICE, buy, chooseNode, loadRun, newRun, nextChoices } from '../run';
 
 function atStop(kind: 'rest' | 'trader', owned = false) {
   const run = newRun(1);
@@ -11,15 +11,6 @@ function atStop(kind: 'rest' | 'trader', owned = false) {
 }
 
 describe('acorn pouch', () => {
-  it('takes a rest once and consumes the stop', () => {
-    const rest = atStop('rest');
-    const got = restPouch(rest);
-    expect(got.acornPouch).toBe(true);
-    expect(got.screen.type).toBe('map');
-    expect(() => restPouch(got)).toThrow();
-    expect(() => restPouch(atStop('rest', true))).toThrow();
-  });
-
   it('offers one pouch only when unowned and charges for it', () => {
     const trader = atStop('trader');
     if (trader.screen.type !== 'trader') throw Error();
@@ -40,8 +31,12 @@ describe('acorn pouch', () => {
   it('starts every subsequent fight at four acorns and earlier fights at three', () => {
     let run = newRun(1);
     expect(chooseNode(run, nextChoices(run)[0].id).fight).toMatchObject({ acorns: 3, maxAcorns: 3 });
-    run.screen = { type: 'rest', nodeId: 'rest' };
-    run = restPouch(run);
+    const trader = atStop('trader');
+    if (trader.screen.type !== 'trader') throw Error();
+    trader.hazelnuts = ACORN_POUCH_PRICE;
+    run = buy(trader, trader.screen.stock.findIndex(item => item.kind === 'pouch'));
+    run.screen = { type: 'map' };
+    run.path = [];
     for (let i = 0; i < 3; i++) {
       const node = { id: `fight${i}`, col: i, kind: 'fight' as const, time: 'day' as const, encounterId: 'creep' };
       run.map = [...run.map, node];
@@ -63,15 +58,7 @@ describe('acorn pouch', () => {
     expect(buy(loaded, 0).deck.at(-1)?.defId).toBe('wick');
   });
 
-  it('bot takes the pouch unless health is at most 12 and buys it before cards', () => {
-    const rest = atStop('rest');
-    let took = false;
-    botRun(rest, 1, undefined, (_before, after) => { took = after.acornPouch; });
-    expect(took).toBe(true);
-    rest.burdock.health = 12;
-    const healed = botRun(rest, 1);
-    expect(healed.acornPouch).toBe(false);
-    expect(healed.burdock.health).toBeGreaterThan(12);
+  it('bot buys the pouch before cards', () => {
     const trader = atStop('trader');
     trader.hazelnuts = ACORN_POUCH_PRICE;
     expect(botRun(trader, 1).acornPouch).toBe(true);

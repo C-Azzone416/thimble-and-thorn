@@ -35,7 +35,7 @@ export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
-export const ACORN_POUCH_PRICE = 10;
+export const ACORN_POUCH_PRICE = 20;
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
 
@@ -278,15 +278,6 @@ export function takeCard(prev: RunState, defId: string | null): RunState {
 }
 
 // ---------- rest ----------
-
-export function restPouch(prev: RunState): RunState {
-  if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
-  if (prev.acornPouch) throw new Error('Already have an acorn pouch.');
-  const run = structuredClone(prev);
-  run.acornPouch = true;
-  run.screen = { type: 'map' };
-  return run;
-}
 
 export function restHeal(prev: RunState): RunState {
   if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
