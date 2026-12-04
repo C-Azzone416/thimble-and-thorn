@@ -71,6 +71,6 @@ it('reflects equip, rejected second gear, and snatch on the board', () => {
   fight.foes = [{ uid: 'foe', defId: 'magpie', layer: 'canopy', attack: 1, health: 20, maxHealth: 20, snared: false }];
   fight.allies[0].health = 20; fight.allies[0].maxHealth = 20;
   fight = endTurn(fight); render();
-  expect(view.root.findByProps({ 'aria-label': 'Gear: empty' }).children.join('')).toContain('0/1');
+  expect(view.root.findByProps({ 'aria-label': 'Magpie snatched Pin Lance' }).children.join('')).toContain('Snatched!');
   act(() => view.unmount());
 });
