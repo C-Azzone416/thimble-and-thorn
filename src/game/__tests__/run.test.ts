@@ -95,6 +95,7 @@ describe('a run through The Hedge', () => {
       'Hazelnuts spent': stats.hazelnutsSpent,
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
+    expect(stats.wins).toBe(71);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);

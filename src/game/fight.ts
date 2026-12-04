@@ -32,6 +32,7 @@ export interface FightSetup {
   time: TimeOfDay;
   burdockHealth: number;
   burdockMax: number;
+  maxAcorns?: number;
   seed: number;
 }
 
@@ -189,8 +190,8 @@ export function startFight(setup: FightSetup): FightState {
     encounterId: encounter.id,
     time: setup.time,
     turn: 1,
-    acorns: ACORNS_PER_TURN,
-    maxAcorns: ACORNS_PER_TURN,
+    acorns: setup.maxAcorns ?? ACORNS_PER_TURN,
+    maxAcorns: setup.maxAcorns ?? ACORNS_PER_TURN,
     handSize: HAND_SIZE,
     drawPile: rng.shuffle(setup.deck),
     hand: [],

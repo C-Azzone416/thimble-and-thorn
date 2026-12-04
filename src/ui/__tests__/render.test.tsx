@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen } from '../../App';
 import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
@@ -13,6 +13,26 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScre
 const noop = () => {};
 
 describe('screens render without errors', () => {
+  it('shows the pouch, affordability and ownership in trader stock', () => {
+    const run = newRun(21);
+    const screen = { type: 'trader' as const, nodeId: 'x', stock: [{ kind: 'pouch' as const, price: 20, sold: false }], removed: false };
+    const render = (hazelnuts: number, owned = false) => renderToString(<TraderScreen run={{ ...run, hazelnuts, acornPouch: owned, screen }} screen={screen} onBuy={noop} onRemove={noop} onLeave={noop} />);
+    const affordable = render(20);
+    expect(affordable).toContain('Acorn pouch');
+    expect(affordable.replace(/<!-- -->/g, '')).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
+    expect(affordable).toContain('20<!-- --> hazelnuts');
+    expect(affordable).toContain('card-note');
+    expect(affordable).not.toContain('disabled=""');
+    expect(render(10)).toContain('Need <!-- -->10<!-- --> more hazelnuts');
+    expect(render(20, true)).toContain('Owned');
+    const onBuy = vi.fn();
+    const view = create(<TraderScreen run={{ ...run, hazelnuts: 10, screen }} screen={screen} onBuy={onBuy} onRemove={noop} onLeave={noop} />);
+    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' });
+    expect(button.props['aria-disabled']).toBe(true);
+    expect(button.props.disabled).toBeUndefined();
+    act(() => button.props.onClick());
+    expect(onBuy).not.toHaveBeenCalled();
+  });
   it('explains recovery on reward and rest screens', () => {
     const run = newRun(21);
     const reward = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 10 }} onTake={noop} />);
@@ -82,7 +102,7 @@ describe('screens render without errors', () => {
     run = takeCard(run, 'wick');
     const rest = renderToString(<RestScreen run={{ ...run, burdock: { ...run.burdock, health: run.burdock.maxHealth }, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />);
     expect(rest).toMatch(/disabled=""[^>]*>Rest: already at full health/);
-    const trader = { type: 'trader' as const, nodeId: 'x', stock: [{ defId: 'hush', price: 9, sold: false }], removed: false };
+    const trader = { type: 'trader' as const, nodeId: 'x', stock: [{ kind: 'card' as const, defId: 'hush', price: 9, sold: false }], removed: false };
     expect(renderToString(<TraderScreen run={{ ...run, screen: trader }} screen={trader} onBuy={noop} onRemove={noop} onLeave={noop} />)).toContain('Hush');
     expect(renderToString(<DeckOverlay deck={run.deck} onClose={noop} />)).toContain('Tansy');
   });

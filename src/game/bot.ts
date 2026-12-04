@@ -98,7 +98,8 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
       run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
     } else if (s.type === 'trader') {
-      const idx = s.stock.findIndex((it) => !it.sold && it.price <= run.hazelnuts);
+      const pouch = s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts);
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);
