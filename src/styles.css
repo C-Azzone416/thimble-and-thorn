@@ -860,7 +860,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .tok.foe .tok-kw span { max-width: 40%; background: #3a2620; }
 .tok.foe.boss .tok-kw span { background: #2a1d2c; }
 .tok .tok-kw span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
-.tok.ally .tok-kw:has(.home) span:not(.home), .tok.ally .tok-kw:not(:has(.home)) span:not(:first-child) { display: none; }
+.tok.ally .tok-kw span:not(:first-child) { display: none; }
+.tok.ally .tok-kw[data-more]::after { content: attr(data-more); flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 0 2px; font-size: clamp(.58rem, 4.8cqw, 1.4rem); line-height: 1.4; opacity: .8; }
+.tok.ally .tok-kw span:first-child { min-width: 0; flex-shrink: 1; }
+@container (max-height: 95px) { .tok.ally .tok-kw span:first-child { display: inline; } }
 .tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); letter-spacing: 0; padding: 1px 3px; }
 @media (min-width: 2560px) {
   .tok.foe .tok-kw span { font-size: clamp(1rem, 6cqw, 1.5rem); max-width: 50%; }
