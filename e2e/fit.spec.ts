@@ -686,7 +686,8 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1;
       });
-      return b.width <= 0 || b.height <= 0 || b.left < t.left - 1 || b.right > t.right + 1 || b.top < t.top - 1 || b.bottom > t.bottom + 1 || badge.scrollWidth > badge.clientWidth + 1 || overlap ? [token.getAttribute('aria-label')] : [];
+      const tooClose = [...token.querySelectorAll('.atk, .hp')].some(el => el.getBoundingClientRect().top - b.bottom < 2);
+      return tooClose || b.width <= 0 || b.height <= 0 || b.left < t.left - 1 || b.right > t.right + 1 || b.top < t.top - 1 || b.bottom > t.bottom + 1 || badge.scrollWidth > badge.clientWidth + 1 || overlap ? [token.getAttribute('aria-label')] : [];
     }));
     expect(errors).toEqual([]);
   });
