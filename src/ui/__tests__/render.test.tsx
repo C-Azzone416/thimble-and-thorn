@@ -59,8 +59,8 @@ describe('screens render without errors', () => {
   it('renders the map legend and end-screen recaps', () => {
     const run = newRun(21);
     const map = renderToString(<MapScreen run={run} onChoose={noop} />);
-    for (const label of ['Fight', 'Boss', 'Dawn', 'Day', 'Dusk', 'Night', 'wake bonuses']) expect(map).toContain(label);
-    for (const kind of ['trader', 'rest', 'lostFound'] as const) expect(map.split('aria-label="Map legend"')[1].includes(kind === 'lostFound' ? 'Lost and found' : kind === 'rest' ? 'Rest' : 'Trader')).toBe(run.map.some(node => node.kind === kind));
+    for (const label of ['Fight', 'Boss', 'Dawn', 'Day', 'Dusk', 'Night', 'Map key', 'Stops', 'Time of day', 'Route status', 'Open', 'Visited', 'Not yet', 'Gold ring', 'wake bonuses']) expect(map).toContain(label);
+    for (const kind of ['trader', 'rest', 'lostFound'] as const) expect(map.split('aria-label="Map key"')[1].includes(kind === 'lostFound' ? 'Lost and found' : kind === 'rest' ? 'Rest' : 'Trader')).toBe(run.map.some(node => node.kind === kind));
     const fightRun = chooseNode(run, nextChoices(run)[0].id);
     const fight = fightRun.fight!;
     fight.foes[0].defId = 'glint';

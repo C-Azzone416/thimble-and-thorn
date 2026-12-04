@@ -410,7 +410,14 @@ for (const [width, height] of desktopSizes) {
 }
 
 // Route map (#52): a fork with mixed times and an open night stop fits, with every open stop marked.
-for (const [width, height] of [[1280, 600], [1920, 1080], [2956, 1644]]) {
+// Map frame (.map-svg) box on develop at a695ea2, so the key redesign cannot move or resize the art.
+const mapOnDevelop: Record<string, { x: number; y: number; width: number; height: number }> = {
+  '1280x600': { x: 38.40625, y: 141.859375, width: 1078.125, height: 345 },
+  '1280x720': { x: 38.40625, y: 194.34375, width: 1203.1875, height: 385.015625 },
+  '1920x1080': { x: 57.59375, y: 244.125, width: 1804.796875, height: 577.53125 },
+  '2956x1644': { x: 178, y: 330.125, width: 2600, height: 832 },
+};
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
   test(`${width}x${height}: route map stops and legend fit`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const run = newRun(21);
@@ -427,18 +434,39 @@ for (const [width, height] of [[1280, 600], [1920, 1080], [2956, 1644]]) {
       const overlap = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
       const nodes = [...document.querySelectorAll<SVGGElement>('.map-node')];
       const frame = document.querySelector('.map-svg')!.getBoundingClientRect();
-      const legend = document.querySelector('.map-legend')!.getBoundingClientRect();
+      const legend = document.querySelector('.map-key')!.getBoundingClientRect();
+      const svg = document.querySelector('.map-svg')!.getBoundingClientRect();
+      const clipped = [...document.querySelectorAll<HTMLElement>('.map-key, .map-key *')].filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').map(el => el.className || el.tagName);
+      const keyBoxes = [...document.querySelectorAll('.map-key li, .map-key h4, .map-key-note')].map(el => el.getBoundingClientRect()).filter(r => r.width > 0);
+      const cols = [...document.querySelectorAll('.map-key-stops, .map-key-side')].map(el => el.getBoundingClientRect());
+      const groups = [...document.querySelectorAll('.map-key-side .map-key-group')].map(el => el.getBoundingClientRect());
       const parts = nodes.flatMap(n => [...n.querySelectorAll('.node-disc, .node-label, .node-time, .avail-ring')].map(el => ({ id: n.dataset.node, el: el.getAttribute('class'), r: el.getBoundingClientRect() })));
       return {
         outside: parts.filter(p => !inView(p.r) || p.r.left < frame.left || p.r.right > frame.right || p.r.top < frame.top || p.r.bottom > frame.bottom).map(p => `${p.id} ${p.el}`),
         overlaps: parts.flatMap((a, i) => parts.slice(i + 1).filter(b => b.id !== a.id && overlap(a.r, b.r)).map(b => `${a.id} ${a.el} / ${b.id} ${b.el}`)),
         legendInView: inView(legend) && legend.top >= frame.bottom,
+        keyContentInside: keyBoxes.every(r => r.left >= legend.left - 1 && r.right <= legend.right + 1 && r.top >= legend.top - 1 && r.bottom <= legend.bottom + 1),
+        clipped,
+        twoColumns: cols.length === 2 && cols[1].left >= cols[0].right - 1 && Math.abs(cols[0].top - cols[1].top) < 2,
+        stacked: cols.length === 2 && cols[1].top >= cols[0].bottom - 1,
+        groupsSeparate: groups.length === 2 && groups[1].top >= groups[0].bottom - 1,
+        svg: { x: svg.x, y: svg.y, width: svg.width, height: svg.height },
+        title: document.querySelector('.map-key-title')?.textContent,
+        headings: [...document.querySelectorAll('.map-key h4')].map(h => h.textContent),
         open: nodes.filter(n => n.classList.contains('can')).map(n => ({ id: n.dataset.node, ring: !!n.querySelector('.avail-ring'), cursor: getComputedStyle(n).cursor })),
       };
     });
     expect(result.outside).toEqual([]);
     expect(result.overlaps).toEqual([]);
     expect(result.legendInView).toBe(true);
+    expect(result.keyContentInside).toBe(true);
+    expect(result.clipped).toEqual([]);
+    expect(result.title).toBe('Map key');
+    expect(result.headings).toEqual(['Stops', 'Time of day', 'Route status']);
+    expect(result.groupsSeparate).toBe(true);
+    expect(result.twoColumns).toBe(true);
+    const expected = mapOnDevelop[`${width}x${height}`];
+    for (const k of ['x', 'y', 'width', 'height'] as const) expect(result.svg[k], `map ${k}`).toBeCloseTo(expected[k], 0);
     expect(result.open).toEqual([{ id: 'c1r0', ring: true, cursor: 'pointer' }, { id: 'c1r1', ring: true, cursor: 'pointer' }]);
     await expect(page.locator('.map-node[data-node="c1r0"]')).toHaveClass(/\bt-night\b/);
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/route-map-${width}x${height}.png` });
