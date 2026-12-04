@@ -354,7 +354,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
         </div>
       </div>
       {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}
-      {helpOpen && <HelpPanel onClose={() => { setHelpOpen(false); onHelpChange?.(false); }} />}
+      {helpOpen && <HelpPanel maxAcorns={fight.maxAcorns} onClose={() => { setHelpOpen(false); onHelpChange?.(false); }} />}
     </div>
   );
 }
