@@ -23,6 +23,7 @@ vi.mock('react', async (importOriginal) => {
 });
 import { App } from '../../App';
 import { FightScreen } from '../FightScreen';
+import { stepDelay, type Playback } from '../playback';
 
 function render() { hooks.cursor = 0; return App(); }
 function find(node: any, predicate: (element: any) => boolean): any {
@@ -51,7 +52,7 @@ describe('App playback lifecycle', () => {
     hooks.values[0] = run;
     hooks.values[3] = { before: run.fight, after, index: after.lastTurnEvents!.length };
     render();
-    vi.advanceTimersByTime(449);
+    vi.advanceTimersByTime(stepDelay(hooks.values[3] as Playback) - 1);
     expect(hooks.values[3]).not.toBeNull();
     vi.advanceTimersByTime(1);
     expect(hooks.values[3]).toBeNull();

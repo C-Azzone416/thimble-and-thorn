@@ -19,6 +19,7 @@ interface Props {
   /** Keyword names (gear-granted included) or enemy traits, in display order. */
   keywords?: KeywordChip[];
   intent?: ReactNode;
+  /** Combat playback cue (damage number, "Guarded", "KO"), drawn over the upper portrait. */
   playback?: ReactNode;
 }
 
@@ -106,10 +107,11 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
       {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
       {intent}
       {artUrl && <span className="tok-art"><img className="mini-card-portrait" src={artUrl} alt="" draggable={false} /></span>}
+      {playback}
       <span className="tok-stats">
         <span className="atk">{attack}</span>
         {homeAttack && <span className="home-attack" aria-label="Home: +1 attack (included)" title="Home: +1 attack (included)">+1</span>}
-        <span className={`hp${hurt ? ' hurt' : ''}`}>{Math.max(0, hp)}{playback}</span>
+        <span className={`hp${hurt ? ' hurt' : ''}`}>{Math.max(0, hp)}</span>
       </span>
     </>
   );

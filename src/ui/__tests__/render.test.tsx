@@ -143,10 +143,10 @@ describe('combat playback', () => {
     expect(renderToString(<FightScreen fight={before} locked onAction={noop} />)).toMatch(/<button[^>]*disabled[^>]*>End turn/);
   });
 
-  it('shows the final state with a highlighted log for reduced motion', () => {
+  it('steps without motion and keeps a highlighted log for reduced motion', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const after = endTurn(run.fight!);
-    expect(startPlayback(run.fight!, after, true)).toBeNull();
+    expect(startPlayback(run.fight!, after, true)).toMatchObject({ index: 0, reduced: true });
     const html = renderToString(<FightScreen fight={after} locked={false} highlightLog onAction={noop} />);
     expect(html).toContain('playback-log');
     expect(html).toContain('open=""');
