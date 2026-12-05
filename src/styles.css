@@ -953,3 +953,5 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 
 /* snatch cue */
 .gear-slot.snatch-cue { outline: 2px solid #a12727; outline-offset: -2px; font-weight: 700; }
+
+.gear-helmet { width: 1em; height: 1em; flex: 0 0 auto; color: #392719; }

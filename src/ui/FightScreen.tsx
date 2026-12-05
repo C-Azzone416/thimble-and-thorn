@@ -416,7 +416,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
         const source = fight.foes.find(foe => foe.uid === snatch?.source);
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
-        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}` : 'Gear snatched') : undefined;
+        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}. It's back in your deck.` : "Gear snatched. It's back in your deck.") : undefined;
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (

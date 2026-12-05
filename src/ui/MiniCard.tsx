@@ -25,11 +25,12 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
       <span className="tok-content">
         {intent ? <span className="tok-name">{def.name}</span> : <span className="tok-heading">
           <span className="tok-name">{def.name}</span>
+          {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" d="M3 13a9 9 0 0 1 18 0v5h-5v-4H8v4H3v-5Zm3 7v-2h12v2H6Z" /></svg>}
           {headingBadge}
         </span>}
         <span className="tok-sub">{subtitle ?? def.species}</span>
         <span className="tok-kw">{badges}{!!more?.length && <b className="tok-more" title={`Also: ${more.join(', ')}`} aria-label={`Also: ${more.join(', ')}`}><i className="tok-more-full">+{more.length} more</i><i className="tok-more-short">…+{more.length}</i></b>}</span>
-        {gearSlot !== undefined && (snatchLabel ? <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}><span aria-hidden="true">⚒ </span>Snatched!</span> : <span className={`gear-slot${gearSlot ? " occupied" : ""}`} title={gearSlot ? `Gear: ${gearSlot}` : "Gear: empty"} aria-label={gearSlot ? `Gear: ${gearSlot}` : "Gear: empty"}>{gearSlot && <span aria-hidden="true">⚙ </span>}Gear {gearSlot ? "1/1" : "0/1"}</span>)}
+        {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
         {intent}
       </span>
       <span className="tok-stats">
