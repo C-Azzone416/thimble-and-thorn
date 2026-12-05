@@ -132,24 +132,33 @@ p { margin: 0; }
 .map-path.taken .trail-line { stroke: #f1e5c6; stroke-dasharray: none; stroke-width: 2.4; opacity: 1; }
 .map-path.open .trail-bed { stroke: #c4a06c; opacity: .75; }
 .map-path.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
-/* Wetland lanes (Wildwood). Tokens: --plank and --rail.
-   */
+/* Wetland lanes (Wildwood). Lane shows as texture only; state (open gold, visited cream) stays on the colour channel. Tokens: --plank, --rail. */
 .map-svg { --plank: #a98457; --rail: #2a1e15; }
-/* Wetland lanes (Wildwood). Applied by <Lane> in src/ui/wetlandRoutes.tsx inside .map-path, so taken / open states still work. */
-.map-path .lane-board .trail-bed { stroke: var(--rail); stroke-width: 14; opacity: .85; stroke-linecap: butt; }
-.map-path .lane-board .trail-line { stroke: var(--plank); stroke-width: 10; stroke-dasharray: 4.4 2.2; stroke-linecap: butt; opacity: .95; }
-.map-path.taken .lane-board .trail-bed { stroke: #4e3b2a; opacity: 1; }
-.map-path.taken .lane-board .trail-line { stroke: #e3c88f; stroke-width: 10; stroke-dasharray: 4.4 2.2; opacity: 1; }
-.map-path.open .lane-board .trail-bed { stroke: var(--rail); opacity: .95; }
-.map-path.open .lane-board .trail-line { stroke: var(--amber); stroke-width: 10; stroke-dasharray: 4.4 2.2; opacity: 1; }
-.map-path .lane-reed .trail-bed { stroke: #0a1a1c; stroke-width: 9; opacity: .55; }
-.map-path .lane-reed .trail-line { stroke: #9db08a; stroke-width: 2; stroke-dasharray: 7 4; opacity: .85; }
-.map-path.taken .lane-reed .trail-bed { stroke: #2f4a3a; opacity: .9; }
-.map-path.taken .lane-reed .trail-line { stroke: #f1e5c6; stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
-.map-path.open .lane-reed .trail-bed { stroke: #2f4a3a; opacity: .85; }
-.map-path.open .lane-reed .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
-.map-path .lane-reed .reed-tufts path { stroke: #4a6a40; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .9; }
-.map-path .lane-reed .reed-head { fill: #5a3f2a; stroke: none; }
+.map-path.lane-boardwalk { stroke-linecap: butt; }
+.map-path.lane-boardwalk .trail-bed { stroke: var(--rail); stroke-width: 15; opacity: .85; }
+.map-path.lane-boardwalk .trail-line { stroke: var(--plank); stroke-width: 11; stroke-dasharray: 4 3; opacity: .95; }
+.map-path.lane-boardwalk .trail-rail { stroke: #5a4430; stroke-width: 1.6; opacity: .9; }
+.map-path.lane-boardwalk.taken .trail-bed { stroke: #4e3b2a; opacity: 1; }
+.map-path.lane-boardwalk.taken .trail-line { stroke: #e3c88f; stroke-width: 11; stroke-dasharray: 4 3; opacity: 1; }
+.map-path.lane-boardwalk.open .trail-bed { stroke: var(--rail); opacity: .95; }
+.map-path.lane-boardwalk.open .trail-line { stroke: var(--amber); stroke-width: 11; stroke-dasharray: 4 3; opacity: 1; }
+.map-path.lane-reed .trail-bed { stroke: #0a1a1c; stroke-width: 9; opacity: .55; }
+.map-path.lane-reed .trail-line { stroke: #9db08a; stroke-width: 2; stroke-dasharray: 7 4; opacity: .85; }
+.map-path.lane-reed.taken .trail-bed { stroke: #2f4a3a; opacity: .9; }
+.map-path.lane-reed.taken .trail-line { stroke: #f1e5c6; stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
+.map-path.lane-reed.open .trail-bed { stroke: #2f4a3a; opacity: .85; }
+.map-path.lane-reed.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+.map-path.lane-reed .reed-tufts path { stroke: #4a6a40; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .9; }
+.map-path.lane-reed .reed-head { fill: #5a3f2a; stroke: none; }
+.map-path.lane-cross .trail-bed { stroke: #0a1a1c; stroke-width: 6; opacity: .35; }
+.map-path.lane-cross .trail-line { stroke: #8d9585; stroke-width: 7; stroke-dasharray: 0 12; stroke-linecap: round; opacity: .8; }
+.map-path.lane-cross.taken .trail-line { stroke: #e9e3cc; opacity: 1; }
+.map-path.lane-cross.open .trail-line { stroke: var(--amber); stroke-width: 8; opacity: 1; }
+.lane-labels text { fill: #c9d6b8; font-family: var(--body); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .8; paint-order: stroke; stroke: #0b1612; stroke-width: 3px; }
+.map-node .node-sub { fill: #f4d27a; font-family: var(--body); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-node .risky-badge circle { fill: #e0a84e; stroke: #4e3b2a; stroke-width: 1.6; }
+.map-node .risky-badge path { fill: #4e3b2a; }
+.map-key .swatch.risky { background: #e0a84e; border-radius: 50%; }
 /* Stops: parchment medallions tinted by their own time of day. */
 .map-node .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
 .map-node.t-dawn .node-disc { fill: #fbe6c4; }

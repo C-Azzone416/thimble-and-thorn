@@ -5,29 +5,52 @@ import { ENCOUNTERS } from '../game/enemies';
 import { AREAS, REST_HEAL, STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { StopIcon, TimeIcon } from './icons';
-import { Lane, type LaneStyle } from './wetlandRoutes';
+import { Lane, MapLaneLabels, type LaneStyle } from './wetlandRoutes';
 
-// The woodland art (map-woodland.svg) is drawn around these slots and this trail curve; keep them in step.
-const W = 1000;
-const H = 320;
-const COL_X = (col: number) => 90 + col * 205;
-const TRAIL_BEND = 90;
-
-function nodePos(node: MapNode, map: MapNode[]): [number, number] {
-  const siblings = map.filter((n) => n.col === node.col);
-  const idx = siblings.indexOf(node);
-  const y = siblings.length === 1 ? H / 2 : idx === 0 ? 95 : 225;
-  return [COL_X(node.col), y];
-}
+// Each area draws on its own geometry; keep these in step with the art. map-woodland.svg: the Hedge, 1000x320, column x = 90 + 205*col.
+// map-wildwood.svg: 1000x360, column x = 70 + 172*col, lanes at y 80 (boardwalk) / 180 (water) / 280 (reed), 45px clear circle per slot.
+interface Geo { W: number; H: number; bend: number; wetland: boolean; pos: (node: MapNode, map: MapNode[]) => [number, number] }
+const WILD_Y = { boardwalk: 80, water: 180, reed: 280 } as const;
+const HEDGE_GEO: Geo = {
+  W: 1000, H: 320, bend: 90, wetland: false,
+  pos(node, map) {
+    const siblings = map.filter((n) => n.col === node.col);
+    const y = siblings.length === 1 ? 160 : siblings.indexOf(node) === 0 ? 95 : 225;
+    return [90 + node.col * 205, y];
+  },
+};
+const WILD_GEO: Geo = { W: 1000, H: 360, bend: 70, wetland: true, pos: (node) => [70 + node.col * 172, WILD_Y[node.lane ?? 'water']] };
+// Legacy saves have no lanes or links and keep the Hedge geometry.
+const geoFor = (map: MapNode[]): Geo => (map.length > 0 && map.every((n) => n.lane && n.next) ? WILD_GEO : HEDGE_GEO);
 
 function stopLabel(node: MapNode): string {
   if (node.encounterId) return ENCOUNTERS[node.encounterId].name;
   return STOP_NAMES[node.kind];
 }
 
-// Which lane style an edge uses. Every edge is a plain trail until the route graph names boardwalk or reed lanes.
-function laneStyle(_a: MapNode, _b: MapNode): LaneStyle {
-  return 'trail';
+// Risky stop: a fight whose reward differs from the normal one. Its second line is shown before choosing.
+function riskNote(node: MapNode): string | null {
+  const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
+  return enc?.rewardLabel ? `${enc.rewardLabel} · ${enc.hazelnuts} hazelnuts` : null;
+}
+
+// Fights on the cheapest and dearest route through the linked map.
+function fightRange(map: MapNode[]): [number, number] {
+  const byId = new Map(map.map((n) => [n.id, n]));
+  const walk = (n: MapNode): [number, number] => {
+    const here = n.kind === 'fight' ? 1 : 0;
+    const kids = (n.next ?? []).map((id) => byId.get(id)).filter((k): k is MapNode => !!k);
+    if (kids.length === 0) return [here, here];
+    const r = kids.map(walk);
+    return [here + Math.min(...r.map((x) => x[0])), here + Math.max(...r.map((x) => x[1]))];
+  };
+  const starts = map.filter((n) => n.col === 0).map(walk);
+  return [Math.min(...starts.map((x) => x[0])), Math.max(...starts.map((x) => x[1]))];
+}
+
+function laneClass(a: MapNode, b: MapNode): LaneStyle {
+  if (!a.lane || !b.lane) return 'trail';
+  return a.lane === b.lane && a.lane !== 'water' ? a.lane : 'cross';
 }
 
 const REST_NOTE = `heals Burdock ${REST_HEAL}`;
@@ -63,8 +86,12 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const fights = new Set(run.map.filter((n) => n.kind === 'fight').map((n) => n.col)).size;
   const choices = new Set(nextChoices(run).map((n) => n.id));
   const visited = new Set(run.path);
+  const geo = geoFor(run.map);
+  const { W, H } = geo;
   const paths: [MapNode, MapNode][] = [];
-  for (const a of run.map) for (const b of run.map) if (b.col === a.col + 1) paths.push([a, b]);
+  for (const a of run.map) for (const b of run.map) if (a.next ? a.next.includes(b.id) : b.col === a.col + 1) paths.push([a, b]);
+  const [minFights, maxFights] = geo.wetland ? fightRange(run.map) : [fights, fights];
+  const hasRisky = run.map.some((n) => riskNote(n));
 
   const area = areaFor(run);
 
@@ -73,7 +100,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
       <div className="map-intro">
         <h2>{area.name}</h2>
         <p>
-          {`Choose one path through the ${area.place}: `}{fights}{` fights stand between Burdock and ${area.bossName}. At each fork, the other stops are skipped.`}
+          {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${fights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${area.bossName}. At each fork, the other stops are skipped.`}
             </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
@@ -91,24 +118,25 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             <rect x="0" y="0" width={W} height={H} className="map-ground" />
             <image href={area === AREAS.wildwood ? wildwood : woodland} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
             {run.map.map((node) => {
-              const [x, y] = nodePos(node, run.map);
+              const [x, y] = geo.pos(node, run.map);
               return <circle key={node.id} cx={x} cy={y} r="62" className={`map-light t-${node.time}`} fill={`url(#map-light-${node.time})`} />;
             })}
+            {geo.wetland && <MapLaneLabels />}
           </g>
           <rect x="1" y="1" width={W - 2} height={H - 2} rx="18" className="map-border" />
           {paths.map(([a, b]) => {
-            const [x1, y1] = nodePos(a, run.map);
-            const [x2, y2] = nodePos(b, run.map);
+            const [x1, y1] = geo.pos(a, run.map);
+            const [x2, y2] = geo.pos(b, run.map);
             const taken = visited.has(a.id) && visited.has(b.id);
             const open = (visited.has(a.id) || a.col < 0) && choices.has(b.id);
             return (
-              <g key={`${a.id}-${b.id}`} className={`map-path${taken ? ' taken' : ''}${open ? ' open' : ''}`}>
-                <Lane style={laneStyle(a, b)} x1={x1} y1={y1} x2={x2} y2={y2} bend={TRAIL_BEND} />
+              <g key={`${a.id}-${b.id}`} className={`map-path${a.lane && b.lane ? ` lane-${laneClass(a, b)}` : ''}${taken ? ' taken' : ''}${open ? ' open' : ''}`}>
+                <Lane style={laneClass(a, b)} x1={x1} y1={y1} x2={x2} y2={y2} bend={geo.bend} />
               </g>
             );
           })}
           {run.map.map((node) => {
-            const [x, y] = nodePos(node, run.map);
+            const [x, y] = geo.pos(node, run.map);
             const can = choices.has(node.id);
             const here = run.path[run.path.length - 1] === node.id;
             const passed = node.col <= col && !visited.has(node.id);
@@ -116,6 +144,11 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const r = node.kind === 'boss' ? 26 : 21;
             const note = node.kind === 'rest' ? ` · ${REST_NOTE}` : '';
             const label = stopLabel(node);
+            const risk = riskNote(node);
+            const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
+            const nuts = enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
+            const crowded = geo.wetland && node.lane === 'water' && run.map.filter((n) => n.col === node.col).length === 3;
+            const detail = `${risk ? ` · ${risk}` : nuts}`;
             return (
               <g
                 key={node.id}
@@ -124,17 +157,17 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                 className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${locked ? ' locked' : ''}`}
                 role={can && !readOnly ? 'button' : undefined}
                 tabIndex={can && !readOnly ? 0 : undefined}
-                aria-label={`${label}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can && !readOnly ? ', go here' : ''}`}
+                aria-label={`${label}${detail.replace(' · ', ', ')}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can && !readOnly ? ', go here' : ''}`}
                 onClick={can && !readOnly ? () => onChoose(node.id) : undefined}
                 onKeyDown={can && !readOnly ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
-                <title>{`${label} · ${TIME_NAMES[node.time]}${note}`}</title>
+                <title>{`${label}${detail} · ${TIME_NAMES[node.time]}${note}`}</title>
                 <circle r={r + 10} fill="transparent" pointerEvents="all" />
                 {can && <circle r={r + 6} className="avail-pulse" />}
                 {can && <circle r={r + 6} className="avail-ring" />}
                 <circle r={r} className="node-disc" />
                 <g transform="translate(-12.5 -12.5) scale(1.25)" className="node-icon"><StopIcon kind={node.kind} /></g>
-                <g transform={`translate(-9 ${-r - (can ? 29 : 23)}) scale(1.125)`} className="node-time">
+                <g transform={crowded ? `translate(${-r - 33} -9) scale(1.125)` : `translate(-9 ${-r - (can ? 29 : 23)}) scale(1.125)`} className="node-time">
                   <TimeIcon time={node.time} />
                 </g>
                 {visited.has(node.id) && (
@@ -143,7 +176,13 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                     <path d="M-3.2 0 L-1 2.4 L3.4 -2.6" />
                   </g>
                 )}
-                <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{stopLabel(node)}</text>
+                {risk && (
+                  <g transform={`translate(${-r * 0.72} ${r * 0.72})`} className="risky-badge" aria-hidden="true">
+                    <circle r="8" /><path d="M0 -4.4 L4.4 0 L0 4.4 L-4.4 0Z" />
+                  </g>
+                )}
+                <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{label}</text>
+                {risk && <text y={r + (can ? 41 : 35)} textAnchor="middle" className="node-sub">{risk}</text>}
               </g>
             );
           })}
@@ -159,6 +198,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
               {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
                 <li key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</li>
               ))}
+              {hasRisky && <li className="key-risky"><i className="swatch risky" aria-hidden="true" /> Risky: better reward</li>}
             </ul>
             <p className="map-key-note">
               {run.map.some((node) => node.kind === 'rest') && `Rest ${REST_NOTE}. `}
