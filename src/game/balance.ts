@@ -1,9 +1,11 @@
 import { botRun, type BotStrategy } from './bot';
-import { newRun, newWildwoodRun } from './run';
+import { AREAS, newRun, newWildwoodRun } from './run';
 
 /** Totals cover all runs; fight lengths include wins and losses. Seeds start at 1. */
 export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge' | 'both'; debugWildwood?: boolean } = { areas: 'hedge' }) {
   let wins = 0, bossHealth = 0, bossVisits = 0, hazelnutsEarned = 0, hazelnutsSpent = 0;
+  let wildwoodReached = 0;
+  const wildwoodLossesByEncounter: Record<string, number> = {};
   const lossesByEncounter: Record<string, number> = {};
   const turns: Record<string, { total: number; fights: number; healthLost: number }> = {};
   let firstPath: string | undefined, pathsDifferentFromFirst = 0;
@@ -33,9 +35,13 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
         entry.fights++;
         // The fight's own Burdock health, before any post-fight heal.
         entry.healthLost += entryHealth - after.fight.burdock.health;
-        if (after.screen.type === 'defeat') lossesByEncounter[id] = (lossesByEncounter[id] ?? 0) + 1;
+        if (after.screen.type === 'defeat') {
+          lossesByEncounter[id] = (lossesByEncounter[id] ?? 0) + 1;
+          if (before.area === AREAS.wildwood.name) wildwoodLossesByEncounter[id] = (wildwoodLossesByEncounter[id] ?? 0) + 1;
+        }
       }
     }, undefined, options.areas, options);
+    if (end.area === AREAS.wildwood.name) wildwoodReached++;
     const pattern = JSON.stringify(path);
     if (seed === 1) firstPath = pattern;
     else if (pattern !== firstPath) pathsDifferentFromFirst++;
@@ -45,5 +51,5 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
   const avgTurnsByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.total / data.fights]));
   const appearancesByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.fights]));
   const avgBurdockLostByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.healthLost / data.fights]));
-  return { wins, runs: seeds, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
+  return { wins, runs: seeds, wildwoodReached, wildwoodLossesByEncounter, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
 }

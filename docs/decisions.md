@@ -4,6 +4,7 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 
 | Date | Decision | Why | Who | Revisit when |
 | --- | --- | --- | --- | --- |
+| 2026-12-05 | Wildwood tuning (#107): entering restores up to 7 health; Morel health 22 → 18. Conditional targets among Hedge survivors: normal 70–80%; no Volley ≥55%; no pouch ≥55%; neither ≥45%; non-boss fights together ≥10% of Wildwood losses. See measurements below. | Hedge balance stays fixed; Glint caused 43.0% of all two-area losses at baseline, so overall loss concentration cannot measure Wildwood fairness. | Orchestrator | Owner playtest or new balance evidence |
 | 2026-12-04 | Acorn pouch (#54): trader-only for 20 hazelnuts; Glint health 21 → 25. This DEVIATES from the owner's “rest or trader” decision: the rest-stop offer was dropped after variants with it produced 66–79% bot wins. In 120 seeded runs the default bot wins 71 (59.2%) and gets the pouch in 31.7%; a trader is reachable on 64.2% of maps. The decision is reversible. | Keep the upgrade reachable while returning the default bot to the 50–60% target. | Owner approval via Scout, 2026-12-04 | Owner playtest or further balance evidence |
 | 2026-12-03 | Acorn economy (#54): option (a). Add a predictable upgrade to 4 acorns per turn at a rest or trader, as one simple rule, before any 4-cost card appears. No carry-over of unspent acorns and no keeping chosen cards. Rewards stay at cost 3 or less until a seeded playthrough shows a 4-cost card in hand that is affordable and legal to play. Built after the clarity and art pass (#49–#53) is verified. Before it reaches a playtest file, Scout sees a screenshot, one line of copy, and how often seeded runs reach it and at which stop. | The game refills 3 acorns and redraws the whole hand each turn, so a 4-cost card can't be played today. One upgrade is easier to teach and balance than banking plus retaining. | Owner (via Scout) | Bot stats or a playtest show the upgrade is too rare or too strong |
 | 2026-12-03 | v1 is desktop browser only. Phone and touch sizes are dropped from the playtest-readiness check, the scripted runs, screenshots and rendered checks. No more work on phone layout or performance (#7 is done). Desktop windows from small laptops (1280x600) up to large monitors (about 2956x1644) must work. Existing phone code stays but isn't extended or tested. | Focus the first release on where the owner plays. | Owner, via Scout | Mobile becomes a goal |
@@ -19,3 +20,16 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 | 2026-12-02 | On phones the map scrolls sideways inside its own frame instead of shrinking. Labels are at least 12px and tap targets at least 44px. | A shrunk map was unreadable and too small to tap. | Orchestrator (from design review) | A vertical phone map is designed |
 | 2026-12-02 | Combat playback shows only numbers the log states. Steps with no number in the log show no number. | The screen must never disagree with the log. | Orchestrator (from QA) | |
 | 2026-12-02 | Codex is the default for development, QA and judging. Claude is for design or visual judgement and cross-model review of risky changes. | Codex credits are plentiful, and the Claude limit is often hit. | Owner | Usage limits change |
+
+## Wildwood tuning measurements
+
+1,000 seeded bot runs per strategy, after #108. Wildwood-conditional wins use runs reaching the transition as the denominator; overall wins use all seeds. Non-boss share uses Wildwood losses only.
+
+| Strategy | Conditional before → after | Overall before → after | Non-boss share after |
+| --- | --- | --- | --- |
+| Normal | 35.2% (234/664) → 72.1% (479/664) | 23.4% → 47.9% | 14.6% (27/185) |
+| No Volley | 32.1% (144/448) → 69.2% (310/448) | 14.4% → 31.0% | 15.9% (22/138) |
+| No pouch | 15.7% (88/561) → 56.7% (318/561) | 8.8% → 31.8% | 13.6% (33/243) |
+| Neither | 14.3% (44/307) → 49.5% (152/307) | 4.4% → 15.2% | 16.1% (25/155) |
+
+Hedge-only remains 62.2%. The private Wildwood debug start rose from 93.5% to 97.1%; it uses a stronger testing deck.

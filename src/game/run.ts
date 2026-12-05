@@ -35,6 +35,7 @@ export function loadRun(raw: string): RunState | null {
 
 export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
+export const WILDWOOD_HEAL = 7;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
@@ -90,6 +91,7 @@ export interface RunState {
   fight: FightState | null;
   nextCardUid: number;
   fightsWon: number;
+  log?: string[];
 }
 
 // ---------- map ----------
@@ -332,10 +334,17 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
   return run;
 }
 
+export function wildwoodHealAmount(run: RunState): number {
+  return Math.min(WILDWOOD_HEAL, Math.max(0, run.burdock.maxHealth - run.burdock.health));
+}
+
 export function enterWildwood(prev: RunState): RunState {
   if (prev.screen.type !== 'transition') throw new Error('Not ready to enter the Wildwood.');
   const run = structuredClone(prev);
   run.area = AREAS.wildwood.name;
+  const healed = wildwoodHealAmount(run);
+  run.burdock.health += healed;
+  (run.log ??= []).push(`Burdock rests before the deep woods: +${healed} health`);
   run.map = withRng(run, rng => buildAreaMap('wildwood', rng));
   run.path = [];
   run.fight = null;

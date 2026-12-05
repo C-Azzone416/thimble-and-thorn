@@ -64,7 +64,8 @@ describe('two-area runs', () => {
     expect(next.rng).toBe(rng.state);
     expect(next.rng).not.toBe(transition.rng);
     expect(next.deck).toEqual(transition.deck);
-    expect(next.burdock).toEqual(transition.burdock);
+    expect(next.burdock.health).toBe(Math.min(transition.burdock.maxHealth, transition.burdock.health + 7));
+    expect(next.burdock.maxHealth).toBe(transition.burdock.maxHealth);
     expect(next.hazelnuts).toBe(transition.hazelnuts);
     expect(next.path).toEqual([]);
     expect(next.fight).toBeNull();
@@ -72,6 +73,18 @@ describe('two-area runs', () => {
     const wildwood = checkpoints.find(r => r.area === AREAS.wildwood.name && r.screen.type === 'fight')!;
     expect(wildwood).toBeDefined();
     expect(JSON.stringify(botRun(loadRun(JSON.stringify(wildwood))!))).toBe(JSON.stringify(result));
+  });
+
+  it('heals at the transition, caps at maximum, and records the actual amount', () => {
+    for (const [health, healed] of [[10, 7], [21, 3], [24, 0]]) {
+      const run = newRun(1);
+      run.screen = { type: 'transition' };
+      run.burdock.health = health;
+      const next = enterWildwood(run);
+      expect(next.burdock.health).toBe(health + healed);
+      expect(next.log?.at(-1)).toBe(`Burdock rests before the deep woods: +${healed} health`);
+      expect(loadRun(JSON.stringify(next))?.log).toEqual(next.log);
+    }
   });
 
   it('starts the private Wildwood run with its fixed deck and resources', () => {
