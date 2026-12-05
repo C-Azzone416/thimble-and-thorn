@@ -1,3 +1,5 @@
+import { effectiveDef } from '../game/cards';
+import { enemyDef } from '../game/enemies';
 import { createAlly } from '../game/fight';
 import type { FightState, TurnEvent } from '../game/types';
 
@@ -5,10 +7,12 @@ export interface Playback {
   before: FightState;
   after: FightState;
   index: number;
+  /** Step through the events without any movement (prefers-reduced-motion). */
+  reduced?: boolean;
 }
 
 export function startPlayback(before: FightState, after: FightState, reducedMotion: boolean): Playback | null {
-  return !reducedMotion && after.lastTurnEvents?.length ? { before, after, index: 0 } : null;
+  return after.lastTurnEvents?.length ? { before, after, index: 0, reduced: reducedMotion } : null;
 }
 
 /** Build a display-only board from the authoritative states and the events seen so far. */
@@ -47,6 +51,111 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
 }
 
 export function playbackNumber(event: TurnEvent | undefined): string | null {
+  if (event?.kind === 'prickly' && event.amount !== undefined) return `−${-event.amount}`;
   if (event?.shown === undefined) return null;
   return `${(event.amount ?? 0) > 0 ? '+' : '−'}${event.shown}`;
+}
+
+/**
+ * Who did what to whom, for the playback cues. Only blows have a source: a strike (the
+ * attacker swings, and is the only one that moves), Prickly return damage (the prickly ally
+ * hurt the striker) and a guarded swing. Everything else (growth, summon, snatch, snare,
+ * hoard, advance, emerge, knock-outs) names at most a target and never an attacker.
+ */
+export type AttributionRole = 'attack' | 'return' | 'guard' | 'ko' | 'effect';
+export interface Attribution {
+  role: AttributionRole;
+  source: string | null;
+  target: string | null;
+  /** True only when the source nudges toward the target. */
+  motion: boolean;
+}
+
+export function attribution(event: TurnEvent): Attribution {
+  switch (event.kind) {
+    case 'strike': return { role: 'attack', source: event.source, target: event.target, motion: event.source !== null && event.target !== null };
+    case 'prickly': return { role: 'return', source: event.source, target: event.target, motion: false };
+    case 'guard': return { role: 'guard', source: event.source, target: event.target, motion: false };
+    case 'knockout':
+    case 'drivenOff':
+    case 'fall': return { role: 'ko', source: null, target: event.target, motion: false };
+    default: return { role: 'effect', source: null, target: event.target, motion: false };
+  }
+}
+
+/** How long a step stays on screen: blows long enough to read, everything else brisk. */
+export const BLOW_STEP_MS = 600;
+export const QUIET_STEP_MS = 300;
+/** Develop's flat cadence, kept for the duration budget test. */
+export const LEGACY_STEP_MS = 450;
+
+export function stepDelay({ after, index }: Playback): number {
+  const shown = after.lastTurnEvents?.[index - 1];
+  if (!shown) return QUIET_STEP_MS;
+  const { role } = attribution(shown);
+  return role === 'attack' || role === 'return' ? BLOW_STEP_MS : QUIET_STEP_MS;
+}
+
+/** Total time from End turn to the settled board, if nobody skips. */
+export function playbackDuration(playback: Playback): number {
+  const count = playback.after.lastTurnEvents?.length ?? 0;
+  let total = 0;
+  for (let index = 0; index <= count; index++) total += stepDelay({ ...playback, index });
+  return total;
+}
+
+function namer(before: FightState, after: FightState) {
+  const names = new Map<string, string>([['burdock', 'Burdock']]);
+  for (const state of [before, after]) {
+    for (const ally of state.allies) {
+      names.set(ally.uid, effectiveDef(ally.card).name);
+      if (ally.burrowed) names.set(ally.burrowed.uid, effectiveDef(ally.burrowed.card).name);
+    }
+    for (const foe of state.foes) names.set(foe.uid, enemyDef(foe.defId).name);
+  }
+  return (uid: string | null) => (uid && names.get(uid)) || 'Someone';
+}
+
+export interface SummaryLine {
+  /** Index of the event in lastTurnEvents. */
+  index: number;
+  text: string;
+}
+
+/**
+ * The turn in short, every event in order and one wording throughout: blows as
+ * "Attacker → Target N" (with "(prickles)" or "(guarded)"), everything else as plain words
+ * ("Bindweed grows", "Glint snatches Thimble Helm from Hob"). Only the "Turn N." marker is left out.
+ */
+export function turnSummary(before: FightState, after: FightState): SummaryLine[] {
+  const name = namer(before, after);
+  const gear = new Map<string, string>();
+  for (const ally of before.allies) if (ally.gear) gear.set(ally.uid, effectiveDef(ally.gear).name);
+  const lines: SummaryLine[] = [];
+  (after.lastTurnEvents ?? []).forEach((event, index) => {
+    const from = name(event.source), to = name(event.target);
+    const text = summaryText(event, from, to, gear.get(event.target ?? ''));
+    if (text) lines.push({ index, text });
+  });
+  return lines;
+}
+
+function summaryText(event: TurnEvent, from: string, to: string, gear: string | undefined): string | null {
+  switch (event.kind) {
+    case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
+    case 'prickly': return `${from} → ${to} ${-(event.amount ?? 0)} (prickles)`;
+    case 'guard': return `${from} → ${to} (guarded)`;
+    case 'knockout': return `${to} knocked out`;
+    case 'drivenOff': return `${to} driven off`;
+    case 'fall': return 'Burdock falls';
+    case 'snatch': return `${from} snatches ${gear ?? event.text.match(/snatches the (.+)\.$/)?.[1] ?? 'gear'} from ${to}`;
+    case 'growth': return `${to} grows`;
+    case 'summon': return `${from} calls a magpie`;
+    case 'hoard': return `${to} grows bolder`;
+    case 'snare': return `${to} struggles in the snare`;
+    case 'emerge': return `${to} digs out`;
+    case 'advance': return `${to} steps up`;
+    case 'clear': return 'The way is clear';
+    case 'turn': return null;
+  }
 }

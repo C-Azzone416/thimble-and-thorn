@@ -403,21 +403,48 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 
 /* Combat playback */
 .tok, .den, .tok-stats .hp, .den-hp { position: relative; }
-.tok-stats .hp .playback-number { min-width: 0; padding: 0; font-size: 1.6rem; font-family: inherit; }
 .hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) auto; background: var(--night); }
 .hand-bar.is-playing .hand, .hand-bar.is-playing .piles { display: none; }
 .playback-caption { margin: 0; min-width: 0; color: var(--parchment); font-weight: 700; line-height: 1.25; }
 @media (max-width: 640px) { .hand-bar.is-playing .playback-caption { grid-column: 1; grid-row: 1; } .hand-bar.is-playing .end-turn { grid-column: 2; grid-row: 1; } }
-.playback-number { font-variant-numeric: lining-nums; position: absolute; z-index: 5; left: 50%; bottom: 100%; color: #ff665f; font-size: 1.6rem; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; pointer-events: none; animation: number-rise 350ms ease-out both; }
+.playback-number { font-variant-numeric: lining-nums; color: #ff665f; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; }
 .playback-number.is-heal { color: #86ef8c; text-shadow: 0 2px 3px #123c20, 0 0 6px #123c20; }
-.playback-attacker { outline: 3px solid #ffe79a; outline-offset: 2px; box-shadow: 0 0 16px 4px #e7a94d; z-index: 3; }
-.playback-hit { animation: den-hit 350ms ease-out; }
-.playback-depart { animation: depart 350ms ease-in both; }
+.playback-attacker { outline: 4px solid #ffe79a; outline-offset: 2px; box-shadow: 0 0 0 7px rgba(43, 33, 22, .85), 0 0 18px 8px #e7a94d; z-index: 3; }
+/* Prickly: the prickly ally hurt the striker. Dashed, so it doesn't read as its own swing. */
+.playback-attacker.is-return { outline: 4px dashed #ffe79a; box-shadow: 0 0 10px 2px #e7a94d; }
+/* Not colour alone: a ⚔ chip on the attacker's portrait edge (✹ for Prickly), clear of the stat pills. */
+.attacker-badge { position: absolute; z-index: 6; top: 38%; right: 4px; translate: 0 -50%; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffe79a; background: #2b2116; color: #ffe79a; font: 700 12px/1 system-ui, sans-serif; font-variant-emoji: text; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); pointer-events: none; }
+/* Who was hit: a quiet red outline and a short inner flash. No movement. */
+.playback-target { outline: 2px solid #ff7a6e; outline-offset: 1px; box-shadow: inset 0 0 0 2px rgba(231, 92, 57, .55); z-index: 2; animation: impact 260ms ease-out; }
+.playback-depart { animation: depart 260ms ease-in both; }
+.playback-fallen { filter: grayscale(.85); outline: 2px solid #ff7a6e; outline-offset: 1px; }
+/* The cue sits over the target's upper portrait, clear of its name, the "i" and the HP pill. */
+.playback-cue { position: absolute; z-index: 5; left: 0; right: 0; top: 18%; width: max-content; max-width: calc(100% - 4px); margin-inline: auto; padding: .02em .45em; border: 2px solid #ff7a6e; border-radius: 999px; background: rgba(36, 14, 10, .92); box-shadow: 0 1px 4px rgba(0, 0, 0, .7); color: #fff4e0; text-shadow: none; font-size: 1.05rem; line-height: 1.2; font-weight: 900; text-align: center; white-space: nowrap; pointer-events: none; animation: cue-in 160ms ease-out both; }
+/* Chips: a cream digit or word on a dark pill, the thin border says what kind. */
+.playback-cue.playback-number { bottom: auto; color: #fff4e0; text-shadow: none; font-size: clamp(1.05rem, 9cqw, 1.6rem); }
+.playback-cue.is-heal { border-color: #86ef8c; background: rgba(14, 40, 22, .92); }
+.playback-guarded, .playback-ko { font-size: clamp(.72rem, 5.2cqw, 1rem); font-weight: 800; letter-spacing: .02em; }
+.playback-guarded { border-color: #9ccbe6; background: rgba(16, 30, 42, .94); }
+.playback-ko { border-color: #ffe79a; }
+.board .inspect-slot > .tok > .playback-cue { grid-area: art; }
+/* No portrait (Barn rat): centred in the empty band between the name and the attack/HP pills. */
+.board .inspect-slot > .tok:not(:has(> .tok-art)) > .playback-cue { grid-area: auto; top: 26%; font-size: clamp(.95rem, 7cqw, 1.3rem); }
+/* Burdock's number sits on the den portrait. The wrapper is the portrait's own size. */
+.den-portrait-wrap { position: relative; display: inline-flex; flex: none; }
+.den-portrait-wrap > .den-cue { left: 50%; right: auto; top: 50%; translate: -50% -50%; max-width: none; margin: 0; padding: .02em .35em; font-size: 1.4rem; }
+.den-portrait-wrap > .den-cue.playback-ko { font-size: .9rem; }
+@media (max-width: 480px) { .board .tok > .playback-cue { left: auto; right: 3px; top: auto; bottom: 24px; margin: 0; font-size: 1rem; } }
 .playback-log, .current-event { color: #ffe5a1; font-weight: bold; }
-@keyframes number-rise { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -28px); } }
-@keyframes den-hit { 25% { transform: translateX(-6px) rotate(-1deg); box-shadow: inset 0 0 22px #ffba64, 0 0 24px 8px #e75c39; } 55% { transform: translateX(5px) rotate(1deg); box-shadow: inset 0 0 12px #ff6845, 0 0 30px 10px #e75c39; } }
-@keyframes depart { to { filter: grayscale(1); opacity: 0; transform: translateY(32px) scale(.72); } }
-@media (prefers-reduced-motion: reduce) { .playback-number, .playback-hit, .playback-depart { animation: none; } }
+/* Reduced motion: the turn in short, in the info line (fixed height, so nothing moves). */
+.turn-summary { display: block; color: var(--text); font-size: .9em; line-height: 1.35; }
+.turn-summary > .summary-more { margin-right: .5em; }
+.turn-summary > b { color: var(--parchment); margin-right: .4em; }
+.turn-summary > span { display: inline-block; white-space: nowrap; margin-right: .9em; }
+.turn-summary > span.is-latest { color: #ffe5a1; font-weight: 700; }
+@keyframes impact { from { box-shadow: inset 0 0 0 2px rgba(231, 92, 57, .55), inset 0 0 18px 4px rgba(255, 104, 69, .7); } }
+@keyframes cue-in { from { opacity: .3; } }
+@keyframes depart { to { filter: grayscale(1); opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .playback-number, .playback-cue, .playback-target, .playback-depart { animation: none; } .playback-depart { filter: grayscale(1); opacity: .45; } }
 .hand-bar.is-playing { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2)); }
 
 /* Fit the whole fight grid on a phone; details remain available by tapping a token. */
@@ -444,8 +471,6 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .tok-stats { left: 2px; right: 2px; bottom: 3px; }
   .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
   .tok-stats .hp { position: static; }
-  .tok-stats .hp .playback-number { left: auto; right: 3px; bottom: 24px; font-size: 1rem; animation-name: phone-number-rise; }
-  .den-hp .playback-number { position: static; display: inline-block; margin-left: 4px; font-size: 1rem; animation: none; }
   .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
   .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .phone-turn-bar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--night); border-top: 1px solid #6b5a3a; }
@@ -471,8 +496,6 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   .info-line:has(.fight-help) { display: none; }
   .map-svg { min-width: 840px; }
 }
-@keyframes phone-number-rise { from { transform: translateY(0); } to { transform: translateY(-16px); } }
-@media (prefers-reduced-motion: reduce) { .tok-stats .hp .playback-number { animation: none; } }
 
 /* The fight shares the viewport between its board and controls. */
 body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
@@ -1052,9 +1075,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
     .board .inspect-slot > .tok > :is(.tok-kw, .intent) { line-height: 1.25; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { line-height: 1.25; padding: 0 4px; }
     .board .inspect-slot > .tok > .snatch-cue { font-size: .6rem; }
-  }
-  @container (max-height: 110px) {
-    .board .inspect-slot > .tok .tok-stats > .hp .playback-number { left: auto; right: calc(100% + 2px); bottom: auto; top: -45%; font-size: 1.05rem; line-height: 1.1; animation-name: phone-number-rise; }
   }
   @container (max-height: 80px) and (min-width: 170px) {
     .board .inspect-slot > .tok .tok-name { font-size: .78rem; }

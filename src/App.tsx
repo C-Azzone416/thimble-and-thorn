@@ -20,7 +20,7 @@ import type { CardInstance } from './game/types';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
-import { playbackFrame, startPlayback, type Playback } from './ui/playback';
+import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 
@@ -52,13 +52,15 @@ export function App() {
   const [highlightLog, setHighlightLog] = useState(false);
   const [reviewResult, setReviewResult] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  /** Reduced motion: the turn in short, kept until the next action. */
+  const [summary, setSummary] = useState<SummaryLine[] | null>(null);
 
   useEffect(() => {
     if (!playback || helpOpen) return;
     const timer = window.setTimeout(() => {
       if (playback.index >= (playback.after.lastTurnEvents?.length ?? 0)) setPlayback(null);
       else setPlayback({ ...playback, index: playback.index + 1 });
-    }, 450);
+    }, stepDelay(playback));
     return () => window.clearTimeout(timer);
   }, [playback, helpOpen]);
 
@@ -71,6 +73,7 @@ export function App() {
     setHelpOpen(false);
     setReviewResult(false);
     setHighlightLog(false);
+    setSummary(null);
   };
   const update = (fn: (r: RunState) => RunState) => setRun((r) => (r ? fn(r) : r));
 
@@ -122,15 +125,18 @@ export function App() {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent}
+          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
+            summary={summary?.filter(line => !playback || line.index < playback.index).map(line => line.text)}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
             onAction={(a: FightAction) => {
               const next = fightAction(run, a);
               setHighlightLog(false);
+              setSummary(null);
               if (a.type === 'endTurn' && next.fight?.lastTurnEvents?.length) {
                 const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
                 setHighlightLog(reduced);
                 setPlayback(startPlayback(run.fight!, next.fight, reduced));
+                if (reduced) setSummary(turnSummary(run.fight!, next.fight));
               }
               if (a.type === 'endTurn' && next.screen.type !== 'fight') setReviewResult(true);
               setRun(next);

@@ -12,7 +12,7 @@ import { MiniCard } from './MiniCard';
 import { CardInspect, type InspectState, type InspectUnit } from './CardInspect';
 import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
-import { playbackNumber } from './playback';
+import { attribution, playbackNumber, type Attribution } from './playback';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
@@ -39,10 +39,60 @@ interface Props {
   skipLabel?: string;
   highlightLog?: boolean;
   onHelpChange?: (open: boolean) => void;
+  /** Step without movement: same outlines and numbers, no nudge. */
+  reducedMotion?: boolean;
+  /** Reduced motion: the turn in short, e.g. "Fennick → Bindweed 3". */
+  summary?: string[];
 }
 
-export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange }: Props) {
+/** How far an attacker leans toward its target, in px. */
+export const NUDGE_PX = 10;
+export const NUDGE_MS = 220;
+
+/** Offset of at most NUDGE_PX from one box's centre toward another's. */
+export function nudgeVector(from: DOMRect, to: DOMRect): [number, number] {
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const length = Math.hypot(dx, dy);
+  if (length < 1) return [0, 0];
+  const scale = Math.min(NUDGE_PX, length) / length;
+  return [Math.round(dx * scale * 10) / 10, Math.round(dy * scale * 10) / 10];
+}
+
+/** The class names a board token gets for the current playback event. */
+export function playbackClasses(attr: Attribution | null, uid: string, nudging: boolean): string {
+  if (!attr) return '';
+  let out = '';
+  if (attr.source === uid) out += ` playback-attacker${attr.role === 'return' ? ' is-return' : ''}${nudging && attr.motion ? ' playback-nudge' : ''}`;
+  if (attr.target === uid && (attr.role === 'attack' || attr.role === 'return' || attr.role === 'guard')) out += ' playback-target';
+  if (attr.target === uid && attr.role === 'ko') out += ' playback-depart';
+  return out;
+}
+
+export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const attr = event ? attribution(event) : null;
+  const nudging = !!attr?.motion && !reducedMotion;
+  // The attacker leans toward its true target and back. A transform only, so nothing reflows;
+  // cancelled on the next step, Skip, leaving the fight or unmount, so it never sticks.
+  useLayoutEffect(() => {
+    if (!event || !nudging || !attr?.source || !attr.target || typeof CSS === 'undefined') return;
+    const find = (uid: string) => root.current?.querySelector<HTMLElement>(`[data-uid="${CSS.escape(uid)}"]`);
+    const source = find(attr.source), target = find(attr.target);
+    if (!source || !target || typeof source.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const [x, y] = nudgeVector(source.getBoundingClientRect(), target.getBoundingClientRect());
+    source.style.setProperty('--nudge-x', `${x}px`);
+    source.style.setProperty('--nudge-y', `${y}px`);
+    const lean = `translate(${x}px, ${y}px)`;
+    const animation = source.animate([{ transform: 'none' }, { transform: lean, offset: 0.45 }, { transform: 'none' }], { duration: NUDGE_MS, easing: 'ease-out' });
+    return () => {
+      animation.cancel();
+      source.style.removeProperty('--nudge-x');
+      source.style.removeProperty('--nudge-y');
+    };
+  }, [event, nudging]);
   const handSlots = useRef<{ turn: number; encounter: string; cards: CardInstance[] }>({ turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] });
   if (handSlots.current.turn !== fight.turn || handSlots.current.encounter !== fight.encounterId) {
     handSlots.current = { turn: fight.turn, encounter: fight.encounterId, cards: [...fight.hand] };
@@ -211,7 +261,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
   const burdockThreat = intents.filter((i) => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
 
   return (
-    <div className="fight">
+    <div className="fight" ref={root}>
       <header className="fight-head">
         <div className="fight-title">
           <span className="eyebrow">The Hedge</span>
@@ -227,12 +277,17 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
           ))}
           <b>{fight.acorns}</b> acorns
         </span>
-          <div className={`den${event?.target === 'burdock' && event.kind === 'strike' ? ' playback-hit' : ''}`}>
-            <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
+          <div className={`den${attr?.role === 'ko' && attr.target === 'burdock' ? ' playback-fallen' : playbackClasses(attr, 'burdock', nudging)}`} data-uid="burdock">
+            <span className="den-portrait-wrap">
+              <img className="den-portrait" src={artUrl('burdock') ?? ''} alt="" />
+              {event?.target === 'burdock' && (attr?.role === 'ko'
+                ? <span className="playback-cue playback-ko den-cue">Falls</span>
+                : playbackNumber(event) && <span className={`playback-cue playback-number den-cue ${(event.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{playbackNumber(event)}</span>)}
+            </span>
             <div className="den-body">
               <div className="den-line">
                 <b>Burdock's den</b>
-                <span className="den-hp" title="Burdock’s health carries between fights.">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}{event?.target === 'burdock' && playbackNumber(event) && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{playbackNumber(event)}</span>}</span>
+                <span className="den-hp" title="Burdock’s health carries between fights.">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}</span>
                 {burdockThreat > 0 && <span className="threat">−{burdockThreat} next turn</span>}
               </div>
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
@@ -284,6 +339,8 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
               onAlly={clickAlly}
               onFoe={clickFoe}
               event={event}
+              attr={attr}
+              nudging={nudging}
               number={playbackNumber(event)}
               locked={locked}
               setInspect={setInspect}
@@ -309,6 +366,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
             />
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
+          (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
 
@@ -359,6 +417,61 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
   );
 }
 
+/**
+ * The reduced-motion turn summary, at most two lines: when the whole turn doesn't fit, the
+ * earliest entries fold into a leading "…" (the combat log keeps every line).
+ */
+export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [skip, setSkip] = useState(0);
+  const signature = lines.join('\n');
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof getComputedStyle !== 'function' || !el.parentElement) return;
+    const measure = () => {
+      // Measure a detached copy built from the data, so React's own nodes are never touched.
+      const probe = el.cloneNode(false) as HTMLElement;
+      probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${el.offsetWidth}px`;
+      const label = document.createElement('b');
+      label.textContent = 'This turn:';
+      const more = document.createElement('span');
+      more.className = 'summary-more';
+      more.textContent = '…';
+      const items = lines.map(text => { const span = document.createElement('span'); span.textContent = text; return span; });
+      probe.append(label, ' ', more, ...items);
+      el.parentElement!.append(probe);
+      const style = getComputedStyle(probe);
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35;
+      let next = 0;
+      const show = (n: number) => { more.style.display = n > 0 ? '' : 'none'; items.forEach((item, i) => { item.style.display = i < n ? 'none' : ''; }); };
+      show(0);
+      while (next < items.length - 1 && probe.offsetHeight > lineHeight * 2.5) show(++next);
+      probe.remove();
+      setSkip(current => current === next ? current : next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
+    observer.observe(el.parentElement);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [signature]);
+  const shown = lines.slice(Math.min(skip, Math.max(0, lines.length - 1)));
+  return (
+    <span className="turn-summary" ref={box}>
+      <b>This turn:</b>{' '}
+      {shown.length < lines.length && <span className="summary-more" title="Earlier events are in the combat log">…</span>}
+      {lines.length ? shown.map((line, i) => <span key={lines.length - shown.length + i} className={i === shown.length - 1 && latest ? 'is-latest' : undefined}>{line}</span>) : <span>…</span>}
+    </span>
+  );
+}
+
+/** A small non-colour mark on whoever dealt the blow, on the edge facing the other side. */
+function attackerBadge(attr: Attribution | null, uid: string) {
+  if (!attr || attr.source !== uid || !(attr.role === 'attack' || attr.role === 'return' || attr.role === 'guard')) return null;
+  return <span className={`attacker-badge${attr.role === 'return' ? ' is-return' : ''}`} aria-hidden="true">{attr.role === 'return' ? '✹' : '⚔\uFE0E'}</span>;
+}
+
 interface RowProps {
   layer: Layer;
   fight: FightState;
@@ -373,12 +486,22 @@ interface RowProps {
   onAlly: (a: Ally) => void;
   onFoe: (f: Foe) => void;
   event?: TurnEvent;
+  attr: Attribution | null;
+  nudging: boolean;
   number: string | null;
   locked: boolean;
   setInspect: React.Dispatch<React.SetStateAction<InspectState | null>>;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, number, locked, setInspect }: RowProps) {
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, attr, nudging, number, locked, setInspect }: RowProps) {
+  /** The cue drawn over the target's upper portrait: the number, "Guarded" or the KO mark. */
+  const cue = (uid: string, side: 'ally' | 'foe') => {
+    if (!event || event.target !== uid) return null;
+    if (attr?.role === 'guard') return <span className="playback-cue playback-guarded">Guarded</span>;
+    if (attr?.role === 'ko') return <span className="playback-cue playback-ko">{side === 'ally' ? 'Knocked out' : 'Driven off'}</span>;
+    if (!number) return null;
+    return <span className={`playback-cue playback-number ${(event.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>;
+  };
   const preview = (unit: InspectUnit, anchor: HTMLElement) => setInspect(current => current?.pinned ? current : { unit, anchor, pinned: false });
   const leave = () => setInspect(current => current?.pinned ? current : null);
   const pin = (unit: InspectUnit, anchor: HTMLElement) => setInspect({ unit, anchor, pinned: true });
@@ -424,7 +547,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           <button
             type="button"
             disabled={locked}
-            className={`tok${event?.source === ally.uid ? ' playback-attacker' : ''}${event?.target === ally.uid && event.kind === 'knockout' ? ' playback-depart' : ''} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
+            data-uid={ally.uid}
+            className={`tok${playbackClasses(attr, ally.uid, nudging)} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
@@ -439,9 +563,10 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
               snatchLabel={snatchLabel}
               keywords={[...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(ally.guard > 0 ? [{ label: 'Guard', className: 'guard' }] : [])]}
-              playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+              playback={cue(ally.uid, 'ally')}
             />
           </button>
+          {attackerBadge(attr, ally.uid)}
           <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
@@ -458,7 +583,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           <button
             type="button"
             disabled={locked}
-            className={`tok${event?.source === foe.uid && event.kind !== 'advance' ? ' playback-attacker' : ''}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''}${event?.target === foe.uid && event.kind === 'drivenOff' ? ' playback-depart' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
+            data-uid={foe.uid}
+            className={`tok${playbackClasses(attr, foe.uid, nudging)}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
@@ -471,9 +597,10 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
                 {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
               </span>}
-              playback={event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
+              playback={cue(foe.uid, 'foe')}
             />
           </button>
+          {attackerBadge(attr, foe.uid)}
           <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
