@@ -28,6 +28,16 @@ import tansy from '../art/tansy.svg';
 import thimbleHelm from '../art/thimbleHelm.svg';
 import thistledown from '../art/thistledown.svg';
 import wick from '../art/wick.svg';
+import moss from '../art/moss.svg';
+import fern from '../art/fern.svg';
+import quill from '../art/quill.svg';
+import rowan from '../art/rowan.svg';
+import windfall from '../art/windfall.svg';
+import weasel from '../art/weasel.svg';
+import shieldback from '../art/shieldback.svg';
+import puffcap from '../art/puffcap.svg';
+import stalk from '../art/stalk.svg';
+import motherMorel from '../art/motherMorel.svg';
 import type { CardDef, Layer } from '../game/types';
 
 // Painted art is keyed by card id (or a card's `art` key). Everything else gets a
@@ -39,10 +49,11 @@ const ART: Record<string, string> = {
   sorrel, tansy, thimbleHelm, thistledown, wick,
   buttonShield, woolCloak, latchHammer, bottlecapBuckler, hazelSling,
   thrownAcorn, forage, rallyCall, brambleSnare, hedgeMend, gust,
+  moss, fern, quill, rowan, windfall,
 };
 
 // Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
-const ENEMY_ART: Record<string, string> = { bindweed, glint };
+const ENEMY_ART: Record<string, string> = { bindweed, glint, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {
   return key ? (ART[key] ?? null) : null;
