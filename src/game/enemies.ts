@@ -88,6 +88,11 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'weasel', layer: 'canopy', slot: 0 }, { defId: 'weasel', layer: 'floor', slot: 0 },
     { defId: 'weasel', layer: 'roots', slot: 0 },
   ] },
+  sunkenHollow: { id: 'sunkenHollow', name: 'Sunken hollow', hazelnuts: 16,
+    rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'], rewardLabel: 'uncommon card', enemies: [
+      { defId: 'weasel', layer: 'canopy', slot: 0 }, { defId: 'shieldback', layer: 'understory', slot: 0 },
+      { defId: 'puffcap', layer: 'understory', slot: 2 }, { defId: 'weasel', layer: 'roots', slot: 0 },
+    ] },
   morelsRing: { id: 'morelsRing', name: "Morel's ring", hazelnuts: 0, boss: true, enemies: [
     { defId: 'stalk', layer: 'understory', slot: 0 }, { defId: 'motherMorel', layer: 'understory', slot: 2 },
     { defId: 'weasel', layer: 'floor', slot: 0 }, { defId: 'barnRat', layer: 'roots', slot: 0 },

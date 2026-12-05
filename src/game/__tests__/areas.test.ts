@@ -36,7 +36,53 @@ describe('area plans', () => {
     expect(new Set(fork).size).toBe(2);
     expect(fork.every(id => ['sporeRing', 'beetleWall', 'weaselRun'].includes(id!))).toBe(true);
     expect(map.filter(n => n.col === 2)).toHaveLength(2);
-    expect(map.filter(n => n.col === 3)).toMatchObject([{ encounterId: 'morelsRing', time: 'night', kind: 'boss' }]);
+    expect(map.filter(n => n.col === 5)).toMatchObject([{ encounterId: 'morelsRing', time: 'night', kind: 'boss' }]);
+  });
+
+  it('links all eleven nodes into eight complete routes', () => {
+    const map = buildAreaMap('wildwood', new Rng(7));
+    expect(map).toHaveLength(11);
+    const byId = new Map(map.map(node => [node.id, node]));
+    for (const node of map) for (const id of node.next!) {
+      expect(byId.get(id)?.col).toBe(node.col + 1);
+    }
+    const paths: typeof map[] = [];
+    const walk = (path: typeof map) => {
+      const node = path[path.length - 1];
+      if (!node.next!.length) { paths.push(path); return; }
+      for (const id of node.next!) walk([...path, byId.get(id)!]);
+    };
+    walk([byId.get('c0r0')!]);
+    expect(new Set(paths.flat().map(node => node.id)).size).toBe(map.length);
+    expect(paths).toHaveLength(8);
+    expect(paths.every(path => path.length === 6 && path.at(-1)?.encounterId === 'morelsRing')).toBe(true);
+    expect(paths.map(path => path.filter(node => node.kind === 'fight').length).sort()).toEqual([2, 2, 3, 3, 3, 3, 4, 4]);
+    expect(['c1r0', 'c1r1', 'c4r0'].map(id => byId.get(id)!.encounterId).sort()).toEqual(['beetleWall', 'sporeRing', 'weaselRun']);
+    const run = newWildwoodRun(7);
+    run.path = ['c0r0', 'c1r1', 'c2r1'];
+    expect(nextChoices(run).map(n => n.id)).toEqual(['c3r1', 'c3r2']);
+  });
+
+  it('uses the Sunken hollow reward pool with the three-acorn limit', () => {
+    const encounter = ENCOUNTERS.sunkenHollow;
+    expect(encounter).toMatchObject({ hazelnuts: 16, rewardLabel: 'uncommon card', rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'] });
+    const original = CARDS.quill;
+    CARDS.quill = { ...original, cost: 4 };
+    try {
+      for (let seed = 1; seed <= 20; seed++) {
+        const run = newWildwoodRun(seed);
+        run.map = [{ id: 'test', col: 0, kind: 'fight', time: 'day', encounterId: 'sunkenHollow' }];
+        const fight = chooseNode(run, 'test');
+        fight.fight!.foes = [{ ...fight.fight!.foes[0], health: 1 }];
+        fight.fight!.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
+        const reward = fightAction(fight, { type: 'play', handIndex: 0, target: { foeUid: fight.fight!.foes[0].uid } }).screen;
+        if (reward.type !== 'reward') throw new Error('Expected reward');
+        expect(reward.hazelnuts).toBe(16);
+        expect(reward.choices).toHaveLength(3);
+        expect(new Set(reward.choices).size).toBe(3);
+        expect(reward.choices.every(id => encounter.rewardPool!.includes(id) && CARDS[id].cost <= 3)).toBe(true);
+      }
+    } finally { CARDS.quill = original; }
   });
 });
 

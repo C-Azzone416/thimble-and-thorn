@@ -57,6 +57,8 @@ export interface MapNode {
   kind: StopKind;
   time: TimeOfDay;
   encounterId?: string;
+  next?: string[];
+  lane?: 'boardwalk' | 'water' | 'reed';
 }
 
 export type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
@@ -101,6 +103,8 @@ export interface RunState {
  * fights from it, so the branches never repeat and replay the same for a given seed.
  */
 type AreaColumn = { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean };
+type PlanNode = { id: string; col: number; lane: NonNullable<MapNode['lane']>; kind: StopKind; encounter?: string; pool?: [string, number]; fixedTime?: TimeOfDay; next: string[] };
+type LinkedPlan = { nodes: PlanNode[]; pools: Record<string, string[]> };
 
 const HEDGE_PLAN: AreaColumn[] = [
   { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
@@ -117,12 +121,22 @@ export const AREAS = {
   },
   wildwood: {
     name: 'The Wildwood',
-    plan: [
-      { kinds: ['fight'], encounters: ['mossyHollow'], fixedTime: 'dawn' },
-      { encounterPool: ['sporeRing', 'beetleWall', 'weaselRun'] },
-      { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
-      { kinds: ['boss'], encounters: ['morelsRing'], fixedTime: 'night' },
-    ] as AreaColumn[],
+    plan: {
+      pools: { encounters: ['sporeRing', 'beetleWall', 'weaselRun'] },
+      nodes: [
+        { id: 'c0r0', col: 0, lane: 'water', kind: 'fight', encounter: 'mossyHollow', fixedTime: 'dawn', next: ['c1r0', 'c1r1'] },
+        { id: 'c1r0', col: 1, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 0], next: ['c2r0'] },
+        { id: 'c1r1', col: 1, lane: 'reed', kind: 'fight', pool: ['encounters', 1], next: ['c2r1'] },
+        { id: 'c2r0', col: 2, lane: 'boardwalk', kind: 'trader', next: ['c3r0', 'c3r1'] },
+        { id: 'c2r1', col: 2, lane: 'reed', kind: 'lostFound', next: ['c3r1', 'c3r2'] },
+        { id: 'c3r0', col: 3, lane: 'boardwalk', kind: 'rest', next: ['c4r0', 'c4r1'] },
+        { id: 'c3r1', col: 3, lane: 'water', kind: 'fight', encounter: 'sunkenHollow', next: ['c4r0', 'c4r1'] },
+        { id: 'c3r2', col: 3, lane: 'reed', kind: 'rest', next: ['c4r0', 'c4r1'] },
+        { id: 'c4r0', col: 4, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 2], next: ['c5r0'] },
+        { id: 'c4r1', col: 4, lane: 'reed', kind: 'lostFound', next: ['c5r0'] },
+        { id: 'c5r0', col: 5, lane: 'water', kind: 'boss', encounter: 'morelsRing', fixedTime: 'night', next: [] },
+      ],
+    } as LinkedPlan,
     rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood', bossName: 'Mother Morel',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
@@ -140,8 +154,18 @@ function rewardPoolFor(run: RunState) {
 }
 
 export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
+  const plan = AREAS[area].plan;
+  if (!Array.isArray(plan)) {
+    const pools = Object.fromEntries(Object.entries(plan.pools).map(([key, pool]) => [key, rng.shuffle(pool)]));
+    return plan.nodes.map(node => ({
+      id: node.id, col: node.col, lane: node.lane, kind: node.kind,
+      time: node.fixedTime ?? rng.pick(TIMES),
+      ...(node.encounter || node.pool ? { encounterId: node.encounter ?? pools[node.pool![0]][node.pool![1]] } : {}),
+      next: [...node.next],
+    }));
+  }
   const nodes: MapNode[] = [];
-  AREAS[area].plan.forEach((col, colIdx) => {
+  plan.forEach((col, colIdx) => {
     let entries: { kind: StopKind; encounterId?: string }[];
     if (col.encounterPool) {
       // sample() already returns its picks in random order.
@@ -174,6 +198,8 @@ export function currentCol(run: RunState): number {
 }
 
 export function nextChoices(run: RunState): MapNode[] {
+  const last = run.map.find(n => n.id === run.path[run.path.length - 1]);
+  if (last?.next) return last.next.map(id => run.map.find(n => n.id === id)!).filter(Boolean);
   const col = currentCol(run) + 1;
   return run.map.filter((n) => n.col === col);
 }
@@ -327,7 +353,8 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
-      const choices = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
+      const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
+      const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
