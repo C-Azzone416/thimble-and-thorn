@@ -70,6 +70,7 @@ export type Screen =
   | { type: 'lostFound'; nodeId: string; choices: string[] }
   | { type: 'rest'; nodeId: string }
   | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
+  | { type: 'transition' }
   | { type: 'victory' }
   | { type: 'defeat' };
 
@@ -109,7 +110,7 @@ const HEDGE_PLAN: AreaColumn[] = [
 export const AREAS = {
   hedge: {
     name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
-    boardBackground: 'forestTiers', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
+    boardBackground: 'forest-tiers', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
     name: 'The Wildwood',
@@ -119,15 +120,20 @@ export const AREAS = {
       { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
       { kinds: ['boss'], encounters: ['morelsRing'], fixedTime: 'night' },
     ] as AreaColumn[],
-    rewardPool: draftableCards, boardBackground: 'forestTiers',
+    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
 };
 
 export type AreaId = keyof typeof AREAS;
 
+export function areaFor(run: RunState) {
+  return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
+}
+
 function rewardPoolFor(run: RunState) {
-  return (Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge).rewardPool();
+  const pool = areaFor(run).rewardPool;
+  return typeof pool === 'function' ? pool() : pool.filter(id => CARDS[id]).map(id => CARDS[id]);
 }
 
 export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
@@ -197,6 +203,17 @@ export function newRun(seed: number): RunState {
   run.map = buildHedgeMap(rng);
   run.rng = rng.state;
   run.deck = STARTING_DECK.map((id) => makeCard(run, id));
+  return run;
+}
+
+export function newWildwoodRun(seed: number): RunState {
+  const run = newRun(seed);
+  run.area = AREAS.wildwood.name;
+  const rng = new Rng(seed);
+  run.map = buildAreaMap('wildwood', rng);
+  run.rng = rng.state;
+  run.hazelnuts = 20;
+  for (const id of ['wick', 'hush', 'clover', 'rallyCall', 'hazelSling']) run.deck.push(makeCard(run, id));
   return run;
 }
 
@@ -301,7 +318,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     run.fightsWon += 1;
     const encounter = ENCOUNTERS[fight.encounterId];
     if (encounter.boss) {
-      run.screen = { type: 'victory' };
+      run.screen = { type: encounter.id === 'glintsHoard' ? 'transition' : 'victory' };
     } else {
       const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
@@ -310,6 +327,17 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
+  return run;
+}
+
+export function enterWildwood(prev: RunState): RunState {
+  if (prev.screen.type !== 'transition') throw new Error('Not ready to enter the Wildwood.');
+  const run = structuredClone(prev);
+  run.area = AREAS.wildwood.name;
+  run.map = withRng(run, rng => buildAreaMap('wildwood', rng));
+  run.path = [];
+  run.fight = null;
+  run.screen = { type: 'map' };
   return run;
 }
 

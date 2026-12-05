@@ -2,7 +2,7 @@ import { botRun } from './bot';
 import { newRun } from './run';
 
 /** Totals cover all runs; fight lengths include wins and losses. Seeds start at 1. */
-export function balanceStats(seeds = 120) {
+export function balanceStats(seeds = 120, options: { areas: 'hedge' | 'both' } = { areas: 'hedge' }) {
   let wins = 0, bossHealth = 0, bossVisits = 0, hazelnutsEarned = 0, hazelnutsSpent = 0;
   const lossesByEncounter: Record<string, number> = {};
   const turns: Record<string, { total: number; fights: number; healthLost: number }> = {};
@@ -29,8 +29,8 @@ export function balanceStats(seeds = 120) {
         entry.healthLost += entryHealth - after.fight.burdock.health;
         if (after.screen.type === 'defeat') lossesByEncounter[id] = (lossesByEncounter[id] ?? 0) + 1;
       }
-    });
-    if (end.screen.type === 'victory') wins++;
+    }, undefined, options.areas);
+    if (end.screen.type === 'victory' || (options.areas === 'hedge' && end.screen.type === 'transition')) wins++;
     else if (end.screen.type !== 'defeat') throw new Error(`Bot run ${seed} did not finish`);
   }
   const avgTurnsByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.total / data.fights]));

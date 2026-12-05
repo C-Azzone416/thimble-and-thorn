@@ -1,6 +1,6 @@
 import { effectiveDef } from './cards';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
-import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import { chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
@@ -85,13 +85,17 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void, areas: 'hedge' | 'both' = 'both'): RunState {
   let run = start;
   for (let step = 0; step < maxSteps; step++) {
     const before = run;
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
-    if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
+    if (s.type === 'transition') {
+      if (areas === 'hedge') return run;
+      run = enterWildwood(run);
+    }
+    else if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
     else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction);
     else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
     else if (s.type === 'rest') {

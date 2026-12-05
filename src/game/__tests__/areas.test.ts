@@ -3,7 +3,10 @@ import fixture from './hedge-maps.json';
 import { ENCOUNTERS } from '../enemies';
 import { startFight } from '../fight';
 import { Rng } from '../rng';
-import { buildAreaMap, newRun } from '../run';
+import { STARTING_DECK } from '../cards';
+import { botRun } from '../bot';
+import { balanceStats } from '../balance';
+import { AREAS, buildAreaMap, enterWildwood, loadRun, newRun, newWildwoodRun, type RunState } from '../run';
 
 describe('area plans', () => {
   it('preserves the captured Hedge maps and RNG state', () => {
@@ -23,6 +26,55 @@ describe('area plans', () => {
     expect(fork.every(id => ['sporeRing', 'beetleWall', 'weaselRun'].includes(id!))).toBe(true);
     expect(map.filter(n => n.col === 2)).toHaveLength(2);
     expect(map.filter(n => n.col === 3)).toMatchObject([{ encounterId: 'morelsRing', time: 'night', kind: 'boss' }]);
+  });
+});
+
+describe('two-area runs', () => {
+  it('carries the run through the transition and replays after saves', () => {
+    const checkpoints: RunState[] = [];
+    const play = (start: RunState) => botRun(start, 2000, undefined, (before, after) => {
+      if ((after.screen.type === 'transition' && before.screen.type === 'fight') ||
+          (after.area === AREAS.wildwood.name && before.screen.type === 'map' && after.screen.type === 'fight')) {
+        checkpoints.push(after);
+      }
+    });
+    const seed = Array.from({ length: 120 }, (_, i) => i + 1).find(n => botRun(newRun(n)).screen.type === 'victory');
+    expect(seed).toBeDefined();
+    const result = play(newRun(seed!));
+    expect(result.screen.type).toBe('victory');
+    expect(result.fight?.encounterId).toBe('morelsRing');
+    expect(play(newRun(seed!))).toEqual(result);
+    const transition = checkpoints.find(r => r.screen.type === 'transition')!;
+    expect(transition).toBeDefined();
+    const savedTransition = loadRun(JSON.stringify(transition))!;
+    const next = enterWildwood(savedTransition);
+    expect(next.deck).toEqual(transition.deck);
+    expect(next.burdock).toEqual(transition.burdock);
+    expect(next.hazelnuts).toBe(transition.hazelnuts);
+    expect(next.path).toEqual([]);
+    expect(next.fight).toBeNull();
+    expect(botRun(savedTransition)).toEqual(result);
+    const wildwood = checkpoints.find(r => r.area === AREAS.wildwood.name && r.screen.type === 'fight')!;
+    expect(wildwood).toBeDefined();
+    expect(botRun(loadRun(JSON.stringify(wildwood))!)).toEqual(result);
+  });
+
+  it('starts the private Wildwood run with its fixed deck and resources', () => {
+    const run = newWildwoodRun(123);
+    expect(run).toEqual(newWildwoodRun(123));
+    expect(run.map).toEqual(buildAreaMap('wildwood', new Rng(123)));
+    expect(run.deck.map(c => c.defId)).toEqual([...STARTING_DECK, 'wick', 'hush', 'clover', 'rallyCall', 'hazelSling']);
+    expect(run.burdock).toEqual({ health: 24, maxHealth: 24 });
+    expect(run.hazelnuts).toBe(20);
+    expect(run.acornPouch).toBe(false);
+    expect(loadRun(JSON.stringify(run))).toEqual(run);
+  });
+
+  it('allows balance measurements for either route', () => {
+    const hedge = balanceStats(10, { areas: 'hedge' });
+    const both = balanceStats(10, { areas: 'both' });
+    expect(hedge.appearancesByEncounter.morelsRing).toBeUndefined();
+    expect(both.appearancesByEncounter.morelsRing).toBeGreaterThan(0);
   });
 });
 

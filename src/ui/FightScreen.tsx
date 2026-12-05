@@ -31,6 +31,7 @@ type Selection =
 
 interface Props {
   fight: FightState;
+  boardBackground?: string;
   carriedOver?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
@@ -69,7 +70,9 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
   return out;
 }
 
-export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
+
+export function FightScreen({ fight, boardBackground = 'forest-tiers', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -322,7 +325,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
             <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
             <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
           </div>
-          <div className="board-grid board-rows" style={{ backgroundImage: `url("${forestTiers}")` }}>
+          <div className="board-grid board-rows" style={{ backgroundImage: `url("${backgrounds[`../art/${boardBackground}.svg`] ?? forestTiers}")` }}>
           {LAYERS.map((layer) => (
             <Row
               key={layer}

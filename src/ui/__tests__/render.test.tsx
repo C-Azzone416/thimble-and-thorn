@@ -1,7 +1,7 @@
 import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { App, EndScreen } from '../../App';
+import { App, EndScreen, debugStart } from '../../App';
 import { botTurn } from '../../game/bot';
 import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
@@ -13,6 +13,14 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScre
 const noop = () => {};
 
 describe('screens render without errors', () => {
+  it('recognizes the private Wildwood URL and uses its seed', () => {
+    const run = debugStart('?start=wildwood&seed=123')!;
+    expect(run.area).toBe('The Wildwood');
+    expect(run.seed).toBe(123);
+    expect(debugStart('?seed=123')).toBeNull();
+    const victory = renderToString(<EndScreen won run={run} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
+    expect(victory).toContain('The Wildwood is safe!');
+  });
   it('marks only the snatched ally until the next turn, including unparseable events', () => {
     const run = newRun(21);
     const fight = chooseNode(run, nextChoices(run)[0].id).fight!;
