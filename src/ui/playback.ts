@@ -29,9 +29,15 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
         const ally = createAlly(emerged.uid, structuredClone(emerged.card), host.layer, host.slot);
         state.allies.push({ ...ally, health: event.amount ?? ally.maxHealth });
       }
-    } else if (event.kind === 'summon') {
+    } else if (event.kind === 'summon' || event.kind === 'regrow') {
       const summoned = after.foes.find(f => f.uid === event.target);
-      if (summoned) state.foes.push({ ...summoned, health: event.amount ?? summoned.health });
+      if (summoned) {
+        const copy = { ...summoned, health: event.amount ?? summoned.health };
+        if (event.kind === 'regrow') {
+          const index = state.foes.findIndex(f => f.layer === summoned.layer);
+          state.foes.splice(index < 0 ? state.foes.length : index, 0, copy);
+        } else state.foes.push(copy);
+      }
     } else if (event.amount !== undefined) {
       if (ally) ally.health += event.amount;
       else if (foe) foe.health += event.amount;
@@ -74,6 +80,7 @@ export interface Attribution {
 export function attribution(event: TurnEvent): Attribution {
   switch (event.kind) {
     case 'strike': return { role: 'attack', source: event.source, target: event.target, motion: event.source !== null && event.target !== null };
+    case 'spores': return { role: 'attack', source: event.source, target: event.target, motion: false };
     case 'prickly': return { role: 'return', source: event.source, target: event.target, motion: false };
     case 'guard': return { role: 'guard', source: event.source, target: event.target, motion: false };
     case 'knockout':
@@ -143,6 +150,9 @@ export function turnSummary(before: FightState, after: FightState): SummaryLine[
 function summaryText(event: TurnEvent, from: string, to: string, gear: string | undefined): string | null {
   switch (event.kind) {
     case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
+    case 'spores': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)} (spores)`;
+    case 'braced': return `${to} braces`;
+    case 'regrow': return `${from} grows a Stalk`;
     case 'prickly': return `${from} → ${to} ${-(event.amount ?? 0)} (prickles)`;
     case 'guard': return `${from} → ${to} (guarded)`;
     case 'knockout': return `${to} knocked out`;

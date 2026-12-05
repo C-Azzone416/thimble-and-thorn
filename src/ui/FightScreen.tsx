@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, REGROW_EVERY, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
@@ -601,7 +601,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: trait[0].toUpperCase() + trait.slice(1), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
-                {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+                {def.traits.includes('regrow') ? `Regrows in ${REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}` : intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
               </span>}
               playback={cue(foe.uid, 'foe')}
             />

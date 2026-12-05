@@ -27,4 +27,7 @@ export const ENEMY_TRAIT_HELP = {
   hoard: '+1 attack each time a magpie snatches gear.',
   creeping: 'Grows +1 health after each enemy turn.',
   captain: 'Every third turn, calls a magpie into the row with the most room.',
+  braced: 'Takes 1 less damage from each hit, to a minimum of 0.',
+  spores: 'Never strikes. After each enemy turn, deals 1 damage to the front creature in its row, or Burdock if the row is empty.',
+  regrow: 'Never strikes. Every third enemy turn, grows a Stalk in front if none stands there, then deals 1 damage to the front creature of each occupied row.',
 };

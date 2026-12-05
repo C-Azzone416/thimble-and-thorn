@@ -15,6 +15,11 @@ export const ENEMIES: Record<string, EnemyDef> = {
     id: 'barnRat', name: 'Barn rat', species: 'Raider', attack: 3, health: 3, traits: [],
     text: 'Hungry and bold.',
   },
+  weasel: { id: 'weasel', name: 'Weasel', species: 'Weasel', attack: 3, health: 3, traits: [], text: 'Quick and fierce.' },
+  shieldback: { id: 'shieldback', name: 'Shieldback', species: 'Stag beetle', attack: 2, health: 7, traits: ['braced'], text: 'Braced: takes 1 less damage from each hit.' },
+  puffcap: { id: 'puffcap', name: 'Puffcap', species: 'Fungus', attack: 0, health: 4, traits: ['spores'], neverStrikes: true, text: 'Never strikes. Spores: after each enemy turn, deal 1 damage to the front creature in its row, or Burdock if empty.' },
+  stalk: { id: 'stalk', name: 'Stalk', species: 'Fungus', attack: 0, health: 5, traits: [], neverStrikes: true, text: 'Never strikes.' },
+  motherMorel: { id: 'motherMorel', name: 'Mother Morel', species: 'Fungus', attack: 0, health: 22, traits: ['regrow'], boss: true, neverStrikes: true, text: 'Never strikes. Regrow: every third turn, grow a Stalk in front if none stands there, then release spores into every occupied row.' },
   glint: {
     id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 25, traits: ['snatch', 'captain', 'hoard'], boss: true,
     text: 'Snatch. Hoard: +1 attack each time a magpie snatches gear. Every third turn, calls a magpie into the row with the most room.',
