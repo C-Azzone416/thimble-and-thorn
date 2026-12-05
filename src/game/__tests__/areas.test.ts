@@ -3,10 +3,10 @@ import fixture from './hedge-maps.json';
 import { ENCOUNTERS } from '../enemies';
 import { startFight } from '../fight';
 import { Rng } from '../rng';
-import { STARTING_DECK } from '../cards';
+import { CARDS, STARTING_DECK } from '../cards';
 import { botRun } from '../bot';
 import { balanceStats } from '../balance';
-import { AREAS, buildAreaMap, enterWildwood, loadRun, newRun, newWildwoodRun, type RunState } from '../run';
+import { AREAS, buildAreaMap, chooseNode, enterWildwood, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
 
 describe('area plans', () => {
   it('preserves the captured Hedge maps and RNG state', () => {
@@ -75,6 +75,38 @@ describe('two-area runs', () => {
     const both = balanceStats(10, { areas: 'both' });
     expect(hedge.appearancesByEncounter.morelsRing).toBeUndefined();
     expect(both.appearancesByEncounter.morelsRing).toBeGreaterThan(0);
+  });
+
+  it('filters Wildwood rewards and trader stock by the pouch cost rules', () => {
+    // Simulate content arriving from #99, including a four-acorn Wildwood card.
+    const original = CARDS.moss;
+    CARDS.moss = { ...CARDS.wick, id: 'moss', cost: 4 };
+    try {
+      let offeredWithPouch = false;
+      for (let seed = 1; seed <= 100; seed++) {
+        for (const owned of [false, true]) {
+          const run = newWildwoodRun(seed);
+          run.acornPouch = owned;
+          run.map = [{ id: 'trader', col: 0, kind: 'trader', time: 'day' }];
+          const screen = chooseNode(run, 'trader').screen;
+          if (screen.type !== 'trader') throw new Error('Expected trader');
+          const cards = screen.stock.filter(item => item.kind === 'card');
+          expect(cards.every(card => CARDS[card.defId].cost <= (owned ? 4 : 3))).toBe(true);
+          if (owned && cards.some(card => card.defId === 'moss')) offeredWithPouch = true;
+        }
+        const fight = chooseNode(newWildwoodRun(seed), nextChoices(newWildwoodRun(seed))[0].id);
+        fight.acornPouch = true;
+        fight.fight!.foes = [{ ...fight.fight!.foes[0], health: 1 }];
+        fight.fight!.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
+        const reward = fightAction(fight, { type: 'play', handIndex: 0, target: { foeUid: fight.fight!.foes[0].uid } }).screen;
+        if (reward.type !== 'reward') throw new Error('Expected reward');
+        expect(reward.choices.every(id => CARDS[id].cost <= 3)).toBe(true);
+      }
+      expect(offeredWithPouch).toBe(true);
+    } finally {
+      if (original) CARDS.moss = original;
+      else delete CARDS.moss;
+    }
   });
 });
 
