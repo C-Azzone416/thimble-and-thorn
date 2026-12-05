@@ -37,6 +37,16 @@ for (const size of sizes) {
   });
 }
 
+test('map background slots sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const map = readFileSync('src/art/map-wildwood.svg', 'base64');
+  const slots = [[0, 180], [1, 80], [1, 280], [2, 80], [2, 280], [3, 80], [3, 180], [3, 280], [4, 80], [4, 280], [5, 180]]
+    .map(([c, y]) => `<circle cx="${70 + 172 * c}" cy="${y}" r="45" fill="none" stroke="#e0a84e" stroke-width="1" stroke-dasharray="3 3"/><circle cx="${70 + 172 * c}" cy="${y}" r="21" fill="#f8edc6" stroke="#4e3b2a" stroke-width="2"/>`).join('');
+  await page.setContent(`<body style="margin:0;background:#141b17;color:#dfc896;font:14px Georgia,serif;padding:20px"><h3>map-wildwood.svg (1000x360) with the 11 node slots and their 45px clear circles</h3>
+<svg viewBox="0 0 1000 360" width="1200" height="432"><image href="data:image/svg+xml;base64,${map}" width="1000" height="360"/>${slots}</svg>`);
+  if (shots) await page.screenshot({ path: `${dir}/map-slots.png` });
+});
+
 test('route style sheet', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const run = newRun(21);
