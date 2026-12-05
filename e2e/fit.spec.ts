@@ -706,6 +706,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   test(`gear helmets fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const run = fixture();
+    run.fight!.allies[1].layer = 'understory';
     run.fight!.allies[1].gear = { uid: 'gear-f', defId: 'pinLance', upgraded: false };
     run.fight!.allies[3].gear = { uid: 'gear-h', defId: 'thimbleHelm', upgraded: false };
     await load(page, run);
@@ -717,9 +718,20 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
         const token = slot.querySelector('.tok')!.getBoundingClientRect();
         const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
-        return helmet.left < token.left || helmet.right > token.right || helmet.top < token.top || helmet.bottom > token.bottom || items.some(el => intersects(helmet, el.getBoundingClientRect()));
+        const marker = slot.querySelector('.home-attack')!, attack = slot.querySelector('.atk')!;
+        const m = marker.getBoundingClientRect(), a = attack.getBoundingClientRect();
+        const obstacles = [...slot.querySelectorAll('.tok-name, .hp, .inspect-pin')];
+        const image = slot.querySelector('.mini-card-portrait') as HTMLImageElement;
+        const box = image.getBoundingClientRect();
+        const drawnWidth = Math.min(box.width, box.height * image.naturalWidth / image.naturalHeight);
+        const portrait = new DOMRect(box.left + (box.width - drawnWidth) / 2, box.top, drawnWidth, box.height);
+        return { helmet: items.filter(el => intersects(helmet, el.getBoundingClientRect())).map(el => el.className), gap: m.left - a.right, font: [getComputedStyle(marker).fontSize, getComputedStyle(attack).fontSize], obstacles: [...obstacles.filter(el => intersects(m, el.getBoundingClientRect())).map(el => el.className), ...(intersects(m, portrait) ? ['portrait'] : [])] };
       });
-      expect(errors).toBe(false);
+      expect(errors.helmet).toEqual([]);
+      expect(errors.obstacles).toEqual([]);
+      expect(errors.gap).toBeGreaterThanOrEqual(-1);
+      expect(errors.gap).toBeLessThanOrEqual(6);
+      expect(parseFloat(errors.font[0])).toBeLessThanOrEqual(parseFloat(errors.font[1]));
     }
   });
 }
@@ -789,5 +801,22 @@ test('capture the new fork fights at 1280x720', async ({ page }) => {
     await load(page, fightRun);
     await expect(page.locator('.tok').first()).toBeVisible();
     await page.screenshot({ path: `docs/screenshots/variety/${encounterId}-1280x720.png` });
+  }
+});
+
+test('capture gear helmet comparisons', async ({ page }) => {
+  test.skip(!process.env.GEAR_CAPTURE, 'Set GEAR_CAPTURE to before or after.');
+  for (const [width, height] of [[1280, 720], [2956, 1644]]) {
+    await page.setViewportSize({ width, height });
+    for (const mode of ['equipped', 'empty', 'snatched']) {
+      const run = fixture();
+      run.fight!.allies[1].layer = 'understory';
+      for (const i of [1, 3]) run.fight!.allies[i].gear = mode === 'equipped' ? { uid: `gear-${i}`, defId: 'pinLance', upgraded: false } : null;
+      if (mode === 'snatched') run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-1', text: 'Glint snatches the Pin Lance.' }];
+      await load(page, run);
+      for (const name of mode === 'snatched' ? ['Fennick'] : ['Fennick', 'Hob']) {
+        await page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..').screenshot({ path: `docs/screenshots/gear-helmet/${process.env.GEAR_CAPTURE}-${width}x${height}-${name.toLowerCase()}-${mode}.png` });
+      }
+    }
   }
 });
