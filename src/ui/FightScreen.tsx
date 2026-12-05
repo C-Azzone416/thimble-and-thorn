@@ -601,7 +601,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: trait[0].toUpperCase() + trait.slice(1), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
-                {def.traits.includes('regrow') ? `Regrows in ${REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}` : intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+                {def.traits.includes('regrow') ? <>Never strikes · Regrows in {REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}</> : intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
               </span>}
               playback={cue(foe.uid, 'foe')}
             />
