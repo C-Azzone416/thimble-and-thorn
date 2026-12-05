@@ -13,6 +13,7 @@ describe('area plans', () => {
   it('preserves the captured Hedge maps and RNG state', () => {
     for (const expected of fixture) {
       const run = newRun(expected.seed);
+      expect(run.map.every(node => !('next' in node) && !('lane' in node))).toBe(true);
       expect(JSON.parse(JSON.stringify(run.map))).toEqual(expected.map);
       expect(run.rng).toBe(expected.rng);
     }
@@ -80,6 +81,12 @@ describe('area plans', () => {
     const run = newWildwoodRun(7);
     run.path = ['c0r0', 'c1r1', 'c2r1'];
     expect(nextChoices(run).map(n => n.id)).toEqual(['c3r1', 'c3r2']);
+  });
+
+  it('rejects an unlinked node in the next column', () => {
+    const run = newWildwoodRun(7);
+    run.path = ['c0r0', 'c1r0'];
+    expect(() => chooseNode(run, 'c2r1')).toThrow('That stop is not on the path ahead.');
   });
 
   it('uses the Sunken hollow reward pool with the three-acorn limit', () => {
