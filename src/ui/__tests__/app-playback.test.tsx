@@ -13,6 +13,11 @@ vi.mock('react', async (importOriginal) => {
       if (!(i in hooks.values)) hooks.values[i] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
       return [hooks.values[i], (next: unknown) => { hooks.values[i] = typeof next === 'function' ? (next as (old: unknown) => unknown)(hooks.values[i]) : next; }];
     },
+    useRef: (initial: unknown) => {
+      const i = hooks.cursor++;
+      if (!(i in hooks.values)) hooks.values[i] = { current: initial };
+      return hooks.values[i];
+    },
     useEffect: (effect: () => void | (() => void)) => {
       const i = hooks.cursor++;
       hooks.effects[i]?.();

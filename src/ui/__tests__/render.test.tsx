@@ -291,3 +291,21 @@ describe('fight teaching', () => {
     expect(view.root.findAllByType('span').find(s => s.children.join('').startsWith('Attack 4: base'))?.children.join('')).not.toMatch(/gear|den|other/);
   });
 });
+
+
+describe('read-only map', () => {
+  it('does not expose route choices or mutate the run', () => {
+    const run = newRun(21);
+    const before = structuredClone(run);
+    const view = create(<MapScreen run={run} readOnly onChoose={noop} />);
+    const nodes = view.root.findAll(node => !!node.props['data-node']);
+    expect(nodes.length).toBeGreaterThan(0);
+    for (const node of nodes) {
+      expect(node.props.onClick).toBeUndefined();
+      expect(node.props.onKeyDown).toBeUndefined();
+      expect(node.props.tabIndex).toBeUndefined();
+    }
+    view.unmount();
+    expect(run).toEqual(before);
+  });
+});
