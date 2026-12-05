@@ -979,7 +979,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* snatch cue */
 .gear-slot.snatch-cue { outline: 2px solid #a12727; outline-offset: -2px; font-weight: 700; }
 
-.gear-helmet { width: 1.4em; height: 1.4em; flex: 0 0 auto; color: #392719; }
+.gear-icon { width: 1.4em; height: 1.4em; flex: 0 0 auto; color: #392719; }
+.gear-icon .gear-sword { stroke: var(--parchment); }
 
 @container (max-height: 58px) { .tok-stats .home-attack { font-size: .6rem; } }
 
@@ -1091,7 +1092,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; line-height: 1.15; }
     .board .inspect-slot > .tok .tok-stats > .home-attack { font-size: .6rem; }
     .board .inspect-slot > .tok .burrow-badge { font-size: .56rem; line-height: 1.2; padding-block: 0; }
-    .board .inspect-slot > .tok .gear-helmet { width: 1.25em; height: 1.25em; }
+    .board .inspect-slot > .tok .gear-icon { width: 1.25em; height: 1.25em; }
   }
 }
 /* The shortest boards (1280x600) give the card body every pixel. */

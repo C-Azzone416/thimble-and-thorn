@@ -64,7 +64,7 @@ it('reflects equip, rejected second gear, and snatch on the board', () => {
   fight.acorns = 20;
   let view!: ReturnType<typeof create>;
   const render = () => act(() => { if (view) view.update(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); else view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
-  render(); expect(view.root.findAllByProps({ className: 'gear-helmet' })).toHaveLength(0);
+  render(); expect(view.root.findAllByProps({ className: 'gear-icon' })).toHaveLength(0);
   fight = playCard(fight, 0, { allyUid: 'ally' }); render();
   expect(view.root.findByProps({ 'aria-label': 'Gear: Pin Lance' }).type).toBe('svg');
   expect(() => playCard(fight, 0, { allyUid: 'ally' })).toThrow(/already carries gear/);
@@ -72,7 +72,7 @@ it('reflects equip, rejected second gear, and snatch on the board', () => {
   fight.foes = [{ uid: 'foe', defId: 'magpie', layer: 'canopy', attack: 1, health: 20, maxHealth: 20, snared: false }];
   fight.allies[0].health = 20; fight.allies[0].maxHealth = 20;
   fight = endTurn(fight); render();
-  expect(view.root.findAllByProps({ className: 'gear-helmet' })).toHaveLength(0);
+  expect(view.root.findAllByProps({ className: 'gear-icon' })).toHaveLength(0);
   expect(view.root.findByProps({ 'aria-label': "Magpie snatched Pin Lance. It's back in your deck." }).children.join('')).toContain('Snatched → deck');
   act(() => view.unmount());
 });

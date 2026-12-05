@@ -39,9 +39,8 @@ test.describe('chip fix evidence', () => {
 
   test('crops', async ({ page }) => {
     await load(page);
-    await page.locator('.tok.ally:has(.gear-helmet)').first().screenshot({ path: `${dir}/${mode}-helmet-card.png` });
-    await page.locator('.gear-helmet').first().evaluate(el => { el.style.cssText = 'width: 96px; height: 96px;'; });
-    await page.locator('.gear-helmet').first().screenshot({ path: `${dir}/${mode}-helmet-closeup.png` });
+    await page.locator('.gear-icon').first().evaluate(el => { el.style.cssText = 'width: 96px; height: 96px;'; });
+    await page.locator('.gear-icon').first().screenshot({ path: `${dir}/${mode}-gear-icon-closeup.png` });
     await page.reload();
     await page.getByRole('button', { name: 'Continue run' }).click();
     await page.evaluate(() => document.fonts.ready);
@@ -60,5 +59,13 @@ test.describe('chip fix evidence', () => {
       await page.evaluate(() => document.getAnimations().forEach(a => a.play()));
     }
     await page.getByRole('button', { name: 'Skip' }).click();
+  });
+
+  test.describe('actual size', () => {
+    test.use({ deviceScaleFactor: 1 });
+    test('gear icon card at 1x', async ({ page }) => {
+      await load(page);
+      await page.locator('.tok.ally:has(.gear-icon)').first().screenshot({ path: `${dir}/${mode}-gear-icon-card.png` });
+    });
   });
 });

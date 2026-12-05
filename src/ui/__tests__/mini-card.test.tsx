@@ -117,6 +117,6 @@ describe('keyword row', () => {
     const text = row.findAll(n => typeof n.children?.[0] === 'string').map(n => n.children.join('')).join(' ');
     expect(text).not.toMatch(/Pin Lance|Gear|damage|attack|health/i);
     expect(view.root.findAll(n => n.props.className === 'tok-sub')).toEqual([]);
-    expect(view.root.findAll(n => n.props.className === 'gear-helmet')).toHaveLength(1);
+    expect(view.root.findAll(n => n.props.className === 'gear-icon')).toHaveLength(1);
   });
 });

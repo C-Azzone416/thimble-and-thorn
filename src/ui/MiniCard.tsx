@@ -100,7 +100,7 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
     <>
       <span className="tok-heading">
         <span className="tok-name">{def.name}</span>
-        {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" fillRule="evenodd" d="M12 .8c1.6 0 2.4 1.3 2.2 3.1 3.1.9 5.3 3.6 5.3 7.1v6.2c0 1.1-.6 2-1.6 2.5L12 22l-5.9-2.3c-1-.5-1.6-1.4-1.6-2.5V11c0-3.5 2.2-6.2 5.3-7.1C9.6 2.1 10.4.8 12 .8ZM6.8 9.6v2.4h10.4V9.6H6.8Zm1.9 5v3.4h1.5v-3.4H8.7Zm2.55 0v3.4h1.5v-3.4h-1.5Zm2.55 0v3.4h1.5v-3.4h-1.5Z" /></svg>}
+        {gearSlot && <svg className="gear-icon" viewBox="-1 -1 26 26" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" d="M4 2.5H20V10C20 15.5 16.2 19.6 12 21.5C7.8 19.6 4 15.5 4 10Z" /><g className="gear-sword" fill="currentColor" strokeWidth="1.5" strokeLinejoin="round" paintOrder="stroke" transform="rotate(45 12 12)"><path d="M12 -1 13.5 1.6V15.6H10.5V1.6Z" /><rect x="7" y="15.6" width="10" height="2.6" rx="1.3" /><rect x="10.8" y="18.2" width="2.4" height="3.2" /><circle cx="12" cy="22.6" r="1.8" /></g></svg>}
         {headingBadge}
       </span>
       <KeywordRow keywords={keywords} />

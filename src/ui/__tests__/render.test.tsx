@@ -22,7 +22,7 @@ describe('screens render without errors', () => {
     const render = () => renderToString(<FightScreen fight={fight} locked={false} onAction={noop} />);
     expect(render()).toContain('aria-label="Glint snatched Thimble Helm. It&#x27;s back in your deck."');
     expect(render().match(/Snatched → deck/g)).toHaveLength(1);
-    expect(render()).not.toContain('gear-helmet');
+    expect(render()).not.toContain('gear-icon');
     fight.lastTurnEvents[0].text = 'Unexpected event text';
     expect(render()).toContain('aria-label="Gear snatched. It&#x27;s back in your deck."');
     expect(render()).toContain('Snatched → deck');
