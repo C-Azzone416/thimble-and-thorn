@@ -53,6 +53,44 @@ describe('Wildwood content', () => {
     expect(s.foes[0].health).toBe(3);
     expect(s.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'braced', target: 'shieldback' }));
   });
+  it('Braced absorbs prickles without a zero-damage playback line', () => {
+    const before = fight();
+    before.foes = [foe('shieldback', 'floor')];
+    before.allies = [createAlly('hob', card('hob'), 'floor', 0)];
+    before.allies[0].baseAttack = -1;
+    const after = endTurn(before);
+    expect(after.foes[0].health).toBe(7);
+    expect(after.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'braced', target: 'shieldback' }));
+    expect(after.lastTurnEvents!.some(e => e.kind === 'prickly')).toBe(false);
+    expect(turnSummary(before, after).some(line => line.text.includes('(prickles)'))).toBe(false);
+  });
+  it('applies Braced to Pierce carry-over and subtracts it before damage carries on', () => {
+    const initial = fight(['rowan']);
+    initial.foes = [{ ...foe('weasel', 'floor', 'front'), health: 1 }, foe('shieldback', 'floor', 'rear')];
+    const afterRear = endTurn(playCard(initial, 0));
+    expect(afterRear.foes.find(f => f.uid === 'rear')?.health).toBe(5);
+    expect(afterRear.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'strike', target: 'rear', amount: -2 }));
+    const second = fight(['rowan']);
+    second.foes = [{ ...foe('shieldback', 'floor', 'front'), health: 2 }, foe('weasel', 'floor', 'rear')];
+    const afterFront = endTurn(playCard(second, 0));
+    expect(afterFront.foes.find(f => f.uid === 'front')).toBeUndefined();
+    expect(afterFront.foes.find(f => f.uid === 'rear')?.health).toBe(2);
+    expect(afterFront.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'strike', target: 'rear', amount: -1 }));
+  });
+  it('forecasts Morel spores on regrow turns for each current front ally', () => {
+    const s = fight();
+    s.foes = [foe('motherMorel', 'understory')];
+    s.allies = [createAlly('front', card('hob'), 'floor', 0), createAlly('rear', card('hob'), 'floor', 2), createAlly('moss', card('moss'), 'roots', 0), createAlly('guarded', card('fern'), 'canopy', 0)];
+    s.allies[3].guard = 1;
+    expect(foeIntents(s).filter(i => i.kind === 'spores')).toEqual([]);
+    s.enemyTurns = 2;
+    const spores = foeIntents(s).filter(i => i.kind === 'spores');
+    expect(spores.map(i => [i.target, i.damage])).toEqual([['guarded', 0], ['front', 1], ['moss', 0]]);
+    expect(spores.every(i => i.foeUid === 'motherMorel')).toBe(true);
+    expect(spores.some(i => i.target === 'burdock' || i.target === 'rear')).toBe(false);
+    s.enemyTurns = 3;
+    expect(foeIntents(s).filter(i => i.kind === 'spores')).toEqual([]);
+  });
   it('Puffcap never strikes and spores hit the front creature or Burdock in an empty row', () => {
     let s = fight();
     s.foes = [foe('puffcap', 'floor'), foe('stalk', 'roots')];

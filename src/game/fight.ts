@@ -454,22 +454,32 @@ export interface Intent {
   kind?: 'spores';
 }
 
-/** What each enemy will do if the turn ended right now. */
+/** Current targets, before strikes or knockouts can change the front creature. */
 export function foeIntents(state: FightState): Intent[] {
-  return state.foes.map((foe) => {
-    if (enemyDef(foe.defId).traits.includes('spores')) {
+  return state.foes.flatMap((foe): Intent[] => {
+    const def = enemyDef(foe.defId);
+    if (def.traits.includes('regrow')) {
+      const idle: Intent = { foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 };
+      if ((state.enemyTurns + 1) % REGROW_EVERY !== 0) return [idle];
+      // A prior knockout can change a spore target; this forecast uses the current front.
+      return [idle, ...LAYERS.flatMap(layer => {
+        const ally = frontAlly(state, layer);
+        return ally ? [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' as const }] : [];
+      })];
+    }
+    if (def.traits.includes('spores')) {
       const ally = frontAlly(state, foe.layer);
       return ally
-        ? { foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' }
-        : { foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: 1, kind: 'spores' };
+        ? [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' }]
+        : [{ foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: 1, kind: 'spores' }];
     }
-    if (enemyDef(foe.defId).neverStrikes) return { foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 };
-    if (foe.snared) return { foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 };
+    if (def.neverStrikes) return [{ foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 }];
+    if (foe.snared) return [{ foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 }];
     const ally = frontAlly(state, foe.layer);
     if (ally) {
-      return { foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, foe.attack) };
+      return [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, foe.attack) }];
     }
-    return { foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: foe.attack };
+    return [{ foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: foe.attack }];
   });
 }
 
@@ -535,7 +545,7 @@ function foesStrike(state: FightState) {
       }
       if (allyKeywords(ally).includes('prickly')) {
         const damage = damageFoe(state, foe, 1, ally.uid, true);
-        event(state, 'prickly', ally.uid, foe.uid, `${def.name} gets a faceful of prickles.`, -damage);
+        if (damage > 0) event(state, 'prickly', ally.uid, foe.uid, `${def.name} gets a faceful of prickles.`, -damage);
       }
       if (ally.health <= 0) {
         knockOut(state, ally);
