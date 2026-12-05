@@ -1016,6 +1016,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 
   .board .inspect-slot > .tok > .tok-heading { grid-area: head; display: flex; align-items: center; gap: 3px; margin-right: 22px; background: none; }
   .board .inspect-slot > .tok .tok-name { flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none; }
+  /* Long enemy names (Mother Morel) step down a size so the whole name shows beside the portrait. */
+  .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: clamp(.6rem, 4.2cqw, 1.2rem); letter-spacing: -.01em; }
 
   /* fb3: one line of readable keyword names; blank (no outline) when there are none. */
   .board .inspect-slot > .tok > .tok-kw {
@@ -1083,12 +1085,14 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   }
   @container (max-height: 80px) and (min-width: 170px) {
     .board .inspect-slot > .tok .tok-name { font-size: .78rem; }
+    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .62rem; }
     .board .inspect-slot > .tok > .tok-kw { font-size: .62rem; }
     .board .inspect-slot > .tok > .intent { font-size: .64rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .7rem; }
   }
   @container (max-height: 66px) {
     .board .inspect-slot > .tok .tok-name { font-size: .76rem; line-height: 1.25; }
+    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .6rem; }
     .board .inspect-slot > .tok > .tok-kw { font-size: .6rem; line-height: 1.25; }
     .board .inspect-slot > .tok > .intent { font-size: .62rem; line-height: 1.25; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; line-height: 1.15; }

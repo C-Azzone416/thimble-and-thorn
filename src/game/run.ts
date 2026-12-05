@@ -111,7 +111,7 @@ const HEDGE_PLAN: AreaColumn[] = [
 export const AREAS = {
   hedge: {
     name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
-    boardBackground: 'forest-tiers', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
+    boardBackground: 'forest-tiers', place: 'hedge', bossName: 'Glint', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
     name: 'The Wildwood',
@@ -121,7 +121,7 @@ export const AREAS = {
       { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
       { kinds: ['boss'], encounters: ['morelsRing'], fixedTime: 'night' },
     ] as AreaColumn[],
-    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood',
+    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood', bossName: 'Mother Morel',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
 };

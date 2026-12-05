@@ -34,6 +34,14 @@ test('Wildwood boss fight shows Mother Morel art on the Wildwood board', async (
   const morel = page.getByRole('button', { name: /^Mother Morel,/ });
   await expect(morel).toBeVisible();
   await expect(morel.locator('img')).toHaveCount(1);
+  await expect(page.locator('.fight-title .eyebrow')).toHaveText('The Wildwood');
+  const name = morel.locator('.tok-name');
+  await expect(name).toHaveText('Mother Morel');
+  expect(await name.evaluate((el) => {
+    const token = el.closest('.tok')!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 && box.top >= token.top && box.bottom <= token.bottom && box.right <= token.right;
+  }), 'Mother Morel name is whole').toBe(true);
   expect(await bgOf(page)).toContain('forest-tiers-wildwood');
   await page.evaluate(() => document.fonts.ready);
   if (shots) await page.screenshot({ path: 'docs/screenshots/wildwood-art/boss-1280x720.png' });

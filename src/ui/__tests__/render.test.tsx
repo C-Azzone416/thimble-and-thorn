@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen, debugStart } from '../../App';
 import { botTurn } from '../../game/bot';
 import { seedFromText } from '../../game/rng';
-import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
+import { chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
 import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
@@ -138,6 +138,22 @@ describe('screens render without errors', () => {
     for (const copy of ['Thimble', 'unless they are knocked out', 'Unplayed hand cards are discarded', 'nearest row with enemies', 'role="tooltip"']) expect(html).toContain(copy);
   });
 
+  it('names the current area on the map and fight headers', () => {
+    const hedge = newRun(21);
+    const hedgeMap = renderToString(<MapScreen run={hedge} onChoose={noop} />).replaceAll('<!-- -->', '');
+    expect(hedgeMap).toContain('Choose one path through the hedge: 3 fights stand between Burdock and Glint. At each fork, the other stops are skipped.');
+    expect(hedgeMap).toContain('aria-label="Map of The Hedge"');
+    expect(renderToString(<FightScreen fight={chooseNode(hedge, nextChoices(hedge)[0].id).fight!} onAction={noop} locked={false} />)).toContain('>The Hedge<');
+    const wild = newWildwoodRun(21);
+    const wildMap = renderToString(<MapScreen run={wild} onChoose={noop} />).replaceAll('<!-- -->', '');
+    expect(wildMap).toContain('<h2>The Wildwood</h2>');
+    expect(wildMap).toContain('Choose one path through the wildwood: 2 fights stand between Burdock and Mother Morel. At each fork, the other stops are skipped.');
+    expect(wildMap).toContain('aria-label="Map of The Wildwood"');
+    expect(wildMap).not.toContain('Glint');
+    const fight = renderToString(<FightScreen fight={chooseNode(wild, nextChoices(wild)[0].id).fight!} areaName="The Wildwood" boardBackground="forest-tiers-wildwood" onAction={noop} locked={false} />);
+    expect(fight).toContain('>The Wildwood<');
+    expect(fight).not.toContain('>The Hedge<');
+  });
   it('map, fight, reward, stops and deck', () => {
     let run: RunState = newRun(21);
     expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain('The Hedge');
