@@ -100,7 +100,7 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
     <>
       <span className="tok-heading">
         <span className="tok-name">{def.name}</span>
-        {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" d="M4 13a8 8 0 0 1 16 0v2h1.5a1 1 0 0 1 0 2H17v3h-3v-3h-4v3H7v-3H2.5a1 1 0 0 1 0-2H4v-2Zm3 0h10a5 5 0 0 0-10 0Z" /></svg>}
+        {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" fillRule="evenodd" d="M12 .8c1.6 0 2.4 1.3 2.2 3.1 3.1.9 5.3 3.6 5.3 7.1v6.2c0 1.1-.6 2-1.6 2.5L12 22l-5.9-2.3c-1-.5-1.6-1.4-1.6-2.5V11c0-3.5 2.2-6.2 5.3-7.1C9.6 2.1 10.4.8 12 .8ZM6.8 9.6v2.4h10.4V9.6H6.8Zm1.9 5v3.4h1.5v-3.4H8.7Zm2.55 0v3.4h1.5v-3.4h-1.5Zm2.55 0v3.4h1.5v-3.4h-1.5Z" /></svg>}
         {headingBadge}
       </span>
       <KeywordRow keywords={keywords} />

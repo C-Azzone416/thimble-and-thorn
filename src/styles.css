@@ -423,16 +423,18 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 /* Chips: a cream digit or word on a dark pill, the thin border says what kind. */
 .playback-cue.playback-number { bottom: auto; color: #fff4e0; text-shadow: none; font-size: clamp(1.05rem, 9cqw, 1.6rem); }
 .playback-cue.is-heal { border-color: #86ef8c; background: rgba(14, 40, 22, .92); }
-.playback-guarded, .playback-ko { font-size: clamp(.72rem, 5.2cqw, 1rem); font-weight: 800; letter-spacing: .02em; }
+/* State chips centre in the card's portrait area (or the whole card without a portrait) and wrap to two lines rather than clip. */
+.playback-guarded, .playback-ko { top: 50%; translate: 0 -50%; white-space: normal; overflow-wrap: anywhere; max-width: calc(100% - 6px); padding: .08em .4em; border-radius: 10px; font-size: clamp(.6rem, 4.6cqw, .92rem); line-height: 1.12; font-weight: 800; letter-spacing: .01em; }
 .playback-guarded { border-color: #9ccbe6; background: rgba(16, 30, 42, .94); }
 .playback-ko { border-color: #ffe79a; }
 .board .inspect-slot > .tok > .playback-cue { grid-area: art; }
 /* No portrait (Barn rat): centred in the empty band between the name and the attack/HP pills. */
 .board .inspect-slot > .tok:not(:has(> .tok-art)) > .playback-cue { grid-area: auto; top: 26%; font-size: clamp(.95rem, 7cqw, 1.3rem); }
+.board .inspect-slot > .tok:not(:has(> .tok-art)) > :is(.playback-guarded, .playback-ko) { top: 58%; font-size: clamp(.7rem, 5.4cqw, 1rem); }
 /* Burdock's number sits on the den portrait. The wrapper is the portrait's own size. */
 .den-portrait-wrap { position: relative; display: inline-flex; flex: none; }
-.den-portrait-wrap > .den-cue { left: 50%; right: auto; top: 50%; translate: -50% -50%; max-width: none; margin: 0; padding: .02em .35em; font-size: 1.4rem; }
-.den-portrait-wrap > .den-cue.playback-ko { font-size: .9rem; }
+.den-portrait-wrap > .den-cue { left: 50%; right: auto; top: 50%; translate: -50% -50%; max-width: none; margin: 0; padding: 0 .28em; border-width: 1.5px; font-size: 1rem; line-height: 1.15; }
+.den-portrait-wrap > .den-cue.playback-ko { font-size: .66rem; padding: .05em .22em; border-radius: 8px; }
 @media (max-width: 480px) { .board .tok > .playback-cue { left: auto; right: 3px; top: auto; bottom: 24px; margin: 0; font-size: 1rem; } }
 .playback-log, .current-event { color: #ffe5a1; font-weight: bold; }
 /* Reduced motion: the turn in short, in the info line (fixed height, so nothing moves). */

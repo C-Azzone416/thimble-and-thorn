@@ -50,6 +50,7 @@ interface Sample {
   badges: string[];
   badgeOverlaps: string[];
   chips: { text: string; color: string; background: string; border: string }[];
+  fits: { kind: string; text: string; uid: string; inside: boolean; scrollFits: boolean; coversName: boolean }[];
 }
 
 function sample(page: Page, t: number): Promise<Sample> {
@@ -102,6 +103,20 @@ function sample(page: Page, t: number): Promise<Sample> {
         return [...outside, ...[...document.querySelectorAll('.board .tok-stats > *, .board .tok-name, .board .inspect-pin-glyph')].filter(el => hit(r, el.getBoundingClientRect())).map(el => `${el.closest('.inspect-slot')!.querySelector('.tok')!.getAttribute('data-uid')} ${el.className}`)];
       }),
       badges: [...document.querySelectorAll('.attacker-badge')].map(b => b.parentElement!.querySelector('.tok')!.getAttribute('data-uid')!),
+      fits: [...document.querySelectorAll<HTMLElement>('.playback-cue')].map(cue => {
+        // Every chip kind sits wholly inside its card (or the den panel) and never clips its own text.
+        const card = cue.closest<HTMLElement>('.den, .tok')!;
+        const r = cue.getBoundingClientRect(), box = card.getBoundingClientRect();
+        const isDen = card.classList.contains('den');
+        const kind = (isDen ? 'den-' : '') + (cue.classList.contains('playback-ko') ? 'ko' : cue.classList.contains('playback-guarded') ? 'guarded' : cue.classList.contains('is-heal') ? 'heal' : 'damage');
+        const name = card.querySelector('.tok-name');
+        return {
+          kind, text: cue.textContent!, uid: card.getAttribute('data-uid') ?? 'den',
+          inside: r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1,
+          scrollFits: cue.scrollWidth <= cue.clientWidth + 1,
+          coversName: !isDen && !!name && hit(r, textRect(name)),
+        };
+      }),
       chips: [...document.querySelectorAll<HTMLElement>('.playback-cue')].map(c => { const st = getComputedStyle(c); return { text: c.textContent!, color: st.color, background: st.backgroundColor, border: st.borderTopColor }; }),
     };
   }, t);
@@ -274,3 +289,27 @@ test.describe('2956x1644 combat attribution', () => {
     }
   });
 });
+
+// Chips never clip (first-time-player check of 9ade118): at every laptop-to-retina size, each kind
+// of playback chip in the busy turn is wholly inside its card or the den, its text fits, and a
+// state chip never covers the card's name.
+for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
+  test.describe(`${width}x${height} chip fit`, () => {
+    test.use({ viewport: { width, height } });
+
+    test('every chip kind is inside its card or den, unclipped, clear of the name', async ({ page }) => {
+      await load(page, busyTurnRun());
+      const samples = await playTurn(page);
+      const fits = samples.flatMap(s => s.fits.map(f => ({ ...f, t: s.t })));
+      const kinds = new Set(fits.map(f => f.kind));
+      for (const kind of ['damage', 'ko', 'guarded', 'den-damage']) expect(kinds, `kinds seen: ${[...kinds]}`).toContain(kind);
+      for (const f of fits) {
+        expect(f.inside, `${f.kind} "${f.text}" on ${f.uid} outside its card at ${f.t}ms`).toBe(true);
+        expect(f.scrollFits, `${f.kind} "${f.text}" on ${f.uid} clips its own text at ${f.t}ms`).toBe(true);
+        if (f.kind === 'ko' || f.kind === 'guarded') expect(f.coversName, `${f.kind} "${f.text}" covers ${f.uid}'s name at ${f.t}ms`).toBe(false);
+      }
+      // The den chip sits inside .den.
+      expect(fits.filter(f => f.kind.startsWith('den-')).every(f => f.inside)).toBe(true);
+    });
+  });
+}
