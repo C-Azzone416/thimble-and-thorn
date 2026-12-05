@@ -210,7 +210,7 @@ test('token chips remain visible as the viewport grows', async ({ page }) => {
       expect.soft(chips[i], `token ${i}: chips from ${previousSize} must remain at ${size}`).toEqual(expect.arrayContaining(previous[i]));
     }
     if (width >= 1920) {
-      await expect.soft(page.locator('.tok.ally .gear-helmet').first(), `gear helmet at ${size}`).toBeVisible();
+      await expect.soft(page.locator('.tok.ally .gear-icon').first(), `gear helmet at ${size}`).toBeVisible();
     }
     previous = chips;
     previousSize = size;
@@ -712,10 +712,10 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     await load(page, run);
     for (const name of ['Fennick', 'Hob']) {
       const slot = page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..');
-      await expect(slot.locator('.gear-helmet')).toBeVisible();
-      if (width === 1280 && height === 720) expect((await slot.locator('.gear-helmet').boundingBox())!.height).toBeGreaterThanOrEqual(14);
+      await expect(slot.locator('.gear-icon')).toBeVisible();
+      if (width === 1280 && height === 720) expect((await slot.locator('.gear-icon').boundingBox())!.height).toBeGreaterThanOrEqual(14);
       const errors = await slot.evaluate(slot => {
-        const helmet = slot.querySelector('.gear-helmet')!.getBoundingClientRect();
+        const helmet = slot.querySelector('.gear-icon')!.getBoundingClientRect();
         const token = slot.querySelector('.tok')!.getBoundingClientRect();
         const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
@@ -743,7 +743,7 @@ for (const height of [600, 720]) {
     const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
     const errors = await slot.evaluate(slot => {
       const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
-      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-helmet, .atk, .hp, .home-attack')].flatMap(node => {
+      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-icon, .atk, .hp, .home-attack')].flatMap(node => {
         const el = node as HTMLElement, r = el.getBoundingClientRect();
         if (!r.width || !r.height) return [];
         return el.scrollWidth > el.clientWidth + 1 || (r.left < pin.right && r.right > pin.left && r.top < pin.bottom && r.bottom > pin.top) ? [el.className] : [];

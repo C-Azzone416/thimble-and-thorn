@@ -131,7 +131,7 @@ async function cardErrors(page: Page) {
     add('name', token.querySelector('.tok-name'));
     token.querySelectorAll('.tok-kw > .kw:not(.is-folded)').forEach(el => add('keyword', el));
     add('more', token.querySelector('.tok-kw > .tok-more:not(.tok-more-measure)'));
-    add('helmet', token.querySelector('.gear-helmet'), false);
+    add('helmet', token.querySelector('.gear-icon'), false);
     add('burrow', token.querySelector('.burrow-badge'), false);
     add('intent', token.querySelector('.intent'));
     add('snatch', token.querySelector('.snatch-cue'), false);
