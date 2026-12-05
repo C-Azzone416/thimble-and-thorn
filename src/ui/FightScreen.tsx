@@ -32,6 +32,7 @@ type Selection =
 interface Props {
   fight: FightState;
   boardBackground?: string;
+  areaName?: string;
   carriedOver?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
@@ -72,7 +73,7 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
 
 const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
 
-export function FightScreen({ fight, boardBackground = 'forest-tiers', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -267,7 +268,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', carriedOv
     <div className="fight" ref={root}>
       <header className="fight-head">
         <div className="fight-title">
-          <span className="eyebrow">The Hedge</span>
+          <span className="eyebrow">{areaName}</span>
           <h2>{encounter.name}</h2>
         </div>
         <span className={`time-badge t-${fight.time}`} title="Creatures with a matching Wake bonus are stronger here.">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import woodland from '../art/map-woodland.svg';
 import { ENCOUNTERS } from '../game/enemies';
-import { REST_HEAL, STOP_NAMES, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
+import { REST_HEAL, STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { StopIcon, TimeIcon } from './icons';
 
@@ -59,17 +59,19 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const paths: [MapNode, MapNode][] = [];
   for (const a of run.map) for (const b of run.map) if (b.col === a.col + 1) paths.push([a, b]);
 
+  const area = areaFor(run);
+
   return (
     <section className="map-screen">
       <div className="map-intro">
-        <h2>The Hedge</h2>
+        <h2>{area.name}</h2>
         <p>
-          Choose one path through the hedge: {fights} fights stand between Burdock and Glint. At each fork, the other stops are skipped.
+          {`Choose one path through the ${area.place}: `}{fights}{` fights stand between Burdock and ${area.bossName}. At each fork, the other stops are skipped.`}
             </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group" aria-label="Map of The Hedge">
+        <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group" aria-label={`Map of ${area.name}`}>
           <defs>
             <clipPath id="map-clip"><rect x="0" y="0" width={W} height={H} rx="18" /></clipPath>
             {TIMES.map((time) => (
