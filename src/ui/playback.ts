@@ -122,20 +122,40 @@ export interface SummaryLine {
   text: string;
 }
 
-/** The turn in short: "Fennick → Bindweed 3", "Bindweed → Burdock 2", "Pebble pricks Rat 1". */
+/**
+ * The turn in short, every event in order and one wording throughout: blows as
+ * "Attacker → Target N" (with "(prickles)" or "(guarded)"), everything else as plain words
+ * ("Bindweed grows", "Glint snatches Thimble Helm from Hob"). Only the "Turn N." marker is left out.
+ */
 export function turnSummary(before: FightState, after: FightState): SummaryLine[] {
   const name = namer(before, after);
+  const gear = new Map<string, string>();
+  for (const ally of before.allies) if (ally.gear) gear.set(ally.uid, effectiveDef(ally.gear).name);
   const lines: SummaryLine[] = [];
   (after.lastTurnEvents ?? []).forEach((event, index) => {
     const from = name(event.source), to = name(event.target);
-    let text: string | null = null;
-    if (event.kind === 'strike') text = `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
-    else if (event.kind === 'prickly') text = `${from} pricks ${to} ${-(event.amount ?? 0)}`;
-    else if (event.kind === 'guard') text = `${from} → ${to}: guarded`;
-    else if (event.kind === 'knockout') text = `${to} knocked out`;
-    else if (event.kind === 'drivenOff') text = `${to} driven off`;
-    else if (event.kind === 'fall') text = 'Burdock falls';
+    const text = summaryText(event, from, to, gear.get(event.target ?? ''));
     if (text) lines.push({ index, text });
   });
   return lines;
+}
+
+function summaryText(event: TurnEvent, from: string, to: string, gear: string | undefined): string | null {
+  switch (event.kind) {
+    case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
+    case 'prickly': return `${from} → ${to} ${-(event.amount ?? 0)} (prickles)`;
+    case 'guard': return `${from} → ${to} (guarded)`;
+    case 'knockout': return `${to} knocked out`;
+    case 'drivenOff': return `${to} driven off`;
+    case 'fall': return 'Burdock falls';
+    case 'snatch': return `${from} snatches ${gear ?? event.text.match(/snatches the (.+)\.$/)?.[1] ?? 'gear'} from ${to}`;
+    case 'growth': return `${to} grows`;
+    case 'summon': return `${from} calls a magpie`;
+    case 'hoard': return `${to} grows bolder`;
+    case 'snare': return `${to} struggles in the snare`;
+    case 'emerge': return `${to} digs out`;
+    case 'advance': return `${to} steps up`;
+    case 'clear': return 'The way is clear';
+    case 'turn': return null;
+  }
 }

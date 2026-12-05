@@ -46,6 +46,10 @@ interface Sample {
   cells: number[][];
   transformed: string[];
   summary: string | null;
+  summaryLines: number;
+  badges: string[];
+  badgeOverlaps: string[];
+  chips: { text: string; color: string; background: string; border: string }[];
 }
 
 function sample(page: Page, t: number): Promise<Sample> {
@@ -83,6 +87,16 @@ function sample(page: Page, t: number): Promise<Sample> {
       t, playing: !!document.querySelector('.hand-bar.is-playing'), caption: document.querySelector('.playback-caption')?.textContent ?? null,
       attackers: uids('.playback-attacker'), targets: uids('.playback-target'), nudging: uids('.playback-nudge'),
       cues, layout, cells, transformed, summary: document.querySelector('.turn-summary')?.textContent ?? null,
+      summaryLines: (() => {
+        const el = document.querySelector<HTMLElement>('.turn-summary');
+        return el ? Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)) : 0;
+      })(),
+      badgeOverlaps: [...document.querySelectorAll('.attacker-badge')].flatMap(badge => {
+        const r = badge.getBoundingClientRect();
+        return [...document.querySelectorAll('.board .tok-stats > *, .board .tok-name')].filter(el => hit(r, el.getBoundingClientRect())).map(el => `${el.closest('.tok')!.getAttribute('data-uid')} ${el.className}`);
+      }),
+      badges: [...document.querySelectorAll('.attacker-badge')].map(b => b.parentElement!.querySelector('.tok')!.getAttribute('data-uid')!),
+      chips: [...document.querySelectorAll<HTMLElement>('.playback-cue')].map(c => { const st = getComputedStyle(c); return { text: c.textContent!, color: st.color, background: st.backgroundColor, border: st.borderTopColor }; }),
     };
   }, t);
 }
@@ -170,6 +184,19 @@ test.describe('1280x720 combat attribution', () => {
       board = now; boxes = s.layout;
     }
     expect(samples[0].layout).toEqual(before.layout);
+    // Not colour alone: whoever is outlined as the attacker also carries the ⚔ chip.
+    for (const s of samples) expect(s.badges, `badges at ${s.t}ms`).toEqual(s.attackers);
+    // ...and the chip never hides a stat pill or name on any card.
+    for (const s of samples) expect(s.badgeOverlaps, `badge overlaps at ${s.t}ms`).toEqual([]);
+    // Numbers and labels are cream on a dark pill.
+    const chips = samples.flatMap(s => s.chips);
+    expect(chips.length).toBeGreaterThan(10);
+    for (const chip of chips) {
+      expect(chip.color, chip.text).toBe('rgb(255, 244, 224)');
+      const [r, g, b, a] = chip.background.match(/[\d.]+/g)!.map(Number);
+      expect(Math.max(r, g, b), chip.text).toBeLessThan(60);
+      expect(a, chip.text).toBeGreaterThanOrEqual(0.9);
+    }
     // Nothing is left leaning once the turn settles.
     expect(samples[samples.length - 1].transformed).toEqual([]);
   });
@@ -189,7 +216,14 @@ test.describe('1280x720 combat attribution', () => {
     const mid = samples.find(s => s.summary?.includes('Fennick → Barn rat 2'))!;
     expect(mid.caption).not.toBeNull();
     const last = samples[samples.length - 1];
-    for (const line of ['Tansy → Bindweed 3', 'Bindweed → Burdock 2', 'Glint → Hob: guarded', 'Hob pricks Glint 1', 'Tansy knocked out', 'Barn rat → Burdock 2']) expect(last.summary).toContain(line);
+    // At most two lines: the latest events, with earlier ones folded into "…" (the log keeps them).
+    for (const s of samples) expect(s.summaryLines, `summary lines at ${s.t}ms: ${s.summary}`).toBeLessThanOrEqual(2);
+    expect(last.summary).toMatch(/^This turn: …/);
+    for (const line of ['Glint snatches Thimble Helm from Hob', 'Glint grows bolder', 'Hob → Magpie 1 (prickles)', 'Barn rat → Burdock 2', 'Bindweed grows', 'Glint calls a magpie']) expect(last.summary).toContain(line);
+    expect(last.summary!.trim().endsWith('Glint calls a magpie')).toBe(true);
+    // Mid-turn the summary shows effects too, in order, never an attacker outline for them.
+    const growth = samples.find(s => s.summary?.includes('Bindweed grows'))!;
+    expect(growth.attackers).toEqual([]);
     // Still there after the turn, until the next action.
     await page.clock.runFor(2000);
     await expect(page.locator('.turn-summary')).toBeVisible();

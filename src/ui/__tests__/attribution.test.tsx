@@ -146,17 +146,65 @@ describe('combat attribution', () => {
     expect(den).toMatch(/playback-number den-cue is-damage">−2/);
   });
 
-  it('summarises the turn for reduced motion', () => {
+  it('summarises the whole busy turn in event order, one wording throughout', () => {
     const { before, after } = turns[turns.length - 1];
     const lines = turnSummary(before, after).map(l => l.text);
-    expect(lines.filter(l => l === 'Fennick → Barn rat 2')).toHaveLength(2);
-    expect(lines).toEqual(expect.arrayContaining([
-      'Fennick → Barn rat 2', 'Tansy → Bindweed 3', 'Barn rat → Burdock 2', 'Bindweed → Burdock 2', 'Fennick knocked out',
-      'Glint → Hob: guarded', 'Hob pricks Glint 1', 'Barn rat driven off', 'Tansy knocked out',
-    ]));
+    expect(lines).toEqual([
+      'Tansy → Bindweed 3', 'Fennick → Barn rat 2', 'Fennick → Barn rat 2', 'Barn rat driven off', 'Barn rat steps up',
+      'Hob → Glint 3', 'Magpie → Tansy 3', 'Tansy knocked out', 'Bindweed → Burdock 2', 'Barn rat → Fennick 3',
+      'Fennick knocked out', 'Glint → Hob (guarded)', 'Hob → Glint 1 (prickles)', 'Glint snatches Thimble Helm from Hob',
+      'Glint grows bolder', 'Magpie → Hob 3', 'Hob → Magpie 1 (prickles)', 'Barn rat → Burdock 2', 'Bindweed grows',
+      'Glint calls a magpie',
+    ]);
     const html = renderToString(<FightScreen fight={after} locked={false} summary={lines} onAction={noop} />);
     expect(html).toContain('<b>This turn:</b>');
-    expect(html).toContain('Barn rat → Burdock 2');
+    expect(html).toContain('Glint snatches Thimble Helm from Hob');
+  });
+
+  it.each(turns.map(t => [t.label, t] as const))('%s: every event but the turn marker has a summary line, in order', (_label, { before, after }) => {
+    const events = after.lastTurnEvents!;
+    const lines = turnSummary(before, after);
+    expect(lines.map(l => l.index)).toEqual(events.flatMap((e, i) => e.kind === 'turn' ? [] : [i]));
+    for (const line of lines) expect(line.text).not.toMatch(/Someone|undefined/);
+  });
+
+  it('words every event kind, with no attacker named for effects', () => {
+    const fight = busyTurnRun().fight!;
+    fight.allies[0].burrowed = { uid: 'ally-delve', card: { uid: 'c-delve', defId: 'delve', upgraded: false } };
+    const kinds: [TurnEvent, string][] = [
+      [{ kind: 'strike', source: 'ally-tansy', target: 'foe-magpie', shown: 3, amount: -3, text: '' }, 'Tansy → Magpie 3'],
+      [{ kind: 'strike', source: 'foe-magpie', target: 'burdock', shown: 3, amount: -3, text: '' }, 'Magpie → Burdock 3'],
+      [{ kind: 'prickly', source: 'ally-hob', target: 'foe-glint', amount: -1, text: '' }, 'Hob → Glint 1 (prickles)'],
+      [{ kind: 'guard', source: 'foe-glint', target: 'ally-hob', text: '' }, 'Glint → Hob (guarded)'],
+      [{ kind: 'knockout', source: null, target: 'ally-tansy', text: '' }, 'Tansy knocked out'],
+      [{ kind: 'drivenOff', source: 'foe-magpie', target: 'foe-magpie', text: '' }, 'Magpie driven off'],
+      [{ kind: 'fall', source: 'foe-magpie', target: 'burdock', amount: 1, text: '' }, 'Burdock falls'],
+      [{ kind: 'snatch', source: 'foe-glint', target: 'ally-hob', amount: -3, text: 'Glint snatches the Thimble Helm.' }, 'Glint snatches Thimble Helm from Hob'],
+      [{ kind: 'growth', source: 'foe-bindweed', target: 'foe-bindweed', amount: 1, shown: 1, text: '' }, 'Bindweed grows'],
+      [{ kind: 'summon', source: 'foe-glint', target: 'f99', amount: 4, text: '' }, 'Glint calls a magpie'],
+      [{ kind: 'hoard', source: 'foe-glint', target: 'foe-glint', text: '' }, 'Glint grows bolder'],
+      [{ kind: 'snare', source: 'foe-rat-3', target: 'foe-rat-3', text: '' }, 'Barn rat struggles in the snare'],
+      [{ kind: 'emerge', source: 'ally-tansy', target: 'ally-delve', amount: 5, text: '' }, 'Delve digs out'],
+      [{ kind: 'advance', source: 'foe-rat-2', target: 'foe-rat-2', text: '' }, 'Barn rat steps up'],
+      [{ kind: 'clear', source: null, target: null, text: '' }, 'The way is clear'],
+    ];
+    const after = { ...fight, lastTurnEvents: [...kinds.map(([e]) => e), { kind: 'turn' as const, source: null, target: null, text: 'Turn 2.' }] };
+    expect(turnSummary(fight, after).map(l => l.text)).toEqual(kinds.map(([, text]) => text));
+    for (const [event] of kinds) {
+      const attr = attribution(event);
+      if (!ATTACKS.has(event.kind)) { expect(attr.source).toBeNull(); expect(attr.motion).toBe(false); }
+    }
+  });
+
+  it('marks the attacker with a badge as well as colour', () => {
+    const { before, after } = turns[turns.length - 1];
+    const playback = startPlayback(before, after, true)!;
+    after.lastTurnEvents!.forEach((event, i) => {
+      const html = renderToString(<FightScreen fight={playbackFrame({ ...playback, index: i + 1 })} event={event} locked reducedMotion onAction={noop} />);
+      const badges = html.match(/class="attacker-badge[^"]*"/g) ?? [];
+      expect(badges, event.text).toHaveLength(ATTACKS.has(event.kind) && event.source !== 'burdock' ? 1 : 0);
+      if (event.kind === 'prickly') expect(badges[0]).toContain('is-return');
+    });
   });
 
   it('nudges at most a few px toward the target, and not at all on the spot', () => {

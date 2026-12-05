@@ -366,7 +366,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
             />
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
-          (summary ? <span className="turn-summary"><b>This turn:</b> {summary.length ? summary.map((line, i) => <span key={i} className={i === summary.length - 1 && locked ? 'is-latest' : undefined}>{line}</span>) : <span>…</span>}</span> : null) ??
+          (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
 
@@ -415,6 +415,61 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
       {helpOpen && <HelpPanel maxAcorns={fight.maxAcorns} onClose={() => { setHelpOpen(false); onHelpChange?.(false); }} />}
     </div>
   );
+}
+
+/**
+ * The reduced-motion turn summary, at most two lines: when the whole turn doesn't fit, the
+ * earliest entries fold into a leading "…" (the combat log keeps every line).
+ */
+export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [skip, setSkip] = useState(0);
+  const signature = lines.join('\n');
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof getComputedStyle !== 'function' || !el.parentElement) return;
+    const measure = () => {
+      // Measure a detached copy built from the data, so React's own nodes are never touched.
+      const probe = el.cloneNode(false) as HTMLElement;
+      probe.style.cssText = `position:absolute;visibility:hidden;left:0;top:0;width:${el.offsetWidth}px`;
+      const label = document.createElement('b');
+      label.textContent = 'This turn:';
+      const more = document.createElement('span');
+      more.className = 'summary-more';
+      more.textContent = '…';
+      const items = lines.map(text => { const span = document.createElement('span'); span.textContent = text; return span; });
+      probe.append(label, ' ', more, ...items);
+      el.parentElement!.append(probe);
+      const style = getComputedStyle(probe);
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35;
+      let next = 0;
+      const show = (n: number) => { more.style.display = n > 0 ? '' : 'none'; items.forEach((item, i) => { item.style.display = i < n ? 'none' : ''; }); };
+      show(0);
+      while (next < items.length - 1 && probe.offsetHeight > lineHeight * 2.5) show(++next);
+      probe.remove();
+      setSkip(current => current === next ? current : next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
+    observer.observe(el.parentElement);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [signature]);
+  const shown = lines.slice(Math.min(skip, Math.max(0, lines.length - 1)));
+  return (
+    <span className="turn-summary" ref={box}>
+      <b>This turn:</b>{' '}
+      {shown.length < lines.length && <span className="summary-more" title="Earlier events are in the combat log">…</span>}
+      {lines.length ? shown.map((line, i) => <span key={lines.length - shown.length + i} className={i === shown.length - 1 && latest ? 'is-latest' : undefined}>{line}</span>) : <span>…</span>}
+    </span>
+  );
+}
+
+/** A small non-colour mark on whoever dealt the blow, on the edge facing the other side. */
+function attackerBadge(attr: Attribution | null, uid: string) {
+  if (!attr || attr.source !== uid || !(attr.role === 'attack' || attr.role === 'return' || attr.role === 'guard')) return null;
+  return <span className={`attacker-badge${attr.role === 'return' ? ' is-return' : ''}`} aria-hidden="true">{attr.role === 'return' ? '✹' : '⚔\uFE0E'}</span>;
 }
 
 interface RowProps {
@@ -511,6 +566,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               playback={cue(ally.uid, 'ally')}
             />
           </button>
+          {attackerBadge(attr, ally.uid)}
           <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
@@ -544,6 +600,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               playback={cue(foe.uid, 'foe')}
             />
           </button>
+          {attackerBadge(attr, foe.uid)}
           <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
