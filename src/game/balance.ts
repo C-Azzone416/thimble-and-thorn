@@ -5,6 +5,7 @@ import { AREAS, newRun, newWildwoodRun } from './run';
 export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge' | 'both'; debugWildwood?: boolean } = { areas: 'hedge' }) {
   let wins = 0, bossHealth = 0, bossVisits = 0, hazelnutsEarned = 0, hazelnutsSpent = 0;
   let wildwoodReached = 0;
+  const morelArrivalHealth: number[] = [];
   const wildwoodLossesByEncounter: Record<string, number> = {};
   const lossesByEncounter: Record<string, number> = {};
   const turns: Record<string, { total: number; fights: number; healthLost: number }> = {};
@@ -23,6 +24,7 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
       if (before.screen.type === 'map' && after.screen.type === 'fight') {
         fightTurns = 0;
         entryHealth = after.fight!.burdock.health;
+        if (after.fight!.encounterId === 'morelsRing') morelArrivalHealth.push(entryHealth);
         if (after.fight && after.map.find(n => n.id === after.path[after.path.length - 1])?.kind === 'boss') {
           bossHealth += after.fight.burdock.health;
           bossVisits++;
@@ -51,5 +53,9 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
   const avgTurnsByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.total / data.fights]));
   const appearancesByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.fights]));
   const avgBurdockLostByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.healthLost / data.fights]));
-  return { wins, runs: seeds, wildwoodReached, wildwoodLossesByEncounter, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
+  morelArrivalHealth.sort((a, b) => a - b);
+  const morelReached = morelArrivalHealth.length;
+  const meanHealthAtMorel = morelReached ? morelArrivalHealth.reduce((a, b) => a + b, 0) / morelReached : null;
+  const medianHealthAtMorel = morelReached ? (morelArrivalHealth[Math.floor((morelReached - 1) / 2)] + morelArrivalHealth[Math.floor(morelReached / 2)]) / 2 : null;
+  return { wins, runs: seeds, wildwoodReached, morelReached, meanHealthAtMorel, medianHealthAtMorel, wildwoodLossesByEncounter, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
 }

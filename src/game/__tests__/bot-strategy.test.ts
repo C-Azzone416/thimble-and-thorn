@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { botRun, botTurn } from '../bot';
+import { ENCOUNTERS } from '../enemies';
 import { chooseNode, newRun, nextChoices, POUCH_OFFER } from '../run';
 
 describe('bot strategy', () => {
+  it('chooses routes by policy without using the game RNG for random selection', () => {
+    const run = newRun(17);
+    const fights = Object.values(ENCOUNTERS).filter(e => !e.boss && e.hazelnuts > 0).sort((a, b) => a.hazelnuts - b.hazelnuts);
+    run.map = [
+      { id: 'low', col: 0, kind: 'fight', time: 'dawn', encounterId: fights[0].id },
+      { id: 'stop', col: 0, kind: 'rest', time: 'dawn' },
+      { id: 'high', col: 0, kind: 'fight', time: 'dawn', encounterId: fights.at(-1)!.id },
+    ];
+    const step = (route: 'first' | 'safe' | 'risky' | 'random') => botRun(run, 1, undefined, undefined, undefined, 'both', { route });
+    expect(step('first').path.at(-1)).toBe('low');
+    expect(step('safe').path.at(-1)).toBe('stop');
+    expect(step('risky').path.at(-1)).toBe('high');
+    const random = step('random');
+    expect(step('random')).toEqual(random);
+    expect(random).toEqual(chooseNode(run, random.path.at(-1)!));
+  });
+
   it('takes a pouch when requested and skips it when forbidden', () => {
     const run = newRun(1);
     run.screen = { type: 'lostFound', nodeId: 'test', choices: ['pinLance', POUCH_OFFER] };
