@@ -24,7 +24,7 @@ const DEFS = [
   grad('gShell', '#94704a', '#3a2a1c'), grad('gGrey', '#b0a894', '#66615a'),
   grad('gMorel', '#a08a50', '#4e3b2a'), grad('gPale', '#f4ecd2', '#d6cfb0'),
   grad('gFur', '#c89a5c', '#8a5e34'), grad('gMarten', '#a8743f', '#5e3d22'),
-  grad('gThrush', '#b08a58', '#7a5a38'),
+  grad('gThrush', '#b08a58', '#7a5a38'), grad('gSandy', '#d8b27c', '#a07a48'), grad('gChoc', '#6e4a32', '#3a2416'), grad('gBib', '#f4d08a', '#e09a50'),
 ].join('');
 
 const PAL = 'cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894';
@@ -93,20 +93,20 @@ const pieces = {};
 }
 
 // ---------- weasel ----------
-pieces.weasel = svg('Weasel, a hunting weasel', 'none', 'russet back #c89a5c to #8a5e34, cream throat and belly, black tail tip',
-  bg({ shadow: [96, 143, 52] }),
-  `<path d="M52 112C26 112 14 98 12 80C20 92 34 98 54 98Z" fill="url(#gFur)"/><path d="M14 84C12 78 12 74 14 70C20 74 22 80 22 86Z" fill="#3d3a36"/>` +
-  `<path d="M66 128L66 142H78L78 130Z" fill="url(#gFur)"/><path d="M134 126L138 142H150L146 128Z" fill="url(#gFur)"/>` +
-  `<path d="M44 108C46 88 76 82 106 86C124 88 134 94 138 106C134 124 108 128 82 126C60 126 44 122 44 108Z" fill="url(#gFur)"/>` +
-  `<path d="M82 122C106 124 126 120 136 108C132 118 118 130 90 130Z" fill="url(#gCream)" stroke="none"/>` +
-  `<path d="M96 126L96 142H108L108 128Z" fill="url(#gFur)"/><path d="M52 118L50 142H62L64 122Z" fill="url(#gFur)"/>` +
-  `<path d="M120 92C128 72 140 58 150 54L164 66C156 76 152 90 146 104Z" fill="url(#gFur)"/>` +
-  `<path d="M136 84C144 80 152 82 158 90C152 96 144 100 140 108Z" fill="url(#gCream)" stroke="none"/>` +
-  `<path d="M142 62C140 50 152 44 160 50L162 62Z" fill="url(#gFur)"/><path d="M148 58C148 54 154 52 157 55" fill="none" stroke="#d99a94" stroke-width="1.8"/>` +
-  `<path d="M146 60C150 52 166 52 176 62C182 66 184 72 180 76C172 80 158 80 150 76C144 72 142 66 146 60Z" fill="url(#gFur)"/>` +
-  `<path d="M152 76C160 80 172 80 180 76C178 82 168 86 158 84Z" fill="url(#gCream)" stroke="none"/>` +
-  `<ellipse cx="181" cy="68" rx="2.4" ry="2" fill="#4e3b2a" stroke="none"/>` + eye(163, 64, 2) +
-  `<path d="M157 59L168 63" fill="none" stroke-width="1.8"/><path d="M168 78L170 82L173 78" fill="#f1e5c6" stroke-width="1"/>`);
+pieces.weasel = svg('Weasel, a small hunting weasel', 'none', 'sandy-brown coat #d4ad76 to #a07a48, white belly and chin; small, sleek, low',
+  bg({ shadow: [92, 143, 52] }),
+  `<g transform="translate(92 142) scale(1.14 1.3) translate(-92 -142)">` +
+  `<path d="M36 112C26 108 16 112 10 122C20 122 28 124 36 126Z" fill="url(#gSandy)"/>` +
+  `<path d="M52 124L26 138L36 142L62 132Z" fill="url(#gSandy)"/><path d="M118 124L148 136L142 142L112 132Z" fill="url(#gSandy)"/>` +
+  `<path d="M34 120C34 106 62 98 92 100C112 102 126 104 136 108L136 124C112 132 80 134 56 132C42 130 34 126 34 120Z" fill="url(#gSandy)"/>` +
+  `<path d="M42 126C68 134 112 132 136 120L136 126C112 136 70 140 46 132Z" fill="#fbf6e6" stroke="none"/>` +
+  `<path d="M70 126L58 140L70 142L84 130Z" fill="url(#gSandy)"/><path d="M100 126L108 140L120 140L116 126Z" fill="url(#gSandy)"/>` +
+  `<path d="M126 106C134 96 144 94 152 96C162 96 170 100 174 107C170 114 160 116 150 116C140 116 130 114 126 110Z" fill="url(#gSandy)"/>` +
+  `<circle cx="144" cy="95" r="4.6" fill="url(#gSandy)"/><circle cx="144.4" cy="95.6" r="2.4" fill="#d99a94" stroke="none"/>` +
+  `<path d="M146 112C156 117 168 115 174 108C170 120 156 122 146 117Z" fill="#fbf6e6" stroke="none"/>` +
+  `<ellipse cx="174" cy="106.6" rx="2.2" ry="1.8" fill="#3d2a1a" stroke="none"/>` + eye(160, 102, 1.8) +
+  `<path d="M155 97L164 100" fill="none" stroke-width="1.2"/></g>`);
+
 
 // ---------- stalk: pale fungal stalk ----------
 pieces.stalk = svg('Stalk, a pale fungal stalk', 'ghost-pale #f4ecd2', 'bone-pale stem #f4ecd2 to #d6cfb0, grey-sage cap',
@@ -143,24 +143,30 @@ pieces.stalk = svg('Stalk, a pale fungal stalk', 'ghost-pale #f4ecd2', 'bone-pal
 
 // ---------- moss: woodlouse ----------
 {
-  const plates = [];
-  const xs = [58, 74, 90, 106, 122, 138];
-  xs.forEach((x, i) => {
-    const h = 42 - Math.abs(i - 2.4) * 3.2;
-    plates.push(`<path d="M${x} ${112 - h - 6 + i * 0}C${x + 6} ${112 - h - 10} ${x + 14} ${112 - h - 10} ${x + 18} ${112 - h - 4}L${x + 18} 112H${x}Z" fill="url(#gGrey)"/>`);
-  });
-  const legs = [64, 80, 96, 112, 128].map((x) => `<path d="M${x} 112L${x - 4} 126L${x - 8} 132" fill="none" stroke-width="3.6"/><path d="M${x} 112L${x - 4} 126L${x - 8} 132" fill="none" stroke="#b0a894" stroke-width="1.6"/>`).join('');
-  pieces.moss = svg('Moss the woodlouse', 'moss green #738a55 (growing on the shell)', 'slate-grey plates #b0a894 to #66615a, moss patch',
-    bg({ shadow: [100, 138, 54] }),
+  const ty = (x) => 118 - 64 * Math.sqrt(Math.max(0, 1 - ((x - 97) / 63) ** 2));
+  const cuts = [40, 56, 72, 88, 104, 120, 136, 150];
+  const line = (x) => `M${x} ${f(ty(x))}Q${f(x + (x - 97) * 0.14)} 92 ${f(x + (x - 97) * 0.22)} 118`;
+  const bands = cuts.slice(0, -1).map((x, i) => {
+    const x2 = cuts[i + 1];
+    return `<path d="${line(x)}L${f(x2 + (x2 - 97) * 0.22)} 118Q${f(x2 + (x2 - 97) * 0.14)} 92 ${x2} ${f(ty(x2))}Z" fill="${i % 2 ? '#8d8676' : '#c8c0ae'}" stroke="none" opacity=".55"/>`;
+  }).join('');
+  const lines = cuts.map((x) => `<path d="${line(x)}" fill="none" stroke-width="1.5"/>`).join('');
+  const legs = [48, 66, 84, 102, 120, 138].map((x) => `<path d="M${x} 116L${x - 3} 126L${x - 7} 130" fill="none" stroke-width="3.4"/><path d="M${x} 116L${x - 3} 126L${x - 7} 130" fill="none" stroke="#b0a894" stroke-width="1.4"/>`).join('');
+  pieces.moss = svg('Moss the woodlouse', 'moss green #738a55 (growing on the shell)', 'slate-grey domed plates #c8c0ae to #66615a, moss patch',
+    bg({ shadow: [100, 140, 56] }),
     legs +
-    `<path d="M44 112C38 112 34 108 36 102C40 98 46 100 52 106Z" fill="url(#gGrey)"/><path d="M36 106L26 114M40 108L34 120" fill="none" stroke-width="2"/>` +
-    plates.join('') +
-    `<path d="M152 112C150 96 142 84 138 82C146 80 154 84 160 94C162 100 162 106 160 112Z" fill="url(#gGrey)"/>` +
-    `<path d="M160 90C168 76 176 70 184 68M158 88C164 72 170 64 176 58" fill="none" stroke-width="1.4"/>` +
-    `<g fill="#738a55" stroke="none"><ellipse cx="86" cy="86" rx="18" ry="6"/><ellipse cx="110" cy="84" rx="14" ry="5"/></g><g fill="#aab88a" stroke="none"><circle cx="82" cy="83" r="2.4"/><circle cx="90" cy="82" r="2"/><circle cx="108" cy="81" r="2.2"/><circle cx="116" cy="82" r="1.8"/></g>` +
-    `<path d="M62 92C70 82 84 76 98 76" fill="none" stroke="#fff" stroke-width="2.4" opacity=".45"/>` +
-    eye(156, 94, 2) + `<path d="M154 100C156 102 160 102 162 100" fill="none" stroke-width="1.2"/>`);
+    `<path d="M36 112C28 112 22 116 18 124C26 126 32 124 38 120Z M34 118C26 120 22 128 16 134" fill="url(#gGrey)"/>` +
+    `<clipPath id="lousedome"><path d="M34 118C34 80 60 54 98 54C136 54 160 80 160 118Z"/></clipPath>` +
+    `<path d="M34 118C34 80 60 54 98 54C136 54 160 80 160 118Z" fill="url(#gGrey)"/><g clip-path="url(#lousedome)">${bands}</g>` + lines +
+    `<path d="M34 118C34 80 60 54 98 54C136 54 160 80 160 118Z" fill="none"/>` +
+    `<path d="M44 96C50 76 66 64 86 60" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>` +
+    `<path d="M32 118H162" fill="none" stroke-width="2.2"/>` +
+    `<g fill="#738a55"><ellipse cx="88" cy="66" rx="22" ry="9"/><ellipse cx="112" cy="68" rx="14" ry="7"/><ellipse cx="72" cy="74" rx="9" ry="5"/></g><g fill="#aab88a" stroke="none"><circle cx="82" cy="62" r="3"/><circle cx="92" cy="60" r="2.6"/><circle cx="104" cy="63" r="2.8"/><circle cx="76" cy="71" r="2"/><circle cx="116" cy="65" r="2"/></g><path d="M96 56V48M100 56L104 49" fill="none" stroke="#4b5f3d" stroke-width="1.6"/>` +
+    `<path d="M150 96C160 90 174 94 180 104C182 112 176 120 166 120C158 120 152 112 150 96Z" fill="url(#gClay)"/>` +
+    `<path d="M178 96C182 90 188 88 192 90M174 92C176 84 180 80 186 80" fill="none" stroke-width="1.4"/>` +
+    eye(171, 104, 2.2) + `<path d="M174 112C176 114 179 114 180 112" fill="none" stroke-width="1.1"/>`);
 }
+
 
 // ---------- fern: wood mouse ----------
 {
@@ -207,22 +213,23 @@ pieces.stalk = svg('Stalk, a pale fungal stalk', 'ghost-pale #f4ecd2', 'bone-pal
 {
   const berry = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#b5543c"/><circle cx="${x - 1}" cy="${y - 1}" r=".9" fill="#f1e5c6" stroke="none"/>`;
   const cluster = (x, y) => berry(x, y) + berry(x + 7, y + 3) + berry(x - 6, y + 4) + berry(x + 2, y + 8) + berry(x - 3, y - 6);
-  pieces.rowan = svg('Rowan the pine marten', 'rowan-berry red #b5543c', 'chestnut fur #a8743f to #5e3d22, cream throat bib',
+  pieces.rowan = svg('Rowan the pine marten', 'rowan-berry red #b5543c; creamy-orange throat bib #f0c27a to #e09a50', 'dark chocolate fur #6e4a32 to #3a2416, big creamy-orange bib, bushy tail, round pale-rimmed ears',
     bg({ ground: false, shadow: [100, 148, 20], hum: [[10, 116, 22], [44, 128, 16], [170, 112, 24], [196, 128, 18]] }),
-    `<path d="M0 122C50 116 120 124 200 112" fill="none" stroke-width="9"/><path d="M0 122C50 116 120 124 200 112" fill="none" stroke="#94704a" stroke-width="6"/>` +
-    `<path d="M150 116C156 100 164 92 176 86M176 86C178 78 176 70 174 64" fill="none" stroke="#94704a" stroke-width="2.6"/><ellipse cx="166" cy="92" rx="9" ry="4.6" fill="url(#gMoss)" transform="rotate(-30 166 92)"/><ellipse cx="184" cy="82" rx="9" ry="4.6" fill="url(#gSage)" transform="rotate(20 184 82)"/>` +
-    cluster(172, 54) + cluster(186, 66) +
-    `<path d="M62 100C34 100 18 88 10 66C8 56 16 56 20 62C28 80 42 84 62 84Z" fill="url(#gMarten)"/><path d="M10 66C8 58 14 54 20 62C16 66 14 68 10 66Z" fill="#3d2a1a"/>` +
-    `<path d="M70 118L68 128H82L82 116Z" fill="url(#gMarten)"/><path d="M124 116L126 128H140L136 114Z" fill="url(#gMarten)"/>` +
-    `<path d="M54 98C56 78 84 70 110 74C128 76 138 84 140 98C138 112 116 118 90 116C68 116 54 110 54 98Z" fill="url(#gMarten)"/>` +
-    `<path d="M92 116L90 128H104L104 116Z" fill="url(#gMarten)"/><path d="M58 108L56 128H70L72 112Z" fill="url(#gMarten)"/>` +
-    `<path d="M124 82C130 66 140 52 150 46L162 56C156 66 152 80 148 94Z" fill="url(#gMarten)"/>` +
-    `<path d="M132 72C140 74 148 76 154 70L158 84C150 94 142 98 138 100Z" fill="url(#gCream)" stroke="none" opacity=".95"/><path d="M136 84C144 88 150 86 154 82" fill="none" stroke="#e8b872" stroke-width="2" opacity=".6"/>` +
-    `<circle cx="142" cy="44" r="8.4" fill="url(#gMarten)"/><circle cx="142.4" cy="44.4" r="4.6" fill="#f1e5c6" stroke="none" opacity=".9"/><circle cx="162" cy="44" r="8.4" fill="url(#gMarten)"/><circle cx="162" cy="44.4" r="4.6" fill="#f1e5c6" stroke="none" opacity=".9"/>` +
-    `<path d="M144 54C146 44 164 40 174 50C180 54 182 60 176 64C168 68 156 68 150 66C144 62 142 58 144 54Z" fill="url(#gMarten)"/>` +
-    `<path d="M150 64C158 70 170 68 176 64C172 70 162 74 154 70Z" fill="url(#gCream)" stroke="none"/><ellipse cx="179" cy="57" rx="2.6" ry="2" fill="#2a1e15" stroke="none"/>` +
-    eye(160, 53, 2) + `<path d="M156 48L165 51" fill="none" stroke-width="1.4"/>`);
+    `<path d="M0 126C50 120 120 128 200 116" fill="none" stroke-width="9"/><path d="M0 126C50 120 120 128 200 116" fill="none" stroke="#94704a" stroke-width="6"/>` +
+    `<path d="M158 120C164 106 170 98 178 90M178 90C182 82 182 74 180 68" fill="none" stroke="#94704a" stroke-width="2.6"/><ellipse cx="170" cy="100" rx="9" ry="4.6" fill="url(#gMoss)" transform="rotate(-30 170 100)"/><ellipse cx="186" cy="88" rx="9" ry="4.6" fill="url(#gSage)" transform="rotate(20 186 88)"/>` +
+    cluster(176, 58) +
+    `<path d="M62 100C36 106 14 92 12 64C10 38 26 24 36 32C46 40 36 52 40 64C44 76 54 80 66 82Z" fill="url(#gChoc)"/><path d="M14 54L20 56M20 44L26 48M16 70L22 70M26 34L30 40" fill="none" stroke="#2a1810" stroke-width="1" opacity=".7"/>` +
+    `<path d="M72 118L70 130H86L86 116Z" fill="url(#gChoc)"/><path d="M126 118L128 130H144L140 116Z" fill="url(#gChoc)"/>` +
+    `<path d="M54 94C56 72 84 64 110 68C130 70 142 80 142 96C140 112 118 120 90 118C68 118 54 108 54 94Z" fill="url(#gChoc)"/>` +
+    `<path d="M92 118L90 130H106L106 118Z" fill="url(#gChoc)"/><path d="M58 108L56 130H72L74 112Z" fill="url(#gChoc)"/>` +
+    `<path d="M120 80C126 62 134 50 142 44L162 54C156 66 156 84 154 100Z" fill="url(#gChoc)"/>` +
+    `<path d="M126 74C134 72 148 70 160 62C168 78 166 98 154 108C140 112 126 106 120 94C118 86 120 78 126 74Z" fill="url(#gBib)"/><path d="M130 88C138 96 150 96 158 88" fill="none" stroke="#e8b872" stroke-width="1.6" opacity=".7"/>` +
+    `<circle cx="140" cy="38" r="10" fill="url(#gChoc)"/><circle cx="140.4" cy="38.6" r="6" fill="#f0d8a0" stroke="none"/><circle cx="162" cy="38" r="10" fill="url(#gChoc)"/><circle cx="162" cy="38.6" r="6" fill="#f0d8a0" stroke="none"/>` +
+    `<path d="M140 50C142 38 164 36 172 46C178 50 178 58 172 62C166 66 154 66 148 64C142 60 140 56 140 50Z" fill="url(#gChoc)"/>` +
+    `<path d="M148 62C156 68 168 66 174 62C170 70 160 72 152 68Z" fill="url(#gBib)" stroke="none"/><ellipse cx="176" cy="53" rx="2.6" ry="2" fill="#1a0f08" stroke="none"/>` +
+    eye(158, 48, 2.2) + `<path d="M154 43L163 46" fill="none" stroke-width="1.3"/>`);
 }
+
 
 // ---------- windfall: falling twigs and nuts ----------
 {
@@ -314,8 +321,32 @@ seed = 31;
   // soil band
   o += `<path d="M0,800 L0,612 ${Array.from({ length: 30 }, (_, i) => `Q${i * 40 + 20},${f(R(606, 620))} ${i * 40 + 40},${f(R(610, 618))}`).join(' ')} L1200,800 Z" fill="url(#soil)"/>\n`;
   for (let i = 0; i < 30; i++) o += `<ellipse cx="${f(R(0, 1200))}" cy="${f(R(630, 790))}" rx="${f(R(4, 10))}" ry="${f(R(2, 4))}" fill="#3a2c20" opacity="${f(R(.4, .8))}"/>\n`;
-  // roots
-  o += `<path d="M0,622 C80,640 140,650 220,700" stroke="#2a1e15" stroke-width="7" fill="none" opacity=".7"/><path d="M1200,630 C1120,650 1050,660 980,720" stroke="#2a1e15" stroke-width="8" fill="none" opacity=".7"/>\n`;
+  // roots band (soil, ~y 620-800): subtle roots, pebbles and mycelium, kept dark so cards stay readable
+  const root = (x0, y0, segs) => {
+    let d = `M${x0},${y0}`; let x = x0, y = y0;
+    for (const [dx, dy] of segs) { d += ` q${f(dx * .5)},${f(dy * .2)} ${dx},${dy}`; x += dx; y += dy; }
+    return d;
+  };
+  const roots = [
+    [0, 624, [[60, 22], [50, 30], [60, 36], [50, 40]], 9], [60, 650, [[40, 12], [50, 4], [40, 16]], 4],
+    [250, 618, [[40, 20], [50, 14], [60, 24], [60, 30]], 5], [520, 622, [[30, 16], [40, 26], [40, 40], [30, 50]], 7],
+    [760, 620, [[40, 14], [60, 8], [50, 22]], 4], [1200, 632, [[-60, 22], [-50, 28], [-60, 34], [-50, 40]], 10],
+    [1130, 660, [[-40, 10], [-50, 4], [-30, 14]], 4], [940, 622, [[-30, 16], [-40, 24], [-40, 30]], 5],
+  ];
+  for (const [x0, y0, segs, w] of roots) {
+    const d = root(x0, y0, segs);
+    o += `<path d="${d}" stroke="#2a1e15" stroke-width="${w + 3}" fill="none" opacity=".9" stroke-linecap="round"/>\n<path d="${d}" stroke="#4a3727" stroke-width="${w + 1}" fill="none" opacity=".8" stroke-linecap="round"/>\n<path d="${d}" stroke="#6b5136" stroke-width="${f(w * .25)}" fill="none" opacity=".5" transform="translate(-1 -1.5)" stroke-linecap="round"/>\n`;
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = R(30, 1170), y = R(660, 785), rx = R(8, 20), ry = rx * R(.5, .7);
+    o += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#1a1410" opacity=".6" transform="translate(2 3)"/>\n<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${['#4a443a', '#3f3a32', '#524a3c', '#3a3630'][i % 4]}" opacity=".8"/>\n<ellipse cx="${f(x - rx * .3)}" cy="${f(y - ry * .4)}" rx="${f(rx * .4)}" ry="${f(ry * .3)}" fill="#7a7260" opacity=".4"/>\n`;
+  }
+  for (let i = 0; i < 16; i++) {
+    let x = R(0, 1200), y = R(650, 790), d = `M${f(x)},${f(y)}`;
+    for (let k = 0; k < 5; k++) { const dx = R(-26, 26), dy = R(-14, 14); d += ` q${f(dx * .5 + R(-8, 8))},${f(dy * .5 + R(-8, 8))} ${f(dx)},${f(dy)}`; }
+    o += `<path d="${d}" stroke="#d6cfae" stroke-width="${f(R(.8, 1.6))}" fill="none" opacity="${f(R(.16, .3))}" stroke-linecap="round"/>\n`;
+  }
+  for (let i = 0; i < 10; i++) o += `<circle cx="${f(R(20, 1180))}" cy="${f(R(660, 790))}" r="${f(R(1.2, 2.4))}" fill="#e3d4b0" opacity=".35"/>\n`;
   // trunks
   o += trunk(16, 78, true) + trunk(630, 56, true);
   // pale fungus highlights on the floor
