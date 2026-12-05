@@ -19,7 +19,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <h2>{isReward ? 'Choose one card to add to your deck.' : 'Something people dropped'}</h2>
       <p className="stop-lede">
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.healthRecovered === undefined ? '' : ` Burdock recovered ${screen.healthRecovered} health.`} Burdock heals up to ${POST_FIGHT_HEAL} after a normal fight, and ${REST_HEAL} at a rest stop. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
+          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.sunkenHeal ? ` Burdock recovered ${screen.sunkenHeal} health.` : ''} Burdock heals up to ${POST_FIGHT_HEAL} after a normal fight, and ${REST_HEAL} at a rest stop. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">

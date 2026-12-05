@@ -1,5 +1,5 @@
 import { CARDS, STARTING_DECK, draftableCards } from './cards';
-import { ENCOUNTERS } from './enemies';
+import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { Rng } from './rng';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
@@ -69,7 +69,7 @@ export type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & 
 export type Screen =
   | { type: 'map' }
   | { type: 'fight'; nodeId: string }
-  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number; healthRecovered?: number }
+  | { type: 'reward'; nodeId: string; choices: string[]; hazelnuts: number; healthRecovered?: number; sunkenHeal?: number }
   | { type: 'lostFound'; nodeId: string; choices: string[] }
   | { type: 'rest'; nodeId: string }
   | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
@@ -350,13 +350,13 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     if (encounter.boss) {
       run.screen = { type: encounter.id === 'glintsHoard' ? 'transition' : 'victory' };
     } else {
-      const healthRecovered = Math.min(encounter.id === 'sunkenHollow' ? REST_HEAL : POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      const healthRecovered = Math.min(encounter.id === 'sunkenHollow' ? SUNKEN_HOLLOW_HEAL : POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
       if (encounter.id === 'sunkenHollow') (run.log ??= []).push(`Burdock rests beyond Sunken hollow: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;
       const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
       const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
-      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
+      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered, ...(encounter.id === 'sunkenHollow' ? { sunkenHeal: healthRecovered } : {}) };
     }
   }
   return run;

@@ -99,10 +99,12 @@ describe('area plans', () => {
         const run = newWildwoodRun(seed);
         run.map = [{ id: 'test', col: 0, kind: 'fight', time: 'day', encounterId: 'sunkenHollow' }];
         const fight = chooseNode(run, 'test');
+        fight.fight!.burdock.health = 23;
         fight.fight!.foes = [{ ...fight.fight!.foes[0], defId: 'weasel', health: 1 }];
         fight.fight!.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
         const reward = fightAction(fight, { type: 'play', handIndex: 0, target: { foeUid: fight.fight!.foes[0].uid } }).screen;
         if (reward.type !== 'reward') throw new Error('Expected reward');
+        expect(reward.sunkenHeal).toBe(1);
         expect(reward.hazelnuts).toBe(16);
         expect(reward.choices).toHaveLength(3);
         expect(new Set(reward.choices).size).toBe(3);
