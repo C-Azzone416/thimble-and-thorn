@@ -20,14 +20,14 @@ describe('screens render without errors', () => {
     fight.foes = [];
     fight.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Thimble Helm.' }];
     const render = () => renderToString(<FightScreen fight={fight} locked={false} onAction={noop} />);
-    expect(render()).toContain('aria-label="Glint snatched Thimble Helm"');
-    expect(render().match(/Snatched!/g)).toHaveLength(1);
-    expect(render()).toContain('Gear <!-- -->0/1');
+    expect(render()).toContain('aria-label="Glint snatched Thimble Helm. It&#x27;s back in your deck."');
+    expect(render().match(/Snatched → deck/g)).toHaveLength(1);
+    expect(render()).not.toContain('gear-helmet');
     fight.lastTurnEvents[0].text = 'Unexpected event text';
-    expect(render()).toContain('aria-label="Gear snatched"');
-    expect(render()).toContain('Snatched!');
+    expect(render()).toContain('aria-label="Gear snatched. It&#x27;s back in your deck."');
+    expect(render()).toContain('Snatched → deck');
     const next = endTurn(fight);
-    expect(renderToString(<FightScreen fight={next} locked={false} onAction={noop} />)).not.toContain('Snatched!');
+    expect(renderToString(<FightScreen fight={next} locked={false} onAction={noop} />)).not.toContain('Snatched → deck');
   });
 
   it('shows the pouch, affordability and ownership in trader stock', () => {

@@ -703,21 +703,24 @@ for (const key of ['Enter', 'Space']) {
 }
 
 for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
-  test(`gear slots fit at ${width}x${height}`, async ({ page }) => {
+  test(`gear helmets fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await load(page, fixture());
-    await expect(page.locator('.tok.ally .gear-slot')).toHaveCount(6);
-    const errors = await page.locator('.tok.ally').evaluateAll(tokens => tokens.flatMap(token => {
-      const badge = token.querySelector('.gear-slot') as HTMLElement;
-      const b = badge.getBoundingClientRect(), t = token.getBoundingClientRect();
-      const overlap = [...token.querySelectorAll('.atk, .hp, .home-attack, .tok-kw span, .tok-more')].some(el => {
-        const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1;
+    const run = fixture();
+    run.fight!.allies[1].gear = { uid: 'gear-f', defId: 'pinLance', upgraded: false };
+    run.fight!.allies[3].gear = { uid: 'gear-h', defId: 'thimbleHelm', upgraded: false };
+    await load(page, run);
+    for (const name of ['Fennick', 'Hob']) {
+      const slot = page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..');
+      await expect(slot.locator('.gear-helmet')).toBeVisible();
+      const errors = await slot.evaluate(slot => {
+        const helmet = slot.querySelector('.gear-helmet')!.getBoundingClientRect();
+        const token = slot.querySelector('.tok')!.getBoundingClientRect();
+        const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
+        const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        return helmet.left < token.left || helmet.right > token.right || helmet.top < token.top || helmet.bottom > token.bottom || items.some(el => intersects(helmet, el.getBoundingClientRect()));
       });
-      const tooClose = [...token.querySelectorAll('.atk, .hp')].some(el => el.getBoundingClientRect().top - b.bottom < 2);
-      return tooClose || b.width <= 0 || b.height <= 0 || b.left < t.left - 1 || b.right > t.right + 1 || b.top < t.top - 1 || b.bottom > t.bottom + 1 || badge.scrollWidth > badge.clientWidth + 1 || overlap ? [token.getAttribute('aria-label')] : [];
-    }));
-    expect(errors).toEqual([]);
+      expect(errors).toBe(false);
+    }
   });
 }
 
@@ -727,7 +730,7 @@ for (const height of [600, 720]) {
     const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
     const errors = await slot.evaluate(slot => {
       const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
-      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-slot, .atk, .hp, .home-attack')].flatMap(node => {
+      return [...slot.querySelectorAll('.tok-name, .tok-kw span, .gear-helmet, .atk, .hp, .home-attack')].flatMap(node => {
         const el = node as HTMLElement, r = el.getBoundingClientRect();
         if (!r.width || !r.height) return [];
         return el.scrollWidth > el.clientWidth + 1 || (r.left < pin.right && r.right > pin.left && r.top < pin.bottom && r.bottom > pin.top) ? [el.className] : [];
@@ -746,7 +749,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     await load(page, run);
     const slot = page.getByRole('button', { name: /^Tansy,/ }).locator('..');
     const badge = slot.locator('.snatch-cue');
-    await expect(badge).toHaveText(/Snatched!/);
+    await expect(badge).toHaveText(/Snatched → deck/);
     const errors = await slot.evaluate(slot => {
       const badge = slot.querySelector('.snatch-cue') as HTMLElement;
       const token = slot.querySelector('.tok')!;
