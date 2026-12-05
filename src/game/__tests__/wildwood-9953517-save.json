@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "seed": 1,
+  "rng": -1647318521,
+  "area": "The Wildwood",
+  "burdock": {
+    "health": 17,
+    "maxHealth": 24
+  },
+  "hazelnuts": 42,
+  "acornPouch": false,
+  "deck": [
+    {
+      "uid": "k1",
+      "defId": "tansy",
+      "upgraded": false
+    },
+    {
+      "uid": "k2",
+      "defId": "sloe",
+      "upgraded": false
+    },
+    {
+      "uid": "k3",
+      "defId": "fennick",
+      "upgraded": false
+    },
+    {
+      "uid": "k4",
+      "defId": "fennick",
+      "upgraded": false
+    },
+    {
+      "uid": "k5",
+      "defId": "pebble",
+      "upgraded": false
+    },
+    {
+      "uid": "k6",
+      "defId": "hob",
+      "upgraded": false
+    },
+    {
+      "uid": "k7",
+      "defId": "pinLance",
+      "upgraded": false
+    },
+    {
+      "uid": "k8",
+      "defId": "thimbleHelm",
+      "upgraded": false
+    },
+    {
+      "uid": "k9",
+      "defId": "dewfall",
+      "upgraded": false
+    },
+    {
+      "uid": "k10",
+      "defId": "thrownAcorn",
+      "upgraded": false
+    },
+    {
+      "uid": "k11",
+      "defId": "wick",
+      "upgraded": false
+    },
+    {
+      "uid": "k12",
+      "defId": "hush",
+      "upgraded": false
+    },
+    {
+      "uid": "k13",
+      "defId": "clover",
+      "upgraded": false
+    },
+    {
+      "uid": "k14",
+      "defId": "rallyCall",
+      "upgraded": false
+    },
+    {
+      "uid": "k15",
+      "defId": "hazelSling",
+      "upgraded": false
+    },
+    {
+      "uid": "k16",
+      "defId": "quill",
+      "upgraded": false
+    },
+    {
+      "uid": "k17",
+      "defId": "fern",
+      "upgraded": false
+    }
+  ],
+  "map": [
+    {
+      "id": "c0r0",
+      "col": 0,
+      "kind": "fight",
+      "time": "dawn",
+      "encounterId": "mossyHollow"
+    },
+    {
+      "id": "c1r0",
+      "col": 1,
+      "kind": "fight",
+      "time": "dusk",
+      "encounterId": "weaselRun"
+    },
+    {
+      "id": "c1r1",
+      "col": 1,
+      "kind": "fight",
+      "time": "night",
+      "encounterId": "sporeRing"
+    },
+    {
+      "id": "c2r0",
+      "col": 2,
+      "kind": "rest",
+      "time": "dusk"
+    },
+    {
+      "id": "c2r1",
+      "col": 2,
+      "kind": "lostFound",
+      "time": "dusk"
+    },
+    {
+      "id": "c3r0",
+      "col": 3,
+      "kind": "boss",
+      "time": "night",
+      "encounterId": "morelsRing"
+    }
+  ],
+  "path": [
+    "c0r0",
+    "c1r0"
+  ],
+  "screen": {
+    "type": "map"
+  },
+  "fight": null,
+  "nextCardUid": 17,
+  "fightsWon": 2,
+  "startArea": "wildwood"
+}
