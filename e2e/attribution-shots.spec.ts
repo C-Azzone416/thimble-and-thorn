@@ -10,15 +10,14 @@ const mode = process.env.ATTRIB_SHOTS;
 const key = 'thimble-and-thorn/run';
 const dir = 'docs/screenshots/attrib';
 const events = endTurn(busyTurnRun().fight!).lastTurnEvents!;
+// [event index, file name]
 const frames: [number, string][] = [
-  [0, 'volley-tansy-hits-bindweed'],
-  [1, 'pierce-fennick-hits-rat'],
-  [2, 'pierce-carry-over'],
-  [6, 'magpie-hits-tansy'],
-  [7, 'tansy-knocked-out'],
-  [8, 'bindweed-hits-burdock'],
-  [11, 'glint-guarded-by-hob'],
-  [12, 'prickly-return'],
+  [0, '01-volley-tansy-hits-bindweed'],
+  [2, '03-pierce-carry-over'],
+  [7, '05-tansy-knocked-out'],
+  [8, '06-bindweed-hits-burdock'],
+  [11, '07-glint-guarded-by-hob'],
+  [12, '08-prickly-return'],
 ];
 
 async function load(page: Page) {
@@ -47,16 +46,13 @@ async function waitForEvent(page: Page, index: number) {
 
 async function shoot(page: Page, prefix: string) {
   await page.getByRole('button', { name: 'End turn' }).click();
-  let n = 1;
   for (const [index, label] of frames) {
     await waitForEvent(page, index);
     await page.evaluate(() => document.getAnimations().forEach(a => { a.pause(); a.currentTime = 100; }));
-    await page.screenshot({ path: `${dir}/${prefix}-${String(n++).padStart(2, '0')}-${label}.png` });
+    await page.screenshot({ path: `${dir}/${prefix}-${label}.png` });
     await page.evaluate(() => document.getAnimations().forEach(a => a.play()));
   }
   await page.getByRole('button', { name: 'Skip' }).click();
-  await page.clock.runFor(100);
-  await page.screenshot({ path: `${dir}/${prefix}-${String(n).padStart(2, '0')}-settled.png` });
 }
 
 test.describe('combat attribution evidence', () => {
