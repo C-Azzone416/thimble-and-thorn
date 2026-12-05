@@ -36,6 +36,7 @@ export const REST_HEAL = 8;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
+export const POUCH_OFFER = '__pouch__';
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
 
@@ -199,21 +200,25 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       break;
     }
     case 'lostFound': {
-      const gear = Object.values(CARDS).filter((c) => c.kind === 'gear').map((c) => c.id);
-      run.screen = { type: 'lostFound', nodeId: node.id, choices: withRng(run, (rng) => rng.sample(gear, 3)) };
+      const gear = Object.values(CARDS).filter((c) => c.kind === 'gear' && c.cost <= ACORNS_PER_TURN).map((c) => c.id);
+      run.screen = { type: 'lostFound', nodeId: node.id, choices: withRng(run, (rng) => {
+        const choices = rng.sample(gear, 3);
+        if (!run.acornPouch && rng.int(3) === 0) choices[2] = POUCH_OFFER;
+        return choices;
+      }) };
       break;
     }
     case 'rest':
       run.screen = { type: 'rest', nodeId: node.id };
       break;
     case 'trader': {
-      const picks = withRng(run, (rng) => rng.sample(draftableCards(), 4));
+      const picks = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
       run.screen = {
         type: 'trader',
         nodeId: node.id,
         stock: [
           ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(c.id), sold: false })),
-          ...(!run.acornPouch ? [{ kind: 'pouch' as const, price: ACORN_POUCH_PRICE, sold: false }] : []),
+          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: ACORN_POUCH_PRICE, sold: false }] : []),
         ],
         removed: false,
       };
@@ -269,7 +274,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
-      const choices = withRng(run, (rng) => rng.sample(draftableCards(), 3).map((c) => c.id));
+      const choices = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
@@ -281,7 +286,10 @@ export function takeCard(prev: RunState, defId: string | null): RunState {
   if (prev.screen.type !== 'reward' && prev.screen.type !== 'lostFound') throw new Error('Nothing to take here.');
   if (defId && !prev.screen.choices.includes(defId)) throw new Error('That card is not on offer.');
   const run = structuredClone(prev);
-  if (defId) run.deck.push(makeCard(run, defId));
+  if (defId === POUCH_OFFER) {
+    if (run.acornPouch) throw new Error('Already have an acorn pouch.');
+    run.acornPouch = true;
+  } else if (defId) run.deck.push(makeCard(run, defId));
   run.fight = null;
   run.screen = { type: 'map' };
   return run;

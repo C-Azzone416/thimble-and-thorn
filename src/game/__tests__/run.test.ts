@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botRun, botTurn } from '../bot';
 import { balanceStats } from '../balance';
 import { POST_FIGHT_HEAL, chooseNode, fightAction, loadRun, newRun, nextChoices, restUpgrade, takeCard } from '../run';
-import { effectiveDef, STARTING_DECK } from '../cards';
+import { CARDS, effectiveDef, STARTING_DECK } from '../cards';
 import { canMove, cannotPlayReason, endTurn, foeIntents, moveAlly, playCard, startFight, targetKindFor, useBurdock, type Target } from '../fight';
 import { Rng } from '../rng';
 import { LAYERS, ROW_SLOTS } from '../types';
@@ -44,8 +44,8 @@ function verifyEventLog(before: FightState, after: FightState) {
 }
 
 describe('a run through The Hedge', () => {
-  function winningFight(health: number, encounterId = 'creep') {
-    const start = newRun(1);
+  function winningFight(health: number, encounterId = 'creep', seed = 1) {
+    const start = newRun(seed);
     const run = chooseNode(start, nextChoices(start)[0].id);
     const fight = run.fight!;
     run.burdock.health = fight.burdock.health = health;
@@ -54,6 +54,14 @@ describe('a run through The Hedge', () => {
     fight.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
     return fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
   }
+
+  it('offers only affordable post-fight rewards', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const screen = winningFight(10, 'creep', seed).screen;
+      expect(screen.type).toBe('reward');
+      if (screen.type === 'reward') expect(screen.choices.every(id => CARDS[id].cost <= 3)).toBe(true);
+    }
+  });
 
   it('heals exactly the post-fight amount after a normal win', () => {
     const result = winningFight(10);
@@ -97,9 +105,8 @@ describe('a run through The Hedge', () => {
       'Hazelnuts spent': stats.hazelnutsSpent,
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
-    // 86 / 120 (71.7%). The earlier 71 (59.2%) was 120-seed sampling noise: over 1000 seeds the bot
-    // won 70.3% before the fork pools and 71.2% after, so the new fights add about +1 point.
-    expect(stats.wins).toBe(86);
+    // Seeded stock rolls change subsequent run RNG and the measured outcome.
+    expect(stats.wins).toBe(76);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);

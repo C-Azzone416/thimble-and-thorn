@@ -1,16 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
+import { CARDS } from '../cards';
 import { endTurn } from '../fight';
-import { ACORN_POUCH_PRICE, buy, chooseNode, loadRun, newRun, nextChoices } from '../run';
+import { ACORN_POUCH_PRICE, POUCH_OFFER, takeCard, buy, chooseNode, loadRun, newRun, nextChoices } from '../run';
 
-function atStop(kind: 'rest' | 'trader', owned = false) {
-  const run = newRun(1);
+function atStop(kind: 'rest' | 'trader' | 'lostFound', owned = false, seed = 2) {
+  const run = newRun(seed);
   run.acornPouch = owned;
   run.map = [{ id: 'stop', col: 0, kind, time: 'day' }];
   return chooseNode(run, 'stop');
 }
 
 describe('acorn pouch', () => {
+  it('offers seeded finds sometimes, never when owned', () => {
+    for (const kind of ['trader', 'lostFound'] as const) {
+      const offered = (seed: number, owned = false) => {
+        const screen = atStop(kind, owned, seed).screen;
+        return screen.type === 'trader' ? screen.stock.some(item => item.kind === 'pouch') : screen.type === 'lostFound' && screen.choices.includes(POUCH_OFFER);
+      };
+      const results = Array.from({ length: 200 }, (_, i) => offered(i + 1));
+      expect(results.some(Boolean)).toBe(true);
+      expect(results.every(Boolean)).toBe(false);
+      for (let i = 1; i <= 200; i++) {
+        expect(offered(i)).toBe(offered(i));
+        expect(offered(i, true)).toBe(false);
+        const screen = atStop(kind, false, i).screen;
+        if (screen.type === 'lostFound') {
+          expect(screen.choices.filter(id => id !== POUCH_OFFER).every(id => CARDS[id].cost <= 3)).toBe(true);
+          if (screen.choices.includes(POUCH_OFFER)) expect(takeCard(atStop(kind, false, i), POUCH_OFFER).acornPouch).toBe(true);
+        }
+      }
+    }
+  });
   it('offers one pouch only when unowned and charges for it', () => {
     const trader = atStop('trader');
     if (trader.screen.type !== 'trader') throw Error();

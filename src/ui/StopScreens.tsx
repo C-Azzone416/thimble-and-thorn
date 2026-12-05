@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ACORNS_PER_TURN } from '../game/fight';
-import { POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
+import { POUCH_OFFER, POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardView } from './CardView';
 
@@ -24,7 +24,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       </p>
       <div className="offer">
         {screen.choices.map((id) => (
-          <CardView key={id} card={tempCard(id)} size="large" onClick={() => onTake(id)} />
+          id === POUCH_OFFER ? <button key={id} type="button" className="card card-large pouch-offer" onClick={() => onTake(id)}><span className="inner"><span className="name">Acorn pouch</span><span className="species">Run upgrade</span><span className="text">+1 acorn every turn for the rest of the run.</span></span><span className="card-note">Free</span></button> : <CardView key={id} card={tempCard(id)} size="large" onClick={() => onTake(id)} />
         ))}
       </div>
       <button type="button" className="btn" onClick={() => onTake(null)}>Take nothing</button>
