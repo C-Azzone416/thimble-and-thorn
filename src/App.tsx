@@ -16,6 +16,7 @@ import {
   restHeal,
   restUpgrade,
   takeCard,
+  wildwoodHealAmount,
   type FightAction,
   type RunState,
 } from './game/run';
@@ -175,6 +176,7 @@ export function App() {
             <span className="eyebrow">The Hedge is safe!</span>
             <h2>Into the Wildwood</h2>
             <p className="stop-lede">Glint flees the hedge. The journey continues.</p>
+            <p>Burdock rests before the deep woods: +{wildwoodHealAmount(run)} health</p>
             <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterWildwood)}>Continue</button></div>
           </section>
         )}

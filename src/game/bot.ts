@@ -1,7 +1,17 @@
-import { effectiveDef } from './cards';
+import { CARDS, effectiveDef } from './cards';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
-import { chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
+
+export interface BotStrategy {
+  volley?: 'normal' | 'never';
+  pouch?: 'take' | 'never';
+}
+
+function isVolley(defId: string): boolean {
+  const def = CARDS[defId];
+  return !!def && (def.keywords?.includes('volley') || def.gear?.keywords?.includes('volley')) === true;
+}
 
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
 // It is not smart, so a human should do better than its win rate.
@@ -52,7 +62,7 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
-export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: (before: FightState, after: FightState) => void): RunState {
+export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: (before: FightState, after: FightState) => void, strategy: BotStrategy = {}): RunState {
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
@@ -63,7 +73,8 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
     }
     // creatures first, then everything else, most expensive first
     const order = fight.hand
-      .map((card, i) => ({ i, def: effectiveDef(card) }))
+      .map((card, i) => ({ i, def: effectiveDef(card), defId: card.defId }))
+      .filter(({ defId }) => strategy.volley !== 'never' || !isVolley(defId))
       .sort((a, b) => (a.def.kind === 'creature' ? -10 : 0) - (b.def.kind === 'creature' ? -10 : 0) || b.def.cost - a.def.cost);
     let played = false;
     for (const { i } of order) {
@@ -85,7 +96,7 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void, areas: 'hedge' | 'both' = 'both'): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
   let run = start;
   for (let step = 0; step < maxSteps; step++) {
     const before = run;
@@ -96,14 +107,19 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       run = enterWildwood(run);
     }
     else if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
-    else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction);
-    else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
+    else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction, strategy);
+    else if (s.type === 'reward' || s.type === 'lostFound') {
+      const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
+      const choice = pouch ? POUCH_OFFER : s.choices.find(id =>
+        (id !== POUCH_OFFER || strategy.pouch !== 'never') && (strategy.volley !== 'never' || !isVolley(id)));
+      run = takeCard(run, choice ?? null);
+    }
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
       run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
     } else if (s.type === 'trader') {
-      const pouch = s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
-      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts);
+      const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (strategy.volley !== 'never' || !isVolley(it.defId)));
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);
