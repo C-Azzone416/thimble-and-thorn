@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './hedge-maps.json';
+import legacyWildwood from './wildwood-9953517-save.json';
 import { ENCOUNTERS } from '../enemies';
 import { startFight } from '../fight';
 import { Rng } from '../rng';
@@ -31,6 +32,11 @@ describe('area plans', () => {
   it('builds the Wildwood plan deterministically', () => {
     const map = buildAreaMap('wildwood', new Rng(42));
     expect(map).toEqual(buildAreaMap('wildwood', new Rng(42)));
+    const expectedRng = new Rng(42);
+    const shuffled = expectedRng.shuffle(['sporeRing', 'beetleWall', 'weaselRun']);
+    expect(['c1r0', 'c1r1', 'c4r0'].map(id => map.find(n => n.id === id)!.encounterId)).toEqual(shuffled);
+    const randomTimes = map.filter(n => n.col !== 0 && n.kind !== 'boss').map(n => n.time);
+    expect(randomTimes).toEqual(randomTimes.map(() => expectedRng.pick(['dawn', 'day', 'dusk', 'night'])));
     expect(map.filter(n => n.col === 0)).toMatchObject([{ encounterId: 'mossyHollow', time: 'dawn' }]);
     const fork = map.filter(n => n.col === 1).map(n => n.encounterId);
     expect(new Set(fork).size).toBe(2);
@@ -43,6 +49,19 @@ describe('area plans', () => {
     const map = buildAreaMap('wildwood', new Rng(7));
     expect(map).toHaveLength(11);
     const byId = new Map(map.map(node => [node.id, node]));
+    expect(map.map(({ id, col, lane, kind, next }) => [id, col, lane, kind, next])).toEqual([
+      ['c0r0', 0, 'water', 'fight', ['c1r0', 'c1r1']],
+      ['c1r0', 1, 'boardwalk', 'fight', ['c2r0']],
+      ['c1r1', 1, 'reed', 'fight', ['c2r1']],
+      ['c2r0', 2, 'boardwalk', 'trader', ['c3r0', 'c3r1']],
+      ['c2r1', 2, 'reed', 'lostFound', ['c3r1', 'c3r2']],
+      ['c3r0', 3, 'boardwalk', 'rest', ['c4r0', 'c4r1']],
+      ['c3r1', 3, 'water', 'fight', ['c4r0', 'c4r1']],
+      ['c3r2', 3, 'reed', 'rest', ['c4r0', 'c4r1']],
+      ['c4r0', 4, 'boardwalk', 'fight', ['c5r0']],
+      ['c4r1', 4, 'reed', 'lostFound', ['c5r0']],
+      ['c5r0', 5, 'water', 'boss', []],
+    ]);
     for (const node of map) for (const id of node.next!) {
       expect(byId.get(id)?.col).toBe(node.col + 1);
     }
@@ -87,6 +106,20 @@ describe('area plans', () => {
 });
 
 describe('two-area runs', () => {
+  it('loads and finishes a mid-Wildwood 9953517 save on its original map', () => {
+    const run = loadRun(JSON.stringify(legacyWildwood))!;
+    expect(run.version).toBe(1);
+    expect(run.path).toHaveLength(2);
+    expect(new Set(run.map.map(n => n.col)).size).toBe(4);
+    expect(run.map.every(n => !('next' in n) && !('lane' in n))).toBe(true);
+    expect(nextChoices(run).map(n => n.id)).toEqual(run.map.filter(n => n.col === 2).map(n => n.id));
+    const result = botRun(run);
+    expect(result.screen.type).toBe('victory');
+    expect(result.fight?.encounterId).toBe('morelsRing');
+    expect(result.map).toEqual(run.map);
+    expect(result.path).toHaveLength(4);
+  });
+
   it('carries the run through the transition and replays after saves', () => {
     const checkpoints: RunState[] = [];
     const play = (start: RunState) => botRun(start, 2000, undefined, (before, after) => {
