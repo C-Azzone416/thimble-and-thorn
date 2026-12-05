@@ -148,7 +148,7 @@ test('fight typography and cards scale with the board', async ({ page }) => {
     expect.soft((await page.locator('.board-rows').boundingBox())!.height, `selection at ${width}x${height}`).toBeCloseTo(board, 0);
     const metrics = await page.evaluate(() => ({
       token: document.querySelector('.tok.foe')!.getBoundingClientRect().width,
-      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span', '.tok.ally .tok-sub:has(.gear)', '.tok.ally .tok-kw span'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
+      fonts: ['.tok.foe .tok-name', '.tok.foe .intent', '.tok.foe .tok-stats > span', '.tok.ally .tok-name', '.tok.ally .tok-kw span'].map(s => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize)),
       card: document.querySelector('.hand .card')!.getBoundingClientRect().height,
     }));
     if (width === 1920) {
@@ -210,7 +210,7 @@ test('token chips remain visible as the viewport grows', async ({ page }) => {
       expect.soft(chips[i], `token ${i}: chips from ${previousSize} must remain at ${size}`).toEqual(expect.arrayContaining(previous[i]));
     }
     if (width >= 1920) {
-      await expect.soft(page.locator('.tok.ally').filter({ has: page.locator('.gear') }).locator('.gear'), `gear at ${size}`).toBeVisible();
+      await expect.soft(page.locator('.tok.ally .gear-helmet').first(), `gear helmet at ${size}`).toBeVisible();
     }
     previous = chips;
     previousSize = size;

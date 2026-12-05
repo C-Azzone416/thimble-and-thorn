@@ -1,4 +1,10 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+
+export interface KeywordChip {
+  label: string;
+  className?: string;
+  title?: string;
+}
 
 interface Props {
   def: { name: string; species: string };
@@ -8,31 +14,98 @@ interface Props {
   hp: number;
   hurt?: boolean;
   headingBadge?: ReactNode;
-  subtitle?: ReactNode;
   gearSlot?: string | null;
   snatchLabel?: string;
-  badges?: ReactNode;
-  /** Badges beyond the first, shown as "+N" when the token is too narrow for them all. */
-  more?: string[];
+  /** Keyword names (gear-granted included) or enemy traits, in display order. */
+  keywords?: KeywordChip[];
   intent?: ReactNode;
   playback?: ReactNode;
 }
 
-export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBadge, subtitle, gearSlot, snatchLabel, badges, more, intent, playback }: Props) {
+/**
+ * How many keyword names fit on one line, given each name's width (separator included),
+ * the row width, the gap between names and the full outer width of the "+N" count (its
+ * margin included). Every name if they all fit; otherwise as many leading names as fit
+ * beside the count, so the count itself is never clipped.
+ */
+export function fitCount(widths: number[], available: number, gap: number, moreWidth: number): number {
+  const span = (n: number) => widths.slice(0, n).reduce((sum, w) => sum + w, 0) + gap * Math.max(0, n - 1);
+  if (span(widths.length) <= available) return widths.length;
+  let n = widths.length - 1;
+  while (n > 0 && span(n) + gap + moreWidth > available) n--;
+  return n;
+}
+
+/** Rendered width plus horizontal margins, in viewport pixels (margins scaled by any CSS zoom). */
+export function outerWidth(el: HTMLElement): number {
+  const rect = el.getBoundingClientRect().width;
+  const style = getComputedStyle(el);
+  const local = parseFloat(style.width);
+  const scale = local > 0 ? rect / local : 1;
+  return rect + ((parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0)) * scale;
+}
+
+/** The names shown on the row and the ones folded into the "+N" count. */
+export function splitKeywords<T>(items: T[], fit: number): { shown: T[]; hidden: T[] } {
+  const n = Math.max(0, Math.min(items.length, Math.floor(fit)));
+  return { shown: items.slice(0, n), hidden: items.slice(n) };
+}
+
+export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
+  const row = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(keywords.length);
+  const signature = keywords.map(k => k.label).join('|');
+
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || typeof el.querySelectorAll !== 'function') return;
+    // Widths come from every chip (hidden ones keep their natural size off-flow), so the
+    // result never depends on the current fit: one pass settles it and resizes cannot ping-pong.
+    const measure = () => {
+      // Fractional widths in one unit (the viewport's), so rounding can't hide a sub-pixel clip.
+      const chips = [...el.querySelectorAll<HTMLElement>('[data-kw]')].map(chip => chip.getBoundingClientRect().width);
+      const measureEl = el.querySelector<HTMLElement>('.tok-more-measure');
+      const more = measureEl ? outerWidth(measureEl) : 0;
+      // Names carry their own "·" separator, so the row has no gap.
+      const next = fitCount(chips, el.getBoundingClientRect().width, 0, more);
+      setFit(current => current === next ? current : next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(el);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [signature]);
+
+  const { hidden } = splitKeywords(keywords, fit);
+  const also = hidden.map(k => k.label).join(', ');
+  return (
+    <span className="tok-kw" ref={row}>
+      {keywords.map((k, i) => (
+        <span key={k.label} data-kw="" className={`kw${k.className ? ` ${k.className}` : ''}${i >= fit ? ' is-folded' : ''}`} title={k.title} aria-hidden={i >= fit || undefined}>{k.label}</span>
+      ))}
+      {hidden.length > 0 && <b className="tok-more" title={`Also: ${also}`} aria-label={`Also: ${also}`}>+{hidden.length}</b>}
+      {keywords.length > 0 && <b className="tok-more tok-more-measure" aria-hidden="true">+{keywords.length}</b>}
+    </span>
+  );
+}
+
+export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBadge, gearSlot, snatchLabel, keywords = [], intent, playback }: Props) {
   return (
     <>
-      {artUrl && <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />}
-      <span className="tok-content">
-        {intent ? <span className="tok-name">{def.name}</span> : <span className="tok-heading">
-          <span className="tok-name">{def.name}</span>
-          {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" d="M4 13a8 8 0 0 1 16 0v2h1.5a1 1 0 0 1 0 2H17v3h-3v-3h-4v3H7v-3H2.5a1 1 0 0 1 0-2H4v-2Zm3 0h10a5 5 0 0 0-10 0Z" /></svg>}
-          {headingBadge}
-        </span>}
-        <span className="tok-sub">{subtitle ?? def.species}</span>
-        <span className="tok-kw">{badges}{!!more?.length && <b className="tok-more" title={`Also: ${more.join(', ')}`} aria-label={`Also: ${more.join(', ')}`}><i className="tok-more-full">+{more.length} more</i><i className="tok-more-short">…+{more.length}</i></b>}</span>
-        {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
-        {intent}
+      <span className="tok-heading">
+        <span className="tok-name">{def.name}</span>
+        {gearSlot && <svg className="gear-helmet" viewBox="0 0 24 24" role="img" aria-label={`Gear: ${gearSlot}`}><title>{`Gear: ${gearSlot}`}</title><path fill="currentColor" d="M4 13a8 8 0 0 1 16 0v2h1.5a1 1 0 0 1 0 2H17v3h-3v-3h-4v3H7v-3H2.5a1 1 0 0 1 0-2H4v-2Zm3 0h10a5 5 0 0 0-10 0Z" /></svg>}
+        {headingBadge}
       </span>
+      <KeywordRow keywords={keywords} />
+      {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
+      {intent}
+      {artUrl && <span className="tok-art"><img className="mini-card-portrait" src={artUrl} alt="" draggable={false} /></span>}
       <span className="tok-stats">
         <span className="atk">{attack}</span>
         {homeAttack && <span className="home-attack" aria-label="Home: +1 attack (included)" title="Home: +1 attack (included)">+1</span>}
