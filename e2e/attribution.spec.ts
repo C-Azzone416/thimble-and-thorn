@@ -91,9 +91,15 @@ function sample(page: Page, t: number): Promise<Sample> {
         const el = document.querySelector<HTMLElement>('.turn-summary');
         return el ? Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight)) : 0;
       })(),
-      badgeOverlaps: [...document.querySelectorAll('.attacker-badge')].flatMap(badge => {
+      badgeOverlaps: [...document.querySelectorAll<HTMLElement>('.attacker-badge')].flatMap(badge => {
         const r = badge.getBoundingClientRect();
-        return [...document.querySelectorAll('.board .tok-stats > *, .board .tok-name')].filter(el => hit(r, el.getBoundingClientRect())).map(el => `${el.closest('.tok')!.getAttribute('data-uid')} ${el.className}`);
+        // The card fills its slot, and the slot never moves (the card's lean is a transform), so
+        // the slot's rect inset 2px is the card's resting box: the chip sits wholly inside it.
+        const tok = badge.parentElement!.querySelector<HTMLElement>('.tok')!;
+        const slot = badge.parentElement!.getBoundingClientRect();
+        const card = { left: slot.left + 2, top: slot.top + 2, right: slot.right - 2, bottom: slot.bottom - 2 };
+        const outside = r.left < card.left || r.top < card.top || r.right > card.right || r.bottom > card.bottom ? [`${tok.dataset.uid} outside card`] : [];
+        return [...outside, ...[...document.querySelectorAll('.board .tok-stats > *, .board .tok-name, .board .inspect-pin-glyph')].filter(el => hit(r, el.getBoundingClientRect())).map(el => `${el.closest('.inspect-slot')!.querySelector('.tok')!.getAttribute('data-uid')} ${el.className}`)];
       }),
       badges: [...document.querySelectorAll('.attacker-badge')].map(b => b.parentElement!.querySelector('.tok')!.getAttribute('data-uid')!),
       chips: [...document.querySelectorAll<HTMLElement>('.playback-cue')].map(c => { const st = getComputedStyle(c); return { text: c.textContent!, color: st.color, background: st.backgroundColor, border: st.borderTopColor }; }),
@@ -186,7 +192,7 @@ test.describe('1280x720 combat attribution', () => {
     expect(samples[0].layout).toEqual(before.layout);
     // Not colour alone: whoever is outlined as the attacker also carries the ⚔ chip.
     for (const s of samples) expect(s.badges, `badges at ${s.t}ms`).toEqual(s.attackers);
-    // ...and the chip never hides a stat pill or name on any card.
+    // ...wholly inside its card, never hiding a stat pill, name or "i".
     for (const s of samples) expect(s.badgeOverlaps, `badge overlaps at ${s.t}ms`).toEqual([]);
     // Numbers and labels are cream on a dark pill.
     const chips = samples.flatMap(s => s.chips);
@@ -251,6 +257,20 @@ test.describe('1280x720 combat attribution', () => {
       expect(after.transformed, how).toEqual([]);
       expect(after.attackers).toEqual([]);
       expect(after.cues).toEqual([]);
+    }
+  });
+});
+
+test.describe('2956x1644 combat attribution', () => {
+  test.use({ viewport: { width: 2956, height: 1644 } });
+
+  test('the attacker chip sits inside its card, clear of name, stats and "i"', async ({ page }) => {
+    await load(page, busyTurnRun());
+    const samples = await playTurn(page);
+    expect(samples.some(s => s.badges.length > 0)).toBe(true);
+    for (const s of samples) {
+      expect(s.badges, `badges at ${s.t}ms`).toEqual(s.attackers);
+      expect(s.badgeOverlaps, `badge overlaps at ${s.t}ms`).toEqual([]);
     }
   });
 });
