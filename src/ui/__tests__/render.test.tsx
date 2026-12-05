@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen, debugStart } from '../../App';
 import { botTurn } from '../../game/bot';
 import { seedFromText } from '../../game/rng';
-import { chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
+import { chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type MapNode, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
 import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
@@ -145,6 +145,30 @@ describe('screens render without errors', () => {
     expect(html).toContain('aria-label="Creeping bindweed, Dawn, go here"');
     expect(html).toContain('<title>Trader · ');
     for (const extra of ['hazelnuts', 'lane-', 'risky', 'node-sub', 'lane-labels', 'map-wildwood']) expect(html).not.toContain(extra);
+  });
+
+  it('draws a legacy Wildwood run (4 columns, no links) on the Hedge geometry with all-to-all lines', () => {
+    const run = newWildwoodRun(21);
+    const node = (id: string, col: number, kind: MapNode['kind']): MapNode => ({ id, col, kind, time: 'day', encounterId: kind === 'boss' ? 'morelsRing' : kind === 'fight' ? 'mossyHollow' : undefined });
+    run.map = [node('c0r0', 0, 'fight'), node('c1r0', 1, 'fight'), node('c1r1', 1, 'trader'), node('c2r0', 2, 'fight'), node('c2r1', 2, 'rest'), node('c3r0', 3, 'boss')];
+    run.path = [];
+    const html = renderToString(<MapScreen run={run} onChoose={noop} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('viewBox="0 0 1000 320"');
+    expect(html.match(/class="map-path/g)).toHaveLength(8);
+    for (const extra of ['lane-boardwalk', 'lane-reed', 'lane-cross', 'lane-labels', 'node-sub']) expect(html).not.toContain(extra);
+  });
+
+  it('draws the read-only Wildwood map with the same lines and lanes and nothing clickable', () => {
+    const run = newWildwoodRun(21);
+    const normal = renderToString(<MapScreen run={run} onChoose={noop} />).replaceAll('<!-- -->', '');
+    const ro = renderToString(<MapScreen run={run} onChoose={noop} readOnly />).replaceAll('<!-- -->', '');
+    const paths = (html: string) => html.match(/<g class="map-path[^"]*"/g);
+    expect(paths(ro)).toEqual(paths(normal));
+    expect(paths(ro)).toHaveLength(16);
+    expect(paths(ro)!.some((p) => p.includes('lane-boardwalk')) && paths(ro)!.some((p) => p.includes('lane-reed')) && paths(ro)!.some((p) => p.includes('lane-cross'))).toBe(true);
+    expect(normal).toContain('role="button"');
+    expect(ro).not.toContain('role="button"');
+    expect(ro).not.toContain('tabindex');
   });
 
   it('names the current area on the map and fight headers', () => {
