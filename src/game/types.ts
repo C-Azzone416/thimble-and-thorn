@@ -101,6 +101,8 @@ export interface Encounter {
   enemies: { defId: string; layer: Layer; slot?: 0 | 1 | 2 }[];
   hazelnuts: number;
   boss?: boolean;
+  rewardPool?: string[];
+  rewardLabel?: string;
 }
 
 export interface Ally {
