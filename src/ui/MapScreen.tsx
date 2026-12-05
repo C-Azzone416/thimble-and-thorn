@@ -146,7 +146,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const label = stopLabel(node);
             const risk = riskNote(node);
             const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
-            const nuts = enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
+            const nuts = geo.wetland && enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
             const crowded = geo.wetland && node.lane === 'water' && run.map.filter((n) => n.col === node.col).length === 3;
             const detail = `${risk ? ` · ${risk}` : nuts}`;
             return (

@@ -138,6 +138,15 @@ describe('screens render without errors', () => {
     for (const copy of ['Thimble', 'unless they are knocked out', 'Unplayed hand cards are discarded', 'nearest row with enemies', 'role="tooltip"']) expect(html).toContain(copy);
   });
 
+  it('keeps the Hedge map free of Wildwood additions', () => {
+    const html = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
+    expect(html).toContain('viewBox="0 0 1000 320"');
+    expect(html).toContain('<title>Creeping bindweed · Dawn</title>');
+    expect(html).toContain('aria-label="Creeping bindweed, Dawn, go here"');
+    expect(html).toContain('<title>Trader · ');
+    for (const extra of ['hazelnuts', 'lane-', 'risky', 'node-sub', 'lane-labels', 'map-wildwood']) expect(html).not.toContain(extra);
+  });
+
   it('names the current area on the map and fight headers', () => {
     const hedge = newRun(21);
     const hedgeMap = renderToString(<MapScreen run={hedge} onChoose={noop} />).replaceAll('<!-- -->', '');
