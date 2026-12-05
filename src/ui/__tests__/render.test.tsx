@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen, debugStart } from '../../App';
 import { botTurn } from '../../game/bot';
+import { seedFromText } from '../../game/rng';
 import { chooseNode, newRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
@@ -17,9 +18,37 @@ describe('screens render without errors', () => {
     const run = debugStart('?start=wildwood&seed=123')!;
     expect(run.area).toBe('The Wildwood');
     expect(run.seed).toBe(123);
+    expect(debugStart('?start=wildwood&seed=abc')!.seed).toBe(seedFromText('abc'));
+    expect(debugStart('?start=wildwood&seed=%2012')!.seed).toBe(12);
     expect(debugStart('?seed=123')).toBeNull();
     const victory = renderToString(<EndScreen won run={run} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
     expect(victory).toContain('The Wildwood is safe!');
+    expect(victory).toContain('Route: The Wildwood');
+    expect(victory).not.toContain('The Hedge and the Wildwood');
+  });
+  it('isolates the debug save and resumes it on reload', () => {
+    const main = JSON.stringify(newRun(44));
+    const data: Record<string, string> = { 'thimble-and-thorn/run': main };
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => data[key] ?? null,
+      setItem: (key: string, value: string) => { data[key] = value; },
+      removeItem: (key: string) => { delete data[key]; },
+    });
+    vi.stubGlobal('window', { location: { search: '?start=wildwood&seed=abc' } });
+    try {
+      let view: ReturnType<typeof create>;
+      act(() => { view = create(<App />); });
+      expect(data['thimble-and-thorn/run']).toBe(main);
+      const saved = JSON.parse(data['thimble-and-thorn/debug-wildwood']);
+      expect(saved.seed).toBe(seedFromText('abc'));
+      act(() => view!.unmount());
+      saved.hazelnuts = 37;
+      data['thimble-and-thorn/debug-wildwood'] = JSON.stringify(saved);
+      act(() => { view = create(<App />); });
+      expect(JSON.parse(data['thimble-and-thorn/debug-wildwood']).hazelnuts).toBe(37);
+      expect(data['thimble-and-thorn/run']).toBe(main);
+      act(() => view!.unmount());
+    } finally { vi.unstubAllGlobals(); }
   });
   it('marks only the snatched ally until the next turn, including unparseable events', () => {
     const run = newRun(21);
