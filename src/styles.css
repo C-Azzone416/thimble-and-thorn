@@ -132,6 +132,21 @@ p { margin: 0; }
 .map-path.taken .trail-line { stroke: #f1e5c6; stroke-dasharray: none; stroke-width: 2.4; opacity: 1; }
 .map-path.open .trail-bed { stroke: #c4a06c; opacity: .75; }
 .map-path.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+/* Wetland lanes (Wildwood). Applied by <Lane> in src/ui/wetlandRoutes.tsx inside .map-path, so taken / open states still work. */
+.map-path .lane-board .trail-bed { stroke: #2a1e15; stroke-width: 14; opacity: .85; stroke-linecap: butt; }
+.map-path .lane-board .trail-line { stroke: #a98457; stroke-width: 10; stroke-dasharray: 4.4 2.2; stroke-linecap: butt; opacity: .95; }
+.map-path.taken .lane-board .trail-bed { stroke: #4e3b2a; opacity: 1; }
+.map-path.taken .lane-board .trail-line { stroke: #e3c88f; stroke-width: 10; stroke-dasharray: 4.4 2.2; opacity: 1; }
+.map-path.open .lane-board .trail-bed { stroke: #2a1e15; opacity: .95; }
+.map-path.open .lane-board .trail-line { stroke: var(--amber); stroke-width: 10; stroke-dasharray: 4.4 2.2; opacity: 1; }
+.map-path .lane-reed .trail-bed { stroke: #0a1a1c; stroke-width: 9; opacity: .55; }
+.map-path .lane-reed .trail-line { stroke: #9db08a; stroke-width: 2; stroke-dasharray: 7 4; opacity: .85; }
+.map-path.taken .lane-reed .trail-bed { stroke: #2f4a3a; opacity: .9; }
+.map-path.taken .lane-reed .trail-line { stroke: #f1e5c6; stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
+.map-path.open .lane-reed .trail-bed { stroke: #2f4a3a; opacity: .85; }
+.map-path.open .lane-reed .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+.map-path .lane-reed .reed-tufts path { stroke: #4a6a40; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .9; }
+.map-path .lane-reed .reed-head { fill: #5a3f2a; stroke: none; }
 /* Stops: parchment medallions tinted by their own time of day. */
 .map-node .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
 .map-node.t-dawn .node-disc { fill: #fbe6c4; }

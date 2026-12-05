@@ -356,6 +356,27 @@ seed = 31;
   for (let i = 0; i < 14; i++) o += `<circle cx="${f(R(100, 1100))}" cy="${f(R(300, 560))}" r="${f(R(1.4, 2.8))}" fill="#e8f0b8" opacity="${f(R(.25, .55))}" filter="url(#soft)"/>\n`;
   // ferns in front
   for (const x of [1010, 1060, 1110, 1160, 700, 340]) { let d = `M${x},${f(R(540, 580))}`; for (let k = 0; k < 6; k++) d += ` q${f(R(-10, 10))} -20 ${f(R(-8, 8))} -40`; o += `<path d="${d}" stroke="#4f7a43" stroke-width="2.5" fill="none" opacity=".55"/>\n`; }
+  // wetland pass (#112): dark standing water in the floor and roots bands, reeds along the understory edges.
+  // Everything here darkens or is a hair-thin low-opacity glint, so the card areas do not get brighter.
+  seed = 112;
+  for (let i = 0; i < 9; i++) {
+    const x = R(40, 1160), y = R(450, 600), rx = R(50, 120), ry = rx * R(.1, .16);
+    o += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#0b1a1c" opacity="${f(R(.42, .6))}"/>\n`;
+    if (i % 2 === 0) o += `<path d="M${f(x - rx * .5)} ${f(y - ry * .3)}h${f(rx * .5)}" stroke="#9fb7a8" stroke-width="1" stroke-linecap="round" opacity=".12"/>\n`;
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = R(40, 1160), y = R(650, 780), rx = R(40, 90), ry = rx * R(.12, .18);
+    o += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="#08141a" opacity="${f(R(.5, .65))}"/>\n`;
+    if (i % 2 === 1) o += `<path d="M${f(x - rx * .4)} ${f(y - ry * .2)}h${f(rx * .4)}" stroke="#9fb7a8" stroke-width="1" stroke-linecap="round" opacity=".1"/>\n`;
+  }
+  for (const x of [8, 52, 118, 205, 330, 470, 575, 690, 800, 905, 1000, 1090, 1150, 1190]) {
+    const base = R(412, 432);
+    for (let k = 0; k < 6; k++) {
+      const bx = x + R(-14, 14), h = R(60, 120), lean = R(-16, 16);
+      o += `<path d="M${f(bx)} ${f(base)}Q${f(bx + lean * .3)} ${f(base - h * .6)} ${f(bx + lean)} ${f(base - h)}" stroke="${['#1a3022', '#244030', '#2f4d34'][k % 3]}" stroke-width="${f(R(1.6, 2.6))}" fill="none" stroke-linecap="round" opacity=".85"/>\n`;
+    }
+    o += `<rect x="${f(x + R(-4, 4))}" y="${f(base - R(70, 100))}" width="4.2" height="13" rx="2" fill="#2e2118" opacity=".9"/>\n`;
+  }
   o += `</g>
 <rect width="1200" height="800" filter="url(#grain)"/>
 <rect width="1200" height="800" fill="url(#vig)"/>

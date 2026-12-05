@@ -1,0 +1,54 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { newRun } from '../src/game/run';
+import { Lane } from '../src/ui/wetlandRoutes';
+
+const shots = process.env.WETLAND_SHOTS === '1';
+const dir = 'docs/screenshots/wetland';
+const sizes = [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }];
+const debugKey = 'thimble-and-thorn/debug-wildwood';
+
+for (const size of sizes) {
+  test(`Wildwood map uses the wetland background at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/?start=wildwood&seed=7');
+    await page.evaluate((key) => localStorage.removeItem(key), debugKey);
+    await page.reload();
+    await expect(page.locator('.map-svg image')).toHaveAttribute('href', /map-wildwood/);
+    await page.evaluate(() => document.fonts.ready);
+    if (shots) await page.screenshot({ path: `${dir}/wildwood-map-${size.width}x${size.height}.png` });
+    await page.locator('.map-node.can').first().click();
+    await expect(page.locator('.board-grid.board-rows')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    if (shots) await page.screenshot({ path: `${dir}/wildwood-fight-${size.width}x${size.height}.png` });
+  });
+
+  test(`Hedge map keeps the woodland background at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.evaluate((value) => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), newRun(21));
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue run' }).click();
+    await expect(page.locator('.map-svg image')).toHaveAttribute('href', /map-woodland/);
+    await page.evaluate(() => document.fonts.ready);
+    if (shots) await page.screenshot({ path: `${dir}/hedge-map-${size.width}x${size.height}.png` });
+  });
+}
+
+test('route style sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const run = newRun(21);
+  const lane = (style: 'trail' | 'boardwalk' | 'reed', state: string, y: number) =>
+    createElement('g', { className: `map-path ${state}`, transform: `translate(0 ${y})` }, createElement(Lane, { style, x1: 90, y1: 0, x2: 295, y2: 60, bend: 90 }));
+  const rows = (['trail', 'boardwalk', 'reed'] as const).flatMap((style, i) =>
+    ['', 'open', 'taken'].map((state, j) => createElement('g', { key: `${style}${state}`, transform: `translate(${j * 300} ${40 + i * 90})` }, lane(style, state, 0))));
+  const svg = renderToStaticMarkup(createElement('svg', { viewBox: '0 0 900 320', width: 1200, height: 427 },
+    createElement('image', { href: 'MAP', x: 0, y: 0, width: 900, height: 320, preserveAspectRatio: 'none' }), ...rows));
+  const css = readFileSync('src/styles.css', 'utf8');
+  const map = readFileSync('src/art/map-wildwood.svg', 'base64');
+  await page.setContent(`<style>${css}body{margin:0;background:#141b17;color:#dfc896;font:14px Georgia,serif;padding:20px}</style>
+<h3>Route styles on the Wildwood map: plain trail / BOARDWALK / reed-lined LOW; columns: idle, open (gold), taken</h3>${svg.replace('href="MAP"', `href="data:image/svg+xml;base64,${map}"`)}`);
+  if (shots) await page.screenshot({ path: `${dir}/route-styles.png` });
+});
