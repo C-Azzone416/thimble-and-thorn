@@ -4,11 +4,14 @@ import { STARTING_DECK } from './game/cards';
 import { randomSeed, seedFromText } from './game/rng';
 import {
   buy,
+  areaFor,
   chooseNode,
+  enterWildwood,
   fightAction,
   leaveStop,
   loadRun,
   newRun,
+  newWildwoodRun,
   removeCard,
   restHeal,
   restUpgrade,
@@ -44,8 +47,15 @@ function saveRun(run: RunState | null) {
   }
 }
 
+export function debugStart(search: string): RunState | null {
+  const params = new URLSearchParams(search);
+  if (params.get('start') !== 'wildwood') return null;
+  const seed = params.get('seed');
+  return newWildwoodRun(seed && /^\d+$/.test(seed) ? seedFromText(seed) : randomSeed());
+}
+
 export function App() {
-  const [run, setRun] = useState<RunState | null>(null);
+  const [run, setRun] = useState<RunState | null>(() => typeof window === 'undefined' ? null : debugStart(window.location.search));
   const [saved, setSaved] = useState<RunState | null>(() => loadSavedRun());
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
@@ -125,7 +135,7 @@ export function App() {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
+          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} boardBackground={areaFor(run).boardBackground} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
             summary={summary?.filter(line => !playback || line.index < playback.index).map(line => line.text)}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
             onAction={(a: FightAction) => {
@@ -141,6 +151,14 @@ export function App() {
               if (a.type === 'endTurn' && next.screen.type !== 'fight') setReviewResult(true);
               setRun(next);
             }} />
+        )}
+        {!playback && !reviewResult && screen.type === 'transition' && (
+          <section className="stop end">
+            <span className="eyebrow">The Hedge is safe!</span>
+            <h2>Into the Wildwood</h2>
+            <p className="stop-lede">Glint flees the hedge. The journey continues.</p>
+            <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterWildwood)}>Continue</button></div>
+          </section>
         )}
         {!playback && !reviewResult && (screen.type === 'reward' || screen.type === 'lostFound') && (
           <RewardScreen screen={screen} onTake={(id) => update((r) => takeCard(r, id))} />
@@ -236,15 +254,16 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   const foe = fight?.foes.find((f) => f.uid === fall?.source);
   const location = fight && ENCOUNTERS[fight.encounterId]?.name;
   const defeat = foe && location ? `Felled by ${enemyDef(foe.defId).name} at ${location}, turn ${fight!.turn}.` : 'Burdock fell in battle.';
+  const area = areaFor(run);
   return (
     <section className="stop end">
       <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
-      <h2 className={won ? "victory-title" : undefined}>{won ? 'The Hedge is safe!' : 'Burdock falls'}</h2>
-      {won && <p className="victory-support">Glint flees the hedge.</p>}
+      <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
+      {won && <p className="victory-support">{area.victoryText}</p>}
       <p className="stop-lede">
-        {won ? 'More of the forest is still to come.' : defeat}
+        {won ? (run.area === 'The Hedge' ? 'More of the forest is still to come.' : 'Burdock and friends have saved the forest.') : defeat}
       </p>
-      <p>Route: 3 fights and Glint · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
+      <p>{run.area === 'The Hedge' ? 'Route: 3 fights and Glint' : 'Route: The Hedge and the Wildwood'} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
         <button type="button" className="btn" onClick={onViewDeck}>View deck</button>

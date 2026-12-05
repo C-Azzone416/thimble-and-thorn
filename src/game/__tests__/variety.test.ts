@@ -85,8 +85,8 @@ describe('Hedge replay variety', () => {
     const visited: string[] = [];
     const end = botRun(loaded, 2000, undefined, (before, after) => {
       if (before.screen.type === 'map' && after.fight) visited.push(after.fight.encounterId);
-    });
-    expect(['victory', 'defeat']).toContain(end.screen.type);
+    }, undefined, 'hedge');
+    expect(['transition', 'defeat']).toContain(end.screen.type);
     expect(end.map).toStrictEqual(old.map);
     expect(visited[0]).toBe('barnRats');
     for (const id of visited) expect(['barnRats', 'chokedHollow', 'glintsHoard']).toContain(id);

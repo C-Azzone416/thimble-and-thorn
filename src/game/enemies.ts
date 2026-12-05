@@ -68,6 +68,12 @@ export const ENCOUNTERS: Record<string, Encounter> = {
       { defId: 'barnRat', layer: 'floor' },
     ],
   },
+  // TODO (#99): replace these Wildwood placeholder encounters with their real content.
+  mossyHollow: { id: 'mossyHollow', name: 'Mossy hollow', hazelnuts: 10, enemies: [{ defId: 'bindweed', layer: 'floor' }] },
+  sporeRing: { id: 'sporeRing', name: 'Spore ring', hazelnuts: 12, enemies: [{ defId: 'bindweed', layer: 'roots' }] },
+  beetleWall: { id: 'beetleWall', name: 'Beetle wall', hazelnuts: 12, enemies: [{ defId: 'barnRat', layer: 'floor' }] },
+  weaselRun: { id: 'weaselRun', name: 'Weasel run', hazelnuts: 12, enemies: [{ defId: 'magpie', layer: 'canopy' }] },
+  morelsRing: { id: 'morelsRing', name: "Morel's ring", hazelnuts: 0, boss: true, enemies: [{ defId: 'glint', layer: 'canopy' }] },
 };
 
 export function enemyDef(id: string): EnemyDef {

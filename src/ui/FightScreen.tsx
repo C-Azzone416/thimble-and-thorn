@@ -31,6 +31,7 @@ type Selection =
 
 interface Props {
   fight: FightState;
+  boardBackground?: string;
   carriedOver?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
@@ -69,7 +70,9 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
   return out;
 }
 
-export function FightScreen({ fight, carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
+
+export function FightScreen({ fight, boardBackground = 'forest-tiers', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -322,7 +325,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
             <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
             <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
           </div>
-          <div className="board-grid board-rows" style={{ backgroundImage: `url("${forestTiers}")` }}>
+          <div className="board-grid board-rows" style={{ backgroundImage: `url("${backgrounds[`../art/${boardBackground}.svg`] ?? forestTiers}")` }}>
           {LAYERS.map((layer) => (
             <Row
               key={layer}
@@ -573,7 +576,10 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
       })}
       <div className="divider" />
       {Array.from({ length: ROW_SLOTS }, (_, i) => {
-        const foe = foes[i];
+        const positioned = foes.some(f => f.slot !== undefined);
+        const occupiedSlots = new Set(foes.flatMap(f => f.slot === undefined ? [] : [f.slot]));
+        const open = Array.from({ length: ROW_SLOTS }, (_, slot) => slot).filter(slot => !occupiedSlots.has(slot));
+        const foe = positioned ? foes.find(f => f.slot === i) ?? foes.filter(f => f.slot === undefined)[open.indexOf(i)] : foes[i];
         if (!foe) return <div key={`f${i}`} className="slot foe-slot" />;
         const def = enemyDef(foe.defId);
         const intent = intents.find((it) => it.foeUid === foe.uid);

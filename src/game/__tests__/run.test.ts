@@ -88,7 +88,7 @@ describe('a run through The Hedge', () => {
 
   it('does not heal after a boss victory', () => {
     const result = winningFight(10, 'glintsHoard');
-    expect(result.screen.type).toBe('victory');
+    expect(result.screen.type).toBe('transition');
     expect(result.burdock.health).toBe(10);
   });
   it('reports seeded balance measurements', () => {

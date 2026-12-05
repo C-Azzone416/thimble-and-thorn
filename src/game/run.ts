@@ -4,8 +4,10 @@ import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, t
 import { Rng } from './rng';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
-// A run through one area. The Hedge is the first slice: five columns of stops,
-// three fights on every path, one other stop, and a boss.
+// Run invariants:
+// - The Hedge's RNG call order is unchanged.
+// - The same seed produces the same two-area run, including after save and load.
+// - Deck, health and hazelnuts carry over between areas.
 
 /** Parse and migrate a saved run before it is resumed. */
 export function loadRun(raw: string): RunState | null {
@@ -68,6 +70,7 @@ export type Screen =
   | { type: 'lostFound'; nodeId: string; choices: string[] }
   | { type: 'rest'; nodeId: string }
   | { type: 'trader'; nodeId: string; stock: StockItem[]; removed: boolean }
+  | { type: 'transition' }
   | { type: 'victory' }
   | { type: 'defeat' };
 
@@ -94,7 +97,9 @@ export interface RunState {
  * One entry per column. `encounterPool` is a combat fork: the run seed samples two distinct
  * fights from it, so the branches never repeat and replay the same for a given seed.
  */
-const AREA_PLAN: { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean }[] = [
+type AreaColumn = { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean };
+
+const HEDGE_PLAN: AreaColumn[] = [
   { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
   { encounterPool: ['magpieRaid', 'barnRats', 'scatteredThieves'] },
   { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
@@ -102,9 +107,38 @@ const AREA_PLAN: { kinds?: StopKind[]; encounters?: string[]; encounterPool?: st
   { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
 ];
 
-export function buildHedgeMap(rng: Rng): MapNode[] {
+export const AREAS = {
+  hedge: {
+    name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
+    boardBackground: 'forest-tiers', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
+  },
+  wildwood: {
+    name: 'The Wildwood',
+    plan: [
+      { kinds: ['fight'], encounters: ['mossyHollow'], fixedTime: 'dawn' },
+      { encounterPool: ['sporeRing', 'beetleWall', 'weaselRun'] },
+      { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
+      { kinds: ['boss'], encounters: ['morelsRing'], fixedTime: 'night' },
+    ] as AreaColumn[],
+    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood',
+    victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
+  },
+};
+
+export type AreaId = keyof typeof AREAS;
+
+export function areaFor(run: RunState) {
+  return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
+}
+
+function rewardPoolFor(run: RunState) {
+  const pool = areaFor(run).rewardPool;
+  return typeof pool === 'function' ? pool() : pool.filter(id => CARDS[id]).map(id => CARDS[id]);
+}
+
+export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
   const nodes: MapNode[] = [];
-  AREA_PLAN.forEach((col, colIdx) => {
+  AREAS[area].plan.forEach((col, colIdx) => {
     let entries: { kind: StopKind; encounterId?: string }[];
     if (col.encounterPool) {
       // sample() already returns its picks in random order.
@@ -125,6 +159,10 @@ export function buildHedgeMap(rng: Rng): MapNode[] {
     });
   });
   return nodes;
+}
+
+export function buildHedgeMap(rng: Rng): MapNode[] {
+  return buildAreaMap('hedge', rng);
 }
 
 export function currentCol(run: RunState): number {
@@ -165,6 +203,17 @@ export function newRun(seed: number): RunState {
   run.map = buildHedgeMap(rng);
   run.rng = rng.state;
   run.deck = STARTING_DECK.map((id) => makeCard(run, id));
+  return run;
+}
+
+export function newWildwoodRun(seed: number): RunState {
+  const run = newRun(seed);
+  run.area = AREAS.wildwood.name;
+  const rng = new Rng(seed);
+  run.map = buildAreaMap('wildwood', rng);
+  run.rng = rng.state;
+  run.hazelnuts = 20;
+  for (const id of ['wick', 'hush', 'clover', 'rallyCall', 'hazelSling']) run.deck.push(makeCard(run, id));
   return run;
 }
 
@@ -212,7 +261,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       run.screen = { type: 'rest', nodeId: node.id };
       break;
     case 'trader': {
-      const picks = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
+      const picks = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
       run.screen = {
         type: 'trader',
         nodeId: node.id,
@@ -269,15 +318,26 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     run.fightsWon += 1;
     const encounter = ENCOUNTERS[fight.encounterId];
     if (encounter.boss) {
-      run.screen = { type: 'victory' };
+      run.screen = { type: encounter.id === 'glintsHoard' ? 'transition' : 'victory' };
     } else {
       const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
-      const choices = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
+      const choices = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }
+  return run;
+}
+
+export function enterWildwood(prev: RunState): RunState {
+  if (prev.screen.type !== 'transition') throw new Error('Not ready to enter the Wildwood.');
+  const run = structuredClone(prev);
+  run.area = AREAS.wildwood.name;
+  run.map = withRng(run, rng => buildAreaMap('wildwood', rng));
+  run.path = [];
+  run.fight = null;
+  run.screen = { type: 'map' };
   return run;
 }
 

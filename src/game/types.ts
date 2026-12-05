@@ -95,7 +95,7 @@ export interface EnemyDef {
 export interface Encounter {
   id: string;
   name: string;
-  enemies: { defId: string; layer: Layer }[];
+  enemies: { defId: string; layer: Layer; slot?: 0 | 1 | 2 }[];
   hazelnuts: number;
   boss?: boolean;
 }
@@ -121,6 +121,8 @@ export interface Foe {
   uid: string;
   defId: string;
   layer: Layer;
+  /** Initial spot, when an encounter specifies positions. Older fights may omit it. */
+  slot?: number;
   attack: number;
   health: number;
   maxHealth: number;
