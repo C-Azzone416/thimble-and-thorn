@@ -4,8 +4,10 @@ import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, t
 import { Rng } from './rng';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
-// A run through one area. The Hedge is the first slice: five columns of stops,
-// three fights on every path, one other stop, and a boss.
+// Run invariants:
+// - The Hedge's RNG call order is unchanged.
+// - The same seed produces the same two-area run, including after save and load.
+// - Deck, health and hazelnuts carry over between areas.
 
 /** Parse and migrate a saved run before it is resumed. */
 export function loadRun(raw: string): RunState | null {
@@ -94,7 +96,9 @@ export interface RunState {
  * One entry per column. `encounterPool` is a combat fork: the run seed samples two distinct
  * fights from it, so the branches never repeat and replay the same for a given seed.
  */
-const AREA_PLAN: { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean }[] = [
+type AreaColumn = { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean };
+
+const HEDGE_PLAN: AreaColumn[] = [
   { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
   { encounterPool: ['magpieRaid', 'barnRats', 'scatteredThieves'] },
   { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
@@ -102,9 +106,33 @@ const AREA_PLAN: { kinds?: StopKind[]; encounters?: string[]; encounterPool?: st
   { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
 ];
 
-export function buildHedgeMap(rng: Rng): MapNode[] {
+export const AREAS = {
+  hedge: {
+    name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
+    boardBackground: 'forestTiers', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
+  },
+  wildwood: {
+    name: 'The Wildwood',
+    plan: [
+      { kinds: ['fight'], encounters: ['mossyHollow'], fixedTime: 'dawn' },
+      { encounterPool: ['sporeRing', 'beetleWall', 'weaselRun'] },
+      { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
+      { kinds: ['boss'], encounters: ['morelsRing'], fixedTime: 'night' },
+    ] as AreaColumn[],
+    rewardPool: draftableCards, boardBackground: 'forestTiers',
+    victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
+  },
+};
+
+export type AreaId = keyof typeof AREAS;
+
+function rewardPoolFor(run: RunState) {
+  return (Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge).rewardPool();
+}
+
+export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
   const nodes: MapNode[] = [];
-  AREA_PLAN.forEach((col, colIdx) => {
+  AREAS[area].plan.forEach((col, colIdx) => {
     let entries: { kind: StopKind; encounterId?: string }[];
     if (col.encounterPool) {
       // sample() already returns its picks in random order.
@@ -125,6 +153,10 @@ export function buildHedgeMap(rng: Rng): MapNode[] {
     });
   });
   return nodes;
+}
+
+export function buildHedgeMap(rng: Rng): MapNode[] {
+  return buildAreaMap('hedge', rng);
 }
 
 export function currentCol(run: RunState): number {
@@ -212,7 +244,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       run.screen = { type: 'rest', nodeId: node.id };
       break;
     case 'trader': {
-      const picks = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
+      const picks = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
       run.screen = {
         type: 'trader',
         nodeId: node.id,
@@ -274,7 +306,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
       run.hazelnuts += encounter.hazelnuts;
-      const choices = withRng(run, (rng) => rng.sample(draftableCards().filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
+      const choices = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered };
     }
   }

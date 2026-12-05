@@ -1,0 +1,1202 @@
+[
+  {
+    "seed": 1,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953277
+  },
+  {
+    "seed": 2,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "day"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "day"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953278
+  },
+  {
+    "seed": 3,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "day"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953279
+  },
+  {
+    "seed": 4,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "dawn"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "night"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953280
+  },
+  {
+    "seed": 5,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "day"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953281
+  },
+  {
+    "seed": 6,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "dawn"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "night"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953282
+  },
+  {
+    "seed": 7,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "day"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953283
+  },
+  {
+    "seed": 8,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "night"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953284
+  },
+  {
+    "seed": 9,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "day"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "night"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953285
+  },
+  {
+    "seed": 10,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "dawn"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953286
+  },
+  {
+    "seed": 11,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dawn"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953287
+  },
+  {
+    "seed": 12,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "trader",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953288
+  },
+  {
+    "seed": 13,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "dawn"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "trader",
+        "time": "day"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953289
+  },
+  {
+    "seed": 14,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "trader",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953290
+  },
+  {
+    "seed": 15,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "night"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "day"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953291
+  },
+  {
+    "seed": 16,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "night"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953292
+  },
+  {
+    "seed": 17,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "day"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953293
+  },
+  {
+    "seed": 18,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "rest",
+        "time": "dawn"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "chokedHollow"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953294
+  },
+  {
+    "seed": 19,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "night",
+        "encounterId": "scatteredThieves"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "rest",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "dusk"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953295
+  },
+  {
+    "seed": 20,
+    "map": [
+      {
+        "id": "c0r0",
+        "col": 0,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "creep"
+      },
+      {
+        "id": "c1r0",
+        "col": 1,
+        "kind": "fight",
+        "time": "dusk",
+        "encounterId": "barnRats"
+      },
+      {
+        "id": "c1r1",
+        "col": 1,
+        "kind": "fight",
+        "time": "day",
+        "encounterId": "magpieRaid"
+      },
+      {
+        "id": "c2r0",
+        "col": 2,
+        "kind": "trader",
+        "time": "dusk"
+      },
+      {
+        "id": "c2r1",
+        "col": 2,
+        "kind": "lostFound",
+        "time": "night"
+      },
+      {
+        "id": "c3r0",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "tangleThief"
+      },
+      {
+        "id": "c3r1",
+        "col": 3,
+        "kind": "fight",
+        "time": "dawn",
+        "encounterId": "brambleScreen"
+      },
+      {
+        "id": "c4r0",
+        "col": 4,
+        "kind": "boss",
+        "time": "night",
+        "encounterId": "glintsHoard"
+      }
+    ],
+    "rng": 503953296
+  }
+]

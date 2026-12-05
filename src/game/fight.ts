@@ -205,7 +205,34 @@ export function startFight(setup: FightSetup): FightState {
     log: [],
   };
   state.rng = rng.state;
-  for (const e of encounter.enemies) addFoe(state, e.defId, e.layer);
+  // Reserve explicit spots before filling the remaining spots front-first.
+  const occupied = new Map<Layer, Set<number>>();
+  for (const e of encounter.enemies) {
+    if (e.slot === undefined) continue;
+    const slots = occupied.get(e.layer) ?? new Set<number>();
+    if (e.slot < 0 || e.slot >= ROW_SLOTS || slots.has(e.slot)) throw new Error('Invalid or duplicate enemy slot.');
+    slots.add(e.slot);
+    occupied.set(e.layer, slots);
+  }
+  const positioned = encounter.enemies.some(e => e.slot !== undefined);
+  for (const e of encounter.enemies) {
+    addFoe(state, e.defId, e.layer);
+    if (positioned) {
+      const slots = occupied.get(e.layer) ?? new Set<number>();
+      const slot = e.slot ?? Array.from({ length: ROW_SLOTS }, (_, i) => i).find(i => !slots.has(i));
+      if (slot === undefined) throw new Error('Enemy row is full.');
+      slots.add(slot);
+      occupied.set(e.layer, slots);
+      state.foes[state.foes.length - 1].slot = slot;
+    }
+  }
+  if (positioned) {
+    for (const layer of LAYERS) {
+      const row = state.foes.filter(f => f.layer === layer).sort((a, b) => a.slot! - b.slot!);
+      let index = 0;
+      state.foes = state.foes.map(f => f.layer === layer ? row[index++] : f);
+    }
+  }
   log(state, `${encounter.name}. ${encounter.enemies.length} foes stand in the way.`);
   drawCards(state, state.handSize);
   return state;
