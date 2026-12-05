@@ -335,7 +335,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? event.text : 'Combat in progress'}</p>}
+        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? `${event.text} It's back in your deck.` : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>

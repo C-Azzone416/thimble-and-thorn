@@ -112,7 +112,7 @@ describe('screens render without errors', () => {
     const glint = { ...run.fight!, foes: run.fight!.foes.map((foe, i) => i === 0 ? { ...foe, defId: 'glint' } : foe) };
     const tags = renderToString(<FightScreen fight={glint} onAction={noop} locked={false} />);
     for (const tag of ['when it strikes a creature that survives', 'Hoard', 'Captain']) expect(tags).toContain(tag);
-    expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance.');
+    expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance. It&#x27;s back in your deck.');
     // play a few turns and render mid-fight
     run = botTurn(run);
     if (run.fight) renderToString(<FightScreen fight={run.fight} onAction={noop} locked={false} />);

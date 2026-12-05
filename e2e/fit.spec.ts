@@ -713,6 +713,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     for (const name of ['Fennick', 'Hob']) {
       const slot = page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..');
       await expect(slot.locator('.gear-helmet')).toBeVisible();
+      if (width === 1280 && height === 720) expect((await slot.locator('.gear-helmet').boundingBox())!.height).toBeGreaterThanOrEqual(14);
       const errors = await slot.evaluate(slot => {
         const helmet = slot.querySelector('.gear-helmet')!.getBoundingClientRect();
         const token = slot.querySelector('.tok')!.getBoundingClientRect();
