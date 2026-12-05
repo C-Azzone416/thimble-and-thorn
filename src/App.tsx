@@ -51,6 +51,7 @@ export function App() {
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);
   const [reviewResult, setReviewResult] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   /** Reduced motion: the turn in short, kept until the next action. */
   const [summary, setSummary] = useState<SummaryLine[] | null>(null);
@@ -172,9 +173,20 @@ export function App() {
         )}
       </main>
 
+      {(screen.type === 'trader' || screen.type === 'lostFound') && <button type="button" className="btn view-map-button" onClick={() => setShowMap(true)}>View map</button>}
+      {showMap && <ViewMapOverlay run={run} onClose={() => setShowMap(false)} />}
       {showDeck && <DeckOverlay deck={run.deck} onClose={() => setShowDeck(false)} />}
     </div>
   );
+}
+
+function ViewMapOverlay({ run, onClose }: { run: RunState; onClose: () => void }) {
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [onClose]);
+  return <div className="overlay" role="dialog" aria-modal="true" aria-label="Map" onClick={onClose}><div className="overlay-panel view-map-panel" onClick={(event) => event.stopPropagation()}><div className="overlay-head"><h2>Map</h2><button type="button" className="btn" autoFocus onClick={onClose}>Close</button></div><MapScreen run={run} readOnly onChoose={() => {}} /></div></div>;
 }
 
 function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; onContinue: () => void; onStart: (seed: number) => void }) {

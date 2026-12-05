@@ -33,7 +33,7 @@ const LIGHT: Record<TimeOfDay, [string, number][]> = {
   night: [['#0e1530', 0.75], ['#1b2550', 0.5], ['#1b2550', 0]],
 };
 
-export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: string) => void }) {
+export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; onChoose: (id: string) => void; readOnly?: boolean }) {
   const mapFrame = useRef<HTMLDivElement>(null);
   const col = currentCol(run);
   const [edges, setEdges] = useState({ left: false, right: false });
@@ -115,11 +115,11 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                 data-node={node.id}
                 transform={`translate(${x} ${y})`}
                 className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${locked ? ' locked' : ''}`}
-                role={can ? 'button' : undefined}
-                tabIndex={can ? 0 : undefined}
-                aria-label={`${label}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can ? ', go here' : ''}`}
-                onClick={can ? () => onChoose(node.id) : undefined}
-                onKeyDown={can ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
+                role={can && !readOnly ? 'button' : undefined}
+                tabIndex={can && !readOnly ? 0 : undefined}
+                aria-label={`${label}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${can && !readOnly ? ', go here' : ''}`}
+                onClick={can && !readOnly ? () => onChoose(node.id) : undefined}
+                onKeyDown={can && !readOnly ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
                 <title>{`${label} · ${TIME_NAMES[node.time]}${note}`}</title>
                 <circle r={r + 10} fill="transparent" pointerEvents="all" />
@@ -176,7 +176,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
         </div>
       </div>
       <p className="map-hint">
-        {choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
+        {readOnly ? 'Map only. Choose your next stop after you leave.' : choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
       </p>
     </section>
   );

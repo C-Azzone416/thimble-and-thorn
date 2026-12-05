@@ -1101,3 +1101,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 481px) and (max-height: 660px) {
   .board .inspect-slot > .tok, .board .inspect-slot > .tok.foe { padding-block: 2px; row-gap: 0; }
 }
+
+.view-map-button { position: fixed; right: 24px; bottom: 24px; }
+.view-map-panel { max-height: 95vh; overflow: auto; }
+.view-map-panel .map-screen { gap: 8px; }
+.view-map-panel .map-frame-wrap { width: 90%; justify-self: center; }
