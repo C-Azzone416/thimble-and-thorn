@@ -17,6 +17,17 @@ describe('area plans', () => {
     }
   });
 
+  it('offers varied pairs of distinct encounters across 100 Wildwood maps', () => {
+    const pairs = new Set<string>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const fork = buildAreaMap('wildwood', new Rng(seed)).filter(n => n.col === 1).map(n => n.encounterId!);
+      expect(fork).toHaveLength(2);
+      expect(new Set(fork).size).toBe(2);
+      pairs.add([...fork].sort().join(','));
+    }
+    expect(pairs.size).toBeGreaterThanOrEqual(3);
+  });
+
   it('builds the Wildwood plan deterministically', () => {
     const map = buildAreaMap('wildwood', new Rng(42));
     expect(map).toEqual(buildAreaMap('wildwood', new Rng(42)));
