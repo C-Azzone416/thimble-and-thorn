@@ -1,11 +1,27 @@
 import { CARDS, effectiveDef } from './cards';
+import { ENCOUNTERS } from './enemies';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
-import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import { Rng } from './rng';
+import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
   volley?: 'normal' | 'never';
   pouch?: 'take' | 'never';
+  route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
+}
+
+function routeChoice(choices: MapNode[], policy: BotStrategy['route'], rng: Rng): MapNode {
+  if (policy === 'random') return rng.pick(choices);
+  if (policy === 'sunken-only') return choices.find(node => node.encounterId === 'sunkenHollow') ?? choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
+  if (policy === 'safe') return choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
+  if (policy === 'risky') {
+    return [...choices].sort((a, b) => {
+      const fight = Number(b.kind === 'fight') - Number(a.kind === 'fight');
+      return fight || (ENCOUNTERS[b.encounterId ?? '']?.hazelnuts ?? 0) - (ENCOUNTERS[a.encounterId ?? '']?.hazelnuts ?? 0);
+    })[0];
+  }
+  return choices[0];
 }
 
 function isVolley(defId: string): boolean {
@@ -98,6 +114,8 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
 
 export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
   let run = start;
+  // Route draws are independent of the game's RNG and deterministic for this seed.
+  const routeRng = new Rng(start.seed ^ 0x726f7574);
   for (let step = 0; step < maxSteps; step++) {
     const before = run;
     const s = run.screen;
@@ -106,7 +124,7 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       if (areas === 'hedge') return run;
       run = enterWildwood(run);
     }
-    else if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
+    else if (s.type === 'map') run = chooseNode(run, routeChoice(nextChoices(run), strategy.route, routeRng).id);
     else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction, strategy);
     else if (s.type === 'reward' || s.type === 'lostFound') {
       const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
