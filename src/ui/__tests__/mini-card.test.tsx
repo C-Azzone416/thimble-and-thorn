@@ -1,11 +1,92 @@
-import { create } from 'react-test-renderer';
-import { expect, it } from 'vitest';
-import { MiniCard } from '../MiniCard';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { describe, expect, it } from 'vitest';
+import { allyKeywords, createAlly } from '../../game/fight';
+import { KEYWORD_NAMES } from '../../game/keywords';
+import { fitCount, KeywordRow, MiniCard, splitKeywords, type KeywordChip } from '../MiniCard';
 
-it('names hidden abilities on the overflow chip', () => {
-  const view = create(<MiniCard def={{ name: 'Tansy', species: 'Mouse' }} artUrl={null} attack={1} hp={2} more={['Volley', 'Dawn-wake']} />);
-  const chip = view.root.findByProps({ className: 'tok-more' });
-  expect(chip.props.title).toBe('Also: Volley, Dawn-wake');
-  expect(chip.props['aria-label']).toBe('Also: Volley, Dawn-wake');
-  expect(chip.findByProps({ className: 'tok-more-full' }).children.join('')).toBe('+2 more');
+const base = { def: { name: 'Tansy', species: 'Wren' }, artUrl: null, attack: 1, hp: 2 };
+const chips = (view: ReactTestRenderer) => view.root.findAll(n => typeof n.props.className === 'string' && n.props.className.split(' ').includes('kw'));
+const visible = (view: ReactTestRenderer) => chips(view).filter(n => !n.props.className.includes('is-folded')).map(n => n.children.join(''));
+const more = (view: ReactTestRenderer) => view.root.findAll(n => n.props.className === 'tok-more');
+
+/** Lays the row out like a browser would: each name is 8px per character, the "+N" is 16px. */
+function rendered(keywords: KeywordChip[], rowWidth: number) {
+  let view!: ReactTestRenderer;
+  const widths = keywords.map((k, i) => k.label.length * 8 + (i ? 10 : 0));
+  act(() => {
+    view = create(<KeywordRow keywords={keywords} />, {
+      createNodeMock: () => ({
+        clientWidth: rowWidth,
+        querySelectorAll: () => widths.map(offsetWidth => ({ offsetWidth })),
+        querySelector: () => ({ offsetWidth: 16 }),
+      }),
+    });
+  });
+  return view;
+}
+
+describe('fitCount', () => {
+  it('keeps every name when they all fit', () => {
+    expect(fitCount([40, 50], 90, 0, 16)).toBe(2);
+    expect(fitCount([], 0, 0, 16)).toBe(0);
+  });
+  it('drops trailing names to make room for the count', () => {
+    expect(fitCount([40, 50, 60], 120, 0, 16)).toBe(2);
+    expect(fitCount([40, 50, 60], 100, 0, 16)).toBe(1);
+    expect(fitCount([40, 50, 60], 100, 4, 16)).toBe(1);
+  });
+  it('shows only the count when not even the first name fits beside it', () => {
+    expect(fitCount([80, 50], 60, 0, 16)).toBe(0);
+  });
+});
+
+describe('splitKeywords', () => {
+  it('splits shown and folded names', () => {
+    expect(splitKeywords(['a', 'b', 'c'], 1)).toEqual({ shown: ['a'], hidden: ['b', 'c'] });
+    expect(splitKeywords(['a', 'b'], 5)).toEqual({ shown: ['a', 'b'], hidden: [] });
+    expect(splitKeywords(['a'], -1)).toEqual({ shown: [], hidden: ['a'] });
+  });
+});
+
+describe('keyword row', () => {
+  it('stays an empty row with no chips or count when there are no keywords', () => {
+    const view = create(<MiniCard {...base} />);
+    const row = view.root.findByProps({ className: 'tok-kw' });
+    expect(row.children).toEqual([]);
+    expect(more(view)).toEqual([]);
+  });
+
+  it('shows a single keyword name without a count', () => {
+    const view = rendered([{ label: 'Pierce' }], 100);
+    expect(visible(view)).toEqual(['Pierce']);
+    expect(more(view)).toEqual([]);
+  });
+
+  it('shows several names, including gear-granted ones, when they fit', () => {
+    const ally = createAlly('a', { uid: 'c', defId: 'tansy', upgraded: false }, 'canopy', 0);
+    ally.gear = { uid: 'g', defId: 'buttonShield', upgraded: false };
+    const keywords = allyKeywords(ally).map(k => ({ label: KEYWORD_NAMES[k] }));
+    expect(keywords.map(k => k.label)).toEqual(['Scurry', 'Volley', 'Thick skin']);
+    const view = rendered(keywords, 400);
+    expect(visible(view)).toEqual(['Scurry', 'Volley', 'Thick skin']);
+    expect(more(view)).toEqual([]);
+  });
+
+  it('folds what does not fit into a "+N" count that names them', () => {
+    const view = rendered([{ label: 'Snatch' }, { label: 'Captain' }, { label: 'Hoard' }], 70);
+    expect(visible(view)).toEqual(['Snatch']);
+    const [count] = more(view);
+    expect(count.children.join('')).toBe('+2');
+    expect(count.props.title).toBe('Also: Captain, Hoard');
+    expect(count.props['aria-label']).toBe('Also: Captain, Hoard');
+  });
+
+  it('carries no equipment label, definitions or stats', () => {
+    const view = create(<MiniCard {...base} gearSlot="Pin Lance" keywords={[{ label: 'Pierce' }]} />);
+    const row = view.root.findByProps({ className: 'tok-kw' });
+    const text = row.findAll(n => typeof n.children?.[0] === 'string').map(n => n.children.join('')).join(' ');
+    expect(text).not.toMatch(/Pin Lance|Gear|damage|attack|health/i);
+    expect(view.root.findAll(n => n.props.className === 'tok-sub')).toEqual([]);
+    expect(view.root.findAll(n => n.props.className === 'gear-helmet')).toHaveLength(1);
+  });
 });

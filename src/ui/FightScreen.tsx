@@ -438,16 +438,11 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
               snatchLabel={snatchLabel}
-              subtitle={ally.gear ? <span className="gear">{effectiveDef(ally.gear).name}</span> : def.species}
-              more={[...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])].slice(1)}
-              badges={<>
-              {kws.map((k) => <span key={k}>{KEYWORD_NAMES[k]}</span>)}
-              {ally.guard > 0 && <span className="guard">Guard</span>}
-              </>}
+              keywords={[...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(ally.guard > 0 ? [{ label: 'Guard', className: 'guard' }] : [])]}
               playback={event?.target === ally.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
             />
           </button>
-          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}>i</button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'ally', uid: ally.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
       })}
@@ -472,15 +467,14 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              more={def.traits.slice(1).map(trait => trait[0].toUpperCase() + trait.slice(1))}
-              badges={def.traits.map(trait => <span key={trait} title={ENEMY_TRAIT_HELP[trait]}>{trait[0].toUpperCase() + trait.slice(1)}</span>)}
+              keywords={def.traits.map(trait => ({ label: trait[0].toUpperCase() + trait.slice(1), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
                 {intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
               </span>}
               playback={event?.target === foe.uid && number && <span className={`playback-number ${(event?.amount ?? 0) > 0 ? 'is-heal' : 'is-damage'}`}>{number}</span>}
             />
           </button>
-          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}>i</button>
+          <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
       })}

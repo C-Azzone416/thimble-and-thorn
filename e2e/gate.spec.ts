@@ -66,8 +66,8 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     const glint = page.locator('.tok.foe.boss');
     const hits = await glint.evaluate(token => {
       const stats = [...token.querySelectorAll('.tok-stats .atk, .tok-stats .hp')].map(el => el.getBoundingClientRect());
-      const chips = [...token.querySelectorAll('.tok-kw span')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect());
-      const more = token.querySelector('.tok-more');
+      const chips = [...token.querySelectorAll('.tok-kw span')].filter(el => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden').map(el => el.getBoundingClientRect());
+      const more = token.querySelector('.tok-more:not(.tok-more-measure)');
       if (more && getComputedStyle(more).display !== 'none') chips.push(more.getBoundingClientRect());
       return { chips: chips.length, hits: chips.filter(c => stats.some(s => c.left < s.right && c.right > s.left && c.top < s.bottom && c.bottom > s.top)).length };
     });

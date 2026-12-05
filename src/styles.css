@@ -957,3 +957,112 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .gear-helmet { width: 1.4em; height: 1.4em; flex: 0 0 auto; color: #392719; }
 
 @container (max-height: 58px) { .tok-stats .home-attack { font-size: .6rem; } }
+
+/* card layout */
+/* Played mini cards: name row, then a keyword row, then a text column (keywords, snatch cue, stats)
+   beside the portrait column. Enemies put their intent on a full-width line below.
+   Attack and HP never sit over the drawn portrait; the "i" is small but keeps a 24px hit area. */
+@media (min-width: 481px) {
+  .board .inspect-slot > .tok {
+    --cz: min(1.2, var(--ui-scale, 1));
+    display: grid; overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "head head" "kw art" "cue art" "stats art";
+    gap: 2px 6px; align-content: stretch; align-items: start;
+    padding: 3px 5px 4px 8px;
+  }
+  .board .inspect-slot > .tok.foe {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "kw art" "stats art" "cue cue";
+    padding-left: 6px;
+  }
+  .board .inspect-slot > .tok > :is(.tok-heading, .tok-kw, .snatch-cue, .intent, .tok-stats) { zoom: var(--cz); min-width: 0; }
+
+  .board .inspect-slot > .tok > .tok-heading { grid-area: head; display: flex; align-items: center; gap: 3px; margin-right: 22px; background: none; }
+  .board .inspect-slot > .tok .tok-name { flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none; }
+
+  /* fb3: one line of readable keyword names; blank (no outline) when there are none. */
+  .board .inspect-slot > .tok > .tok-kw {
+    grid-area: kw; position: relative; display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 0;
+    max-width: none; min-height: 1.3em; overflow: hidden; background: none; order: 0;
+    font-size: clamp(.66rem, 4.8cqw, 1.25rem); line-height: 1.3;
+  }
+  .board .inspect-slot > .tok .tok-kw > .kw {
+    flex: none; display: inline-block; max-width: none; overflow: visible; min-width: 0;
+    font-size: inherit; line-height: inherit; text-transform: none; letter-spacing: 0;
+    border: 0; border-radius: 0; padding: 0; background: none; opacity: .88; font-weight: 600;
+  }
+  .board .inspect-slot > .tok .tok-kw > .kw + .kw::before { content: '·'; padding: 0 .3em; opacity: .7; font-weight: 400; }
+  .board .inspect-slot > .tok .tok-kw > .kw.guard { color: #2e5a74; opacity: 1; }
+  .board .inspect-slot > .tok .tok-kw > .kw.is-folded { position: absolute; visibility: hidden; pointer-events: none; }
+  .board .inspect-slot > .tok .tok-kw > .tok-more {
+    display: inline-block; flex: none; margin-left: .35em; border: 0; padding: 0; background: none;
+    font-size: inherit; line-height: inherit; font-weight: 700; opacity: .75; white-space: nowrap;
+  }
+  .board .inspect-slot > .tok .tok-kw > .tok-more-measure { position: absolute; visibility: hidden; pointer-events: none; margin: 0; }
+
+  .board .inspect-slot > .tok > .snatch-cue { grid-area: cue; justify-self: start; align-self: start; max-width: 100%; }
+  .board .inspect-slot > .tok > .intent { grid-area: cue; align-self: end; max-width: 100%; background: none; font-size: clamp(.68rem, 4.9cqw, 1.25rem); line-height: 1.3; }
+
+  /* fb5: the portrait has its own column; contain keeps the drawn art inside it. */
+  .board .inspect-slot > .tok > .tok-art { grid-area: art; position: relative; min-width: 0; min-height: 0; align-self: stretch; }
+  .board .inspect-slot > .tok .mini-card-portrait {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; object-position: center bottom;
+  }
+  .board .inspect-slot > .tok > .tok-stats {
+    grid-area: stats; position: static; align-self: end; display: flex; align-items: center; gap: 3px;
+    margin: 0; z-index: 1;
+  }
+  .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { min-width: 1.6em; padding: 0 5px; font-size: clamp(.76rem, 5.6cqw, 1.45rem); line-height: 1.3; }
+  .board .inspect-slot > .tok .tok-stats > .hp { margin-left: auto; }
+
+  /* fb4: a quiet "i" ring inside a 24px hit area. */
+  .board .inspect-slot > .inspect-pin {
+    top: 0; right: 0; width: 24px; height: 24px; display: grid; place-items: center;
+    border: 0; border-radius: 6px; background: none; color: inherit; padding: 0;
+  }
+  .board .inspect-slot > .inspect-pin .inspect-pin-glyph {
+    display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 50%;
+    font: italic 700 8.5px/1 Georgia, serif; opacity: .6;
+  }
+  .board .inspect-slot:has(> .tok.ally) > .inspect-pin { color: #3a2a18; }
+  .board .inspect-slot:has(> .tok.foe) > .inspect-pin { color: #f5e3d6; }
+  .board .inspect-slot > .inspect-pin:hover .inspect-pin-glyph, .board .inspect-slot > .inspect-pin:focus-visible .inspect-pin-glyph { opacity: 1; }
+  .board .inspect-slot > .inspect-pin:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+
+  /* No portrait (e.g. Barn rat): the text column takes the width. */
+  .board .inspect-slot > .tok:not(:has(> .tok-art)) { grid-template-columns: minmax(0, 1fr) 0; column-gap: 0; }
+
+  /* Short cards (1280x720, 1536x864): tighter lines, and the damage/heal number rises beside
+     the HP pill instead of past the card's top edge. Type otherwise scales with card width. */
+  @container (max-height: 80px) {
+    .board .inspect-slot > .tok .tok-name { line-height: 1.2; }
+    .board .inspect-slot > .tok > :is(.tok-kw, .intent) { line-height: 1.25; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { line-height: 1.25; padding: 0 4px; }
+    .board .inspect-slot > .tok > .snatch-cue { font-size: .6rem; }
+  }
+  @container (max-height: 110px) {
+    .board .inspect-slot > .tok .tok-stats > .hp .playback-number { left: auto; right: calc(100% + 2px); bottom: auto; top: -45%; font-size: 1.05rem; line-height: 1.1; animation-name: phone-number-rise; }
+  }
+  @container (max-height: 80px) and (min-width: 170px) {
+    .board .inspect-slot > .tok .tok-name { font-size: .78rem; }
+    .board .inspect-slot > .tok > .tok-kw { font-size: .62rem; }
+    .board .inspect-slot > .tok > .intent { font-size: .64rem; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .7rem; }
+  }
+  @container (max-height: 66px) {
+    .board .inspect-slot > .tok .tok-name { font-size: .76rem; line-height: 1.25; }
+    .board .inspect-slot > .tok > .tok-kw { font-size: .6rem; line-height: 1.25; }
+    .board .inspect-slot > .tok > .intent { font-size: .62rem; line-height: 1.25; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; line-height: 1.15; }
+    .board .inspect-slot > .tok .tok-stats > .home-attack { font-size: .6rem; }
+    .board .inspect-slot > .tok .burrow-badge { font-size: .56rem; line-height: 1.2; padding-block: 0; }
+    .board .inspect-slot > .tok .gear-helmet { width: 1.25em; height: 1.25em; }
+  }
+}
+/* The shortest boards (1280x600) give the card body every pixel. */
+@media (min-width: 481px) and (max-height: 660px) {
+  .board .inspect-slot > .tok, .board .inspect-slot > .tok.foe { padding-block: 2px; row-gap: 0; }
+}
