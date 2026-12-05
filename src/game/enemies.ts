@@ -73,12 +73,26 @@ export const ENCOUNTERS: Record<string, Encounter> = {
       { defId: 'barnRat', layer: 'floor' },
     ],
   },
-  // TODO (#99): replace these Wildwood placeholder encounters with their real content.
-  mossyHollow: { id: 'mossyHollow', name: 'Mossy hollow', hazelnuts: 10, enemies: [{ defId: 'bindweed', layer: 'floor' }] },
-  sporeRing: { id: 'sporeRing', name: 'Spore ring', hazelnuts: 12, enemies: [{ defId: 'bindweed', layer: 'roots' }] },
-  beetleWall: { id: 'beetleWall', name: 'Beetle wall', hazelnuts: 12, enemies: [{ defId: 'barnRat', layer: 'floor' }] },
-  weaselRun: { id: 'weaselRun', name: 'Weasel run', hazelnuts: 12, enemies: [{ defId: 'magpie', layer: 'canopy' }] },
-  morelsRing: { id: 'morelsRing', name: "Morel's ring", hazelnuts: 0, boss: true, enemies: [{ defId: 'glint', layer: 'canopy' }] },
+  mossyHollow: { id: 'mossyHollow', name: 'Mossy hollow', hazelnuts: 10, enemies: [
+    { defId: 'weasel', layer: 'understory', slot: 0 }, { defId: 'weasel', layer: 'floor', slot: 0 },
+  ] },
+  sporeRing: { id: 'sporeRing', name: 'Spore ring', hazelnuts: 12, enemies: [
+    { defId: 'shieldback', layer: 'understory', slot: 0 }, { defId: 'puffcap', layer: 'understory', slot: 2 },
+    { defId: 'weasel', layer: 'floor', slot: 0 },
+  ] },
+  beetleWall: { id: 'beetleWall', name: 'Beetle wall', hazelnuts: 12, enemies: [
+    { defId: 'shieldback', layer: 'floor', slot: 0 }, { defId: 'shieldback', layer: 'roots', slot: 0 },
+    { defId: 'weasel', layer: 'understory', slot: 0 },
+  ] },
+  weaselRun: { id: 'weaselRun', name: 'Weasel run', hazelnuts: 12, enemies: [
+    { defId: 'weasel', layer: 'canopy', slot: 0 }, { defId: 'weasel', layer: 'floor', slot: 0 },
+    { defId: 'weasel', layer: 'roots', slot: 0 },
+  ] },
+  morelsRing: { id: 'morelsRing', name: "Morel's ring", hazelnuts: 0, boss: true, enemies: [
+    { defId: 'stalk', layer: 'understory', slot: 0 }, { defId: 'motherMorel', layer: 'understory', slot: 2 },
+    { defId: 'weasel', layer: 'floor', slot: 0 }, { defId: 'barnRat', layer: 'roots', slot: 0 },
+    { defId: 'puffcap', layer: 'roots', slot: 2 },
+  ] },
 };
 
 export function enemyDef(id: string): EnemyDef {

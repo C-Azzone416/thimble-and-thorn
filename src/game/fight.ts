@@ -95,7 +95,8 @@ export function frontAlly(state: FightState, layer: Layer): Ally | undefined {
 }
 
 export function foesIn(state: FightState, layer: Layer): Foe[] {
-  return state.foes.filter((f) => f.layer === layer);
+  const row = state.foes.filter((f) => f.layer === layer);
+  return row.every(f => f.slot !== undefined) ? row.sort((a, b) => a.slot! - b.slot!) : row;
 }
 
 export function allyKeywords(ally: Ally): Keyword[] {
@@ -562,7 +563,7 @@ function releaseSpores(state: FightState, foe: Foe, layer: Layer, hitBurdock: bo
   if (!ally && !hitBurdock) return;
   if (!ally) {
     state.burdock.health -= 1;
-    event(state, 'spores', foe.uid, 'burdock', `${enemyDef(foe.defId).name}'s spores reach Burdock.`, -1, 1);
+    event(state, 'spores', foe.uid, 'burdock', `${enemyDef(foe.defId).name}'s spores reach Burdock for 1.`, -1, 1);
     if (state.burdock.health <= 0) {
       const correction = -state.burdock.health;
       state.burdock.health = 0;
@@ -596,9 +597,11 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('regrow') && state.enemyTurns % REGROW_EVERY === 0) {
       const row = foesIn(state, foe.layer);
       const inFront = row.slice(0, row.indexOf(foe));
-      if (!inFront.some(f => f.defId === 'stalk') && row.length < ROW_SLOTS) {
+      const frontOccupied = row.some(f => f.slot === 0 || (f.slot === undefined && row.indexOf(f) === 0 && f !== foe));
+      if (!inFront.some(f => f.defId === 'stalk') && !frontOccupied && row.length < ROW_SLOTS) {
         addFoe(state, 'stalk', foe.layer);
         const stalk = state.foes.pop()!;
+        stalk.slot = 0;
         state.foes.splice(state.foes.indexOf(row[0]), 0, stalk);
         event(state, 'regrow', foe.uid, stalk.uid, `${def.name} grows a Stalk.`, stalk.health);
       }

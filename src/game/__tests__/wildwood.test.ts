@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { attribution, playbackFrame, turnSummary } from '../../ui/playback';
 import { cardDef, draftableCards, effectiveDef } from '../cards';
-import { enemyDef } from '../enemies';
+import { ENCOUNTERS, enemyDef } from '../enemies';
 import { createAlly, endTurn, foeIntents, playCard, startFight } from '../fight';
 import type { CardInstance, FightState, Foe, Layer } from '../types';
 
 const card = (defId: string): CardInstance => ({ uid: defId, defId, upgraded: false });
 const foe = (defId: string, layer: Layer, uid = defId): Foe => {
   const d = enemyDef(defId);
-  return { uid, defId, layer, attack: d.attack, health: d.health, maxHealth: d.health, snared: false };
+  return { uid, defId, layer, ...(defId === 'motherMorel' ? { slot: 2 } : {}), attack: d.attack, health: d.health, maxHealth: d.health, snared: false };
 };
 function fight(hand: string[] = []): FightState {
   const state = startFight({ deck: [], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
@@ -16,6 +16,21 @@ function fight(hand: string[] = []): FightState {
 }
 
 describe('Wildwood content', () => {
+  it('starts each Wildwood encounter with its specified enemies in their slots', () => {
+    const cases = {
+      mossyHollow: [10, ['weasel:understory:0', 'weasel:floor:0']],
+      sporeRing: [12, ['shieldback:understory:0', 'puffcap:understory:2', 'weasel:floor:0']],
+      beetleWall: [12, ['shieldback:floor:0', 'shieldback:roots:0', 'weasel:understory:0']],
+      weaselRun: [12, ['weasel:canopy:0', 'weasel:floor:0', 'weasel:roots:0']],
+      morelsRing: [0, ['stalk:understory:0', 'motherMorel:understory:2', 'weasel:floor:0', 'barnRat:roots:0', 'puffcap:roots:2']],
+    } as const;
+    for (const [id, [hazelnuts, enemies]] of Object.entries(cases)) {
+      const s = startFight({ deck: [], encounterId: id, time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+      expect(ENCOUNTERS[id].hazelnuts).toBe(hazelnuts);
+      expect(s.foes.map(f => `${f.defId}:${f.layer}:${f.slot}`).sort()).toEqual([...enemies].sort());
+    }
+    expect(ENCOUNTERS.morelsRing.boss).toBe(true);
+  });
   it('defines forest cards without art and excludes them from Hedge rewards', () => {
     for (const id of ['moss', 'fern', 'quill', 'rowan', 'windfall']) {
       expect(cardDef(id)).toMatchObject({ area: 'wildwood' });
@@ -71,13 +86,23 @@ describe('Wildwood content', () => {
     s = endTurn(s); s = endTurn(s);
     expect(s.foes.map(f => f.defId)).toEqual(['motherMorel']);
     s = endTurn(s);
-    expect(s.foes.map(f => f.defId)).toEqual(['stalk', 'motherMorel']);
+    expect(s.foes.map(f => [f.defId, f.slot])).toEqual([['stalk', 0], ['motherMorel', 2]]);
     expect(s.allies[0].health).toBe(3);
     expect(s.burdock.health).toBe(24);
     expect(s.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'regrow', source: 'motherMorel', target: s.foes[0].uid }));
     s.enemyTurns = 5;
     s = endTurn(s);
     expect(s.foes.filter(f => f.defId === 'stalk')).toHaveLength(1);
+  });
+  it('does not regrow into an occupied front slot and still releases spores', () => {
+    const s = fight();
+    s.enemyTurns = 2;
+    s.foes = [{ ...foe('weasel', 'understory'), slot: 0 }, foe('motherMorel', 'understory')];
+    s.allies = [createAlly('ally', card('hob'), 'floor', 0)];
+    s.allies[0].baseAttack = -1;
+    const after = endTurn(s);
+    expect(after.foes.filter(f => f.layer === 'understory').map(f => [f.defId, f.slot])).toEqual([['weasel', 0], ['motherMorel', 2]]);
+    expect(after.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'spores', source: 'motherMorel', target: 'ally' }));
   });
   it('replays and attributes regrowth and spores', () => {
     const before = fight();
@@ -88,7 +113,7 @@ describe('Wildwood content', () => {
     const after = endTurn(before);
     const regrowIndex = after.lastTurnEvents!.findIndex(e => e.kind === 'regrow');
     const spores = after.lastTurnEvents!.find(e => e.kind === 'spores')!;
-    expect(playbackFrame({ before, after, index: regrowIndex + 1 }).foes.map(f => f.defId)).toEqual(['stalk', 'motherMorel']);
+    expect(playbackFrame({ before, after, index: regrowIndex + 1 }).foes.map(f => [f.defId, f.slot])).toEqual([['stalk', 0], ['motherMorel', 2]]);
     expect(attribution(spores)).toMatchObject({ source: 'motherMorel', target: 'ally', motion: false });
     expect(turnSummary(before, after).map(line => line.text)).toContain('Mother Morel grows a Stalk');
   });
@@ -97,6 +122,14 @@ describe('Wildwood content', () => {
     s.foes = [foe('weasel', 'floor', 'front'), foe('weasel', 'floor', 'rear'), foe('weasel', 'canopy')];
     s = playCard(s, 0, { layer: 'floor' });
     expect(s.foes.map(f => f.health)).toEqual([3, 2, 3]);
+  });
+  it('uses explicit slots for rear targeting even if the array order changes', () => {
+    const s = fight(['quill']);
+    s.foes = [{ ...foe('shieldback', 'canopy', 'rear'), slot: 2 }, { ...foe('weasel', 'canopy', 'front'), slot: 0 }];
+    const after = playCard(s, 0);
+    expect(after.foes.find(f => f.uid === 'rear')?.health).toBe(7);
+    expect(after.foes.find(f => f.uid === 'front')?.health).toBe(3);
+    expect(after.log).toContain('Shieldback braces against the hit.');
   });
   it('Windfall hits only the rear enemy of each crowded row', () => {
     let s = fight(['windfall']);
