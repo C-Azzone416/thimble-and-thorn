@@ -32,3 +32,35 @@ for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]
     });
   }
 }
+
+test('Trader stock stays untouched and focus returns after viewing the map', async ({ page }) => {
+  const run = newRun(21);
+  const node = run.map.find(n => n.kind === 'trader')!;
+  run.path = [node.id];
+  run.hazelnuts = 100;
+  run.screen = { type: 'trader', nodeId: node.id, stock: [{ kind: 'pouch', price: 1, sold: false }], removed: false };
+  await page.goto('/');
+  await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue run' }).click();
+  const before = JSON.parse((await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))) !);
+  const buy = page.locator('.pouch-offer');
+  const box = (await buy.boundingBox())!;
+  const viewMap = page.getByRole('button', { name: 'View map' });
+  await viewMap.click();
+  const close = page.getByRole('dialog', { name: 'Map' }).getByRole('button', { name: 'Close' });
+  await expect(close).toBeFocused();
+  expect(await buy.evaluate(el => !!el.closest('[inert]'))).toBe(true);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  if (await close.isVisible()) await close.click();
+  await expect(viewMap).toBeFocused();
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))) !)).toEqual(before);
+  await viewMap.click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  if (await close.isVisible()) await close.click();
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))) !)).toEqual(before);
+  await viewMap.click();
+  await page.keyboard.press('Escape');
+  await expect(viewMap).toBeFocused();
+});
