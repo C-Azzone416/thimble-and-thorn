@@ -8,11 +8,12 @@ import { LAYERS, type FightState } from './types';
 export interface BotStrategy {
   volley?: 'normal' | 'never';
   pouch?: 'take' | 'never';
-  route?: 'first' | 'safe' | 'risky' | 'random';
+  route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
 }
 
 function routeChoice(choices: MapNode[], policy: BotStrategy['route'], rng: Rng): MapNode {
   if (policy === 'random') return rng.pick(choices);
+  if (policy === 'sunken-only') return choices.find(node => node.encounterId === 'sunkenHollow') ?? choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
   if (policy === 'safe') return choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
   if (policy === 'risky') {
     return [...choices].sort((a, b) => {

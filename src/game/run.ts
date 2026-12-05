@@ -35,7 +35,7 @@ export function loadRun(raw: string): RunState | null {
 
 export const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
-export const WILDWOOD_HEAL = 7;
+export const WILDWOOD_HEAL = 6;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
@@ -350,8 +350,9 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     if (encounter.boss) {
       run.screen = { type: encounter.id === 'glintsHoard' ? 'transition' : 'victory' };
     } else {
-      const healthRecovered = Math.min(POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      const healthRecovered = Math.min(encounter.id === 'sunkenHollow' ? REST_HEAL : POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
+      if (encounter.id === 'sunkenHollow') (run.log ??= []).push(`Burdock rests beyond Sunken hollow: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;
       const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
       const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));

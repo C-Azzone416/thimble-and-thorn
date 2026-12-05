@@ -78,6 +78,15 @@ describe('a run through The Hedge', () => {
     expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(0);
   });
 
+  it('heals up to eight health after Sunken hollow and records the actual amount', () => {
+    for (const [health, recovered] of [[10, 8], [21, 3], [24, 0]]) {
+      const result = winningFight(health, 'sunkenHollow');
+      expect(result.burdock.health).toBe(health + recovered);
+      expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(recovered);
+      expect(result.log?.at(-1)).toBe(`Burdock rests beyond Sunken hollow: +${recovered} health`);
+    }
+  });
+
   it('does not heal after a defeat', () => {
     const start = newRun(1);
     const run = chooseNode(start, nextChoices(start)[0].id);

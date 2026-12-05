@@ -15,7 +15,7 @@ fairness('fairness measurements', () => {
       ['Both areas without Volley or pouch', { areas: 'both' as const, volley: 'never' as const, pouch: 'never' as const }],
       ['Debug Wildwood start', { areas: 'both' as const, pouch: 'take' as const, debugWildwood: true }],
     ] as const;
-    const routes = process.env.FAIRNESS_ROUTES === '1' ? ['first', 'safe', 'risky', 'random'] as const : ['first'] as const;
+    const routes = process.env.FAIRNESS_ROUTES === '1' ? ['first', 'safe', 'risky', 'random', 'sunken-only'] as const : process.env.FAIRNESS_ROUTES === 'final' ? ['first', 'safe', 'sunken-only', 'risky'] as const : process.env.FAIRNESS_ROUTES === 'sunken-only' ? ['sunken-only'] as const : ['first'] as const;
     for (const [name, options] of scenarios) for (const route of routes) {
       const result = balanceStats(1000, { ...options, route });
       const losses = result.runs - result.wins;

@@ -96,6 +96,12 @@ describe('screens render without errors', () => {
       expect(html).toContain('Health does not reset between fights.');
     }
   });
+  it('shows actual health recovered on the reward screen, including when capped', () => {
+    for (const healthRecovered of [8, 3, 0]) {
+      const html = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 16, healthRecovered }} onTake={noop} />);
+      expect(html).toContain(`Burdock recovered ${healthRecovered} health.`);
+    }
+  });
   it('clamps the incoming damage segment to current health', () => {
     const run = newRun(21);
     const fight = chooseNode(run, nextChoices(run)[0].id).fight!;

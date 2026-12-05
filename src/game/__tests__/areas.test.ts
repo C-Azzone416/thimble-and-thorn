@@ -91,7 +91,7 @@ describe('area plans', () => {
 
   it('uses the Sunken hollow reward pool with the three-acorn limit', () => {
     const encounter = ENCOUNTERS.sunkenHollow;
-    expect(encounter).toMatchObject({ hazelnuts: 16, rewardLabel: 'uncommon card', rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'] });
+    expect(encounter).toMatchObject({ hazelnuts: 16, rewardLabel: 'uncommon card · +8 health', rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'] });
     const original = CARDS.quill;
     CARDS.quill = { ...original, cost: 4 };
     try {
@@ -99,7 +99,7 @@ describe('area plans', () => {
         const run = newWildwoodRun(seed);
         run.map = [{ id: 'test', col: 0, kind: 'fight', time: 'day', encounterId: 'sunkenHollow' }];
         const fight = chooseNode(run, 'test');
-        fight.fight!.foes = [{ ...fight.fight!.foes[0], health: 1 }];
+        fight.fight!.foes = [{ ...fight.fight!.foes[0], defId: 'weasel', health: 1 }];
         fight.fight!.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
         const reward = fightAction(fight, { type: 'play', handIndex: 0, target: { foeUid: fight.fight!.foes[0].uid } }).screen;
         if (reward.type !== 'reward') throw new Error('Expected reward');
@@ -150,7 +150,7 @@ describe('two-area runs', () => {
     expect(next.rng).toBe(rng.state);
     expect(next.rng).not.toBe(transition.rng);
     expect(next.deck).toEqual(transition.deck);
-    expect(next.burdock.health).toBe(Math.min(transition.burdock.maxHealth, transition.burdock.health + 7));
+    expect(next.burdock.health).toBe(Math.min(transition.burdock.maxHealth, transition.burdock.health + 6));
     expect(next.burdock.maxHealth).toBe(transition.burdock.maxHealth);
     expect(next.hazelnuts).toBe(transition.hazelnuts);
     expect(next.path).toEqual([]);
@@ -162,7 +162,7 @@ describe('two-area runs', () => {
   });
 
   it('heals at the transition, caps at maximum, and records the actual amount', () => {
-    for (const [health, healed] of [[10, 7], [21, 3], [24, 0]]) {
+    for (const [health, healed] of [[10, 6], [21, 3], [24, 0]]) {
       const run = newRun(1);
       run.screen = { type: 'transition' };
       run.burdock.health = health;

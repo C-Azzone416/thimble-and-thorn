@@ -21,6 +21,20 @@ describe('bot strategy', () => {
     expect(random).toEqual(chooseNode(run, random.path.at(-1)!));
   });
 
+  it('takes Sunken hollow and then chooses salvage over another fight', () => {
+    const run = newRun(17);
+    run.map = [
+      { id: 'rest', col: 0, kind: 'rest', time: 'dawn' },
+      { id: 'sunken', col: 0, kind: 'fight', time: 'dawn', encounterId: 'sunkenHollow' },
+      { id: 'fight', col: 1, kind: 'fight', time: 'dawn', encounterId: 'creep' },
+      { id: 'salvage', col: 1, kind: 'lostFound', time: 'dawn' },
+    ];
+    const strategy = { route: 'sunken-only' as const };
+    expect(botRun(run, 1, undefined, undefined, undefined, 'both', strategy).path.at(-1)).toBe('sunken');
+    run.path = ['sunken'];
+    expect(botRun(run, 1, undefined, undefined, undefined, 'both', strategy).path.at(-1)).toBe('salvage');
+  });
+
   it('takes a pouch when requested and skips it when forbidden', () => {
     const run = newRun(1);
     run.screen = { type: 'lostFound', nodeId: 'test', choices: ['pinLance', POUCH_OFFER] };

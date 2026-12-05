@@ -22,7 +22,7 @@ describe('Wildwood content', () => {
       sporeRing: [12, ['shieldback:understory:0', 'puffcap:understory:2', 'weasel:floor:0']],
       beetleWall: [12, ['shieldback:floor:0', 'shieldback:roots:0', 'weasel:understory:0']],
       weaselRun: [12, ['weasel:canopy:0', 'weasel:floor:0', 'weasel:roots:0']],
-      sunkenHollow: [16, ['weasel:canopy:0', 'shieldback:understory:0', 'puffcap:understory:2', 'weasel:roots:0']],
+      sunkenHollow: [16, ['shieldback:understory:0', 'puffcap:understory:2']],
       morelsRing: [0, ['stalk:understory:0', 'motherMorel:understory:2', 'weasel:floor:0', 'barnRat:roots:0', 'puffcap:roots:2']],
     } as const;
     for (const [id, [hazelnuts, enemies]] of Object.entries(cases)) {
