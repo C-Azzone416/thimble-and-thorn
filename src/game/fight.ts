@@ -450,11 +450,18 @@ export interface Intent {
   target: string | null;
   targetName: string;
   damage: number;
+  kind?: 'spores';
 }
 
 /** What each enemy will do if the turn ended right now. */
 export function foeIntents(state: FightState): Intent[] {
   return state.foes.map((foe) => {
+    if (enemyDef(foe.defId).traits.includes('spores')) {
+      const ally = frontAlly(state, foe.layer);
+      return ally
+        ? { foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' }
+        : { foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: 1, kind: 'spores' };
+    }
     if (enemyDef(foe.defId).neverStrikes) return { foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 };
     if (foe.snared) return { foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 };
     const ally = frontAlly(state, foe.layer);

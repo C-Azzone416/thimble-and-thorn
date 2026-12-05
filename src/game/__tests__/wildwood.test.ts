@@ -43,7 +43,8 @@ describe('Wildwood content', () => {
     s.foes = [foe('puffcap', 'floor'), foe('stalk', 'roots')];
     s.allies = [createAlly('rear', card('hob'), 'floor', 2), createAlly('front', card('hob'), 'floor', 0)];
     s.allies.forEach(a => { a.baseAttack = -1; });
-    expect(foeIntents(s).every(i => i.target === null)).toBe(true);
+    expect(foeIntents(s)).toContainEqual(expect.objectContaining({ foeUid: 'puffcap', target: 'front', damage: 1, kind: 'spores' }));
+    expect(foeIntents(s).find(i => i.foeUid === 'stalk')?.target).toBeNull();
     s = endTurn(s);
     expect(s.allies.find(a => a.uid === 'front')!.health).toBe(3);
     expect(s.allies.find(a => a.uid === 'rear')!.health).toBe(4);
@@ -51,6 +52,16 @@ describe('Wildwood content', () => {
     s.allies = [];
     s = endTurn(s);
     expect(s.burdock.health).toBe(23);
+  });
+  it('forecasts Puffcap spores alongside strikes, and never forecasts Morel spores against Burdock', () => {
+    for (const enemyTurns of [0, 2]) {
+      const s = fight();
+      s.enemyTurns = enemyTurns;
+      s.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'floor'), foe('motherMorel', 'roots')];
+      const threat = foeIntents(s).filter(i => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
+      expect(threat).toBe(3);
+      expect(s.burdock.health - endTurn(s).burdock.health).toBe(threat);
+    }
   });
   it('Regrow acts every third enemy turn, adds a front Stalk and spores occupied rows only', () => {
     let s = fight();

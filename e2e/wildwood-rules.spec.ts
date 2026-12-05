@@ -27,7 +27,7 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
     await page.getByRole('button', { name: 'Continue run' }).click();
     await page.evaluate(() => document.fonts.ready);
 
-    for (const name of ['Puffcap', 'Stalk', 'Mother Morel']) {
+    for (const name of ['Stalk', 'Mother Morel']) {
       const intent = page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('.intent');
       await expect(intent).toContainText('Never strikes');
       expect(await intent.evaluate(el => {
@@ -36,6 +36,8 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
         return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 && box.top >= token.top && box.bottom <= token.bottom;
       }), `${name} intent fits`).toBe(true);
     }
+    await expect(page.getByRole('button', { name: /^Puffcap,/ }).locator('.intent')).toHaveText('Spores: Burdock · 1');
+    await expect(page.locator('.threat')).toHaveText('−3 next turn');
     const morel = page.getByRole('button', { name: /^Mother Morel,/ });
     await expect(morel.locator('.intent')).toContainText('Regrows in 2');
     const overlaps = await morel.evaluate(token => {
