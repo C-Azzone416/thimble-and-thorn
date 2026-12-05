@@ -82,6 +82,7 @@ describe('two-area runs', () => {
       run.burdock.health = health;
       const next = enterWildwood(run);
       expect(next.burdock.health).toBe(health + healed);
+      expect(() => enterWildwood(next)).toThrow('Not ready to enter the Wildwood.');
       expect(next.log?.at(-1)).toBe(`Burdock rests before the deep woods: +${healed} health`);
       expect(loadRun(JSON.stringify(next))?.log).toEqual(next.log);
     }

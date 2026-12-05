@@ -23,7 +23,7 @@ A short running list of decisions, so they can be revisited. Newest first. "Owne
 
 ## Wildwood tuning measurements
 
-1,000 seeded bot runs per strategy, after #108. Wildwood-conditional wins use runs reaching the transition as the denominator; overall wins use all seeds. Non-boss share uses Wildwood losses only.
+1,000 seeded bot runs per strategy, after #108. Normal uses `pouch: 'take'`: the bot takes a free pouch or buys one when affordable. The plain default bot, which always chooses the first Lost and found offer, wins 68.3% conditional on reaching the Wildwood. Wildwood-conditional wins use runs reaching the transition as the denominator; overall wins use all seeds. Non-boss share uses Wildwood losses only.
 
 | Strategy | Conditional before → after | Overall before → after | Non-boss share after |
 | --- | --- | --- | --- |
