@@ -123,13 +123,16 @@ function sample(page: Page, t: number): Promise<Sample> {
 }
 
 /** Click End turn and sample every STEP_MS until the hand is back. */
-async function playTurn(page: Page): Promise<Sample[]> {
+async function playTurn(page: Page, realMs = 0): Promise<Sample[]> {
   await page.getByRole('button', { name: 'End turn' }).click();
   const samples: Sample[] = [];
   for (let t = 0; t < 15_000; t += STEP_MS) {
     samples.push(await sample(page, t));
     if (!samples[samples.length - 1].playing) break;
     await page.clock.runFor(STEP_MS);
+    // Web animations (the nudge, FLIP slides) run on real time, not the fake clock: let some pass,
+    // as on a slower machine, so a leaning card is sampled mid-lean rather than always at rest.
+    if (realMs) await new Promise(resolve => setTimeout(resolve, realMs));
   }
   return samples;
 }
@@ -144,7 +147,7 @@ test.describe('1280x720 combat attribution', () => {
   test('attacker leans toward the true target; target outlined; numbers readable; no reflow', async ({ page }) => {
     await load(page, busyTurnRun());
     const before = await sample(page, -1);
-    const samples = await playTurn(page);
+    const samples = await playTurn(page, 20);
     expect(samples[samples.length - 1].playing, 'playback finished').toBe(false);
 
     // Every blow was shown with its engine source and target outlined.
@@ -281,7 +284,7 @@ test.describe('2956x1644 combat attribution', () => {
 
   test('the attacker chip sits inside its card, clear of name, stats and "i"', async ({ page }) => {
     await load(page, busyTurnRun());
-    const samples = await playTurn(page);
+    const samples = await playTurn(page, 20);
     expect(samples.some(s => s.badges.length > 0)).toBe(true);
     for (const s of samples) {
       expect(s.badges, `badges at ${s.t}ms`).toEqual(s.attackers);
