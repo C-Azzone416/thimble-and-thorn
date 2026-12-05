@@ -85,6 +85,7 @@ describe('two-area runs', () => {
     // Simulate content arriving from #99, including a four-acorn Wildwood card.
     const original = CARDS.moss;
     CARDS.moss = { ...CARDS.wick, id: 'moss', cost: 4 };
+    CARDS.testCostlyGear = { ...CARDS.buttonShield, id: 'testCostlyGear', cost: 4 };
     try {
       let offeredWithPouch = false;
       for (let seed = 1; seed <= 100; seed++) {
@@ -97,6 +98,12 @@ describe('two-area runs', () => {
           const cards = screen.stock.filter(item => item.kind === 'card');
           expect(cards.every(card => CARDS[card.defId].cost <= (owned ? 4 : 3))).toBe(true);
           if (owned && cards.some(card => card.defId === 'moss')) offeredWithPouch = true;
+          const lost = newWildwoodRun(seed);
+          lost.acornPouch = owned;
+          lost.map = [{ id: 'lost', col: 0, kind: 'lostFound', time: 'day' }];
+          const found = chooseNode(lost, 'lost').screen;
+          if (found.type !== 'lostFound') throw new Error('Expected Lost and found');
+          expect(found.choices).not.toContain('testCostlyGear');
         }
         const fight = chooseNode(newWildwoodRun(seed), nextChoices(newWildwoodRun(seed))[0].id);
         fight.acornPouch = true;
@@ -108,6 +115,7 @@ describe('two-area runs', () => {
       }
       expect(offeredWithPouch).toBe(true);
     } finally {
+      delete CARDS.testCostlyGear;
       if (original) CARDS.moss = original;
       else delete CARDS.moss;
     }

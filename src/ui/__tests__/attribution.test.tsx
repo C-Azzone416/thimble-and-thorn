@@ -12,7 +12,7 @@ import {
 import { busyTurnRun } from './busyTurn';
 
 const noop = () => {};
-const ATTACKS = new Set<TurnEvent['kind']>(['strike', 'prickly', 'guard']);
+const ATTACKS = new Set<TurnEvent['kind']>(['strike', 'prickly', 'guard', 'spores']);
 
 /** Every board token's uid and class list, from server-rendered markup. */
 function tokenClasses(html: string): Map<string, string[]> {

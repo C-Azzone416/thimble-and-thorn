@@ -33,6 +33,7 @@ function verifyEventLog(before: FightState, after: FightState) {
   expect(after.log).toEqual([...before.log, ...lines].slice(-40));
   const kinds: [RegExp, string][] = [
     [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
+    [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
     [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
     [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
     [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],

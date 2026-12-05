@@ -39,12 +39,13 @@ export type TrickEffect =
   | { type: 'healAlly'; amount: number; dawnRow?: boolean }
   | { type: 'damageEnemy'; amount: number }
   | { type: 'damageRow'; amount: number; layer: Layer }
+  | { type: 'damageCrowdedRears'; amount: number }
   | { type: 'draw'; amount: number }
   | { type: 'rallyRow'; amount: number }
   | { type: 'snare' }
   | { type: 'mendBurdock'; amount: number };
 
-export type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] };
+export type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number };
 
 export interface CardDef {
   id: string;
@@ -58,6 +59,7 @@ export interface CardDef {
   /** start = only in the starting deck; common/uncommon = can be drafted. */
   rarity: 'start' | 'common' | 'uncommon';
   art?: string;
+  area?: 'wildwood';
   // creatures
   /** Home layer: the creature can stand in any layer, but gets +1 attack here. */
   layer?: Layer;
@@ -79,7 +81,7 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard';
+export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow';
 
 export interface EnemyDef {
   id: string;
@@ -90,6 +92,7 @@ export interface EnemyDef {
   traits: EnemyTrait[];
   text: string;
   boss?: boolean;
+  neverStrikes?: boolean;
 }
 
 export interface Encounter {
@@ -132,7 +135,7 @@ export interface Foe {
 export type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
-  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn';
+  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */
