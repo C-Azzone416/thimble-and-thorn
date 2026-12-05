@@ -335,7 +335,7 @@ export function FightScreen({ fight, carriedOver, onAction, locked, event, onSki
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? event.text : 'Combat in progress'}</p>}
+        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? `${event.text} It's back in your deck.` : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>
@@ -416,7 +416,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
         const source = fight.foes.find(foe => foe.uid === snatch?.source);
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
-        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}` : 'Gear snatched') : undefined;
+        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}. It's back in your deck.` : "Gear snatched. It's back in your deck.") : undefined;
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (

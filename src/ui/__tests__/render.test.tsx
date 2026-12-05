@@ -20,14 +20,14 @@ describe('screens render without errors', () => {
     fight.foes = [];
     fight.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Thimble Helm.' }];
     const render = () => renderToString(<FightScreen fight={fight} locked={false} onAction={noop} />);
-    expect(render()).toContain('aria-label="Glint snatched Thimble Helm"');
-    expect(render().match(/Snatched!/g)).toHaveLength(1);
-    expect(render()).toContain('Gear <!-- -->0/1');
+    expect(render()).toContain('aria-label="Glint snatched Thimble Helm. It&#x27;s back in your deck."');
+    expect(render().match(/Snatched → deck/g)).toHaveLength(1);
+    expect(render()).not.toContain('gear-helmet');
     fight.lastTurnEvents[0].text = 'Unexpected event text';
-    expect(render()).toContain('aria-label="Gear snatched"');
-    expect(render()).toContain('Snatched!');
+    expect(render()).toContain('aria-label="Gear snatched. It&#x27;s back in your deck."');
+    expect(render()).toContain('Snatched → deck');
     const next = endTurn(fight);
-    expect(renderToString(<FightScreen fight={next} locked={false} onAction={noop} />)).not.toContain('Snatched!');
+    expect(renderToString(<FightScreen fight={next} locked={false} onAction={noop} />)).not.toContain('Snatched → deck');
   });
 
   it('shows the pouch, affordability and ownership in trader stock', () => {
@@ -112,7 +112,7 @@ describe('screens render without errors', () => {
     const glint = { ...run.fight!, foes: run.fight!.foes.map((foe, i) => i === 0 ? { ...foe, defId: 'glint' } : foe) };
     const tags = renderToString(<FightScreen fight={glint} onAction={noop} locked={false} />);
     for (const tag of ['when it strikes a creature that survives', 'Hoard', 'Captain']) expect(tags).toContain(tag);
-    expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance.');
+    expect(renderToString(<FightScreen fight={glint} onAction={noop} locked event={{ kind: 'snatch', source: 'foe', target: 'ally', text: 'Glint snatches the Pin lance.' }} />)).toContain('Glint snatches the Pin lance. It&#x27;s back in your deck.');
     // play a few turns and render mid-fight
     run = botTurn(run);
     if (run.fight) renderToString(<FightScreen fight={run.fight} onAction={noop} locked={false} />);
