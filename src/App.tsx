@@ -28,20 +28,21 @@ import { MapScreen } from './ui/MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 
 const SAVE_KEY = 'thimble-and-thorn/run';
+const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
 
-function loadSavedRun(): RunState | null {
+function loadSavedRun(key: string): RunState | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? loadRun(raw) : null;
   } catch {
     return null;
   }
 }
 
-function saveRun(run: RunState | null) {
+function saveRun(key: string, run: RunState | null) {
   try {
-    if (run) localStorage.setItem(SAVE_KEY, JSON.stringify(run));
-    else localStorage.removeItem(SAVE_KEY);
+    if (run) localStorage.setItem(key, JSON.stringify(run));
+    else localStorage.removeItem(key);
   } catch {
     // storage can be blocked; the game still plays, it just won't resume
   }
@@ -51,12 +52,15 @@ export function debugStart(search: string): RunState | null {
   const params = new URLSearchParams(search);
   if (params.get('start') !== 'wildwood') return null;
   const seed = params.get('seed');
-  return newWildwoodRun(seed && /^\d+$/.test(seed) ? seedFromText(seed) : randomSeed());
+  return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
 }
 
 export function App() {
-  const [run, setRun] = useState<RunState | null>(() => typeof window === 'undefined' ? null : debugStart(window.location.search));
-  const [saved, setSaved] = useState<RunState | null>(() => loadSavedRun());
+  const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
+  const [debug] = useState(() => new URLSearchParams(search).get('start') === 'wildwood');
+  const saveKey = debug ? DEBUG_SAVE_KEY : SAVE_KEY;
+  const [run, setRun] = useState<RunState | null>(() => debug ? loadSavedRun(saveKey) ?? debugStart(search) : null);
+  const [saved, setSaved] = useState<RunState | null>(() => loadSavedRun(saveKey));
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);
@@ -88,8 +92,8 @@ export function App() {
   }, [playback, helpOpen]);
 
   useEffect(() => {
-    if (run) saveRun(run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
-  }, [run]);
+    if (run) saveRun(saveKey, run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
+  }, [run, saveKey]);
 
   const resetPlayback = () => {
     setPlayback(null);
@@ -289,7 +293,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
       <p className="stop-lede">
         {won ? (run.area === 'The Hedge' ? 'More of the forest is still to come.' : 'Burdock and friends have saved the forest.') : defeat}
       </p>
-      <p>{run.area === 'The Hedge' ? 'Route: 3 fights and Glint' : 'Route: The Hedge and the Wildwood'} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
+      <p>{run.area === 'The Hedge' ? 'Route: 3 fights and Glint' : run.startArea === 'wildwood' ? 'Route: The Wildwood' : 'Route: The Hedge and the Wildwood'} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
         <button type="button" className="btn" onClick={onViewDeck}>View deck</button>

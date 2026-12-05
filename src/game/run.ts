@@ -79,6 +79,7 @@ export interface RunState {
   seed: number;
   rng: number;
   area: string;
+  startArea?: 'wildwood';
   burdock: { health: number; maxHealth: number };
   hazelnuts: number;
   acornPouch: boolean;
@@ -208,6 +209,7 @@ export function newRun(seed: number): RunState {
 
 export function newWildwoodRun(seed: number): RunState {
   const run = newRun(seed);
+  run.startArea = 'wildwood';
   run.area = AREAS.wildwood.name;
   const rng = new Rng(seed);
   run.map = buildAreaMap('wildwood', rng);

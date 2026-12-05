@@ -48,15 +48,19 @@ describe('two-area runs', () => {
     expect(transition).toBeDefined();
     const savedTransition = loadRun(JSON.stringify(transition))!;
     const next = enterWildwood(savedTransition);
+    const rng = new Rng(transition.rng);
+    expect(next.map).toEqual(buildAreaMap('wildwood', rng));
+    expect(next.rng).toBe(rng.state);
+    expect(next.rng).not.toBe(transition.rng);
     expect(next.deck).toEqual(transition.deck);
     expect(next.burdock).toEqual(transition.burdock);
     expect(next.hazelnuts).toBe(transition.hazelnuts);
     expect(next.path).toEqual([]);
     expect(next.fight).toBeNull();
-    expect(botRun(savedTransition)).toEqual(result);
+    expect(JSON.stringify(botRun(savedTransition))).toBe(JSON.stringify(result));
     const wildwood = checkpoints.find(r => r.area === AREAS.wildwood.name && r.screen.type === 'fight')!;
     expect(wildwood).toBeDefined();
-    expect(botRun(loadRun(JSON.stringify(wildwood))!)).toEqual(result);
+    expect(JSON.stringify(botRun(loadRun(JSON.stringify(wildwood))!))).toBe(JSON.stringify(result));
   });
 
   it('starts the private Wildwood run with its fixed deck and resources', () => {
@@ -67,7 +71,7 @@ describe('two-area runs', () => {
     expect(run.burdock).toEqual({ health: 24, maxHealth: 24 });
     expect(run.hazelnuts).toBe(20);
     expect(run.acornPouch).toBe(false);
-    expect(loadRun(JSON.stringify(run))).toEqual(run);
+    expect(JSON.stringify(loadRun(JSON.stringify(run)))).toBe(JSON.stringify(run));
   });
 
   it('allows balance measurements for either route', () => {

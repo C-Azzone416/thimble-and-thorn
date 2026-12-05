@@ -54,37 +54,37 @@ describe('App playback lifecycle', () => {
   it('finishes playback after the final timed step', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const after = endTurn(run.fight!);
-    hooks.values[0] = run;
-    hooks.values[3] = { before: run.fight, after, index: after.lastTurnEvents!.length };
+    hooks.values[1] = run;
+    hooks.values[4] = { before: run.fight, after, index: after.lastTurnEvents!.length };
     render();
-    vi.advanceTimersByTime(stepDelay(hooks.values[3] as Playback) - 1);
-    expect(hooks.values[3]).not.toBeNull();
+    vi.advanceTimersByTime(stepDelay(hooks.values[4] as Playback) - 1);
+    expect(hooks.values[4]).not.toBeNull();
     vi.advanceTimersByTime(1);
-    expect(hooks.values[3]).toBeNull();
+    expect(hooks.values[4]).toBeNull();
     expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
   });
 
   it('pauses the current playback frame while Help is open and resumes on close', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const after = endTurn(run.fight!);
-    hooks.values[0] = run;
-    hooks.values[3] = { before: run.fight, after, index: 0 };
+    hooks.values[1] = run;
+    hooks.values[4] = { before: run.fight, after, index: 0 };
     let screen = find(render(), e => e.type === FightScreen);
     const frame = structuredClone(screen.props.fight);
-    const playback = structuredClone(hooks.values[3]);
+    const playback = structuredClone(hooks.values[4]);
     screen.props.onHelpChange(true);
     screen = find(render(), e => e.type === FightScreen);
     vi.advanceTimersByTime(5000);
-    expect(hooks.values[3]).toEqual(playback);
+    expect(hooks.values[4]).toEqual(playback);
     expect(find(render(), e => e.type === FightScreen).props.fight).toEqual(frame);
     screen.props.onHelpChange(false);
     render();
     vi.advanceTimersByTime(450);
-    expect((hooks.values[3] as { index: number }).index).toBe(1);
+    expect((hooks.values[4] as { index: number }).index).toBe(1);
   });
 
   it('does not offer Skip when playback is not running', () => {
-    hooks.values[0] = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    hooks.values[1] = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
     const screen = find(render(), e => e.type === FightScreen);
     expect(screen.props.locked).toBe(false);
     expect(screen.props.onSkip).toBeUndefined();
@@ -92,22 +92,22 @@ describe('App playback lifecycle', () => {
 
   it('clears fight review when leaving for the menu and starting a run', () => {
     const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-    hooks.values[0] = run;
-    hooks.values[5] = true;
+    hooks.values[1] = run;
+    hooks.values[6] = true;
     const menu = find(render(), e => e.type === 'button' && e.props.children === 'Menu');
     menu.props.onClick();
-    expect(hooks.values[3]).toBeNull();
-    expect(hooks.values[5]).toBe(false);
+    expect(hooks.values[4]).toBeNull();
+    expect(hooks.values[6]).toBe(false);
     const title = render();
-    hooks.values[5] = true;
+    hooks.values[6] = true;
     title.props.onContinue();
-    expect(hooks.values[5]).toBe(false);
-    hooks.values[0] = null;
-    hooks.values[5] = true;
+    expect(hooks.values[6]).toBe(false);
+    hooks.values[1] = null;
+    hooks.values[6] = true;
     render().props.onStart(42);
-    expect(hooks.values[5]).toBe(false);
-    const next = chooseNode(hooks.values[0] as ReturnType<typeof newRun>, nextChoices(hooks.values[0] as ReturnType<typeof newRun>)[0].id);
-    hooks.values[0] = next;
+    expect(hooks.values[6]).toBe(false);
+    const next = chooseNode(hooks.values[1] as ReturnType<typeof newRun>, nextChoices(hooks.values[1] as ReturnType<typeof newRun>)[0].id);
+    hooks.values[1] = next;
     expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
   });
 });
