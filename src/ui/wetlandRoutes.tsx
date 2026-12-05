@@ -1,6 +1,6 @@
 // Wetland route-line styles for MapScreen. Design source: src/art/wetland-routes.svg. Look: .lane-board / .lane-reed in styles.css.
 // The route graph decides which edge uses which style; these helpers only draw a lane between two points.
-export type LaneStyle = 'trail' | 'boardwalk' | 'reed';
+export type LaneStyle = 'trail' | 'boardwalk' | 'reed' | 'cross';
 
 type Pt = [number, number];
 
@@ -62,32 +62,39 @@ function Tufts({ c }: { c: [Pt, Pt, Pt, Pt] }) {
   );
 }
 
-/** Draws one lane. Pass the same class names MapScreen uses for state (taken / open) on the wrapping <g>. */
-export function Lane({ style, x1, y1, x2, y2, bend, className = '' }: { style: LaneStyle; x1: number; y1: number; x2: number; y2: number; bend: number; className?: string }) {
-  if (style === 'boardwalk') {
-    const d = `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
-    return (
-      <g className={`lane-board ${className}`}>
-        <path d={d} className="trail-bed" />
-        <path d={d} className="trail-line" />
-      </g>
-    );
-  }
+/** Draws one lane's paths. The wrapping <g className="map-path lane-boardwalk|lane-reed|lane-cross ..."> carries the look (styles.css) and the taken / open state. */
+export function Lane({ style, x1, y1, x2, y2, bend }: { style: LaneStyle; x1: number; y1: number; x2: number; y2: number; bend: number }) {
+  const plain = `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
   if (style === 'reed') {
     const d = wavyPath(x1, y1, x2, y2, bend);
     return (
-      <g className={`lane-reed ${className}`}>
+      <>
         <path d={d} className="trail-bed" />
         <path d={d} className="trail-line" />
         <Tufts c={controls(x1, y1, x2, y2, bend)} />
-      </g>
+      </>
     );
   }
-  const d = `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
   return (
-    <g className={className}>
-      <path d={d} className="trail-bed" />
-      <path d={d} className="trail-line" />
+    <>
+      <path d={plain} className="trail-bed" />
+      <path d={plain} className="trail-line" />
+      {style === 'boardwalk' && (
+        <>
+          <path d={plain} className="trail-rail" transform="translate(0 -6.5)" />
+          <path d={plain} className="trail-rail" transform="translate(0 6.5)" />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Lane captions in the clear bands of map-wildwood.svg. Code, not art, so they stay legible. */
+export function MapLaneLabels() {
+  return (
+    <g className="lane-labels" aria-hidden="true">
+      <text x="328" y="36" textAnchor="middle">Boardwalk</text>
+      <text x="328" y="350" textAnchor="middle">Reed bed</text>
     </g>
   );
 }
