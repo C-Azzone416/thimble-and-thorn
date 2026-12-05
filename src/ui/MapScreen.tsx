@@ -108,7 +108,7 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
             const locked = !can && !visited.has(node.id) && !passed;
             const r = node.kind === 'boss' ? 26 : 21;
             const note = node.kind === 'rest' ? ` · ${REST_NOTE}` : '';
-            const label = node.kind === 'trader' && !run.acornPouch ? 'Trader (sells the Acorn pouch)' : stopLabel(node);
+            const label = stopLabel(node);
             return (
               <g
                 key={node.id}
@@ -137,7 +137,6 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
                   </g>
                 )}
                 <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{stopLabel(node)}</text>
-                {node.kind === 'trader' && !run.acornPouch && <text y={r + (can ? 40 : 34)} textAnchor="middle" className="node-label pouch-caption">Acorn pouch</text>}
               </g>
             );
           })}
@@ -156,7 +155,6 @@ export function MapScreen({ run, onChoose }: { run: RunState; onChoose: (id: str
             </ul>
             <p className="map-key-note">
               {run.map.some((node) => node.kind === 'rest') && `Rest ${REST_NOTE}. `}
-              {!run.acornPouch && run.map.some((node) => node.kind === 'trader') && 'Trader sells the Acorn pouch.'}
             </p>
           </section>
           <div className="map-key-side">
