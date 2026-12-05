@@ -414,6 +414,8 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .playback-attacker.is-return { outline: 4px dashed #ffe79a; box-shadow: 0 0 10px 2px #e7a94d; }
 /* Not colour alone: a ⚔ chip on the attacker's portrait edge (✹ for Prickly), clear of the stat pills. */
 .attacker-badge { position: absolute; z-index: 6; top: 38%; right: 4px; translate: 0 -50%; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffe79a; background: #2b2116; color: #ffe79a; font: 700 12px/1 system-ui, sans-serif; font-variant-emoji: text; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); pointer-events: none; }
+/* No portrait (Barn rat): the chip sits at the card's horizontal centre, in the empty band between the name and the stat pills, which hug the left and right edges. */
+.inspect-slot:has(> .tok:not(:has(> .tok-art))) > .attacker-badge { left: 50%; right: auto; translate: -50% -50%; }
 /* Who was hit: a quiet red outline and a short inner flash. No movement. */
 .playback-target { outline: 2px solid #ff7a6e; outline-offset: 1px; box-shadow: inset 0 0 0 2px rgba(231, 92, 57, .55); z-index: 2; animation: impact 260ms ease-out; }
 .playback-depart { animation: depart 260ms ease-in both; }
