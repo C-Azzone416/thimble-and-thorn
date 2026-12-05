@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import woodland from '../art/map-woodland.svg';
+import wildwood from '../art/map-wildwood.svg';
 import { ENCOUNTERS } from '../game/enemies';
-import { REST_HEAL, STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
+import { AREAS, REST_HEAL, STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { StopIcon, TimeIcon } from './icons';
+import { Lane, type LaneStyle } from './wetlandRoutes';
 
 // The woodland art (map-woodland.svg) is drawn around these slots and this trail curve; keep them in step.
 const W = 1000;
@@ -21,6 +23,11 @@ function nodePos(node: MapNode, map: MapNode[]): [number, number] {
 function stopLabel(node: MapNode): string {
   if (node.encounterId) return ENCOUNTERS[node.encounterId].name;
   return STOP_NAMES[node.kind];
+}
+
+// Which lane style an edge uses. Every edge is a plain trail until the route graph names boardwalk or reed lanes.
+function laneStyle(_a: MapNode, _b: MapNode): LaneStyle {
+  return 'trail';
 }
 
 const REST_NOTE = `heals Burdock ${REST_HEAL}`;
@@ -82,7 +89,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
           </defs>
           <g clipPath="url(#map-clip)">
             <rect x="0" y="0" width={W} height={H} className="map-ground" />
-            <image href={woodland} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+            <image href={area === AREAS.wildwood ? wildwood : woodland} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
             {run.map.map((node) => {
               const [x, y] = nodePos(node, run.map);
               return <circle key={node.id} cx={x} cy={y} r="62" className={`map-light t-${node.time}`} fill={`url(#map-light-${node.time})`} />;
@@ -94,11 +101,9 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const [x2, y2] = nodePos(b, run.map);
             const taken = visited.has(a.id) && visited.has(b.id);
             const open = (visited.has(a.id) || a.col < 0) && choices.has(b.id);
-            const d = `M${x1} ${y1} C${x1 + TRAIL_BEND} ${y1} ${x2 - TRAIL_BEND} ${y2} ${x2} ${y2}`;
             return (
               <g key={`${a.id}-${b.id}`} className={`map-path${taken ? ' taken' : ''}${open ? ' open' : ''}`}>
-                <path d={d} className="trail-bed" />
-                <path d={d} className="trail-line" />
+                <Lane style={laneStyle(a, b)} x1={x1} y1={y1} x2={x2} y2={y2} bend={TRAIL_BEND} />
               </g>
             );
           })}
