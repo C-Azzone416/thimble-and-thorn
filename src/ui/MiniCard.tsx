@@ -24,15 +24,25 @@ interface Props {
 
 /**
  * How many keyword names fit on one line, given each name's width (separator included),
- * the row width, the gap between names and the width of the "+N" count.
- * Every name if they all fit; otherwise as many leading names as fit beside the count.
+ * the row width, the gap between names and the full outer width of the "+N" count (its
+ * margin included). Every name if they all fit; otherwise as many leading names as fit
+ * beside the count, so the count itself is never clipped.
  */
 export function fitCount(widths: number[], available: number, gap: number, moreWidth: number): number {
   const span = (n: number) => widths.slice(0, n).reduce((sum, w) => sum + w, 0) + gap * Math.max(0, n - 1);
-  if (span(widths.length) <= available + 0.5) return widths.length;
+  if (span(widths.length) <= available) return widths.length;
   let n = widths.length - 1;
-  while (n > 0 && span(n) + gap + moreWidth > available + 0.5) n--;
+  while (n > 0 && span(n) + gap + moreWidth > available) n--;
   return n;
+}
+
+/** Rendered width plus horizontal margins, in viewport pixels (margins scaled by any CSS zoom). */
+export function outerWidth(el: HTMLElement): number {
+  const rect = el.getBoundingClientRect().width;
+  const style = getComputedStyle(el);
+  const local = parseFloat(style.width);
+  const scale = local > 0 ? rect / local : 1;
+  return rect + ((parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0)) * scale;
 }
 
 /** The names shown on the row and the ones folded into the "+N" count. */
@@ -52,10 +62,12 @@ export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
     // Widths come from every chip (hidden ones keep their natural size off-flow), so the
     // result never depends on the current fit: one pass settles it and resizes cannot ping-pong.
     const measure = () => {
-      const chips = [...el.querySelectorAll<HTMLElement>('[data-kw]')].map(chip => chip.offsetWidth);
-      const more = el.querySelector<HTMLElement>('.tok-more-measure')?.offsetWidth ?? 0;
+      // Fractional widths in one unit (the viewport's), so rounding can't hide a sub-pixel clip.
+      const chips = [...el.querySelectorAll<HTMLElement>('[data-kw]')].map(chip => chip.getBoundingClientRect().width);
+      const measureEl = el.querySelector<HTMLElement>('.tok-more-measure');
+      const more = measureEl ? outerWidth(measureEl) : 0;
       // Names carry their own "·" separator, so the row has no gap.
-      const next = fitCount(chips, el.clientWidth, 0, more);
+      const next = fitCount(chips, el.getBoundingClientRect().width, 0, more);
       setFit(current => current === next ? current : next);
     };
     measure();

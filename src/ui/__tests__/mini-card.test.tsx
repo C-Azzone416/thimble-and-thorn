@@ -1,24 +1,31 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { allyKeywords, createAlly } from '../../game/fight';
 import { KEYWORD_NAMES } from '../../game/keywords';
-import { fitCount, KeywordRow, MiniCard, splitKeywords, type KeywordChip } from '../MiniCard';
+import { fitCount, KeywordRow, MiniCard, outerWidth, splitKeywords, type KeywordChip } from '../MiniCard';
 
 const base = { def: { name: 'Tansy', species: 'Wren' }, artUrl: null, attack: 1, hp: 2 };
 const chips = (view: ReactTestRenderer) => view.root.findAll(n => typeof n.props.className === 'string' && n.props.className.split(' ').includes('kw'));
 const visible = (view: ReactTestRenderer) => chips(view).filter(n => !n.props.className.includes('is-folded')).map(n => n.children.join(''));
 const more = (view: ReactTestRenderer) => view.root.findAll(n => n.props.className === 'tok-more');
 
-/** Lays the row out like a browser would: each name is 8px per character, the "+N" is 16px. */
-function rendered(keywords: KeywordChip[], rowWidth: number) {
+const rect = (width: number) => ({ getBoundingClientRect: () => ({ width }) });
+afterEach(() => { vi.unstubAllGlobals(); });
+
+/**
+ * Lays the row out like a browser would: each name is 8px per character (plus a 10px "·"
+ * separator after the first), the "+N" is 16px wide with a 6px left margin.
+ */
+function rendered(keywords: KeywordChip[], rowWidth: number, moreMargin = 6) {
+  vi.stubGlobal('getComputedStyle', () => ({ width: '16px', marginLeft: `${moreMargin}px`, marginRight: '0px' }));
   let view!: ReactTestRenderer;
   const widths = keywords.map((k, i) => k.label.length * 8 + (i ? 10 : 0));
   act(() => {
     view = create(<KeywordRow keywords={keywords} />, {
       createNodeMock: () => ({
-        clientWidth: rowWidth,
-        querySelectorAll: () => widths.map(offsetWidth => ({ offsetWidth })),
-        querySelector: () => ({ offsetWidth: 16 }),
+        ...rect(rowWidth),
+        querySelectorAll: () => widths.map(rect),
+        querySelector: () => rect(16),
       }),
     });
   });
@@ -35,8 +42,21 @@ describe('fitCount', () => {
     expect(fitCount([40, 50, 60], 100, 0, 16)).toBe(1);
     expect(fitCount([40, 50, 60], 100, 4, 16)).toBe(1);
   });
+  it('counts the "+N" margin, so the count is never clipped at the boundary', () => {
+    // Names 40 + 50, count 16 wide with a 6px margin = 112 > 108: only one name may stay.
+    // Ignoring the margin (16 alone: 106 <= 108) would keep two and clip the count by 4px.
+    expect(fitCount([40, 50, 60], 108, 0, 16)).toBe(2);
+    expect(fitCount([40, 50, 60], 108, 0, 16 + 6)).toBe(1);
+  });
   it('shows only the count when not even the first name fits beside it', () => {
     expect(fitCount([80, 50], 60, 0, 16)).toBe(0);
+  });
+});
+
+describe('outerWidth', () => {
+  it('adds margins scaled by zoom to the rendered width', () => {
+    vi.stubGlobal('getComputedStyle', () => ({ width: '10px', marginLeft: '4px', marginRight: '1px' }));
+    expect(outerWidth(rect(12) as unknown as HTMLElement)).toBeCloseTo(12 + 5 * 1.2);
   });
 });
 
@@ -79,6 +99,16 @@ describe('keyword row', () => {
     expect(count.children.join('')).toBe('+2');
     expect(count.props.title).toBe('Also: Captain, Hoard');
     expect(count.props['aria-label']).toBe('Also: Captain, Hoard');
+  });
+
+  it('keeps the "+N" whole at a boundary width where its margin decides', () => {
+    // Snatch 48 + "· Captain" 66 = 114; the count is 16 wide plus a 6px margin = 136 in all.
+    // At 134 the old margin-free fit (130) kept both names and clipped the count by 2px.
+    const keywords = [{ label: 'Snatch' }, { label: 'Captain' }, { label: 'Hoard' }];
+    expect(visible(rendered(keywords, 134))).toEqual(['Snatch']);
+    expect(more(rendered(keywords, 134))[0].children.join('')).toBe('+2');
+    expect(visible(rendered(keywords, 134, 0))).toEqual(['Snatch', 'Captain']);
+    expect(visible(rendered(keywords, 136))).toEqual(['Snatch', 'Captain']);
   });
 
   it('carries no equipment label, definitions or stats', () => {

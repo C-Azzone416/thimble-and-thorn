@@ -973,10 +973,17 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
     padding: 3px 5px 4px 8px;
   }
   .board .inspect-slot > .tok.foe {
+    /* The portrait takes every row but the full-width intent line, and bleeds into the
+       top/right padding, so enemy art is at least as large as before. The intent stays one
+       full-width line: "Strikes Thistledown · 12" is wider than the text column at 1280. */
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "head head" "kw art" "stats art" "cue cue";
+    grid-template-areas: "head art" "kw art" "stats art" "cue cue";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 55%);
     padding-left: 6px;
   }
+  .board .inspect-slot > .tok.foe > .tok-heading { margin-right: 0; }
+  .board .inspect-slot > .tok.foe > .tok-art { margin: -2px -5px 0 0; }
+  .board .inspect-slot > .tok.foe:not(:has(> .tok-art)) > .tok-heading { margin-right: 22px; }
   .board .inspect-slot > .tok > :is(.tok-heading, .tok-kw, .snatch-cue, .intent, .tok-stats) { zoom: var(--cz); min-width: 0; }
 
   .board .inspect-slot > .tok > .tok-heading { grid-area: head; display: flex; align-items: center; gap: 3px; margin-right: 22px; background: none; }
@@ -995,12 +1002,13 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   }
   .board .inspect-slot > .tok .tok-kw > .kw + .kw::before { content: '·'; padding: 0 .3em; opacity: .7; font-weight: 400; }
   .board .inspect-slot > .tok .tok-kw > .kw.guard { color: #2e5a74; opacity: 1; }
-  .board .inspect-slot > .tok .tok-kw > .kw.is-folded { position: absolute; visibility: hidden; pointer-events: none; }
+  .board .inspect-slot > .tok .tok-kw > .kw.is-folded { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
   .board .inspect-slot > .tok .tok-kw > .tok-more {
     display: inline-block; flex: none; margin-left: .35em; border: 0; padding: 0; background: none;
     font-size: inherit; line-height: inherit; font-weight: 700; opacity: .75; white-space: nowrap;
   }
-  .board .inspect-slot > .tok .tok-kw > .tok-more-measure { position: absolute; visibility: hidden; pointer-events: none; margin: 0; }
+  /* Same margin as the shown count, so its measured outer width is the displayed one. */
+  .board .inspect-slot > .tok .tok-kw > .tok-more-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 
   .board .inspect-slot > .tok > .snatch-cue { grid-area: cue; justify-self: start; align-self: start; max-width: 100%; }
   .board .inspect-slot > .tok > .intent { grid-area: cue; align-self: end; max-width: 100%; background: none; font-size: clamp(.68rem, 4.9cqw, 1.25rem); line-height: 1.3; }
@@ -1025,11 +1033,13 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   }
   .board .inspect-slot > .inspect-pin .inspect-pin-glyph {
     display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 50%;
-    font: italic 700 8.5px/1 Georgia, serif; opacity: .6;
+    font: italic 700 8.5px/1 Georgia, serif; background: var(--pin-bg); color: var(--pin-ink);
   }
-  .board .inspect-slot:has(> .tok.ally) > .inspect-pin { color: #3a2a18; }
-  .board .inspect-slot:has(> .tok.foe) > .inspect-pin { color: #f5e3d6; }
-  .board .inspect-slot > .inspect-pin:hover .inspect-pin-glyph, .board .inspect-slot > .inspect-pin:focus-visible .inspect-pin-glyph { opacity: 1; }
+  /* A soft backing disc keeps the small ring readable over parchment or portrait art. */
+  .board .inspect-slot:has(> .tok.ally) > .inspect-pin { --pin-ink: rgba(43, 30, 16, .82); --pin-bg: rgba(244, 236, 218, .72); }
+  .board .inspect-slot:has(> .tok.foe) > .inspect-pin { --pin-ink: rgba(250, 236, 224, .92); --pin-bg: rgba(38, 22, 18, .62); }
+  .board .inspect-slot:has(> .tok.ally) > .inspect-pin:is(:hover, :focus-visible) { --pin-ink: #231d15; --pin-bg: #f4ecda; }
+  .board .inspect-slot:has(> .tok.foe) > .inspect-pin:is(:hover, :focus-visible) { --pin-ink: #fff4ea; --pin-bg: #261612; }
   .board .inspect-slot > .inspect-pin:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
 
   /* No portrait (e.g. Barn rat): the text column takes the width. */

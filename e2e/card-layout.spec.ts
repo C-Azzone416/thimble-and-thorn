@@ -60,13 +60,29 @@ async function gridMetrics(page: Page) {
   });
 }
 
+// Drawn (contain-fitted) portrait size of the first enemy card of each name.
+async function enemyPortraits(page: Page) {
+  return page.locator('.board .tok.foe').evaluateAll(tokens => {
+    const out: Record<string, [number, number]> = {};
+    for (const token of tokens) {
+      const name = token.getAttribute('aria-label')!.split(',')[0];
+      const img = token.querySelector<HTMLImageElement>('.mini-card-portrait');
+      if (!img || out[name]) continue;
+      const box = img.getBoundingClientRect();
+      const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+      out[name] = [Math.round(img.naturalWidth * scale * 10) / 10, Math.round(img.naturalHeight * scale * 10) / 10];
+    }
+    return out;
+  });
+}
+
 test('record the develop board grid', async ({ page }) => {
   test.skip(process.env.CARD_LAYOUT !== 'baseline', 'Set CARD_LAYOUT=baseline on develop.');
   const out: Record<string, unknown> = {};
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await load(page, fullBoard());
-    out[`${width}x${height}`] = await gridMetrics(page);
+    out[`${width}x${height}`] = { ...await gridMetrics(page), portraits: await enemyPortraits(page) };
   }
   writeFileSync(baseline, JSON.stringify(out, null, 1));
 });
@@ -155,6 +171,24 @@ for (const [width, height] of sizes) {
     const actual = await gridMetrics(page);
     expect(actual.rows).toEqual(expected.rows);
     expect(actual.cells).toEqual(expected.cells);
+
+    // Enemy art is at least as large as on develop (drawn image, not the element box).
+    const portraits = await enemyPortraits(page);
+    for (const [name, [w, h]] of Object.entries(expected.portraits as Record<string, [number, number]>)) {
+      expect(portraits[name][0], `${name} drawn width vs develop ${w}`).toBeGreaterThanOrEqual(w - 0.5);
+      expect(portraits[name][1], `${name} drawn height vs develop ${h}`).toBeGreaterThanOrEqual(h - 0.5);
+    }
+
+    // Every visible "+N" count sits wholly inside its keyword row.
+    const counts = await page.locator('.board .tok-kw').evaluateAll(rows => rows.flatMap(row => {
+      const more = row.querySelector('.tok-more:not(.tok-more-measure)');
+      if (!more) return [];
+      const r = more.getBoundingClientRect(), k = row.getBoundingClientRect(), el = row as HTMLElement;
+      const ok = el.scrollWidth <= el.clientWidth + 1 && r.left >= k.left - 0.5 && r.right <= k.right + 0.5 && r.width > 0;
+      return [{ text: `${row.closest('.tok')!.getAttribute('aria-label')!.split(',')[0]} ${more.textContent}`, ok }];
+    }));
+    expect(counts.length, 'some rows overflow on this board').toBeGreaterThan(0);
+    expect(counts.filter(c => !c.ok)).toEqual([]);
 
     // Glint's three traits: whole names plus a count that adds up, and the rest named on the count.
     const glint = await page.getByRole('button', { name: /^Glint,/ }).evaluate(tok => {
