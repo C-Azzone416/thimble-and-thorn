@@ -155,6 +155,10 @@ p { margin: 0; }
 .map-path.lane-cross.taken .trail-line { stroke: #e9e3cc; opacity: 1; }
 .map-path.lane-cross.open .trail-line { stroke: var(--amber); stroke-width: 8; opacity: 1; }
 .lane-labels text { fill: #c9d6b8; font-family: var(--body); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .8; paint-order: stroke; stroke: #0b1612; stroke-width: 3px; }
+/* Wildwood risky label: a dark plate keeps route dots from running through the text. */
+.map-node .node-plate { fill: #0b1612; fill-opacity: .86; }
+/* Skipped: the plate itself dims (a greyer, dimmer fill), still opaque enough to hide route dots. */
+.map-node.skipped .node-plate { fill: #232a24; fill-opacity: .86; }
 .map-node .node-sub { fill: #f4d27a; font-family: var(--body); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 3.5px; stroke-linejoin: round; }
 .map-node .risky-badge circle { fill: #e0a84e; stroke: #4e3b2a; stroke-width: 1.6; }
 .map-node .risky-badge path { fill: #4e3b2a; }
@@ -869,6 +873,20 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 }
 @media (min-width: 2560px) and (min-height: 1000px) {
   .map-screen { width: 100%; }
+}
+
+/* Wildwood (#126 item 8): the taller map and a one-band key must fit above the fold at 1280x720. */
+@media (min-width: 1000px) and (max-height: 700px) {
+  .map-screen.wetland-map { width: min(100%, calc((100vh - 255px) * 1000 / 360)); }
+}
+@media (min-width: 1000px) and (max-height: 800px) {
+  .map-screen.wetland-map { width: min(100%, calc((100vh - 345px) * 1000 / 360)); }
+  .wetland-map .map-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 6px 12px; }
+  .wetland-map .map-key h3 { position: static; padding: 0; background: none; }
+  .wetland-map .map-key-cols, .wetland-map .map-key-side { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+  .wetland-map .map-key-group { grid-template-columns: auto minmax(0, 1fr); }
+  .wetland-map .map-key-group h4 { white-space: nowrap; }
+  .wetland-map .map-key-note { display: none; }
 }
 
 /* hp clarity (#50/#51) */

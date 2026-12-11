@@ -29,12 +29,12 @@ function stopLabel(node: MapNode): string {
 }
 
 // Risky stop: a fight whose reward differs from the normal one. Its second line is shown before choosing.
-// Returned as two short lines (the risk and the reward card, then the extras) so the label stays narrow.
+// Returned as two short lines (the risk and the reward card, then the reward, marked as a gain) so the label stays narrow.
 function riskLines(node: MapNode): [string, string] | null {
   const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
   if (!enc?.rewardLabel) return null;
   const [card, ...rest] = enc.rewardLabel.split(' · ');
-  return [`extra fight · ${card}`, [...rest, `${enc.hazelnuts} hazelnuts`].join(' · ')];
+  return [`extra fight · ${card}`, `reward: ${[...rest, `${enc.hazelnuts} hazelnuts`].join(' · ')}`];
 }
 const riskNote = (node: MapNode): string | null => riskLines(node)?.join(' · ') ?? null;
 
@@ -107,7 +107,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const area = areaFor(run);
 
   return (
-    <section className="map-screen">
+    <section className={`map-screen${geo.wetland ? ' wetland-map' : ''}`}>
       <div className="map-intro">
         <h2>{area.name}</h2>
         <p>
@@ -194,6 +194,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                     <circle r="8" /><path d="M0 -4.4 L4.4 0 L0 4.4 L-4.4 0Z" />
                   </g>
                 )}
+                {lines && geo.wetland && <rect className="node-plate" x={-(Math.max(label.length * 8, ...lines.map((l) => l.length * 6.4)) / 2 + 9)} y={r + (can ? 25 : 19) - 17} width={Math.max(label.length * 8, ...lines.map((l) => l.length * 6.4)) + 18} height={lines.length * 13 + 28} rx="5" aria-hidden="true" />}
                 <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{label}</text>
                 {skipped && geo.wetland && <line className="skip-strike" x1={-label.length * 3.7} x2={label.length * 3.7} y1={r + 14} y2={r + 14} aria-hidden="true" />}
                 {lines && lines.map((line, i) => <text key={i} y={r + (can ? 39 : 33) + i * 13} textAnchor="middle" className="node-sub">{line}</text>)}

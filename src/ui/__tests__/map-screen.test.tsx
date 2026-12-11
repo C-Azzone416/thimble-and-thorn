@@ -55,9 +55,22 @@ describe('route map', () => {
     it('states the risk of Sunken hollow in its label, key and aria', () => {
       const run = wild(['c0r0', 'c1r1', 'c2r1']);
       const hollow = stop(run, 'c3r1');
-      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', '+8 health · 16 hazelnuts']);
-      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, +8 health, 16 hazelnuts');
+      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', 'reward: +8 health · 16 hazelnuts']);
+      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, reward: +8 health, 16 hazelnuts');
+      expect(hollow.findAll(el => el.type === 'title')[0].children.join('')).toContain('reward: +8 health · 16 hazelnuts');
       expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain('Risky: an extra fight for a better reward');
+    });
+
+    it('fades a skipped Sunken hollow like the other skipped stops, with its label on a plate', () => {
+      const run = wild(['c0r0', 'c1r0', 'c2r0', 'c3r0']);
+      const hollow = stop(run, 'c3r1');
+      const classes = String(hollow.props.className).split(' ');
+      expect(classes).toContain('skipped');
+      expect(classes).not.toContain('visited');
+      expect(hollow.findAll(el => el.props.className === 'node-plate')).toHaveLength(1);
+      const other = stop(run, 'c1r1');
+      expect(String(other.props.className).split(' ')).toContain('skipped');
+      expect(other.findAll(el => el.props.className === 'node-plate')).toHaveLength(0);
     });
 
     it('uses the spec stop names and keeps the kinds', () => {
@@ -107,6 +120,12 @@ describe('map key', () => {
     expect(legend).not.toContain('Skipped');
     run.map.find(node => node.kind === 'trader')!.kind = 'rest';
     expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest heals Burdock ${REST_HEAL}`);
+  });
+  it('keeps the Hedge map on its own layout classes', () => {
+    const hedge = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />);
+    expect(hedge).toContain('class="map-screen"');
+    expect(hedge).not.toContain('wetland-map');
+    expect(hedge).not.toContain('node-plate');
   });
   it('keeps the Hedge copy and drops nothing from its map', () => {
     expect(renderToString(<MapScreen run={newRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
