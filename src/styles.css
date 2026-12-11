@@ -449,7 +449,9 @@ button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: 
 .turn-phase small { font-size: .68rem; font-weight: 400; }
 .turn-phase.is-player { color: #1d2a12; background: #cde7a0; border-color: #e8f6c8; }
 .turn-phase.is-enemies { color: var(--parchment); background: #5a2a22; border-color: #c4564a; }
-.hand-bar.is-playing .end-turn:disabled { opacity: .5; }
+.hand-bar.is-playing .end-turn:disabled { opacity: .6; background: #4a4d47; border-color: #5d6159; color: #a7a89f; box-shadow: none; filter: grayscale(1); cursor: not-allowed; }
+.unspent-hint { font-size: .7rem; color: var(--muted); line-height: 1.2; }
+.shield-tag { position: absolute; z-index: 1; left: 50%; top: -8px; translate: -50% 0; padding: 0 5px; border-radius: 999px; font-size: .62rem; line-height: 1.35; font-weight: 700; color: #1d2a12; background: #cde7a0; border: 1px solid #e8f6c8; pointer-events: auto; }
 .fast-forward { padding: 6px 12px; font-size: .8rem; white-space: nowrap; }
 @media (min-width: 641px) { .piles { min-width: 108px; } }
 .playback-number { font-variant-numeric: lining-nums; color: #ff665f; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; }
@@ -921,6 +923,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .inspect-slot .tok-content { padding-right: 20px; }
 .card-inspect { position: fixed; z-index: 1000; width: 240px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 10px; border: 1px solid #9a7a4c; border-radius: 10px; color: #231d15; background: #efe5cf; box-shadow: 0 5px 20px #0009; }
 .card-inspect { pointer-events: none; }
+/* A hover preview waits a beat, so passing the pointer across the board doesn't flash it over the lanes. */
+.card-inspect:not(.is-pinned) { animation: inspect-wait .45s steps(1, end) backwards; }
+@keyframes inspect-wait { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card-inspect:not(.is-pinned) { animation: none; } }
 .card-inspect.is-pinned { pointer-events: auto; }
 .card-inspect .card { margin: 0 auto; }
 .inspect-close { display: block; margin: 0 0 5px auto; cursor: pointer; }

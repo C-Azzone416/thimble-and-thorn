@@ -17,7 +17,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
   const ally = inspect.unit.side === 'ally' ? fight.allies.find(a => a.uid === inspect.unit.uid) : undefined;
   const foe = inspect.unit.side === 'foe' ? fight.foes.find(f => f.uid === inspect.unit.uid) : undefined;
   useEffect(() => { if (!ally && !foe) close(); }, [ally, foe, close]);
-  const [position, setPosition] = useState({ left: 0, top: 0, visibility: 'hidden' as 'hidden' | 'visible' });
+  const [position, setPosition] = useState<{ left: number; top: number; visibility: 'hidden' | 'visible'; maxHeight?: number }>({ left: 0, top: 0, visibility: 'hidden' });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
     const onPointerDown = (event: PointerEvent) => {
@@ -34,14 +34,19 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
       const box = panel.current.getBoundingClientRect();
       const gap = 8;
       let left = inspect.unit.side === 'foe' ? anchor.left - box.width - gap : anchor.right + gap;
-      let top = Math.max(gap, Math.min(anchor.top, window.innerHeight - box.height - gap));
+      // Never cover the info line or the hand: the panel stays within the board's bottom edge.
+      const boardBottom = document.querySelector('.board-wrap')?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const limit = Math.min(window.innerHeight, Math.max(boardBottom, anchor.bottom)) - gap;
+      const maxHeight = Math.max(120, limit - gap);
+      const height = Math.min(box.height, maxHeight);
+      let top = Math.max(gap, Math.min(anchor.top, limit - height));
       if (left + box.width > window.innerWidth - gap) left = anchor.left - box.width - gap;
       if (left < gap && anchor.right + gap + box.width <= window.innerWidth - gap) left = anchor.right + gap;
       if (left < gap) {
         left = Math.max(gap, Math.min(anchor.left, window.innerWidth - box.width - gap));
-        top = anchor.bottom + gap + box.height <= window.innerHeight - gap ? anchor.bottom + gap : Math.max(gap, anchor.top - box.height - gap);
+        top = anchor.bottom + gap + height <= limit ? anchor.bottom + gap : Math.max(gap, anchor.top - height - gap);
       }
-      setPosition({ left, top, visibility: 'visible' });
+      setPosition({ left, top, visibility: 'visible', maxHeight });
     };
     place();
     window.addEventListener('resize', place);
