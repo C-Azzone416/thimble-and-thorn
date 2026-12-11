@@ -20,14 +20,19 @@
 .fb-done { color: var(--good); }
 .fb-actions { justify-content: flex-start; }
 
-/* The notice sits in a corner, outside the game's own layout, so it never moves the board. */
+/* The notice shows only off-run (title screen) in a corner, outside the game layout. During a run it folds into the run bar. */
 .fb-notice {
-  position: fixed; left: 12px; bottom: 12px; z-index: 30; max-width: min(420px, calc(100vw - 24px));
+  position: fixed; right: 12px; bottom: 12px; z-index: 30; max-width: min(420px, calc(100vw - 24px));
   display: flex; gap: 10px; align-items: center;
   background: var(--moss); color: var(--parchment); border: 1px solid var(--amber); border-radius: 12px;
   padding: 8px 10px; font-size: .85rem; line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
 }
 .fb-notice .btn { flex: none; }
+/* Scale with the title screen's large-screen text. */
+@media (min-width: 1800px) {
+  .fb-notice { max-width: 620px; font-size: clamp(15px, .7vw, 19px); padding: 12px 14px; }
+  .fb-notice .btn.small { font-size: 1em; padding: 6px 14px; }
+}
 /* After Hide, the notice lives on the Feedback buttons until it's resolved. */
 .btn.fb-attention { border-color: var(--amber); color: var(--amber); }
 .btn.fb-attention::before { content: '!'; display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; margin-right: 6px; border-radius: 50%; background: var(--amber); color: #23180a; font-weight: 700; font-size: .8em; }

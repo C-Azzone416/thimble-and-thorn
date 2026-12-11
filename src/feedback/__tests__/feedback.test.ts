@@ -4,7 +4,7 @@ import { createPlaytestAccess } from '../../vendor/framebriar/adapters/browser/p
 import {
   AUTOMATIC_CAPTURE_ENABLED, CONSOLE_CAPTURE_ENABLED, GAME_ID, SCREENSHOTS_ENABLED, TELEMETRY_ENABLED, buildShaFrom,
 } from '../config';
-import { noticeText } from '../copy';
+import { EXPORT_ONLY, noticeText } from '../copy';
 import { captureContext, prepareTextReport } from '../report';
 import { createFeedbackRuntime, type FeedbackRuntime, type Receipt } from '../runtime';
 import { ENDPOINT, FAKE_INVITE, FAKE_REFRESH, fakeService, json, memoryQueue, memoryStore, until } from './fakes';
@@ -63,6 +63,13 @@ describe('origin gate', () => {
       expect(blocked).toEqual([]);
     });
   }
+
+  it('the export-only copy covers files, sandboxed previews and non-secure pages', () => {
+    expect(EXPORT_ONLY).toMatch(/from a file/);
+    expect(EXPORT_ONLY).toMatch(/sandboxed preview/);
+    expect(EXPORT_ONLY).toMatch(/web address that isn’t https/);
+    expect(EXPORT_ONLY).not.toMatch(/Framebriar/i);
+  });
 
   it('https and loopback origins are live', () => {
     for (const origin of ['https://playtest.example', 'http://127.0.0.1:4173', 'http://localhost:5173']) {

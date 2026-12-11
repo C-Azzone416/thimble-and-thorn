@@ -6,14 +6,15 @@ export const DISCLOSURE =
   'Connecting lets you send written notes to the developer. Nothing is sent until you press Send. ' +
   'Notes are saved on this device first and sent when you are online. No screenshots, logs or performance data are collected.';
 
+// Every origin the SDK can't enroll from: a file, a sandboxed or opaque preview, or a non-secure (non-loopback http) page.
 export const EXPORT_ONLY =
-  'This copy of the game runs straight from a file, so it can’t connect to send feedback. ' +
-  'You can still write feedback and save it to a file, then send that file to the developer yourself.';
+  'This copy of the game can’t send feedback from where it’s running: opened from a file, inside a sandboxed preview, ' +
+  'or from a web address that isn’t https. You can still write feedback and save it to a file, then send that file to the developer yourself.';
 
 export const EXPORT_HINT = 'Save to file downloads your note as a small text file. Nothing is sent.';
 
 const STATE: Record<AccessStatus['state'], string> = {
-  'unsupported-origin': 'Export only on this copy of the game.',
+  'unsupported-origin': 'Sending isn’t available here. Save feedback to a file instead.',
   disconnected: 'Not connected.',
   checking: 'Checking connection…',
   connecting: 'Connecting…',

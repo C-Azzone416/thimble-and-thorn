@@ -35,7 +35,7 @@ for (const [width, height] of [[1280, 600], [1920, 1080]]) {
 
     await page.getByRole('button', { name: 'Feedback', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'Playtest feedback' });
-    await expect(panel.getByTestId('fb-export-only')).toContainText('can’t connect');
+    await expect(panel.getByTestId('fb-export-only')).toContainText('can’t send feedback from where it’s running');
     await expect(panel.getByLabel('Feedback invite code')).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Send' })).toHaveCount(0);
 

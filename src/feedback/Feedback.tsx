@@ -15,6 +15,9 @@ interface FeedbackState {
   notice: string | null;
   noticeHidden: boolean;
   hideNotice(): void;
+  /** True while the game's run bar is on screen; the floating notice then folds into it. */
+  inRun: boolean;
+  registerRunBar(): () => void;
   openPanel(scene?: FeedbackScene): void;
   openComposer(scene: FeedbackScene): void;
 }
@@ -38,6 +41,11 @@ export function FeedbackRoot({ children, runtime: given }: { children: ReactNode
   const [composer, setComposer] = useState<FeedbackScene | null>(null);
   const notice = access ? noticeText(access) : null;
   const [noticeHidden, setNoticeHidden] = useState(false);
+  const [runBars, setRunBars] = useState(0);
+  const [registerRunBar] = useState(() => () => {
+    setRunBars((n) => n + 1);
+    return () => setRunBars((n) => n - 1);
+  });
   // A new notice opens fully again.
   useEffect(() => { setNoticeHidden(false); }, [notice]);
 
@@ -68,6 +76,8 @@ export function FeedbackRoot({ children, runtime: given }: { children: ReactNode
     notice,
     noticeHidden,
     hideNotice: () => setNoticeHidden(true),
+    inRun: runBars > 0,
+    registerRunBar,
     openPanel: (scene = { scene: 'menu' }) => { setComposer(null); setPanel(scene); },
     openComposer: (scene) => { if (runtime.access?.status().canCapture) { setPanel(null); setComposer(scene); } },
   };
@@ -100,13 +110,16 @@ export function FeedbackMenuButton() {
 }
 
 /**
- * The in-game entry. The composer entry is shown only while the SDK says capture is allowed.
- * While a hidden notice is unresolved, it shows as "needs attention" and opens Feedback settings instead.
+ * The in-game entry, in the run bar. The composer entry is shown only while the SDK says capture is allowed.
+ * During a run an unresolved notice always shows here as "needs attention" (never over the board or hand)
+ * and opens Feedback settings instead.
  */
 export function FeedbackEntry(scene: FeedbackScene) {
   const feedback = useFeedback();
+  const register = feedback?.registerRunBar;
+  useEffect(() => register?.(), [register]);
   if (!feedback) return null;
-  if (feedback.notice && feedback.noticeHidden) {
+  if (feedback.notice) {
     return (
       <button type="button" className="btn small quiet fb-attention" title={feedback.notice} onClick={() => feedback.openPanel(scene)}>
         Feedback needs attention
@@ -121,10 +134,14 @@ export function FeedbackEntry(scene: FeedbackScene) {
   );
 }
 
-/** Shown outside Settings and at startup. "Hide" moves it onto the Feedback buttons; it never just disappears. */
+/**
+ * Shown outside Settings and at startup (the title screen). While a run is on screen it folds into the
+ * run bar's "Feedback needs attention" button, so it never covers the board or hand. "Hide" moves it onto
+ * the menu's Feedback button; it never just disappears.
+ */
 function FeedbackNotice() {
   const feedback = useFeedback();
-  if (!feedback?.notice || feedback.noticeHidden) return null;
+  if (!feedback?.notice || feedback.noticeHidden || feedback.inRun) return null;
   return (
     <aside className="fb-notice" role="status" aria-live="polite" data-testid="fb-notice">
       <span>{feedback.notice}</span>
