@@ -93,6 +93,7 @@ describe('screens render without errors', () => {
     const rest = renderToString(<RestScreen run={run} onHeal={noop} onUpgrade={noop} />);
     expect(reward.replace(/<!-- -->/g, '')).toContain(`up to ${POST_FIGHT_HEAL} after a normal fight, and ${REST_HEAL} at a rest stop`);
     expect(rest.replace(/<!-- -->/g, '')).toContain(`up to ${POST_FIGHT_HEAL} after a normal fight, and up to ${REST_HEAL} at a rest stop`);
+    expect(rest).not.toContain('At a rest stop Burdock heals');
     for (const html of [reward, rest]) expect(html).toContain('Health does not reset between fights.');
   });
   it('shows only positive Sunken healing on the reward screen', () => {
