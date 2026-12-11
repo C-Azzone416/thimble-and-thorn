@@ -178,7 +178,7 @@ export function App() {
             <span className="eyebrow">The Hedge is safe!</span>
             <h2>Into the Wildwood</h2>
             <p className="stop-lede">Glint flees the hedge. The journey continues.</p>
-            <p>{wildwoodHealAmount(run) > 0 ? `Burdock rests before the deep woods: +${wildwoodHealAmount(run)} health` : 'Burdock is rested and ready.'}</p>
+            <p>{wildwoodHealAmount(run) > 0 ? `Burdock rests before the deep woods: ${run.burdock.health} → ${run.burdock.health + wildwoodHealAmount(run)} health (+${wildwoodHealAmount(run)})` : 'Burdock is rested and ready.'}</p>
             <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterWildwood)}>Continue</button></div>
           </section>
         )}

@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices } from '../src/game/run';
 
 const key = 'thimble-and-thorn/run';
-const SIZES = [[1280, 720], [2956, 1644]] as const;
+const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
 
 async function start(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
@@ -34,6 +34,7 @@ for (const [width, height] of SIZES) {
     await page.getByRole('button', { name: 'End turn' }).dblclick();
     await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `docs/screenshots/turn-phase/enemies-acting-${width}x${height}.png` });
     // The double click's second click hit the disabled End turn: still playing a moment later.
@@ -47,6 +48,16 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toHaveCount(0);
   });
 }
+
+test('Space and Escape fast-forward', async ({ page }) => {
+  for (const key of ['Space', 'Escape']) {
+    await start(page, 1280, 720);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
+    await page.keyboard.press(key);
+    await expect(page.locator('.turn-phase')).toHaveText(/Your turn/);
+  }
+});
 
 test('Fast-forward ends the playback and returns the turn', async ({ page }) => {
   await start(page, 1280, 720);
