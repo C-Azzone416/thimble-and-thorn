@@ -1153,3 +1153,5 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .view-map-panel { max-height: 95vh; overflow: auto; }
 .view-map-panel .map-screen { gap: 8px; }
 .view-map-panel .map-frame-wrap { width: 90%; justify-self: center; }
+/* Title sample names are short; keep them on one line so the keyword line is not pushed under the stats (#122 wrap vs #123). */
+.title-fan .card .name { flex-wrap: nowrap; }
