@@ -156,7 +156,7 @@ export function App() {
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
           <FightScreen onHelpChange={setHelpOpen} fight={shownFight} boardBackground={areaFor(run).boardBackground} areaName={areaFor(run).name} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
             summary={summary?.filter(line => !playback || line.index < playback.index).map(line => line.text)}
-            highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Skip' : 'Continue'}
+            highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? () => setReviewResult(false) : undefined} skipLabel={playback ? 'Fast-forward' : 'Continue'}
             onAction={(a: FightAction) => {
               const next = fightAction(run, a);
               setHighlightLog(false);

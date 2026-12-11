@@ -58,7 +58,7 @@ test.describe('chip fix evidence', () => {
       await card.screenshot({ path: `${dir}/${mode}-${label}.png` });
       await page.evaluate(() => document.getAnimations().forEach(a => a.play()));
     }
-    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
   });
 
   test.describe('actual size', () => {

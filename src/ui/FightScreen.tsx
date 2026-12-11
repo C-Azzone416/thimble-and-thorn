@@ -73,7 +73,7 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
 
 const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
 
-export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Skip', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -138,7 +138,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     return () => window.removeEventListener('keyup', release);
   }, []);
   useEffect(() => {
-    if (helpOpen || !locked || !onSkip || skipLabel !== 'Skip') return;
+    if (helpOpen || !locked || !onSkip || skipLabel === 'Continue') return;
     const skip = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.repeat || target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
@@ -158,6 +158,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const intents = useMemo(() => foeIntents(fight), [fight]);
   const encounter = ENCOUNTERS[fight.encounterId];
   const live = fight.status === 'player' && !locked;
+  const playing = locked && skipLabel !== 'Continue';
 
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
@@ -374,10 +375,11 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
 
-      <div className={`hand-bar${locked ? ' is-playing' : ''}`}>
+      <div className={`hand-bar${locked ? ' is-playing' : ''}`} data-phase={playing ? 'enemies' : live ? 'player' : undefined}>
         <div className="piles">
           <span title="Draw pile">Draw {fight.drawPile.length}</span>
           <span title="Discard pile">Discard {fight.discard.length}</span>
+          {playing && onSkip && <button type="button" className="btn fast-forward" onClick={onSkip}>Fast-forward</button>}
         </div>
         <div className="hand" aria-label="Your hand">
           {handSlots.current.cards.map((slot) => {
@@ -397,7 +399,6 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-        {locked && event && <p className={`playback-caption${event.kind === 'advance' ? ' advance-caption' : ''}`} aria-live="polite">{event.kind === 'advance' ? 'An enemy advances' : event.kind === 'snatch' ? `${event.text} It's back in your deck.` : 'Combat in progress'}</p>}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
         <ol ref={logList}>
@@ -407,11 +408,17 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </ol>
       </details>
         <div className="phone-turn-bar">
+        {(playing || live) && <span className={`turn-phase ${playing ? 'is-enemies' : 'is-player'}`} role="status" aria-live="polite">
+              <b>{playing ? 'Enemies acting…' : 'Your turn'}</b>
+              {playing && event && (event.kind === 'advance' || event.kind === 'snatch') && <small>{event.kind === 'advance' ? 'An enemy advances' : `${event.text} It's back in your deck.`}</small>}
+            </span>}
         <span className="end-turn-hint">Your creatures attack, then enemies strike.</span>
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
-        {onSkip ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button> : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
-          End turn
-        </button>}
+        {onSkip && !playing
+          ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button>
+          : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
+            End turn
+          </button>}
         <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>

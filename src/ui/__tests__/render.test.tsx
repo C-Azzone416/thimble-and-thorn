@@ -233,7 +233,7 @@ describe('combat playback', () => {
     expect(stepped.burdock.health).toBeLessThan(before.burdock.health);
     // Skip uses the authoritative result directly.
     expect(after.burdock.health).toBeLessThanOrEqual(stepped.burdock.health);
-    expect(renderToString(<FightScreen fight={stepped} locked onSkip={noop} onAction={noop} />)).toContain('Skip');
+    expect(renderToString(<FightScreen fight={stepped} locked onSkip={noop} onAction={noop} />)).toContain('Fast-forward');
     expect(renderToString(<FightScreen fight={before} locked onAction={noop} />)).toMatch(/<button[^>]*disabled[^>]*>End turn/);
   });
 
@@ -255,7 +255,8 @@ describe('combat playback', () => {
     const frame = playbackFrame({ before: fight, after, index: 1 });
     const html = renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />);
     expect(html).toContain('playback-advance');
-    expect(html).toContain('playback-caption advance-caption" aria-live="polite">An enemy advances');
+    expect(html).toContain('Enemies acting…');
+    expect(html).toContain('<small>An enemy advances</small>');
     expect(html).toContain(`class="current-event">${event.text}</li>`);
     expect(html.split(event.text).length - 1).toBe(1);
   });
@@ -393,5 +394,31 @@ describe('read-only map', () => {
     }
     view.unmount();
     expect(run).toEqual(before);
+  });
+});
+
+describe('turn phase', () => {
+  const fight = () => chooseNode(newRun(21), nextChoices(newRun(21))[0].id).fight!;
+  it('names the phase and labels the playback button so it cannot read as skipping the turn', () => {
+    const playing = renderToString(<FightScreen fight={fight()} locked onSkip={noop} onAction={noop} />);
+    expect(playing).toContain('Enemies acting…');
+    expect(playing).not.toContain('Your turn');
+    expect(playing).toContain('data-phase="enemies"');
+    expect(playing).toMatch(/<button[^>]*disabled[^>]*>End turn/);
+    expect(playing).toMatch(/<button[^>]*class="btn fast-forward"[^>]*>Fast-forward/);
+    expect(playing).not.toMatch(/>Skip</);
+  });
+  it('says Your turn when the hand is live and shows no playback button', () => {
+    const live = renderToString(<FightScreen fight={fight()} locked={false} onAction={noop} />);
+    expect(live).toContain('Your turn');
+    expect(live).not.toContain('Enemies acting');
+    expect(live).not.toContain('Fast-forward');
+    expect(live).not.toMatch(/<button[^>]*disabled[^>]*>End turn/);
+  });
+  it('keeps Continue (fight review) separate from playback', () => {
+    const review = renderToString(<FightScreen fight={fight()} locked onSkip={noop} skipLabel="Continue" onAction={noop} />);
+    expect(review).toContain('>Continue<');
+    expect(review).not.toContain('Enemies acting');
+    expect(review).not.toContain('Fast-forward');
   });
 });

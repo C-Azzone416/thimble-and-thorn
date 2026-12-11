@@ -77,7 +77,7 @@ async function cardTextFits(page: Page, fullText: boolean, soft = false) {
 async function fightFits(page: Page, playback = false) {
   await noHorizontalOverflow(page);
   const metrics = await page.evaluate((playing) => {
-    const selectors = ['.board-rows', '.den', '.info-line', playing ? '.playback-caption' : '.hand', '.end-turn'];
+    const selectors = ['.board-rows', '.den', '.info-line', '.hand', '.end-turn'];
     const boxes = selectors.map(s => {
       const r = document.querySelector(s)!.getBoundingClientRect();
       return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
@@ -281,9 +281,9 @@ for (const [width, height] of sizes) {
     const sizesBefore = await page.locator('.fight > *, .board > *').evaluateAll(es => es.map(e => [e.className, e.getBoundingClientRect().height]));
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/full-board-${width}x${height}.png` });
     await page.getByRole('button', { name: 'End turn' }).click();
-    await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fast-forward' })).toBeVisible();
     await page.clock.fastForward(450);
-    await expect(page.locator('.playback-caption')).toBeVisible();
+    await expect(page.locator('.turn-phase')).toBeVisible();
     await fightFits(page, true);
     await tokenContentsFit(page);
     await expect(page.locator('.tok.ally .burrow-badge')).toBeVisible();
@@ -314,7 +314,7 @@ test('Space skip returns focus to End turn on release', async ({ page }) => {
   await page.clock.pauseAt(new Date());
   await load(page, fixture());
   await page.getByRole('button', { name: 'End turn' }).click();
-  await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fast-forward' })).toBeVisible();
   await page.keyboard.down('Space');
   await expect(page.getByRole('button', { name: 'End turn' })).not.toBeFocused();
   await page.keyboard.up('Space');
@@ -489,7 +489,7 @@ for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     });
     await expect(page.locator('.log .current-event')).toHaveCount(1);
     await expect.poll(() => visible('.log .current-event')).toBe(true);
-    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect.poll(() => visible('.log li:last-child')).toBe(true);
   });
 }
