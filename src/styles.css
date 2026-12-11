@@ -355,7 +355,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .card .acorn { position: absolute; left: 1px; top: 0; width: 26px; height: 29px; z-index: 1; }
 .card .acorn text { font-family: var(--display); font-size: 17px; fill: #2a1c0e; }
 .card .name {
-  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px;
   font-family: var(--display); font-size: .92rem; line-height: 1.05; padding: 5px 6px 3px 28px; min-height: 30px;
 }
 .card .name small {

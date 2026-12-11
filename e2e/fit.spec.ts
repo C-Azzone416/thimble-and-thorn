@@ -821,3 +821,31 @@ test('capture gear helmet comparisons', async ({ page }) => {
     }
   }
 });
+
+// Long card names (Thistledown) stay whole on trader and reward cards, at every desktop size.
+for (const [width, height] of desktopSizes) {
+  test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const trader = newRun(21);
+    trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
+    await load(page, trader);
+    await expect(page.locator('.offer .card .name').first()).toBeVisible();
+    // The name and its layer badge each stay inside the card and inside their own row.
+    const cardNames = (scope: string) => page.locator(`${scope} .card .name`).evaluateAll(rows => rows.flatMap(row => {
+      const card = row.closest('.card')!.getBoundingClientRect();
+      const name = row.querySelector(':scope > span:first-child')!;
+      const badge = row.querySelector(':scope > small')!;
+      const inside = (el: Element) => { const r = el.getBoundingClientRect(); return r.left >= card.left && r.right <= card.right - 1 && r.top >= card.top && r.bottom <= card.bottom; };
+      const whole = (el: Element) => el.scrollWidth <= el.clientWidth + 1;
+      const fits = whole(name) && whole(badge) && inside(name) && inside(badge);
+      return fits ? [] : [`${name.textContent} / ${badge.textContent}: ${name.scrollWidth}>${name.clientWidth}, ${badge.scrollWidth}>${badge.clientWidth}`];
+    }));
+    expect(await cardNames('.offer'), 'trader stock').toEqual([]);
+    expect(await page.locator('.offer .card .name', { hasText: 'Thistledown' }).count()).toBe(1);
+
+    const reward = newRun(21);
+    reward.screen = { type: 'reward', nodeId: 'c0r0', choices: ['thistledown', 'delve', 'dewfall'], hazelnuts: 6 };
+    await load(page, reward);
+    expect(await cardNames('.offer'), 'reward choices').toEqual([]);
+  });
+}
