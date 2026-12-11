@@ -179,9 +179,15 @@ p { margin: 0; }
 /* Not yet reachable: dashed rim. Skipped: faded. Visited: tan disc with a check. */
 .map-node.locked .node-disc { stroke-dasharray: 4 3; stroke-width: 1.6; }
 .map-node.locked .node-icon { opacity: .75; }
-.map-node.passed { opacity: .45; }
+.map-node.passed:not(.skipped) { opacity: .45; }
 .map-node.passed .node-disc { fill: #b9b3a2; }
 .map-node.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+/* Wildwood skipped stops: fainter than a visited stop, no tick, dashed rim, struck-through name. */
+.map-node.skipped .node-disc, .map-node.skipped .node-icon, .map-node.skipped .node-time, .map-node.skipped .visited-mark { opacity: .5; }
+.map-node.skipped .node-disc { stroke-dasharray: 3 3; }
+.map-node.skipped .node-label, .map-node.skipped .node-sub { opacity: .75; }
+.map-node .skip-strike { stroke: #f1e5c6; stroke-opacity: .4; stroke-width: 1; }
+.map-key .swatch.skipped { background: #b9b3a2; border-style: dashed; opacity: .5; }
 .map-node.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
 .map-node .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
 .map-node .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
