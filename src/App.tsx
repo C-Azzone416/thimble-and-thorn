@@ -27,6 +27,7 @@ import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
+import { FeedbackEntry, FeedbackMenuButton } from './feedback/Feedback';
 
 const SAVE_KEY = 'thimble-and-thorn/run';
 const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
@@ -137,6 +138,7 @@ export function App() {
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
+        <FeedbackEntry scene={`${run.area}/${screen.type}`} seed={run.seed} />
         <button
           type="button"
           className="btn small quiet"
@@ -258,6 +260,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
             <span>Seed (optional)</span>
             <input id="seed" value={seedText} onChange={(e) => setSeedText(e.target.value)} placeholder="random" inputMode="text" />
           </label>
+          <FeedbackMenuButton />
         </div>
         <ul className="how">
           <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>

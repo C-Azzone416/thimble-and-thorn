@@ -1,0 +1,2 @@
+# Vendored Framebriar SDK: keep bytes exactly as pinned in MANIFEST.json.
+src/vendor/framebriar/** -text

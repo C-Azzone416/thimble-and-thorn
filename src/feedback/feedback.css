@@ -1,0 +1,33 @@
+/* Playtest feedback (#121). Themed to the game; desktop only. */
+/* Beats the game's large-screen .overlay-panel width (styles.css loads after this file). */
+.overlay-panel.fb-panel { width: min(640px, 100%); }
+@media (min-width: 1800px) { .overlay-panel.fb-panel { width: min(760px, 100%); font-size: 1.1rem; } }
+.fb-body { display: grid; gap: 18px; }
+.fb-connection, .fb-composer { display: grid; gap: 10px; }
+.fb-connection + .fb-composer { border-top: 1px solid var(--rule); padding-top: 16px; }
+.fb-status { color: var(--parchment); }
+.fb-export-only { color: var(--parchment); max-width: 60ch; }
+.fb-invite { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.fb-invite label, .fb-notes { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.fb-invite label { flex: 1 1 260px; }
+.fb-invite input, .fb-notes textarea {
+  font: inherit; font-size: 1rem; color: var(--text); background: var(--night);
+  border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px;
+}
+.fb-notes textarea { resize: vertical; min-height: 7em; }
+.fb-invite input:focus-visible, .fb-notes textarea:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+.fb-error { color: var(--danger); }
+.fb-done { color: var(--good); }
+.fb-actions { justify-content: flex-start; }
+
+/* The notice sits in a corner, outside the game's own layout, so it never moves the board. */
+.fb-notice {
+  position: fixed; left: 12px; bottom: 12px; z-index: 30; max-width: min(420px, calc(100vw - 24px));
+  display: flex; gap: 10px; align-items: center;
+  background: var(--moss); color: var(--parchment); border: 1px solid var(--amber); border-radius: 12px;
+  padding: 8px 10px; font-size: .85rem; line-height: 1.3; box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+.fb-notice .btn { flex: none; }
+/* After Hide, the notice lives on the Feedback buttons until it's resolved. */
+.btn.fb-attention { border-color: var(--amber); color: var(--amber); }
+.btn.fb-attention::before { content: '!'; display: inline-grid; place-items: center; width: 1.2em; height: 1.2em; margin-right: 6px; border-radius: 50%; background: var(--amber); color: #23180a; font-weight: 700; font-size: .8em; }
