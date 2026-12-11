@@ -27,7 +27,7 @@ import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
-import { FeedbackEntry, FeedbackMenuButton } from './feedback/Feedback';
+import { FeedbackEntry, FeedbackMenuButton, FeedbackNotice } from './feedback/Feedback';
 
 const SAVE_KEY = 'thimble-and-thorn/run';
 const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
@@ -234,6 +234,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
   const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
   return (
     <main className="title">
+      <FeedbackNotice />
       <div className="title-copy">
         <p className="eyebrow">A woodland roguelike deckbuilder · first playable</p>
         <h1>

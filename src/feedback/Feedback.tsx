@@ -85,7 +85,6 @@ export function FeedbackRoot({ children, runtime: given }: { children: ReactNode
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <FeedbackNotice />
       {panel && <FeedbackPanel scene={panel} onClose={() => setPanel(null)} />}
       {composer && (
         <FeedbackDialog label="Send feedback" onClose={() => setComposer(null)}>
@@ -135,11 +134,12 @@ export function FeedbackEntry(scene: FeedbackScene) {
 }
 
 /**
- * Shown outside Settings and at startup (the title screen). While a run is on screen it folds into the
+ * Shown outside Settings and at startup, in the title screen's own layout flow (it reserves its space, so it
+ * can't overlap the title content under any font). While a run is on screen it folds into the
  * run bar's "Feedback needs attention" button, so it never covers the board or hand. "Hide" moves it onto
  * the menu's Feedback button; it never just disappears.
  */
-function FeedbackNotice() {
+export function FeedbackNotice() {
   const feedback = useFeedback();
   if (!feedback?.notice || feedback.noticeHidden || feedback.inRun) return null;
   return (
