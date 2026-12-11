@@ -195,6 +195,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                   </g>
                 )}
                 <text y={r + (can ? 25 : 19)} textAnchor="middle" className="node-label">{label}</text>
+                {skipped && geo.wetland && <line className="skip-strike" x1={-label.length * 3.7} x2={label.length * 3.7} y1={r + 14} y2={r + 14} aria-hidden="true" />}
                 {lines && lines.map((line, i) => <text key={i} y={r + (can ? 39 : 33) + i * 13} textAnchor="middle" className="node-sub">{line}</text>)}
               </g>
             );
