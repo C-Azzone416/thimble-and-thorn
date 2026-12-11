@@ -12,6 +12,7 @@ import { MiniCard } from './MiniCard';
 import { CardInspect, type InspectState, type InspectUnit } from './CardInspect';
 import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
+import { FOE_HINTS } from './hints';
 import { attribution, playbackNumber, type Attribution } from './playback';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
@@ -154,6 +155,23 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   }, [locked, onSkip, skipLabel, helpOpen]);
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // A click on something the selected card can't target: flash it and say what to choose.
+  const [rejected, setRejected] = useState<{ uid: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!rejected) return;
+    const timer = setTimeout(() => setRejected(null), 700);
+    return () => clearTimeout(timer);
+  }, [rejected]);
+  const reject = (uid: string | null, text: string) => {
+    setMessage(text);
+    if (uid) setRejected(current => ({ uid, n: (current?.n ?? 0) + 1 }));
+  };
+  const chooseText = (index: number) => {
+    const card = fight.hand[index];
+    const name = effectiveDef(card).name;
+    const kind = targetKindFor(card);
+    return kind === 'foe' ? `${name} needs an enemy. Choose one of the highlighted enemies.` : kind === 'ally' ? `${name} needs one of your creatures. Choose a highlighted creature.` : `${name} goes in an open spot. Choose a highlighted spot.`;
+  };
   // These encounters occupy the first two fight columns of every route.
   const intents = useMemo(() => foeIntents(fight), [fight]);
   const encounter = ENCOUNTERS[fight.encounterId];
@@ -174,6 +192,10 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         : [];
   const homeLayer = placingDef?.layer ?? null;
 
+  const allyTargets = !live ? [] : selection?.kind === 'burdock' ? fight.allies.map(a => a.uid)
+    : selection?.kind === 'hand' && handTarget === 'ally' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : [];
+  const foeTargets = live && selection?.kind === 'hand' && handTarget === 'foe' ? fight.foes.filter(f => !cannotPlayReason(fight, selection.index, { foeUid: f.uid })).map(f => f.uid) : [];
+
   function clickSlot(layer: Layer, slot: number) {
     if (selection?.kind === 'hand' && handTarget === 'slot' && placingLayers.includes(layer)) {
       return act({ type: 'play', handIndex: selection.index, target: { layer, slot } });
@@ -184,6 +206,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   }
 
   function act(action: FightAction) {
+    if (locked) return false;
     try {
       onAction(action);
       setSelection(null);
@@ -241,9 +264,10 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     }
     if (selection?.kind === 'hand' && (handTarget === 'ally' || burrowSelection)) {
       const reason = cannotPlayReason(fight, selection.index, { allyUid: ally.uid });
-      if (reason) return setMessage(reason);
+      if (reason) return reject(ally.uid, reason);
       return act({ type: 'play', handIndex: selection.index, target: { allyUid: ally.uid } });
     }
+    if (selection?.kind === 'hand') return reject(ally.uid, chooseText(selection.index));
     if (selection?.kind === 'burdock') return act({ type: 'burdock', allyUid: ally.uid });
     setMessage(null);
     setSelection(selection?.kind === 'ally' && selection.uid === ally.uid ? null : { kind: 'ally', uid: ally.uid });
@@ -253,9 +277,10 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     if (locked) return;
     if (live && selection?.kind === 'hand' && handTarget === 'foe') {
       const reason = cannotPlayReason(fight, selection.index, { foeUid: foe.uid });
-      if (reason) return setMessage(reason);
+      if (reason) return reject(foe.uid, reason);
       return act({ type: 'play', handIndex: selection.index, target: { foeUid: foe.uid } });
     }
+    if (live && selection?.kind === 'hand') return reject(foe.uid, chooseText(selection.index));
     setMessage(null);
     setSelection(selection?.kind === 'foe' && selection.uid === foe.uid ? null : { kind: 'foe', uid: foe.uid });
   }
@@ -339,6 +364,10 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               home={homeLayer === layer}
               onSlot={(slot) => clickSlot(layer, slot)}
               wantsAlly={wantsAlly}
+              allyTargets={allyTargets}
+              foeTargets={foeTargets}
+              rejected={rejected}
+              onBadSlot={() => { if (live && selection?.kind === 'hand') reject(null, chooseText(selection.index)); }}
               hostTargets={burrowSelection && selection?.kind === 'hand' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : []}
               wantsFoe={wantsFoe}
               onAlly={clickAlly}
@@ -492,6 +521,10 @@ interface RowProps {
   home: boolean;
   onSlot: (slot: number) => void;
   wantsAlly: boolean;
+  allyTargets: string[];
+  foeTargets: string[];
+  rejected: { uid: string; n: number } | null;
+  onBadSlot: () => void;
   hostTargets: string[];
   wantsFoe: boolean;
   onAlly: (a: Ally) => void;
@@ -504,7 +537,7 @@ interface RowProps {
   setInspect: React.Dispatch<React.SetStateAction<InspectState | null>>;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, hostTargets, wantsFoe, onAlly, onFoe, event, attr, nudging, number, locked, setInspect }: RowProps) {
+function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, allyTargets, foeTargets, rejected, onBadSlot, hostTargets, wantsFoe, onAlly, onFoe, event, attr, nudging, number, locked, setInspect }: RowProps) {
   /** The cue drawn over the target's upper portrait: the number, "Guarded" or the KO mark. */
   const cue = (uid: string, side: 'ally' | 'foe') => {
     if (!event || event.target !== uid) return null;
@@ -541,7 +574,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               </button>
             );
           }
-          return <div key={`a${slot}`} className="slot" />;
+          return <div key={`a${slot}`} className="slot" onClick={onBadSlot} />;
         }
         const def = effectiveDef(ally.card);
         const snatch = locked
@@ -559,7 +592,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             type="button"
             disabled={locked}
             data-uid={ally.uid}
-            className={`tok${playbackClasses(attr, ally.uid, nudging)} ally c-${def.layer}${selected ? ' is-selected' : ''}${wantsAlly || hostTargets.includes(ally.uid) ? ' is-target' : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
+            className={`tok${playbackClasses(attr, ally.uid, nudging)} ally c-${def.layer}${selected ? ' is-selected' : ''}${allyTargets.includes(ally.uid) || hostTargets.includes(ally.uid) ? ' is-target' : wantsAlly ? ' is-invalid' : ''}${rejected?.uid === ally.uid ? ` is-rejected r${rejected.n % 2}` : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
             aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
           >
@@ -598,7 +631,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             type="button"
             disabled={locked}
             data-uid={foe.uid}
-            className={`tok${playbackClasses(attr, foe.uid, nudging)}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${wantsFoe ? ' is-target' : ''}`}
+            className={`tok${playbackClasses(attr, foe.uid, nudging)}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${foeTargets.includes(foe.uid) ? ' is-target' : wantsFoe ? ' is-invalid' : ''}${rejected?.uid === foe.uid ? ` is-rejected r${rejected.n % 2}` : ''}`}
             onClick={() => onFoe(foe)}
             aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
           >
@@ -661,6 +694,7 @@ function FoeInfo({ foe }: { foe: Foe }) {
   return (
     <span className="detail">
       <b>{def.name}</b> ({def.species}). {def.text}
+      {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
     </span>
   );
 }

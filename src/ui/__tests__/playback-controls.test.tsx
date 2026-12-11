@@ -53,6 +53,39 @@ describe('playback controls', () => {
     act(() => view.unmount());
   });
 
+  it('Space and Escape fast-forward during playback, and are ignored while Help is open', () => {
+    const listeners = new Set<(event: any) => void>();
+    vi.stubGlobal('window', { addEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.add(fn); }, removeEventListener: (type: string, fn: (event: any) => void) => { if (type === 'keydown') listeners.delete(fn); } });
+    vi.stubGlobal('document', { activeElement: null, addEventListener: noop, removeEventListener: noop, body: {} });
+    const skip = vi.fn();
+    const fight = fightForTest();
+    let view!: ReturnType<typeof create>;
+    act(() => { view = create(<FightScreen fight={fight} locked onAction={noop} onSkip={skip} />); });
+    const press = (key: string) => listeners.forEach(fn => fn({ key, repeat: false, target: null, preventDefault: noop }));
+    press(' ');
+    expect(skip).toHaveBeenCalledTimes(1);
+    press('Escape');
+    expect(skip).toHaveBeenCalledTimes(2);
+    act(() => { view.root.findByProps({ 'aria-label': 'Help' }).props.onClick(); });
+    listeners.forEach(fn => fn({ key: ' ', repeat: false, target: null, preventDefault: noop }));
+    press('Escape');
+    expect(skip).toHaveBeenCalledTimes(2);
+    act(() => view.unmount());
+  });
+
+  it('an enabled End turn cannot end the turn while locked', () => {
+    vi.stubGlobal('window', { addEventListener: noop, removeEventListener: noop });
+    const action = vi.fn();
+    const fight = fightForTest();
+    let view!: ReturnType<typeof create>;
+    act(() => { view = create(<FightScreen fight={fight} locked onAction={action} onSkip={noop} />); });
+    const end = view.root.findAllByType('button').find(b => b.props.children === 'End turn' || (Array.isArray(b.props.children) && b.props.children.join('').includes('End turn')) || String(b.props.children).includes('End turn'))!;
+    expect(end.props.disabled).toBe(true);
+    act(() => { end.props.onClick(); });
+    expect(action).not.toHaveBeenCalled();
+    act(() => view.unmount());
+  });
+
   it('preserves token identity when allies move and foes change position in their row', () => {
     let fight = fightForTest();
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }];

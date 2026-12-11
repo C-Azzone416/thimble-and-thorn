@@ -288,7 +288,13 @@ p { margin: 0; }
 .intent { font-size: .72rem; color: #f0c9a8; }
 .intent.at-burdock { color: #ffb38a; font-weight: 700; }
 .tok.is-selected { outline: 3px solid var(--amber); outline-offset: 1px; }
-.tok.is-target { outline: 3px solid var(--amber); outline-offset: -3px; animation: spot-pulse 1.4s ease-in-out infinite; }
+.tok.is-target { outline: 4px solid #ffd36b; outline-offset: -4px; box-shadow: 0 0 0 4px rgba(255,211,107,.55), 0 0 18px 6px rgba(255,211,107,.6); animation: spot-pulse 1.4s ease-in-out infinite; z-index: 1; }
+.tok.is-invalid { filter: saturate(.5) brightness(.8); }
+.tok.is-rejected { outline: 4px solid #ff665f; outline-offset: -4px; box-shadow: 0 0 0 4px rgba(255,102,95,.5); animation: reject-shake .35s ease-in-out; filter: none; }
+@keyframes reject-shake { 0%, 100% { translate: 0; } 20% { translate: -6px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 3px; } }
+@media (prefers-reduced-motion: reduce) { .tok.is-rejected { animation: none; } }
+.foe-hint { color: #ffd36b; }
+.card-inspect .foe-hint { margin-top: 6px; color: #7a3b00; }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 2px var(--amber); } 50% { box-shadow: 0 0 0 5px rgba(224,168,78,.35); } }
 
 .den {
@@ -343,7 +349,7 @@ p { margin: 0; }
 }
 button.card { cursor: pointer; }
 button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
-.card.is-selected { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--amber), 0 10px 24px rgba(0,0,0,.45); }
+button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: translateY(-14px) scale(1.04); outline: 4px solid #ffd36b; outline-offset: 1px; box-shadow: 0 0 0 7px rgba(255,211,107,.35), 0 14px 28px rgba(0,0,0,.55); z-index: 2; }
 .card.is-disabled { filter: saturate(.4) brightness(.75); }
 .card.is-upgraded { box-shadow: 0 0 0 2px #c9a24a, 0 6px 16px rgba(0,0,0,.35); }
 .card-hand { width: 138px; }
@@ -580,7 +586,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .den-portrait { width: 38px; height: 38px; }
 .info-line { min-height: 0; height: 2em; overflow: auto; }
 .hand-bar, .hand-bar.is-playing { position: static; height: 154px; padding: 2px 0; background: none; }
-.hand { padding: 2px 4px; }
+.hand { padding: 16px 4px 2px; margin-top: -14px; }
 .hand .card { width: 138px; height: 150px; aspect-ratio: auto; }
 .hand .card .art { flex: 0 0 28px; min-height: 0; aspect-ratio: auto; }
 .hand .card .species { display: none; }

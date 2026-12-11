@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords } from '../game/fight';
+import { FOE_HINTS } from './hints';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
 import type { FightState } from '../game/types';
 import { enemyArtUrl } from './art';
@@ -62,6 +63,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         {ally && <p>Gear: {ally.gear ? `${effectiveDef(ally.gear).name} (1/1 slot)` : "none (0/1 slot)"}</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}
+        {enemy && FOE_HINTS[enemy.id] && <p className="foe-hint"><b>{FOE_HINTS[enemy.id]}</b></p>}
       </div>
     </div>, document.body,
   );
