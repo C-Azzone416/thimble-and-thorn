@@ -51,6 +51,15 @@ export const STOP_NAMES: Record<StopKind, string> = {
   trader: 'Trader',
 };
 
+// Wildwood stop names from the spec, by node id. The kind (and so the rules) is unchanged; unknown ids fall back to STOP_NAMES.
+export const WILDWOOD_STOP_NAMES: Record<string, string> = {
+  c2r0: 'Boardwalk trader',
+  c2r1: 'Reed salvage',
+  c3r0: 'Dry platform',
+  c3r2: 'Reed hollow',
+  c4r1: 'Root salvage',
+};
+
 export interface MapNode {
   id: string;
   col: number;

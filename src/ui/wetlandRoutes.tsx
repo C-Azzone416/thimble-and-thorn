@@ -2,6 +2,9 @@
 // The route graph decides which edge uses which style; these helpers only draw a lane between two points.
 export type LaneStyle = 'trail' | 'boardwalk' | 'reed' | 'cross';
 
+/** Bend of the lines that change lane. Small, so the crossings spread out. */
+export const CROSS_BEND = 0;
+
 type Pt = [number, number];
 
 function bezier(p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt {
@@ -64,7 +67,9 @@ function Tufts({ c }: { c: [Pt, Pt, Pt, Pt] }) {
 
 /** Draws one lane's paths. The wrapping <g className="map-path lane-boardwalk|lane-reed|lane-cross ..."> carries the look (styles.css) and the taken / open state. */
 export function Lane({ style, x1, y1, x2, y2, bend }: { style: LaneStyle; x1: number; y1: number; x2: number; y2: number; bend: number }) {
-  const plain = `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
+  // Crossing lines are near-straight: S-bends would make every c3 → c4 crossing meet in one knot at the middle, while straight ones cross a third, a half and two thirds of the way along.
+  const b = style === 'cross' ? CROSS_BEND : bend;
+  const plain = `M${x1} ${y1} C${x1 + b} ${y1} ${x2 - b} ${y2} ${x2} ${y2}`;
   if (style === 'reed') {
     const d = wavyPath(x1, y1, x2, y2, bend);
     return (
