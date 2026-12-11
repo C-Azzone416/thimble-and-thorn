@@ -29,7 +29,7 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   });
   expect(aligned).toBe(true);
   await page.getByRole('button', { name: 'End turn' }).click();
-  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fast-forward', exact: true })).toBeVisible();
 });
 
 for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {

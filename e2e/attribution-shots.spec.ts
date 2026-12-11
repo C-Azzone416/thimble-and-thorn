@@ -52,7 +52,7 @@ async function shoot(page: Page, prefix: string) {
     await page.screenshot({ path: `${dir}/${prefix}-${label}.png` });
     await page.evaluate(() => document.getAnimations().forEach(a => a.play()));
   }
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByRole('button', { name: 'Fast-forward' }).click();
 }
 
 test.describe('combat attribution evidence', () => {
@@ -77,7 +77,7 @@ test.describe('combat attribution evidence', () => {
     await page.getByRole('button', { name: 'End turn' }).click();
     await waitForEvent(page, 8);
     await page.screenshot({ path: `${dir}/after-reduced-mid-turn.png` });
-    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
     await page.clock.runFor(100);
     await page.screenshot({ path: `${dir}/after-reduced-settled.png` });
   });

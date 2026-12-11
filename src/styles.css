@@ -430,10 +430,15 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 
 /* Combat playback */
 .tok, .den, .tok-stats .hp, .den-hp { position: relative; }
-.hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) auto; background: var(--night); }
-.hand-bar.is-playing .hand, .hand-bar.is-playing .piles { display: none; }
-.playback-caption { margin: 0; min-width: 0; color: var(--parchment); font-weight: 700; line-height: 1.25; }
-@media (max-width: 640px) { .hand-bar.is-playing .playback-caption { grid-column: 1; grid-row: 1; } .hand-bar.is-playing .end-turn { grid-column: 2; grid-row: 1; } }
+.hand-bar.is-playing { background: var(--night); }
+.hand-bar.is-playing .hand { opacity: .45; filter: saturate(.55); pointer-events: none; transition: opacity .15s; }
+.turn-phase { display: grid; gap: 2px; justify-items: center; text-align: center; align-self: center; padding: 3px 10px; border-radius: 999px; font-size: .8rem; line-height: 1.2; border: 1px solid transparent; }
+.turn-phase small { font-size: .68rem; font-weight: 400; }
+.turn-phase.is-player { color: #1d2a12; background: #cde7a0; border-color: #e8f6c8; }
+.turn-phase.is-enemies { color: var(--parchment); background: #5a2a22; border-color: #c4564a; }
+.hand-bar.is-playing .end-turn:disabled { opacity: .5; }
+.fast-forward { padding: 6px 12px; font-size: .8rem; white-space: nowrap; }
+@media (min-width: 641px) { .piles { min-width: 108px; } }
 .playback-number { font-variant-numeric: lining-nums; color: #ff665f; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; }
 .playback-number.is-heal { color: #86ef8c; text-shadow: 0 2px 3px #123c20, 0 0 6px #123c20; }
 .playback-attacker { outline: 4px solid #ffe79a; outline-offset: 2px; box-shadow: 0 0 0 7px rgba(43, 33, 22, .85), 0 0 18px 8px #e7a94d; z-index: 3; }
@@ -630,7 +635,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .end-turn-hint { align-self: center; max-width: 210px; font-size: .72rem; line-height: 1.2; }
 @media (min-width: 641px) {
   .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; grid-template-rows: minmax(0, 1fr); }
-  .hand-bar.is-playing { grid-template-columns: minmax(0, 1fr) 170px auto; }
   .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
   .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
@@ -734,7 +738,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .title-fan .card { width: 105px; }
 }
 /* Advance playback caption */
-.advance-caption { font-size: 1.1rem; }
 
 /* Desktop non-fight header and trader prices. */
 @media (min-width: 1920px) {

@@ -85,7 +85,7 @@ function sample(page: Page, t: number): Promise<Sample> {
     const cells = [...document.querySelectorAll('.board-rows > *')].map(el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(n => Math.round(n)); });
     const transformed = [...document.querySelectorAll<HTMLElement>('.tok, .den')].filter(el => getComputedStyle(el).transform !== 'none' || el.getAnimations().some(a => !(a instanceof CSSTransition) && !(a instanceof CSSAnimation)) || el.style.getPropertyValue('--nudge-x')).map(el => el.dataset.uid ?? el.className);
     return {
-      t, playing: !!document.querySelector('.hand-bar.is-playing'), caption: document.querySelector('.playback-caption')?.textContent ?? null,
+      t, playing: !!document.querySelector('.hand-bar.is-playing'), caption: document.querySelector('.turn-phase')?.textContent ?? null,
       attackers: uids('.playback-attacker'), targets: uids('.playback-target'), nudging: uids('.playback-nudge'),
       cues, layout, cells, transformed, summary: document.querySelector('.turn-summary')?.textContent ?? null,
       summaryLines: (() => {
@@ -254,7 +254,7 @@ test.describe('1280x720 combat attribution', () => {
     await page.getByRole('button', { name: 'End turn' }).click();
     await page.clock.runFor(100);
     await expect(page.locator('.turn-summary')).toContainText('This turn:');
-    await page.getByRole('button', { name: 'Skip' }).click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect(page.locator('.turn-summary')).toBeVisible();
   });
 
@@ -267,7 +267,7 @@ test.describe('1280x720 combat attribution', () => {
       await expect(page.locator('.playback-nudge')).toHaveCount(1);
       await page.evaluate(() => document.getAnimations().forEach(a => { a.pause(); a.currentTime = 100; }));
       expect((await sample(page, 0)).transformed.length).toBeGreaterThan(0);
-      if (how === 'button') await page.getByRole('button', { name: 'Skip' }).click();
+      if (how === 'button') await page.getByRole('button', { name: 'Fast-forward' }).click();
       else await page.keyboard.press('Escape');
       await page.clock.runFor(STEP_MS);
       const after = await sample(page, 1);
