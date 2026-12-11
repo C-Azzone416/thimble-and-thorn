@@ -8,8 +8,10 @@ on:
     branches: [develop, main, 'release/**']
 
 # Superseded PR / manual runs are cancelled; push runs (develop, main, release/**) never are.
+# Push runs get a per-commit group so a queued push run is never replaced by a newer push:
+# every develop/main commit keeps its own CI result.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}${{ github.event_name == 'push' && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
