@@ -182,6 +182,11 @@ p { margin: 0; }
 .map-node.passed { opacity: .45; }
 .map-node.passed .node-disc { fill: #b9b3a2; }
 .map-node.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+/* Wildwood skipped stops: fainter than a visited stop, no tick, dashed rim, struck-through name. */
+.map-node.skipped { opacity: .5; }
+.map-node.skipped .node-disc { stroke-dasharray: 3 3; }
+.map-node.skipped .node-label, .map-node.skipped .node-sub { text-decoration: line-through; }
+.map-key .swatch.skipped { background: #b9b3a2; border-style: dashed; opacity: .5; }
 .map-node.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
 .map-node .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
 .map-node .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

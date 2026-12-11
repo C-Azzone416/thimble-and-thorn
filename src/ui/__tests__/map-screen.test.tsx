@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { create } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
-import { REST_HEAL, newRun } from '../../game/run';
+import { REST_HEAL, newRun, newWildwoodRun } from '../../game/run';
 import { TIMES } from '../../game/types';
 import { MapScreen } from '../MapScreen';
 
@@ -45,5 +45,70 @@ describe('route map', () => {
     expect(rest.props['aria-label']).toContain(`heals Burdock ${REST_HEAL}`);
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
     expect(legend).toContain(`Rest heals Burdock ${REST_HEAL}`);
+  });
+
+  describe('Wildwood legibility', () => {
+    const wild = (path: string[]) => { const run = newWildwoodRun(7); run.path = path; return run; };
+    const stop = (run: ReturnType<typeof wild>, id: string) => create(<MapScreen run={run} onChoose={noop} />).root.find(el => el.props['data-node'] === id && typeof el.type === 'string');
+    const texts = (node: ReturnType<typeof stop>) => node.findAll(el => el.type === 'text').map(el => el.children.join(''));
+
+    it('states the risk of Sunken hollow in its label, key and aria', () => {
+      const run = wild(['c0r0', 'c1r1', 'c2r1']);
+      const hollow = stop(run, 'c3r1');
+      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', '+8 health · 16 hazelnuts']);
+      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, +8 health, 16 hazelnuts');
+      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain('Risky: an extra fight for a better reward');
+    });
+
+    it('uses the spec stop names and keeps the kinds', () => {
+      const run = wild([]);
+      const names = Object.fromEntries(run.map.filter(n => ['c2r0', 'c2r1', 'c3r0', 'c3r2', 'c4r1'].includes(n.id)).map(n => [n.id, [texts(stop(run, n.id))[0], n.kind]]));
+      expect(names).toEqual({
+        c2r0: ['Boardwalk trader', 'trader'], c2r1: ['Reed salvage', 'lostFound'], c3r0: ['Dry platform', 'rest'], c3r2: ['Reed hollow', 'rest'], c4r1: ['Root salvage', 'lostFound'],
+      });
+    });
+
+    it('marks skipped stops as skipped, and visited ones with a tick instead', () => {
+      const run = wild(['c0r0', 'c1r0']);
+      const skipped = stop(run, 'c1r1');
+      expect(String(skipped.props.className).split(' ')).toContain('skipped');
+      expect(skipped.props['aria-label']).toContain('skipped');
+      expect(skipped.findAll(el => el.type === 'title')[0].children.join('')).toContain('skipped');
+      expect(skipped.findAll(el => el.props.className === 'visited-mark')).toHaveLength(0);
+      const visited = stop(run, 'c1r0');
+      expect(String(visited.props.className).split(' ')).not.toContain('skipped');
+      expect(visited.props['aria-label']).not.toContain('skipped');
+      expect(visited.findAll(el => el.props.className === 'visited-mark')).toHaveLength(1);
+      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain('Skipped');
+    });
+
+    it('draws larger time icons clear of label text, and straight crossing lines', () => {
+      const run = wild(['c0r0', 'c1r1', 'c2r1']);
+      const scale = (id: string) => Number(/scale\(([\d.]+)\)/.exec(String(stop(run, id).findAll(el => el.props.className === 'node-time')[0].props.transform))![1]);
+      for (const n of run.map) expect(scale(n.id) * 16).toBeGreaterThan(18);
+      // Icon boxes (24px) against the label stack of the same stop: label text starts below the disc, icons never do except the reed lane, which sits below the last line.
+      const box = (id: string) => /translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(String(stop(run, id).findAll(el => el.props.className === 'node-time')[0].props.transform))!.slice(1).map(Number);
+      const [, hollowY] = box('c3r1'); expect(hollowY).toBeLessThan(0);
+      const [hx] = box('c3r1'); expect(hx).toBeLessThan(-21); // left of the crowded middle stop, off its label and lines
+      const [, reedY] = box('c3r2'); expect(reedY).toBeGreaterThan(21 + 19); // below the name
+      const paths = renderToString(<MapScreen run={run} onChoose={noop} />);
+      expect(paths).toContain('M586 180 C586 180 758 80 758 80');
+    });
+  });
+});
+
+describe('map key', () => {
+  it('shows the Rest note only when the map has a Rest', () => {
+    const run = newRun(21);
+    for (const node of run.map) if (node.kind === 'rest') node.kind = 'trader';
+    const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
+    expect(legend).not.toContain('Rest heals');
+    expect(legend).not.toContain('Risky');
+    expect(legend).not.toContain('Skipped');
+    run.map.find(node => node.kind === 'trader')!.kind = 'rest';
+    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest heals Burdock ${REST_HEAL}`);
+  });
+  it('keeps the Hedge copy and drops nothing from its map', () => {
+    expect(renderToString(<MapScreen run={newRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
   });
 });
