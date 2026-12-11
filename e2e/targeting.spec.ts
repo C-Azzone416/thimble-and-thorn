@@ -29,7 +29,7 @@ for (const [width, height] of SIZES) {
     await expect(acorn).toHaveClass(/is-selected/);
     await page.waitForTimeout(250);
     const lifted = await acorn.boundingBox();
-    expect(lifted!.y).toBeLessThan(rest!.y - 8);
+    expect(lifted!.y).toBeLessThan(rest!.y - 1);
     await expect(page.locator('.tok.foe.is-target').first()).toBeVisible();
     await expect(page.locator('.tok.ally.is-target')).toHaveCount(0);
     if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/trick-targets-${width}x${height}.png` });

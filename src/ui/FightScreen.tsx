@@ -267,7 +267,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       if (reason) return reject(ally.uid, reason);
       return act({ type: 'play', handIndex: selection.index, target: { allyUid: ally.uid } });
     }
-    if (selection?.kind === 'hand') return reject(ally.uid, chooseText(selection.index));
+    if (selection?.kind === 'hand' && (handTarget === 'ally' || handTarget === 'foe')) return reject(ally.uid, chooseText(selection.index));
     if (selection?.kind === 'burdock') return act({ type: 'burdock', allyUid: ally.uid });
     setMessage(null);
     setSelection(selection?.kind === 'ally' && selection.uid === ally.uid ? null : { kind: 'ally', uid: ally.uid });
@@ -280,7 +280,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       if (reason) return reject(foe.uid, reason);
       return act({ type: 'play', handIndex: selection.index, target: { foeUid: foe.uid } });
     }
-    if (live && selection?.kind === 'hand') return reject(foe.uid, chooseText(selection.index));
+    if (live && selection?.kind === 'hand' && handTarget === 'ally') return reject(foe.uid, chooseText(selection.index));
     setMessage(null);
     setSelection(selection?.kind === 'foe' && selection.uid === foe.uid ? null : { kind: 'foe', uid: foe.uid });
   }

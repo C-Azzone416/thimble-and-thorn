@@ -349,7 +349,8 @@ p { margin: 0; }
 }
 button.card { cursor: pointer; }
 button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
-button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: translateY(-14px) scale(1.04); outline: 4px solid #ffd36b; outline-offset: 1px; box-shadow: 0 0 0 7px rgba(255,211,107,.35), 0 14px 28px rgba(0,0,0,.55); z-index: 2; }
+button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: translateY(-2px) scale(1.05); outline: 4px solid #ffd36b; outline-offset: -4px; box-shadow: 0 0 0 3px rgba(255,211,107,.6), 0 10px 22px rgba(0,0,0,.6); z-index: 2; filter: brightness(1.06); }
+.hand:has(.card.is-selected) .card:not(.is-selected) { opacity: .7; }
 .card.is-disabled { filter: saturate(.4) brightness(.75); }
 .card.is-upgraded { box-shadow: 0 0 0 2px #c9a24a, 0 6px 16px rgba(0,0,0,.35); }
 .card-hand { width: 138px; }
@@ -586,7 +587,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .den-portrait { width: 38px; height: 38px; }
 .info-line { min-height: 0; height: 2em; overflow: auto; }
 .hand-bar, .hand-bar.is-playing { position: static; height: 154px; padding: 2px 0; background: none; }
-.hand { padding: 16px 4px 2px; margin-top: -14px; }
+.hand { padding: 2px 4px; }
 .hand .card { width: 138px; height: 150px; aspect-ratio: auto; }
 .hand .card .art { flex: 0 0 28px; min-height: 0; aspect-ratio: auto; }
 .hand .card .species { display: none; }
