@@ -72,6 +72,8 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
   return out;
 }
 
+const GEAR_FULL = 'That creature already carries gear.';
+
 const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
 
 export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
@@ -178,6 +180,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const live = fight.status === 'player' && !locked;
   const playing = locked && skipLabel !== 'Continue';
 
+  const unspent = live && fight.hand.some(card => effectiveDef(card).cost <= fight.acorns) ? fight.acorns : 0;
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
   const burrowSelection = selection?.kind === 'hand' && handTarget === 'slot' && effectiveDef(fight.hand[selection.index]).keywords?.includes('burrow');
@@ -251,7 +254,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     if (def.cost > fight.acorns) {
       setMessage('Not enough acorns.');
     } else {
-      setMessage(targetKindFor(card) === 'ally' ? `Choose a creature for ${def.name}.` : `Choose an enemy for ${def.name}.`);
+      const full = def.kind === 'gear' ? fight.allies.filter(a => a.gear) : [];
+      setMessage(targetKindFor(card) === 'ally' ? `Choose a creature for ${def.name}.${full.length ? ` ${full.map(a => effectiveDef(a.card).name).join(', ')} already ${full.length === 1 ? 'carries' : 'carry'} gear: one per creature.` : ''}` : `Choose an enemy for ${def.name}.`);
     }
     setSelection({ kind: 'hand', index });
   }
@@ -264,7 +268,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     }
     if (selection?.kind === 'hand' && (handTarget === 'ally' || burrowSelection)) {
       const reason = cannotPlayReason(fight, selection.index, { allyUid: ally.uid });
-      if (reason) return reject(ally.uid, reason);
+      if (reason) return reject(ally.uid, reason === GEAR_FULL ? `${effectiveDef(ally.card).name} already carries gear: one per creature.` : reason);
       return act({ type: 'play', handIndex: selection.index, target: { allyUid: ally.uid } });
     }
     if (selection?.kind === 'hand' && (handTarget === 'ally' || handTarget === 'foe')) return reject(ally.uid, chooseText(selection.index));
@@ -441,7 +445,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               <b>{playing ? 'Enemies acting…' : 'Your turn'}</b>
               {playing && event && (event.kind === 'advance' || event.kind === 'snatch') && <small>{event.kind === 'advance' ? 'An enemy advances' : `${event.text} It's back in your deck.`}</small>}
             </span>}
-        <span className="end-turn-hint">Your creatures attack, then enemies strike.</span>
+        <span className="end-turn-hint">{playing ? 'Enemies are striking…' : live ? 'Your creatures attack, then enemies strike.' : ''}</span>
+        {unspent > 0 && <span className="unspent-hint">{unspent} {unspent === 1 ? 'acorn' : 'acorns'} unspent</span>}
         <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip && !playing
           ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button>
@@ -504,6 +509,13 @@ export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolea
       {lines.length ? shown.map((line, i) => <span key={lines.length - shown.length + i} className={i === shown.length - 1 && latest ? 'is-latest' : undefined}>{line}</span>) : <span>…</span>}
     </span>
   );
+}
+
+/** Mother Morel is shielded while a Stalk stands in front of her in the same row. */
+function shielded(foe: Foe, row: Foe[]) {
+  if (foe.defId !== 'motherMorel') return false;
+  const at = (f: Foe) => f.slot ?? row.indexOf(f);
+  return row.some(f => f.defId === 'stalk' && at(f) < at(foe));
 }
 
 /** A small non-colour mark on whoever dealt the blow, on the edge facing the other side. */
@@ -648,6 +660,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             />
           </button>
           {attackerBadge(attr, foe.uid)}
+          {shielded(foe, foes) && <span className="shield-tag" title="A Stalk stands in front. Hit past it with Volley, Pierce or tricks.">Shielded</span>}
           <button type="button" className="inspect-pin" aria-label={`Inspect ${def.name}`} onClick={e => { e.preventDefault(); e.stopPropagation(); pin({ side: 'foe', uid: foe.uid }, e.currentTarget.parentElement!); }}><span className="inspect-pin-glyph" aria-hidden="true">i</span></button>
           </div>
         );
