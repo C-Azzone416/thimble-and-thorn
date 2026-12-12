@@ -450,6 +450,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
         twoColumns: cols.length === 2 && cols[1].left >= cols[0].right - 1 && Math.abs(cols[0].top - cols[1].top) < 2,
         stacked: cols.length === 2 && cols[1].top >= cols[0].bottom - 1,
         groupsSeparate: groups.length === 2 && groups[1].top >= groups[0].bottom - 1,
+        threeAcross: (() => { const g = [...document.querySelectorAll('.map-key-group')].map(el => el.getBoundingClientRect()); return g.length === 3 && g.every((r, i) => i === 0 || (r.left >= g[i - 1].right - 1 && Math.abs(r.top - g[0].top) < 2)); })(),
         svg: { x: svg.x, y: svg.y, width: svg.width, height: svg.height },
         title: document.querySelector('.map-key-title')?.textContent,
         headings: [...document.querySelectorAll('.map-key h4')].map(h => h.textContent),
@@ -463,10 +464,17 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
     expect(result.clipped).toEqual([]);
     expect(result.title).toBe('Map key');
     expect(result.headings).toEqual(['Stops', 'Time of day', 'Route status']);
-    expect(result.groupsSeparate).toBe(true);
-    expect(result.twoColumns).toBe(true);
+    if (width >= 1800) {
+      // Wide screens: three even key columns in one band.
+      expect(result.threeAcross).toBe(true);
+    } else {
+      expect(result.groupsSeparate).toBe(true);
+      expect(result.twoColumns).toBe(true);
+    }
     const expected = mapOnDevelop[`${width}x${height}`];
-    for (const k of ['x', 'y', 'width', 'height'] as const) expect(result.svg[k], `map ${k}`).toBeCloseTo(expected[k], 0);
+    for (const k of ['y', 'width', 'height'] as const) expect(result.svg[k], `map ${k}`).toBeCloseTo(expected[k], 0);
+    // The map is centred: its left and right margins match (no one-sided gutter).
+    expect(Math.abs(result.svg.x - (width - result.svg.x - result.svg.width)), `map x ${result.svg.x}`).toBeLessThanOrEqual(2);
     expect(result.open).toEqual([{ id: 'c1r0', ring: true, cursor: 'pointer' }, { id: 'c1r1', ring: true, cursor: 'pointer' }]);
     await expect(page.locator('.map-node[data-node="c1r0"]')).toHaveClass(/\bt-night\b/);
     if (process.env.FIT_SCREENSHOT_DIR) await page.screenshot({ path: `${process.env.FIT_SCREENSHOT_DIR}/route-map-${width}x${height}.png` });

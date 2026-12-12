@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
-import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
+import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, REGROW_EVERY, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
@@ -187,6 +187,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const knockedOut = (fight.lastTurnEvents ?? []).filter(e => e.kind === 'knockout').map(e => e.text.replace(/ is knocked out\.$/, ''));
   const logLines = fight.log.filter(line => line.trim());
   const keyLines = logLines.filter(isKeyEvent);
+  const keeperReason = fight.burdock.abilityUsed ? 'Used this fight.' : fight.allies.length === 0 ? 'No creatures on the board.' : !live ? 'Available on your turn.' : null;
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
   const burrowSelection = selection?.kind === 'hand' && handTarget === 'slot' && effectiveDef(fight.hand[selection.index]).keywords?.includes('burrow');
@@ -328,12 +329,12 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               <div className="den-line">
                 <b>Burdock's den</b>
                 <span className="den-hp" title="Burdock’s health carries between fights.">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}</span>
-                {burdockThreat > 0 && <span className="threat">−{burdockThreat} next turn</span>}
+                {burdockThreat > 0 && <span className="threat" title="Damage enemies will deal to Burdock when you end your turn">−{burdockThreat} incoming</span>}
               </div>
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
               {fight.turn === 1 && carriedOver && <div className="health-carry">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}, health carries between fights</div>}
             </div>
-            <span className="keeper-help"><span id="keeper-explanation">Once per fight: +2 health to a creature</span>
+            <span className="keeper-help"><span id="keeper-explanation">{keeperReason ?? 'Once per fight: +2 health to a creature'}</span>
             <button
               type="button"
               aria-describedby="keeper-explanation"
@@ -608,7 +609,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const snatchLabel = snatch ? (enemy && match ? `${enemy} knocked the ${match[2]} into your deck. Draw it to re-equip.` : "Gear knocked into your deck. Draw it to re-equip.") : undefined;
         const kws = allyKeywords(ally);
         // Every keyword, including any the token folds into a "+N" chip, reaches the accessible name.
-        const allyWords = [...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])];
+        const allyWords = [...kws.map(k => KEYWORD_NAMES[k]), ...(def.wake ? [`${TIME_NAMES[def.wake.time]}-wake: +${def.wake.attack} attack at ${TIME_NAMES[def.wake.time].toLowerCase()}`] : []), ...(ally.guard > 0 ? ['Guard'] : [])];
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
           <div key={`ally-${ally.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
@@ -630,7 +631,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
               snatchLabel={snatchLabel}
-              keywords={[...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(ally.guard > 0 ? [{ label: 'Guard', className: 'guard' }] : [])]}
+              keywords={[...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(def.wake ? [{ label: `${TIME_NAMES[def.wake.time]}-wake`, className: def.wake.time === fight.time ? 'wake is-active' : 'wake', title: `${WAKE_HELP} +${def.wake.attack} attack at ${TIME_NAMES[def.wake.time].toLowerCase()}.` }] : []), ...(ally.guard > 0 ? [{ label: 'Guard', className: 'guard' }] : [])]}
               playback={cue(ally.uid, 'ally')}
             />
           </button>
@@ -709,7 +710,8 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}
       {kws.map((k) => (
         <span key={k} className="kw-help"> {KEYWORD_NAMES[k]}: {KEYWORD_HELP[k]}</span>
-      ))}</span>
+      ))}
+      {def.wake && <span className="kw-help"> {TIME_NAMES[def.wake.time]}-wake: +{def.wake.attack} attack when the fight is at {TIME_NAMES[def.wake.time].toLowerCase()}{def.wake.time === fight.time ? ' (now)' : ''}.</span>}</span>
     </span>
   );
 }

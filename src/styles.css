@@ -735,7 +735,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Desktop map and title scaling. */
 @media (min-width: 1000px) {
   .app:has(.map-screen) { max-width: min(94vw, 2600px); }
-  .map-screen { width: min(100%, calc(55vh * 840 / 230)); gap: clamp(12px, 1vw, 28px); }
+  .map-screen { gap: clamp(12px, 1vw, 28px); }
   .map-intro { max-width: 75ch; font-size: clamp(16px, 1vw, 24px); }
   .map-intro h2 { font-size: clamp(2.4rem, 2.8vw, 4.5rem); }
   .map-intro .eyebrow, .map-hint, .map-key { font-size: clamp(15px, .9vw, 22px); }
@@ -1217,3 +1217,49 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .hand .card .acorn text { font-family: Arial, Helvetica, sans-serif; font-weight: 800; }
 .card .acorn.is-unaffordable path:nth-of-type(4) { fill: #c0392b; stroke: #fff3e0; stroke-width: 2; }
 .card .acorn.is-unaffordable text { fill: #fff; }
+
+/* ---------- map and fight polish ---------- */
+/* Time of day: dawn rose-gold, day yellow, dusk violet (never red/orange: that reads as danger), night blue. */
+.map-node.t-dawn .node-disc { fill: #f7cdb8; }
+.map-node.t-dusk .node-disc { fill: #cdb8e0; }
+.map-node.t-dawn .node-time, .time-badge.t-dawn, .map-key .t-dawn { color: #f0a58c; }
+.map-node.t-dusk .node-time, .time-badge.t-dusk, .map-key .t-dusk { color: #c59bec; }
+.map-node.t-night .node-time, .time-badge.t-night, .map-key .t-night { color: #8ea6ee; }
+.map-node.t-day .node-time, .time-badge.t-day, .map-key .t-day { color: #f7e27a; }
+
+/* The key's glyphs reuse the node disc rules, so they can't drift from the map. */
+/* Key glyph styles mirror the node rules above (same selectors with .key-glyph). */
+.key-glyph .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
+.key-glyph.locked .node-disc { stroke-dasharray: 4 3; stroke-width: 1.6; }
+.key-glyph.passed .node-disc { fill: #b9b3a2; }
+.key-glyph.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+.key-glyph.skipped .node-disc, .key-glyph.skipped .visited-mark { opacity: .5; }
+.key-glyph.skipped .node-disc { stroke-dasharray: 3 3; }
+.key-glyph.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
+.key-glyph .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
+.key-glyph .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.key-glyph .avail-ring { fill: none; stroke: var(--amber); stroke-width: 4; }
+.key-glyph.can .node-disc { stroke: #4e3b2a; stroke-width: 2.5; }
+.key-glyph.can:hover .avail-ring, .key-glyph.can:focus-visible .avail-ring { stroke: #f1e5c6; stroke-width: 5; }
+.key-glyph.k-boss .node-disc { stroke-width: 3; }
+.map-key .key-node { width: 28px; height: 28px; flex: none; overflow: visible; }
+.map-key .key-node .avail-ring { stroke-width: 5; }
+.map-key li { gap: 6px; }
+
+/* Centre the map column: when its width is capped by the window height the leftover space is split, not left as a one-sided gutter. */
+@media (min-width: 1000px) {
+  .map-screen { margin-inline: auto; }
+  .view-map-panel .map-screen { margin-inline: 0; }
+}
+
+/* Wide screens: the key is three even columns instead of a loose band. */
+@media (min-width: 1800px) {
+  .map-key-cols { grid-template-columns: 1.5fr 1fr 1fr; gap: 8px clamp(28px, 3vw, 80px); }
+  .map-key-side { display: contents; }
+  .map-key-group { grid-template-columns: 1fr; gap: 6px; align-content: start; }
+  .map-key-note { grid-column: 1; }
+}
+
+/* Wake chips: the time of day they wake at; lit when it is that time now. */
+.tok-kw .wake { color: #b9a47a; }
+.tok-kw .wake.is-active { color: var(--amber); opacity: 1; font-weight: 700; }
