@@ -1266,3 +1266,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 2560px) and (min-height: 1000px) {
   .app:has(.stop) .stage { min-height: 0; }
 }
+
+/* Offer cards in a row share the tallest card's height. */
+.offer:not(.deck-grid) { align-items: stretch; }
+.offer:not(.deck-grid) > div { display: flex; }
+.offer:not(.deck-grid) > div > .card { height: auto; }

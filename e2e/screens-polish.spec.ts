@@ -7,9 +7,9 @@ const shots = process.env.SCREEN_SHOTS === '1';
 
 function played(): RunState {
   const run = newRun(21);
-  run.fightsWon = 4;
   run.hazelnuts = 17;
   run.path = run.map.filter((n) => n.col < 4).map((n) => n.id).slice(0, 4);
+  run.fightsWon = run.path.filter((id) => ['fight', 'boss'].includes(run.map.find((n) => n.id === id)!.kind)).length;
   return run;
 }
 
@@ -30,7 +30,7 @@ function trader(): RunState {
 function ending(type: 'victory' | 'defeat' | 'transition'): RunState {
   const run = played();
   run.screen = { type } as RunState['screen'];
-  if (type === 'defeat') run.burdock.health = 0;
+  if (type === 'defeat') { run.burdock.health = 0; run.fightsWon -= 1; } // the last fight in the route was lost
   return run;
 }
 
@@ -71,6 +71,8 @@ for (const [w, h] of sizes) {
       const box = await buttons.boundingBox();
       expect(box!.y + box!.height).toBeLessThanOrEqual(h);
       const cards = await page.locator('.stop .offer > *').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top }; }));
+      const heights = await page.locator('.stop .offer .card').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+      expect(new Set(heights).size).toBe(1); // every card as tall as the tallest
       expect(new Set(cards.map((c) => Math.round(c.t))).size).toBe(1); // one row
       const left = cards[0].l, right = w - cards[cards.length - 1].r;
       expect(Math.abs(left - right)).toBeLessThan(8); // centred
@@ -85,7 +87,7 @@ for (const [w, h] of sizes) {
         await expect(summary).toContainText('Fights won');
         await expect(summary).toContainText('Deck');
         await expect(summary).toContainText('Hazelnuts');
-        await expect(summary).toContainText('Route');
+        await expect(summary).toContainText('Route through The Hedge');
       });
     }
 

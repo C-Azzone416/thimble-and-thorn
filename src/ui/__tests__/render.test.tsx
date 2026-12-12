@@ -2,16 +2,32 @@ import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen, debugStart } from '../../App';
-import { botTurn } from '../../game/bot';
+import { botRun, botTurn } from '../../game/bot';
 import { seedFromText } from '../../game/rng';
-import { chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type MapNode, type RunState } from '../../game/run';
+import { STOP_NAMES, chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type MapNode, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
 import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
+import { RunSummary } from '../RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
 
 const noop = () => {};
+
+/** The summary list as [label, value] text pairs. */
+function summaryOf(html: string) {
+  const list = html.split('aria-label="Run summary"')[1].split('</ul>')[0];
+  return [...list.matchAll(/<li[^>]*><span>(.*?)<\/span><b>(.*?)<\/b><\/li>/g)].map((m) => [m[1], m[2]].map((t) => t.replace(/<!-- -->/g, '')));
+}
+
+function expectSummaryMatches(run: RunState, html: string) {
+  const pairs = Object.fromEntries(summaryOf(html));
+  const kinds = run.path.map((id) => run.map.find((n) => n.id === id)!.kind);
+  expect(pairs['Fights won (whole run)']).toBe(String(run.fightsWon));
+  expect(pairs['Deck']).toBe(`${run.deck.length} cards`);
+  expect(pairs['Hazelnuts']).toBe(String(run.hazelnuts));
+  expect(pairs[`Route through ${run.area}`]).toBe(kinds.map((k) => STOP_NAMES[k]).join(' → '));
+}
 
 describe('screens render without errors', () => {
   it('recognizes the private Wildwood URL and uses its seed', () => {
@@ -24,7 +40,7 @@ describe('screens render without errors', () => {
     const victory = renderToString(<EndScreen won run={run} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
     expect(victory).toContain('The Wildwood is safe!');
     expect(victory).toContain('Run summary');
-    expect(victory).toContain('The Wildwood</b>');
+    expect(victory).toContain('Route through <!-- -->The Wildwood');
     expect(victory).not.toContain('The Hedge and the Wildwood');
   });
   it('isolates the debug save and resumes it on reload', () => {
@@ -134,7 +150,7 @@ describe('screens render without errors', () => {
     const props = { run: { ...fightRun, fightsWon: 3, hazelnuts: 12 }, onAgain: noop, onMenu: noop, onViewDeck: noop };
     const defeat = renderToString(<EndScreen {...props} won={false} />);
     expect(defeat).toContain('Felled by Glint at Glint&#x27;s hoard, turn 4.');
-    expect(defeat).toContain('Fights won</span><b>3</b>');
+    expect(defeat).toContain('Fights won (whole run)</span><b>3</b>');
     expect(defeat).toContain('Hazelnuts</span><b>12</b>');
     expect(defeat).toContain('View deck');
     const victory = renderToString(<EndScreen {...props} won />);
@@ -422,5 +438,31 @@ describe('turn phase', () => {
     expect(review).toContain('>Continue<');
     expect(review).not.toContain('Enemies acting');
     expect(review).not.toContain('Fast-forward');
+  });
+  it('the summary matches a real run that ends in defeat', () => {
+    let run: RunState | null = null;
+    for (let seed = 1; seed < 200 && !run; seed++) {
+      const end = botRun(newRun(seed));
+      if (end.screen.type === 'defeat') run = end;
+    }
+    expect(run).not.toBeNull();
+    const html = renderToString(<EndScreen won={false} run={run!} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
+    expectSummaryMatches(run!, html);
+    // the lost fight is in the route but not in fights won
+    const fights = run!.path.filter((id) => ['fight', 'boss'].includes(run!.map.find((n) => n.id === id)!.kind)).length;
+    if (run!.area === 'The Hedge') expect(run!.fightsWon).toBe(fights - 1);
+    else expect(run!.fightsWon).toBeGreaterThanOrEqual(fights - 1); // the path restarted in the Wildwood
+  });
+  it('the summary matches a real run at the Hedge to Wildwood transition', () => {
+    let run: RunState | null = null;
+    for (let seed = 1; seed < 60 && !run; seed++) {
+      const end = botRun(newRun(seed), 2000, undefined, undefined, undefined, 'hedge');
+      if (end.screen.type === 'transition') run = end;
+    }
+    expect(run).not.toBeNull();
+    expect(run!.area).toBe('The Hedge');
+    expectSummaryMatches(run!, renderToString(<RunSummary run={run!} />));
+    const fights = run!.path.filter((id) => ['fight', 'boss'].includes(run!.map.find((n) => n.id === id)!.kind)).length;
+    expect(run!.fightsWon).toBe(fights);
   });
 });
