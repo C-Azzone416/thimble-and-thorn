@@ -139,7 +139,7 @@ export function App() {
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
-        <FeedbackButton scene={`${run.area}/${run.screen.type}`} seed={run.seed} />
+        <FeedbackButton hud scene={`${run.area}/${run.screen.type}`} seed={run.seed} />
         <button
           type="button"
           className="btn small quiet"
@@ -247,7 +247,6 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           The Hedge, arm them with things people dropped, and drive Glint out.
         </p>
         <div className="title-actions">
-          <FeedbackButton scene="title" />
           {saved && (
             <button type="button" className="btn primary" onClick={onContinue}>
               Continue run
@@ -264,6 +263,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
             <span>Seed (optional)</span>
             <input id="seed" value={seedText} onChange={(e) => setSeedText(e.target.value)} placeholder="random" inputMode="text" />
           </label>
+          <FeedbackButton scene="title" />
         </div>
       </div>
       <div className="title-art">

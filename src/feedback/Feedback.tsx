@@ -27,11 +27,11 @@ export function FeedbackRoot({ children, runtime: given }: { children: ReactNode
   </FeedbackContext.Provider>;
 }
 
-export function FeedbackButton(scene: Scene) {
+export function FeedbackButton({ hud = false, ...scene }: Scene & { hud?: boolean }) {
   const state = useContext(FeedbackContext);
   if (!state) return null;
   const attention = state.view.notice !== null;
-  return <button type="button" className={`btn small quiet${attention ? ' fb-attention' : ''}`}
+  return <button type="button" className={`btn small quiet${hud ? ' fb-hud' : ''}${attention ? ' fb-attention' : ''}`}
     onClick={() => state.open(scene)}>{attention ? 'Feedback needs attention' : 'Feedback'}</button>;
 }
 export function FeedbackNotice() {

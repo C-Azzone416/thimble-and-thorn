@@ -1,10 +1,13 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { digest, feedbackSdkPlugin, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
+import { checkFeedbackReport } from '../check-feedback-report.mjs';
+import { isolatedGitEnv } from '../git-environment.mjs';
 
 const directories = [];
 afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
@@ -85,4 +88,113 @@ test('disk scan catches copied assets outside Rollup output', () => {
   writeFileSync(join(output, 'copied.txt'), 'ordinary public asset'); scanPublicOutput(output);
   writeFileSync(join(output, 'copied.txt'), 'Framebriar');
   assert.throws(() => scanPublicOutput(output), /Private SDK marker/);
+});
+
+function replacePinned(fixtureData, suffix) {
+  const path = join(fixtureData.root, 'access.mjs');
+  const source = readFileSync(path, 'utf8') + '\n' + suffix;
+  writeFileSync(path, source);
+  fixtureData.pin.files['access.mjs'] = digest(source);
+  writeFileSync(fixtureData.manifest, JSON.stringify(fixtureData.pin));
+}
+function bundle(fixtureData) {
+  return build({ configFile: false, root: fixtureData.app, logLevel: 'silent', plugins: [fixtureData.plugin()],
+    build: { write: false, rollupOptions: { input: join(fixtureData.app, 'entry.js') } } });
+}
+test('pinned URL assets, workers, globs and env cannot bypass the closure', async () => {
+  for (const source of [
+    'console.log(new URL("./unpinned.txt", import.meta.url));',
+    'new Worker(new URL("./worker.mjs", import.meta.url), {type:"module"});',
+    'new SharedWorker("./worker.mjs");',
+    'console.log(import.meta.glob("./*"));',
+    'console.log(import.meta.env.MODE);',
+    'console.log(import /* comment */ . meta ["url"]);',
+  ]) {
+    const data = fixture();
+    writeFileSync(join(data.root, 'unpinned.txt'), 'SYNTHETIC UNPINNED ASSET');
+    writeFileSync(join(data.root, 'worker.mjs'), 'postMessage("SYNTHETIC WORKER");');
+    replacePinned(data, source);
+    await assert.rejects(() => bundle(data), /import.meta and worker APIs are forbidden/);
+  }
+});
+test('private worker sub-builds outside the package are also forbidden', async () => {
+  const data = fixture();
+  writeFileSync(join(data.app, 'worker.js'), 'postMessage("SYNTHETIC WORKER");');
+  writeFileSync(join(data.app, 'entry.js'), 'new Worker(new URL("./worker.js", import.meta.url), {type:"module"});');
+  await assert.rejects(() => bundle(data), /Workers are forbidden/);
+});
+test('private output guard verifies all package module and asset origins', () => {
+  const data = fixture(), plugin = data.plugin();
+  const guard = plugin.generateBundle.handler;
+  const context = { error(message) { throw new Error(message); } };
+  guard.call(context, {}, { chunk: { type: 'chunk', moduleIds: [join(data.root, 'access.mjs')] } });
+  for (const item of [{ type: 'chunk', moduleIds: [join(data.root, 'unpinned.mjs')] },
+    { type: 'asset', originalFileNames: [join(data.root, 'unpinned.txt')] }]) {
+    assert.throws(() => guard.call(context, {}, { item }), /Unpinned/);
+  }
+});
+test('case-variant package inside the checkout is rejected', t => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  const variant = inside.toUpperCase();
+  if (!existsSync(variant)) { t.skip('Case-sensitive filesystem; APFS variant exercised on macOS'); return; }
+  assert.equal(realpathSync.native(variant), realpathSync.native(inside));
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: variant }, manifest: data.manifest, cwd: data.app }), /outside/);
+});
+test('a main-checkout sibling of a nested worktree and any Git worktree are rejected', () => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  const nested = join(data.app, '.clubhouse', 'agents', 'synthetic'); mkdirSync(nested, { recursive: true });
+  execFileSync('git', ['init', '--quiet', data.app], { env: isolatedGitEnv() });
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: nested }), /every git work tree/);
+  // The .git ancestor check also refuses nonfunctional worktree marker files.
+  rmSync(join(data.app, '.git'), { recursive: true }); writeFileSync(join(data.app, '.git'), 'SYNTHETIC NONFUNCTIONAL MARKER');
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: nested }), /every git work tree/);
+});
+test('package roots that contain cwd are rejected', () => {
+  const data = fixture(), nested = join(data.root, 'app'); mkdirSync(nested);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: data.root }, manifest: data.manifest, cwd: nested }), /ancestors/);
+});
+test('Git overrides cannot redirect the production isolation check', () => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  execFileSync('git', ['init', '--quiet', data.app], { env: isolatedGitEnv() });
+  const unrelated = join(data.app, 'unrelated'); mkdirSync(unrelated);
+  execFileSync('git', ['init', '--quiet', unrelated], { env: isolatedGitEnv() });
+  const overrides = { GIT_DIR: join(unrelated, '.git'), GIT_WORK_TREE: unrelated,
+    GIT_INDEX_FILE: join(unrelated, 'index'), GIT_COMMON_DIR: join(unrelated, '.git'),
+    GIT_CONFIG_COUNT: '0', GIT_CEILING_DIRECTORIES: data.app };
+  const previous = Object.fromEntries(Object.keys(overrides).map(name => [name, process.env[name]]));
+  try {
+    Object.assign(process.env, overrides);
+    assert.equal(Object.keys(isolatedGitEnv()).some(name => name.startsWith('GIT_')), false);
+    assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: unrelated }), /every git work tree/);
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
+test('missing Git makes production directory isolation fail closed', () => {
+  const data = fixture(), previous = process.env.PATH;
+  try {
+    process.env.PATH = data.app;
+    assert.throws(data.plugin, /Git could not verify/);
+  } finally {
+    if (previous === undefined) delete process.env.PATH; else process.env.PATH = previous;
+  }
+});
+test('Playwright refuses private selections before starting any preview or reporter', () => {
+  const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list'],
+    { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env, [SDK_ENV]: '' } });
+  assert.equal(result.error, undefined); assert.notEqual(result.status, 0);
+  assert.match(result.stderr + result.stdout, /Private feedback builds cannot run through Playwright/);
+});
+test('upload guard rejects private output and SDK markers in reports', () => {
+  const { app } = fixture();
+  checkFeedbackReport(app);
+  const report = join(app, 'playwright-report'); mkdirSync(report);
+  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>'); checkFeedbackReport(app);
+  writeFileSync(join(report, 'index.html'), '<p>Framebriar</p>');
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>');
+  mkdirSync(join(app, 'dist-private'));
+  assert.throws(() => checkFeedbackReport(app), /report upload is forbidden/);
 });

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { APPROVED_BINDING } from '../binding';
 import { FeedbackButton, FeedbackRoot, connectionText } from '../Feedback';
-import { captureContext, exportNote } from '../report';
+import { captureContext, exportNote, NOTES_LIMIT, reviewedNotes } from '../report';
 import { createFeedbackRuntime, exportRuntime, type AccessView, type FeedbackRuntime, type FeedbackSdk } from '../runtime';
 
 let trap: ReturnType<typeof vi.fn<typeof fetch>>;
@@ -113,6 +113,28 @@ describe('game-owned wrapper with synthetic SDK only', () => {
     const file = exportNote(note(), `The map froze. ${'SYNTHETIC'.padEnd(43, '_')}`);
     const text = await file.blob.text(); expect(text).not.toContain('SYNTHETIC'); expect(text).toContain('[removed]');
     expect(() => exportNote(note(), '  ')).toThrow();
+  });
+  it('redacts before the cap so a straddling credential cannot leak a prefix', () => {
+    const prefix = 'x '.repeat(990);
+    const token = 'SYNTHETIC_STRADDLING_'.padEnd(64, 'x');
+    const text = reviewedNotes(prefix + token);
+    expect(text).toBe(prefix + '[removed]');
+    expect(text).not.toContain('SYNTHETIC'); expect(text.length).toBeLessThanOrEqual(NOTES_LIMIT);
+  });
+  it('drops token-shaped fragments at the cap, including browser-pretruncated input', () => {
+    const prefix = 'x '.repeat(995);
+    expect(reviewedNotes(prefix + 'SYNTHETICx')).toBe(prefix.trimEnd());
+    expect(reviewedNotes(prefix + 'SYNTHETICxmore')).toBe(prefix.trimEnd());
+    const leading = ' '.repeat(100) + 'x '.repeat(945);
+    expect(reviewedNotes(leading + 'SYNTHETICx')).toBe(leading.trim());
+  });
+  it('removes common GitHub prefixes, dotted token shapes and long base64url runs', () => {
+    for (const token of ['ghp_SYNTHETIC', 'gho_SYNTHETIC', 'github_pat_SYNTHETIC',
+      'SYNTHETIC.header.signature', 'x'.repeat(32), 'x'.repeat(43), 'x'.repeat(64)]) {
+      expect(reviewedNotes('Useful note ' + token)).toBe('Useful note [removed]');
+      expect(() => reviewedNotes(token)).toThrow();
+    }
+    expect(reviewedNotes('The map button was hard to find.')).toBe('The map button was hard to find.');
   });
 });
 describe('feedback UI', () => {

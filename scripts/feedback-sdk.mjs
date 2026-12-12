@@ -1,8 +1,10 @@
 // Build-only dependency boundary. No package installation or network access.
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isolatedGitEnv } from './git-environment.mjs';
 
 export const SDK_ENV = 'THIMBLE_FEEDBACK_SDK';
 const virtual = 'virtual:thimble-feedback-sdk';
@@ -28,13 +30,39 @@ export function readPin(path = pinPath) {
   return pin;
 }
 
-// Check each component, including the supplied root's parents: never follow links.
+// Native canonical paths normalize case on APFS; lstat separately rejects links.
 function regularPath(path, directory = false) {
   const absolute = resolve(path);
-  if (realpathSync(absolute) !== absolute) throw new Error('SDK links are forbidden');
+  for (let part = absolute; ; part = dirname(part)) {
+    if (lstatSync(part).isSymbolicLink()) throw new Error('SDK links are forbidden');
+    if (dirname(part) === part) break;
+  }
   const stat = lstatSync(absolute);
   if (stat.isSymbolicLink() || !(directory ? stat.isDirectory() : stat.isFile())) throw new Error('Invalid SDK path');
-  return absolute;
+  return realpathSync.native(absolute);
+}
+
+const contains = (parent, child) => {
+  const path = relative(parent, child);
+  return path === '' || (!isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep));
+};
+function outsideGit(root, cwd) {
+  const working = realpathSync.native(cwd);
+  if (contains(working, root) || contains(root, working)) throw new Error('SDK directory must be outside the worktree and its ancestors');
+  // Also catches sibling paths in a checkout containing nested Clubhouse worktrees.
+  for (let part = root; ; part = dirname(part)) {
+    try { lstatSync(join(part, '.git')); throw new Error('SDK directory must be outside every git work tree'); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (dirname(part) === part) break;
+  }
+  let inWorktree = false;
+  try {
+    execFileSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { env: isolatedGitEnv(), stdio: 'ignore' });
+    inWorktree = true;
+  } catch (error) {
+    if (error.status !== 128) throw new Error('Git could not verify SDK isolation');
+  }
+  if (inWorktree) throw new Error('SDK directory must be outside every git work tree');
 }
 
 export function pinnedSource(root, pin, id) {
@@ -76,20 +104,28 @@ export function feedbackSdkPlugin({ env = process.env, manifest = pinPath, cwd =
   const requested = Object.hasOwn(env, SDK_ENV);
   const pin = requested ? readPin(manifest) : null;
   const root = requested ? verifyDirectory(env[SDK_ENV], pin) : null;
-  if (root && (relative(resolve(cwd), root) === '' || !relative(resolve(cwd), root).startsWith('..' + sep))) {
-    throw new Error('SDK directory must be outside the worktree');
-  }
-  let output;
+  if (root) outsideGit(root, cwd);
+  let output, buildRoot = realpathSync.native(cwd);
+  const checkOrigin = id => {
+    if (typeof id !== 'string' || id.startsWith('\0')) return;
+    let file = resolve(buildRoot, id.split(/[?#]/)[0]);
+    try { file = realpathSync.native(file); } catch { /* Missing pinned origins fail below. */ }
+    if (contains(root, file)) pinnedSource(root, pin, file);
+  };
   return {
     name: 'thimble-feedback-boundary', enforce: 'pre',
     config() {
       return {
         define: { __PRIVATE_FEEDBACK__: JSON.stringify(root !== null) },
-        ...(root ? { build: { outDir: 'dist-private' }, server: { fs: { allow: [resolve(cwd), root] } } } : {}),
+        ...(root ? {
+          build: { outDir: 'dist-private' }, server: { fs: { allow: [resolve(cwd), root] } },
+          worker: { plugins: () => [{ name: 'forbid-private-workers', buildStart() { this.error('Workers are forbidden in private feedback builds'); } }] },
+        } : {}),
       };
     },
     configResolved(config) {
       output = resolve(config.root, config.build.outDir);
+      buildRoot = realpathSync.native(config.root);
       if (root && output !== resolve(config.root, 'dist-private')) throw new Error('Private output must be dist-private');
     },
     resolveId(id, importer) {
@@ -115,8 +151,32 @@ export const sdk = { createPlaytestAccess, supportedPlaytestOrigin, createDurabl
       if (root && id.startsWith(root + sep)) return pinnedSource(root, pin, id);
       return null;
     },
+    transform(code, id) {
+      if (!root || !contains(root, id.split(/[?#]/)[0])) return null;
+      // Parse before Vite rewrites URL assets, globs, env values or worker entries.
+      // All import.meta forms are forbidden, including computed/escaped properties.
+      const nodes = [this.parse(code)];
+      while (nodes.length) {
+        const node = nodes.pop();
+        if ((node.type === 'MetaProperty' && node.meta?.name === 'import') ||
+            ((node.type === 'Identifier' || node.type === 'Literal') &&
+              ['Worker', 'SharedWorker'].includes(node.name ?? node.value))) {
+          this.error('SDK import.meta and worker APIs are forbidden');
+        }
+        for (const value of Object.values(node)) {
+          if (Array.isArray(value)) nodes.push(...value.filter(item => item && typeof item === 'object'));
+          else if (value && typeof value === 'object') nodes.push(value);
+        }
+      }
+      return null;
+    },
     generateBundle: { order: 'post', handler(_options, bundle) {
-      if (root) return;
+      if (root) {
+        for (const asset of Object.values(bundle)) {
+          for (const id of asset.type === 'chunk' ? asset.moduleIds : asset.originalFileNames) checkOrigin(id);
+        }
+        return;
+      }
       for (const asset of Object.values(bundle)) {
         const content = asset.type === 'chunk' ? asset.code : Buffer.from(asset.source).toString('utf8');
         if (publicMarkers(content).length || (asset.map && publicMarkers(JSON.stringify(asset.map)).length)) {

@@ -1,6 +1,10 @@
 import { createServer } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
 
+if (Object.hasOwn(process.env, 'THIMBLE_FEEDBACK_SDK')) {
+  throw new Error('Private feedback builds cannot run through Playwright or its HTML reporter.');
+}
+
 // Pass the chosen port to workers as well as the preview server.
 const port = process.env.FIT_PORT ?? String(await new Promise<number>((resolve, reject) => {
   const server = createServer();

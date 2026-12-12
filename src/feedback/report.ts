@@ -8,8 +8,15 @@ export function captureContext(scene: Scene, now = Date.now): Context {
     seed: scene.seed == null ? null : String(scene.seed), capturedAt: new Date(now()).toISOString() };
 }
 export function reviewedNotes(notes: string): string {
-  const text = notes.trim().slice(0, NOTES_LIMIT)
-    .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, '[removed]');
+  const inputEndedAtCap = notes.length === NOTES_LIMIT && /[A-Za-z0-9_-]$/.test(notes);
+  const redacted = notes.trim()
+    .replace(/(?<![A-Za-z0-9_-])(?:ghp_|gho_|github_pat_)[A-Za-z0-9_]+/g, '[removed]')
+    .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?![A-Za-z0-9_.-])/g, '[removed]')
+    .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_-])/g, '[removed]');
+  let text = redacted.slice(0, NOTES_LIMIT);
+  // Browsers may already have cut pasted text at maxLength. Remove a trailing
+  // token-shaped fragment whenever the cap is reached, even with no lookahead.
+  if (text.length === NOTES_LIMIT || inputEndedAtCap) text = text.replace(/[A-Za-z0-9_-]+$/, '').trimEnd();
   if (!text || text.replaceAll('[removed]', '').trim() === '') throw new Error('Write a note first.');
   return text;
 }

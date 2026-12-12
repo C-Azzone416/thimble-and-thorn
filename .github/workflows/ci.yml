@@ -58,13 +58,15 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Reject private output and inspect report before upload
+        id: report-guard
+        if: always()
+        run: test ! -e dist-private && node scripts/check-feedback-report.mjs
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: failure() && steps.report-guard.outcome == 'success'
         with:
           name: playwright-report-${{ matrix.shard }}
-          path: |
-            playwright-report/
-            !**/dist-private/**
+          path: playwright-report/
           if-no-files-found: ignore
 
   check:

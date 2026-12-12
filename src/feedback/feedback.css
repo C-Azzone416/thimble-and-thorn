@@ -7,5 +7,7 @@
 .fb-connection label { display: grid; gap: 4px; }
 .fb-body [role=alert] { color: var(--danger); }
 .fb-attention { border-color: var(--amber); color: var(--amber); }
+/* Reserve the longest notice label from first paint, including before enrollment restores. */
+.run-bar .fb-hud { flex: 0 0 15em; inline-size: 15em; white-space: nowrap; }
 .fb-notice { color: var(--amber); }
 @media (min-width: 1800px) { .fb-dialog { width: 760px; font-size: 1.1rem; } }
