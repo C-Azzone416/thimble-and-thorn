@@ -23,7 +23,8 @@ describe('screens render without errors', () => {
     expect(debugStart('?seed=123')).toBeNull();
     const victory = renderToString(<EndScreen won run={run} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
     expect(victory).toContain('The Wildwood is safe!');
-    expect(victory).toContain('Route: The Wildwood');
+    expect(victory).toContain('Run summary');
+    expect(victory).toContain('The Wildwood</b>');
     expect(victory).not.toContain('The Hedge and the Wildwood');
   });
   it('isolates the debug save and resumes it on reload', () => {
@@ -74,11 +75,12 @@ describe('screens render without errors', () => {
     const affordable = render(20);
     expect(affordable).toContain('Acorn pouch');
     expect(affordable.replace(/<!-- -->/g, '')).toContain('+1 acorn every turn for the rest of the run (4 instead of 3).');
-    expect(affordable).toContain('20<!-- --> hazelnuts');
+    expect(affordable).toContain('20 hazelnuts');
     expect(affordable).toContain('card-note');
     expect(affordable).not.toContain('disabled=""');
     expect(render(10)).toContain('Need <!-- -->10<!-- --> more hazelnuts');
     expect(render(20, true)).toContain('Owned');
+    expect(render(20, true)).not.toContain('20 hazelnuts');
     const onBuy = vi.fn();
     const view = create(<TraderScreen run={{ ...run, hazelnuts: 10, screen }} screen={screen} onBuy={onBuy} onRemove={noop} onLeave={noop} />);
     const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' });
@@ -132,14 +134,14 @@ describe('screens render without errors', () => {
     const props = { run: { ...fightRun, fightsWon: 3, hazelnuts: 12 }, onAgain: noop, onMenu: noop, onViewDeck: noop };
     const defeat = renderToString(<EndScreen {...props} won={false} />);
     expect(defeat).toContain('Felled by Glint at Glint&#x27;s hoard, turn 4.');
-    expect(defeat).toContain('Route: 3 fights and Glint');
-    expect(defeat).toContain('Hazelnuts: <!-- -->12');
+    expect(defeat).toContain('Fights won</span><b>3</b>');
+    expect(defeat).toContain('Hazelnuts</span><b>12</b>');
     expect(defeat).toContain('View deck');
     const victory = renderToString(<EndScreen {...props} won />);
     expect(victory).toContain('<h2 class="victory-title">The Hedge is safe!</h2>');
     expect(victory).toContain('Glint flees the hedge.');
     expect(victory).toContain('More of the forest is still to come.');
-    expect(victory).toContain('Deck:');
+    expect(victory).toContain('Deck</span>');
   });
   it('title screen', () => {
     const html = renderToString(<App />);
