@@ -51,7 +51,10 @@ describe('screens render without errors', () => {
       setItem: (key: string, value: string) => { data[key] = value; },
       removeItem: (key: string) => { delete data[key]; },
     });
-    vi.stubGlobal('window', { location: { search: '?start=wildwood&seed=abc' } });
+    vi.stubGlobal('window', {
+      location: { search: '?start=wildwood&seed=abc' },
+      navigator: { locks: { request: async (_key: string, save: () => void) => save() } },
+    });
     try {
       let view: ReturnType<typeof create>;
       act(() => { view = create(<App />); });

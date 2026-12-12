@@ -1,0 +1,147 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseNode, newRun, type RunState } from '../src/game/run';
+
+const key = 'thimble-and-thorn/run';
+const raw = (page: Page) => page.evaluate(k => localStorage.getItem(k), key);
+const snapshot = async (page: Page) => JSON.parse((await raw(page)) ?? 'null');
+const resume = (page: Page) => page.getByRole('button', { name: 'Continue run' }).click();
+const enter = (page: Page) => page.locator('.map-node.can').press('Enter');
+
+async function start(page: Page, seed: number) {
+  await page.goto('/');
+  await page.locator('#seed').fill(String(seed));
+  await page.getByRole('button', { name: /Begin a run|Start a new run/ }).click();
+  await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
+}
+
+async function load(page: Page, run: RunState) {
+  await page.goto('/');
+  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
+  await page.reload();
+}
+
+for (const first of ['original', 'resumed']) {
+  test(`Continue reloads the real fight, then only the ${first} tab advances first`, async ({ page, context }) => {
+    await start(page, 42);
+    const other = await context.newPage();
+    await other.goto('/');
+    await expect(other.getByRole('button', { name: 'Continue run' })).toBeVisible();
+    await enter(page);
+    await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'fight' } });
+    const opening = await raw(page);
+    await resume(other);
+    await expect(other.locator('.fight')).toBeVisible();
+    expect(await other.locator('.hand').innerText()).toEqual(await page.locator('.hand').innerText());
+    expect(await raw(other)).toBe(opening);
+    const [winner, stale] = first === 'original' ? [page, other] : [other, page];
+    await winner.locator('.end-turn').click();
+    await expect.poll(() => snapshot(winner)).toMatchObject({ fight: { turn: 2 } });
+    const latest = await raw(winner);
+    await stale.locator('.end-turn').click();
+    await expect(stale.getByRole('alert')).toContainText('another tab');
+    expect(await raw(stale)).toBe(latest);
+    await stale.getByRole('button', { name: 'Menu', exact: true }).click();
+    await resume(stale);
+    await expect(stale.getByRole('alert')).toHaveCount(0);
+    expect(await raw(stale)).toBe(latest);
+  });
+}
+
+for (const scenario of ['stale', 'denied']) {
+  test(`a ${scenario} clear keeps the prior checkpoint intact and warns`, async ({ page, context }) => {
+    const run = chooseNode(newRun(42), 'c0r0');
+    run.burdock.health = run.fight!.burdock.health = 1;
+    await load(page, run);
+    await resume(page);
+    if (scenario === 'stale') await start(await context.newPage(), 17);
+    else await page.evaluate(() => {
+      Storage.prototype.removeItem = () => { throw new DOMException('Denied', 'SecurityError'); };
+    });
+    const latest = await raw(page);
+    await page.locator('.end-turn').click();
+    await expect(page.getByRole('alert')).toContainText(scenario === 'stale' ? 'another tab' : 'Could not clear');
+    expect(await raw(page)).toBe(latest);
+  });
+}
+
+for (const next of ['reload', 'retry']) {
+  test(`a rejected fight save warns and preserves the map through ${next}`, async ({ page }) => {
+    await start(page, 42);
+    const map = await raw(page);
+    await page.evaluate(k => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (slot, value) {
+        if (slot !== k) return write.call(this, slot, value);
+        Storage.prototype.setItem = write;
+        throw new DOMException('Full', 'QuotaExceededError');
+      };
+    }, key);
+    await enter(page);
+    await expect(page.locator('.fight')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('lost on reload');
+    expect(await raw(page)).toBe(map);
+    if (next === 'reload') {
+      await page.reload();
+      await resume(page);
+      await expect(page.locator('.map-screen')).toBeVisible();
+      expect(await raw(page)).toBe(map);
+    } else {
+      await page.locator('.end-turn').click();
+      await expect.poll(() => snapshot(page)).toMatchObject({ fight: { turn: 2 } });
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    }
+  });
+}
+
+test('denied reads allow in-memory play without replacing an unseen save', async ({ page }) => {
+  await start(page, 42);
+  const latest = await raw(page);
+  await page.addInitScript(() => {
+    Storage.prototype.getItem = () => { throw new DOMException('Denied', 'SecurityError'); };
+  });
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('lost on reload');
+  await page.getByRole('button', { name: 'Begin a run' }).click();
+  await enter(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume this tab' }).click();
+  await expect(page.locator('.fight')).toBeVisible();
+  expect(await page.evaluate(k => localStorage[k], key)).toBe(latest);
+});
+
+test('a missing board is preserved until explicit replacement', async ({ page }) => {
+  const run = chooseNode(newRun(42), 'c0r0');
+  run.fight = null;
+  await load(page, run);
+  await expect(page.getByRole('alert')).toContainText('cannot be resumed');
+  await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  expect(await raw(page)).toBe(JSON.stringify(run));
+  await page.getByRole('button', { name: 'Begin a run' }).click();
+  await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
+});
+
+test('an action queued behind another tab cannot use a revision adopted by Continue', async ({ page, context }) => {
+  await start(page, 42);
+  const other = await context.newPage();
+  await other.goto('/');
+  // Hold the slot while entering the fight, then let a different checkpoint win.
+  await other.evaluate(k => new Promise<void>(ready => {
+    void navigator.locks.request(k, () => new Promise<void>(release => {
+      window.addEventListener('unlock', () => release(), { once: true });
+      ready();
+    }));
+  }), key);
+  await enter(page);
+  await expect.poll(() => other.evaluate(async k => (await navigator.locks.query()).pending?.some(lock => lock.name === k), key)).toBe(true);
+  const replacement = JSON.stringify(newRun(99));
+  await other.evaluate(({ key, replacement }) => localStorage.setItem(key, replacement), { key, replacement });
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await resume(page);
+  await expect(page.locator('.seed')).toContainText('99');
+  await other.evaluate(k => {
+    window.dispatchEvent(new Event('unlock'));
+    return navigator.locks.request(k, () => {});
+  }, key);
+  expect(await raw(page)).toBe(replacement);
+});

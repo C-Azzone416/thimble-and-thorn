@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { loadRun, type RunState } from '../game/run';
+
+interface Checkpoint {
+  // Exact bytes protect legacy saves too. Undefined means we couldn't read the slot.
+  raw: string | null | undefined;
+  run: RunState | null;
+}
+
+const blocked = 'Autosave unavailable. Progress in this tab may be lost on reload.';
+const conflict = 'The save changed in another tab. This tab is not saving. Use Menu to continue the latest run.';
+const invalid = 'This save cannot be resumed. Starting a new run will replace it.';
+
+export function readCheckpoint(key: string): Checkpoint {
+  try {
+    const raw = localStorage.getItem(key);
+    return { raw, run: raw === null ? null : loadRun(raw) };
+  } catch {
+    return { raw: undefined, run: null };
+  }
+}
+
+function readNotice({ raw, run }: Checkpoint) {
+  if (raw === undefined) return blocked;
+  return raw !== null && !run ? invalid : null;
+}
+
+// Invariant: only the tab still owning the observed revision may advance or clear it.
+// The caller holds the slot lock across both the comparison and the mutation.
+export function commitCheckpoint(key: string, previous: Checkpoint, run: RunState): Checkpoint | null {
+  if (localStorage.getItem(key) !== previous.raw) return null;
+  if (run.screen.type === 'victory' || run.screen.type === 'defeat') {
+    localStorage.removeItem(key);
+    return { raw: null, run: null };
+  }
+  // Restarting the same seed can recreate identical game state. Keep the revision
+  // independent of the seeded RNG and out of the engine's state.
+  const raw = JSON.stringify({ ...run, saveRevision: crypto.randomUUID() });
+  localStorage.setItem(key, raw);
+  return { raw, run };
+}
+
+export function useRunSave(key: string, debug: boolean, debugStart: () => RunState | null) {
+  const [initial] = useState(() => readCheckpoint(key));
+  const session = useRef({ point: initial, stale: false });
+  const [notice, setNotice] = useState(() => readNotice(initial));
+  const [run, setRun] = useState<RunState | null>(() => debug ? initial.run ?? (initial.raw != null ? null : debugStart()) : null);
+  const [paused, setPaused] = useState<RunState | null>(null);
+  const [saved, setSaved] = useState(initial.run);
+
+  useEffect(() => {
+    const owner = session.current;
+    if (!run || owner.stale || run === owner.point.run) return; // Continue never writes.
+    const failed = () => {
+      if (owner !== session.current || owner.stale) return;
+      setNotice(run.screen.type === 'victory' || run.screen.type === 'defeat'
+        ? 'Could not clear the save. Reloading may restore the previous checkpoint.' : blocked);
+    };
+    const commit = () => {
+      // A queued operation belongs to the session that requested it. Never
+      // borrow the new revision if Continue was clicked while waiting.
+      if (owner !== session.current || owner.stale || run === owner.point.run) return;
+      if (owner.point.raw === undefined) {
+        if (localStorage.getItem(key) !== null) return failed();
+        owner.point = { raw: null, run: null };
+      }
+      const result = commitCheckpoint(key, owner.point, run);
+      if (!result) {
+        owner.stale = true;
+        setNotice(conflict);
+        return;
+      }
+      owner.point = result;
+      setSaved(result.run);
+      setNotice(null);
+    };
+    try {
+      // If mutual exclusion isn't available, keep playing in memory.
+      void window.navigator.locks.request(key, commit).catch(failed);
+    } catch { failed(); }
+  }, [key, run]);
+
+  useEffect(() => {
+    if (run || notice !== conflict) return;
+    const latest = readCheckpoint(key);
+    session.current = { point: latest, stale: false };
+    setSaved(latest.run);
+    setNotice(readNotice(latest) ?? (latest.run ? 'Continue to load the latest saved run.' : 'The saved run has ended in another tab.'));
+  }, [key, run, notice]);
+
+  const resume = () => {
+    const latest = readCheckpoint(key);
+    if (latest.raw === undefined) {
+      setNotice(blocked);
+      return;
+    }
+    session.current = { point: latest, stale: false };
+    setSaved(latest.run);
+    setPaused(null);
+    setNotice(readNotice(latest) ?? (latest.run ? null : 'The saved run has ended in another tab.'));
+    setRun(latest.run);
+  };
+  const menu = () => {
+    setPaused(run && run.screen.type !== 'victory' && run.screen.type !== 'defeat' ? run : null);
+    setRun(null);
+  };
+  return { run, setRun, menu, saved, resume, notice, resumeLocal: notice === blocked && paused ? () => setRun(paused) : null };
+}

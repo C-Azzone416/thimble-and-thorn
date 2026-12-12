@@ -9,7 +9,6 @@ import {
   enterWildwood,
   fightAction,
   leaveStop,
-  loadRun,
   newRun,
   newWildwoodRun,
   removeCard,
@@ -21,6 +20,7 @@ import {
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
+import { useRunSave } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
@@ -31,24 +31,6 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopSc
 
 const SAVE_KEY = 'thimble-and-thorn/run';
 const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
-
-function loadSavedRun(key: string): RunState | null {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? loadRun(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveRun(key: string, run: RunState | null) {
-  try {
-    if (run) localStorage.setItem(key, JSON.stringify(run));
-    else localStorage.removeItem(key);
-  } catch {
-    // storage can be blocked; the game still plays, it just won't resume
-  }
-}
 
 export function debugStart(search: string): RunState | null {
   const params = new URLSearchParams(search);
@@ -61,8 +43,7 @@ export function App() {
   const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
   const [debug] = useState(() => new URLSearchParams(search).get('start') === 'wildwood');
   const saveKey = debug ? DEBUG_SAVE_KEY : SAVE_KEY;
-  const [run, setRun] = useState<RunState | null>(() => debug ? loadSavedRun(saveKey) ?? debugStart(search) : null);
-  const [saved, setSaved] = useState<RunState | null>(() => loadSavedRun(saveKey));
+  const { run, setRun, menu, saved, resume, resumeLocal, notice } = useRunSave(saveKey, debug, () => debugStart(search));
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);
@@ -93,10 +74,6 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [playback, helpOpen]);
 
-  useEffect(() => {
-    if (run) saveRun(saveKey, run.screen.type === 'victory' || run.screen.type === 'defeat' ? null : run);
-  }, [run, saveKey]);
-
   const resetPlayback = () => {
     setPlayback(null);
     setHelpOpen(false);
@@ -110,10 +87,11 @@ export function App() {
     return (
       <TitleScreen
         saved={saved}
-        onContinue={() => { resetPlayback(); if (saved) setRun(saved); }}
+        notice={notice}
+        resumeLocal={resumeLocal}
+        onContinue={() => { resetPlayback(); resume(); }}
         onStart={(seed) => {
           resetPlayback();
-          setSaved(null);
           setRun(newRun(seed));
         }}
       />
@@ -144,12 +122,12 @@ export function App() {
           disabled={!!playback}
           onClick={() => {
             resetPlayback();
-            setSaved(ended ? null : run);
-            setRun(null);
+            menu();
           }}
         >
           Menu
         </button>
+        {notice && <p className="save-warning" role="alert">{notice}</p>}
       </header>
 
       <main className="stage">
@@ -205,8 +183,7 @@ export function App() {
             onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
             onMenu={() => {
               resetPlayback();
-              setSaved(null);
-              setRun(null);
+              menu();
             }}
           />
         )}
@@ -229,7 +206,7 @@ function ViewMapOverlay({ run, onClose }: { run: RunState; onClose: () => void }
   return <div className="overlay" role="dialog" aria-modal="true" aria-label="Map" onClick={onClose}><div className="overlay-panel view-map-panel" onClick={(event) => event.stopPropagation()}><div className="overlay-head"><h2>Map</h2><button type="button" className="btn" autoFocus onClick={onClose}>Close</button></div><MapScreen run={run} readOnly onChoose={() => {}} /></div></div>;
 }
 
-function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; onContinue: () => void; onStart: (seed: number) => void }) {
+function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { saved: RunState | null; notice: string | null; resumeLocal: (() => void) | null; onContinue: () => void; onStart: (seed: number) => void }) {
   const [seedText, setSeedText] = useState('');
   const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
   return (
@@ -243,7 +220,9 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           Burdock the badger has kept this hedge for years. Now a magpie captain is stripping it bare. Lead a small band through
           The Hedge, arm them with things people dropped, and drive Glint out.
         </p>
+        {notice && <p className="save-warning" role="alert">{notice}</p>}
         <div className="title-actions">
+          {resumeLocal && <button type="button" className="btn primary" onClick={resumeLocal}>Resume this tab</button>}
           {saved && (
             <button type="button" className="btn primary" onClick={onContinue}>
               Continue run
