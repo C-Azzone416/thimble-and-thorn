@@ -5,18 +5,20 @@ const key = 'thimble-and-thorn/run';
 const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
 const shots = process.env.FOLLOWUP_SHOTS ? 'docs/screenshots/fight-followups' : '';
 
-async function start(page: Page, width: number, height: number, hand: string[], morel = false) {
+type Setup = (fight: NonNullable<ReturnType<typeof chooseNode>['fight']>) => void;
+
+async function start(page: Page, width: number, height: number, hand: string[], morel: boolean | 'no-stalk' | 'stalk-behind' = false, setup?: Setup) {
   await page.setViewportSize({ width, height });
   const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
   run.fight!.hand = hand.map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.acorns = 9;
   if (morel) {
     const base = run.fight!.foes[0];
-    run.fight!.foes = [
-      { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'understory', slot: 0, attack: 0, health: 5, maxHealth: 5 },
-      { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'understory', slot: 2, attack: 0, health: 18, maxHealth: 18 },
-    ];
+    const stalk = { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'understory' as const, slot: morel === 'stalk-behind' ? 2 : 0, attack: 0, health: 5, maxHealth: 5 };
+    const boss = { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'understory' as const, slot: morel === 'stalk-behind' ? 0 : 2, attack: 0, health: 18, maxHealth: 18 };
+    run.fight!.foes = morel === 'no-stalk' ? [boss] : [stalk, boss];
   }
+  setup?.(run.fight!);
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
   await page.reload();
@@ -76,7 +78,35 @@ for (const [width, height] of SIZES) {
     expect(box.y + box.height).toBeLessThanOrEqual(info.y + 1);
     expect(box.y + box.height).toBeLessThanOrEqual(hand.y);
     if (shots) await page.screenshot({ path: `${shots}/morel-inspect-${width}x${height}.png` });
-    // Once the Stalk is gone the tag goes too.
-    await page.evaluate(() => { document.querySelector('.shield-tag')?.remove(); });
+  });
+
+  test(`${width}x${height}: no Shielded tag once the Stalk is gone, or when it stands behind Morel`, async ({ page }) => {
+    for (const layout of ['no-stalk', 'stalk-behind'] as const) {
+      await start(page, width, height, ['tansy', 'sloe', 'pebble'], layout);
+      await expect(page.locator('.tok.foe', { hasText: 'Mother Morel' })).toBeVisible();
+      await expect(page.locator('.shield-tag')).toHaveCount(0);
+    }
+  });
+
+  test(`${width}x${height}: knockout cue and key events stay readable`, async ({ page }) => {
+    await start(page, width, height, ['tansy', 'sloe', 'pebble'], false, fight => {
+      fight.lastTurnEvents = [{ kind: 'knockout', source: null, target: 'gone', text: 'Fennick is knocked out.' }];
+      fight.log = ['Creeping bindweed. 2 foes stand in the way.', 'Fennick is knocked out.', 'Magpie snatches the Pin Lance.', ...Array.from({ length: 20 }, (_, i) => `Tansy strikes Bindweed for ${i + 1}.`), 'Bindweed grows.', 'Captain calls a magpie to the canopy.'];
+    });
+    await expect(page.locator('.ko-note')).toContainText('Knocked out last turn: Fennick');
+    await expect(page.locator('.log-expand')).toContainText('★4');
+    await page.getByRole('button', { name: 'Expand log' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Combat log' });
+    await expect(dialog).toBeVisible();
+    const keys = dialog.getByRole('region', { name: 'Key events' }).locator('li');
+    await expect(keys).toHaveText(['Fennick is knocked out.', 'Magpie snatches the Pin Lance.', 'Bindweed grows.', 'Captain calls a magpie to the canopy.']);
+    // The oldest key events scrolled out of the compact log's last 14 lines but are still listed above.
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(height);
+    if (shots) await page.screenshot({ path: `${shots}/log-expanded-${width}x${height}.png` });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    if (shots) await page.screenshot({ path: `${shots}/knockout-cue-${width}x${height}.png` });
   });
 }
