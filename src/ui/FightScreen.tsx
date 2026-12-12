@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeIntents, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, REGROW_EVERY, SLOT_NAMES } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
@@ -15,6 +15,7 @@ import { TimeIcon } from './icons';
 import { FOE_HINTS } from './hints';
 import { attribution, playbackNumber, type Attribution } from './playback';
 import { isKeyEvent } from './hints';
+import { forecastTurn, type ForecastIntent } from './forecast';
 import { LogDialog } from './LogDialog';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
@@ -177,10 +178,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     const kind = targetKindFor(card);
     return kind === 'foe' ? `${name} needs an enemy. Choose one of the highlighted enemies.` : kind === 'ally' ? `${name} needs one of your creatures. Choose a highlighted creature.` : `${name} goes in an open spot. Choose a highlighted spot.`;
   };
-  // These encounters occupy the first two fight columns of every route.
-  const intents = useMemo(() => foeIntents(fight), [fight]);
   const encounter = ENCOUNTERS[fight.encounterId];
   const live = fight.status === 'player' && !locked;
+  const forecast = useMemo(() => live ? forecastTurn(fight) : null, [fight, live]);
   const playing = locked && skipLabel !== 'Continue';
 
   const unspent = live && fight.hand.some(card => effectiveDef(card).cost <= fight.acorns) ? fight.acorns : 0;
@@ -299,7 +299,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const selectedAlly = selection?.kind === 'ally' ? fight.allies.find((a) => a.uid === selection.uid) : undefined;
   const selectedFoe = selection?.kind === 'foe' ? fight.foes.find((f) => f.uid === selection.uid) : undefined;
   const healthPct = Math.max(0, (fight.burdock.health / fight.burdock.maxHealth) * 100);
-  const burdockThreat = intents.filter((i) => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
+  const burdockThreat = forecast?.damage ?? 0;
+  const warning = forecast?.lethal ? 'lethal' : 'incoming';
 
   return (
     <div className="fight" ref={root}>
@@ -329,7 +330,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               <div className="den-line">
                 <b>Burdock's den</b>
                 <span className="den-hp" title="Burdock’s health carries between fights.">{Math.max(0, fight.burdock.health)} / {fight.burdock.maxHealth}</span>
-                {burdockThreat > 0 && <span className="threat" title="Damage enemies will deal to Burdock when you end your turn">−{burdockThreat} incoming</span>}
+                {burdockThreat > 0 && <span className="threat" title="Health Burdock will lose if you end your turn now">−{burdockThreat} {warning}</span>}
               </div>
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
               {fight.turn === 1 && carriedOver && <div className="health-carry">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}, health carries between fights</div>}
@@ -369,7 +370,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               key={layer}
               layer={layer}
               fight={fight}
-              intents={intents}
+              intents={forecast?.intents}
               selection={selection}
               placing={placingLayers.includes(layer)}
               home={homeLayer === layer}
@@ -458,7 +459,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
             </span>}
         <span className="end-turn-hint">{playing ? 'Enemies are striking…' : live ? 'Your creatures attack, then enemies strike.' : ''}</span>
         {unspent > 0 && <span className="unspent-hint">{unspent} {unspent === 1 ? 'acorn' : 'acorns'} unspent</span>}
-        <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth} · {burdockThreat} incoming{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
+        <span className="phone-den">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}{forecast && ` · ${burdockThreat} ${warning}`}{event?.target === 'burdock' && playbackNumber(event) && <strong className="phone-den-number"> {playbackNumber(event)}</strong>}</span>
         {onSkip && !playing
           ? <button type="button" className="btn primary end-turn" onClick={onSkip}>{skipLabel}</button>
           : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
@@ -538,7 +539,7 @@ function attackerBadge(attr: Attribution | null, uid: string) {
 interface RowProps {
   layer: Layer;
   fight: FightState;
-  intents: ReturnType<typeof foeIntents>;
+  intents?: ReadonlyMap<string, ForecastIntent>;
   selection: Selection;
   placing: boolean;
   home: boolean;
@@ -648,7 +649,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const foe = positioned ? foes.find(f => f.slot === i) ?? foes.filter(f => f.slot === undefined)[open.indexOf(i)] : foes[i];
         if (!foe) return <div key={`f${i}`} className="slot foe-slot" />;
         const def = enemyDef(foe.defId);
-        const intent = intents.find((it) => it.foeUid === foe.uid);
+        const intent = intents?.get(foe.uid);
         const selected = selection?.kind === 'foe' && selection.uid === foe.uid;
         return (
           <div key={`foe-${foe.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'foe', uid: foe.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
@@ -666,8 +667,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               attack={foe.attack}
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: trait[0].toUpperCase() + trait.slice(1), title: ENEMY_TRAIT_HELP[trait] }))}
-              intent={<span className={`intent${intent?.target === 'burdock' ? ' at-burdock' : ''}`}>
-                {def.traits.includes('regrow') ? <>Never strikes · Regrows in {REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}</> : intent?.kind === 'spores' ? `Spores: ${intent.targetName} · ${intent.damage}` : intent?.target ? `Strikes ${intent.targetName} · ${intent.damage}` : intent?.targetName}
+              intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
+                {intent?.text}
               </span>}
               playback={cue(foe.uid, 'foe')}
             />

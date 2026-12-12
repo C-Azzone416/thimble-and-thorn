@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { botRun } from '../../game/bot';
+import { endTurn, playCard, startFight, type Target } from '../../game/fight';
+import { chooseNode, fightAction, newRun } from '../../game/run';
+import type { FightState } from '../../game/types';
+import { forecastTurn } from '../forecast';
+
+function play(fight: FightState, id: string, target: Target) {
+  return playCard(fight, fight.hand.findIndex(card => card.defId === id), target);
+}
+
+function barn(health = 24, blocker = 'tansy') {
+  const fight = startFight({
+    seed: 1, encounterId: 'barnRats', time: 'day', burdockHealth: health, burdockMax: 24, maxAcorns: 4,
+    deck: [blocker, 'thimbleHelm', 'delve'].map(defId => ({ uid: defId, defId, upgraded: false })),
+  });
+  return play(fight, blocker, { layer: 'floor', slot: 0 });
+}
+
+describe('End turn forecast', () => {
+  it('seed 4 excludes a Bindweed that Sloe will drive off before it attacks', () => {
+    const run = chooseNode(newRun(4), 'c0r0');
+    const placed = play(run.fight!, 'sloe', { layer: 'canopy', slot: 0 });
+    const foeUid = placed.foes.find(foe => foe.layer === 'understory')!.uid;
+    run.fight = play(placed, 'thrownAcorn', { foeUid });
+    const saved = structuredClone(run);
+    const result = forecastTurn(run.fight);
+    expect(run).toEqual(saved);
+    expect(result.damage).toBe(2);
+    expect(result.intents.get(foeUid)?.text).toBe('Driven off first');
+    expect(fightAction(run, { type: 'endTurn' }).fight!.burdock.health).toBe(run.burdock.health - result.damage);
+
+    // Leave only the wounded Bindweed and confirm victory healing stays outside the forecast.
+    run.fight.foes = run.fight.foes.filter(foe => foe.uid === foeUid);
+    run.burdock.health = run.fight.burdock.health = 20;
+    const win = fightAction(run, { type: 'endTurn' });
+    expect(win.burdock.health).toBe(21);
+    expect(win.fight!.burdock.health).toBe(20);
+    expect(forecastTurn(run.fight).damage).toBe(0);
+  });
+
+  it('retargets after a knockout and caps the loss at remaining HP', () => {
+    const fight = barn();
+    const result = forecastTurn(fight);
+    expect(result.damage).toBe(6);
+    expect(result.intents.get(fight.foes[1].uid)?.text).toBe('Strikes Burdock · 3');
+    expect(forecastTurn(barn(5))).toMatchObject({ damage: 5, lethal: true });
+    expect(endTurn(barn(5)).status).toBe('lost');
+  });
+
+  it('spends guard once, then strikes the unguarded blocker', () => {
+    const base = barn();
+    const fight = play(base, 'thimbleHelm', { allyUid: base.allies[0].uid });
+    const { damage, intents } = forecastTurn(fight);
+    expect(intents.get(fight.foes[0].uid)?.text).toBe('Guard: Tansy · 0');
+    expect(intents.get(fight.foes[1].uid)?.text).toBe('Strikes Tansy · 3');
+    expect(damage).toBe(3);
+    expect(fight.allies[0].guard).toBe(1);
+    expect(endTurn(fight).allies[0]).toMatchObject({ guard: 0, health: 2 });
+  });
+
+  it('names the newly emerged blocker even when absent from the original row', () => {
+    const base = barn(24, 'fennick');
+    const fight = play(base, 'delve', { allyUid: base.allies[0].uid });
+    const { damage, intents } = forecastTurn(fight);
+    expect(intents.get(fight.foes[1].uid)?.text).toBe('Strikes Delve · 3');
+    expect(damage).toBe(3);
+  });
+
+  it.each([[150, 4], [534, 4], [947, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
+    const run = botRun(newRun(seed), 2000, (before, after) => {
+      const snapshot = structuredClone(before);
+      const { damage, lethal, intents } = forecastTurn(before);
+      expect(before).toEqual(snapshot);
+      expect(before.burdock.health - damage).toBe(after.burdock.health);
+      expect(lethal).toBe(after.status === 'lost');
+      if (!lethal) return;
+      expect(before.turn).toBe(2);
+      expect(damage).toBe(hp);
+      const puffcap = before.foes.find(foe => foe.defId === 'puffcap')!;
+      expect(intents.get(puffcap.uid)).toMatchObject({ targetsBurdock: true, text: 'Spores: Burdock · 1' });
+      expect(after.lastTurnEvents?.at(-1)).toMatchObject({ kind: 'fall', source: puffcap.uid });
+    }, undefined, undefined, 'both', { route: 'first', pouch: 'take' });
+    expect(run.screen.type).toBe('defeat');
+  });
+});
