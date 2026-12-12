@@ -1,113 +1,112 @@
+import { act, create } from 'react-test-renderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { chooseNode, newRun, nextChoices } from '../../game/run';
-import { endTurn } from '../../game/fight';
-
-// Exercise App's state and effect transitions without requiring a browser DOM.
-const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0, effects: [] as Array<(() => void) | undefined> }));
-vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>();
-  return {
-    ...actual,
-    useState: (initial: unknown) => {
-      const i = hooks.cursor++;
-      if (!(i in hooks.values)) hooks.values[i] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
-      return [hooks.values[i], (next: unknown) => { hooks.values[i] = typeof next === 'function' ? (next as (old: unknown) => unknown)(hooks.values[i]) : next; }];
-    },
-    useRef: (initial: unknown) => {
-      const i = hooks.cursor++;
-      if (!(i in hooks.values)) hooks.values[i] = { current: initial };
-      return hooks.values[i];
-    },
-    useEffect: (effect: () => void | (() => void)) => {
-      const i = hooks.cursor++;
-      hooks.effects[i]?.();
-      const cleanup = effect();
-      hooks.effects[i] = cleanup || undefined;
-    },
-  };
-});
 import { App } from '../../App';
+import { createAlly, endTurn } from '../../game/fight';
+import { chooseNode, newRun } from '../../game/run';
 import { FightScreen } from '../FightScreen';
-import { stepDelay, type Playback } from '../playback';
+import { RewardScreen } from '../StopScreens';
+import { stepDelay } from '../playback';
 
-function render() { hooks.cursor = 0; return App(); }
-function find(node: any, predicate: (element: any) => boolean): any {
-  if (!node || typeof node !== 'object') return undefined;
-  if (predicate(node)) return node;
-  const children = node.props?.children;
-  for (const child of Array.isArray(children) ? children : [children]) {
-    const found = find(child, predicate);
-    if (found) return found;
-  }
+let view: ReturnType<typeof create>;
+const screen = () => view.root.findByType(FightScreen).props;
+function click(label: string) {
+  const button = view.root.findAllByType('button').find(b => (b.props['aria-label'] ?? b.props.children) === label)!;
+  expect(button.props.disabled).not.toBe(true);
+  act(() => { button.props.onClick(); });
+}
+
+function resume(run = chooseNode(newRun(21), 'c0r0')) {
+  localStorage.setItem('thimble-and-thorn/run', JSON.stringify(run));
+  act(() => { view = create(<App />); });
+  click('Continue run');
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal('window', { setTimeout, clearTimeout, matchMedia: () => ({ matches: false }) });
-  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-  hooks.values = [];
-  hooks.effects = [];
+  const events = { addEventListener() {}, removeEventListener() {} };
+  vi.stubGlobal('window', {
+    ...events, setTimeout, clearTimeout, matchMedia: () => ({ matches: false }),
+    navigator: { locks: { request: async (_key: string, save: () => void) => save() } },
+  });
+  vi.stubGlobal('document', { ...events, activeElement: null });
+  const data = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+    removeItem: (key: string) => data.delete(key),
+  });
 });
-afterEach(() => { hooks.effects.forEach(cleanup => cleanup?.()); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => {
+  act(() => view?.unmount());
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('App playback lifecycle', () => {
   it('finishes playback after the final timed step', () => {
-    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-    const after = endTurn(run.fight!);
-    hooks.values[1] = run;
-    hooks.values[4] = { before: run.fight, after, index: after.lastTurnEvents!.length };
-    render();
-    vi.advanceTimersByTime(stepDelay(hooks.values[4] as Playback) - 1);
-    expect(hooks.values[4]).not.toBeNull();
-    vi.advanceTimersByTime(1);
-    expect(hooks.values[4]).toBeNull();
-    expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
+    resume();
+    const before = screen().fight;
+    const after = endTurn(before);
+    const events = after.lastTurnEvents!;
+    click('End turn');
+    for (let index = 0; index < events.length; index++) {
+      act(() => { vi.advanceTimersByTime(stepDelay({ before, after, index })); });
+      expect(screen().event).toEqual(events[index]);
+    }
+    act(() => { vi.advanceTimersByTime(stepDelay({ before, after, index: events.length }) - 1); });
+    expect(screen().locked).toBe(true);
+    expect(screen().onSkip).toBeDefined();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen().locked).toBe(false);
+    expect(screen().onSkip).toBeUndefined();
+    expect(screen().fight).toEqual(after);
   });
 
   it('pauses the current playback frame while Help is open and resumes on close', () => {
-    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-    const after = endTurn(run.fight!);
-    hooks.values[1] = run;
-    hooks.values[4] = { before: run.fight, after, index: 0 };
-    let screen = find(render(), e => e.type === FightScreen);
-    const frame = structuredClone(screen.props.fight);
-    const playback = structuredClone(hooks.values[4]);
-    screen.props.onHelpChange(true);
-    screen = find(render(), e => e.type === FightScreen);
-    vi.advanceTimersByTime(5000);
-    expect(hooks.values[4]).toEqual(playback);
-    expect(find(render(), e => e.type === FightScreen).props.fight).toEqual(frame);
-    screen.props.onHelpChange(false);
-    render();
-    vi.advanceTimersByTime(450);
-    expect((hooks.values[4] as { index: number }).index).toBe(1);
+    resume();
+    const after = endTurn(screen().fight);
+    click('End turn');
+    const frame = structuredClone(screen().fight);
+    click('Help');
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(screen().locked).toBe(true);
+    expect(screen().event).toBeUndefined();
+    expect(screen().fight).toEqual(frame);
+    click('Close');
+    act(() => { vi.advanceTimersByTime(450); });
+    expect(screen().event).toEqual(after.lastTurnEvents![0]);
   });
 
   it('does not offer Skip when playback is not running', () => {
-    hooks.values[1] = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-    const screen = find(render(), e => e.type === FightScreen);
-    expect(screen.props.locked).toBe(false);
-    expect(screen.props.onSkip).toBeUndefined();
+    resume();
+    expect(screen().locked).toBe(false);
+    expect(screen().onSkip).toBeUndefined();
   });
 
-  it('clears fight review when leaving for the menu and starting a run', () => {
-    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-    hooks.values[1] = run;
-    hooks.values[6] = true;
-    const menu = find(render(), e => e.type === 'button' && e.props.children === 'Menu');
-    menu.props.onClick();
-    expect(hooks.values[4]).toBeNull();
-    expect(hooks.values[6]).toBe(false);
-    const title = render();
-    hooks.values[6] = true;
-    title.props.onContinue();
-    expect(hooks.values[6]).toBe(false);
-    hooks.values[1] = null;
-    hooks.values[6] = true;
-    render().props.onStart(42);
-    expect(hooks.values[6]).toBe(false);
-    const next = chooseNode(hooks.values[1] as ReturnType<typeof newRun>, nextChoices(hooks.values[1] as ReturnType<typeof newRun>)[0].id);
-    hooks.values[1] = next;
-    expect(find(render(), e => e.type === FightScreen).props.locked).toBe(false);
-  });
+  for (const next of ['Continue run', 'Start a new run']) {
+    it(`clears fight review through Menu and ${next}`, () => {
+      const run = chooseNode(newRun(21), 'c0r0');
+      const fight = run.fight!;
+      fight.foes = [{ ...fight.foes[0], health: 1 }];
+      fight.allies = [createAlly('ally', { uid: 'card', defId: 'tansy', upgraded: false }, fight.foes[0].layer, 0)];
+      resume(run);
+      click('End turn');
+      click('Fast-forward');
+      expect(screen().locked).toBe(true);
+      expect(screen().skipLabel).toBe('Continue');
+      click('Menu');
+      expect(view.root.findAllByType(FightScreen)).toHaveLength(0);
+      act(() => { view.root.findByProps({ id: 'seed' }).props.onChange({ target: { value: '42' } }); });
+      click(next);
+      if (next === 'Continue run') {
+        expect(view.root.findAllByType(FightScreen)).toHaveLength(0);
+        expect(view.root.findByType(RewardScreen).props.screen.type).toBe('reward');
+      } else {
+        act(() => { view.root.findByProps({ 'data-node': 'c0r0' }).props.onClick(); });
+        expect(screen().fight).toEqual(chooseNode(newRun(42), 'c0r0').fight);
+        expect(screen().locked).toBe(false);
+        expect(screen().onSkip).toBeUndefined();
+      }
+    });
+  }
 });
