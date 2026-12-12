@@ -7,6 +7,7 @@ interface Checkpoint {
   run: RunState | null;
 }
 
+const waiting = 'Autosave pending. Stay in this tab until it finishes.';
 const blocked = 'Autosave unavailable. Progress in this tab may be lost on reload.';
 const conflict = 'The save changed in another tab. This tab is not saving. Use Menu to continue the latest run.';
 const invalid = 'This save cannot be resumed. Starting a new run will replace it.';
@@ -40,9 +41,13 @@ export function commitCheckpoint(key: string, previous: Checkpoint, run: RunStat
   return { raw, run };
 }
 
+function openSession(point: Checkpoint) {
+  return { point, stale: false, pending: null as RunState | null };
+}
+
 export function useRunSave(key: string, debug: boolean, debugStart: () => RunState | null) {
   const [initial] = useState(() => readCheckpoint(key));
-  const session = useRef({ point: initial, stale: false });
+  const session = useRef(openSession(initial));
   const [notice, setNotice] = useState(() => readNotice(initial));
   const [run, setRun] = useState<RunState | null>(() => debug ? initial.run ?? (initial.raw != null ? null : debugStart()) : null);
   const [paused, setPaused] = useState<RunState | null>(null);
@@ -50,13 +55,20 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
 
   useEffect(() => {
     const owner = session.current;
-    if (!run || owner.stale || run === owner.point.run) return; // Continue never writes.
+    if (!run || owner.stale || run === owner.point.run || run === owner.pending) return;
+    owner.pending = run;
+    const timer = setTimeout(() => {
+      if (owner === session.current && !owner.stale && owner.pending === run) setNotice(waiting);
+    }, 300);
     const failed = () => {
-      if (owner !== session.current || owner.stale) return;
+      clearTimeout(timer);
+      if (owner !== session.current || owner.stale || owner.pending !== run) return;
+      owner.pending = null;
       setNotice(run.screen.type === 'victory' || run.screen.type === 'defeat'
         ? 'Could not clear the save. Reloading may restore the previous checkpoint.' : blocked);
     };
     const commit = () => {
+      clearTimeout(timer);
       // A queued operation belongs to the session that requested it. Never
       // borrow the new revision if Continue was clicked while waiting.
       if (owner !== session.current || owner.stale || run === owner.point.run) return;
@@ -67,12 +79,17 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
       const result = commitCheckpoint(key, owner.point, run);
       if (!result) {
         owner.stale = true;
+        owner.pending = null;
+        setPaused(null);
         setNotice(conflict);
         return;
       }
       owner.point = result;
       setSaved(result.run);
-      setNotice(null);
+      if (owner.pending === run) {
+        owner.pending = null;
+        setNotice(null);
+      }
     };
     try {
       // If mutual exclusion isn't available, keep playing in memory.
@@ -83,7 +100,8 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
   useEffect(() => {
     if (run || notice !== conflict) return;
     const latest = readCheckpoint(key);
-    session.current = { point: latest, stale: false };
+    session.current = openSession(latest);
+    setPaused(null);
     setSaved(latest.run);
     setNotice(readNotice(latest) ?? (latest.run ? 'Continue to load the latest saved run.' : 'The saved run has ended in another tab.'));
   }, [key, run, notice]);
@@ -94,15 +112,24 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
       setNotice(blocked);
       return;
     }
-    session.current = { point: latest, stale: false };
+    const owner = session.current;
+    // Menu can open before a Web Lock is granted. Preserve this tab's queued
+    // action unless a different revision has actually won the slot.
+    if (!owner.stale && owner.pending && latest.raw === owner.point.raw) {
+      if (owner.pending === paused) setRun(paused);
+      return;
+    }
+    session.current = openSession(latest);
     setSaved(latest.run);
     setPaused(null);
     setNotice(readNotice(latest) ?? (latest.run ? null : 'The saved run has ended in another tab.'));
     setRun(latest.run);
   };
   const menu = () => {
-    setPaused(run && run.screen.type !== 'victory' && run.screen.type !== 'defeat' ? run : null);
+    const owner = session.current;
+    if (!owner.stale && owner.pending) setNotice(waiting);
+    setPaused(!owner.stale && run && run.screen.type !== 'victory' && run.screen.type !== 'defeat' ? run : null);
     setRun(null);
   };
-  return { run, setRun, menu, saved, resume, notice, resumeLocal: notice === blocked && paused ? () => setRun(paused) : null };
+  return { run, setRun, menu, saved, resume, notice, resumeLocal: (notice === blocked || (notice === waiting && !saved)) && paused ? () => setRun(paused) : null };
 }

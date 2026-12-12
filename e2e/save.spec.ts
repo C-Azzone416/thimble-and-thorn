@@ -121,27 +121,56 @@ test('a missing board is preserved until explicit replacement', async ({ page })
   await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
 });
 
-test('an action queued behind another tab cannot use a revision adopted by Continue', async ({ page, context }) => {
+test('a failed Continue after a conflict cannot revive the previous session', async ({ page, context }) => {
   await start(page, 42);
-  const other = await context.newPage();
-  await other.goto('/');
-  // Hold the slot while entering the fight, then let a different checkpoint win.
-  await other.evaluate(k => new Promise<void>(ready => {
-    void navigator.locks.request(k, () => new Promise<void>(release => {
-      window.addEventListener('unlock', () => release(), { once: true });
-      ready();
-    }));
-  }), key);
+  await start(await context.newPage(), 99);
+  const latest = await raw(page);
   await enter(page);
-  await expect.poll(() => other.evaluate(async k => (await navigator.locks.query()).pending?.some(lock => lock.name === k), key)).toBe(true);
-  const replacement = JSON.stringify(newRun(99));
-  await other.evaluate(({ key, replacement }) => localStorage.setItem(key, replacement), { key, replacement });
+  await expect(page.getByRole('alert')).toContainText('another tab');
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('latest saved run');
+  await page.evaluate(k => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (slot) {
+      if (slot !== k) return read.call(this, slot);
+      Storage.prototype.getItem = read;
+      throw new DOMException('Denied', 'SecurityError');
+    };
+  }, key);
+  await resume(page);
+  await expect(page.getByRole('alert')).toContainText('lost on reload');
+  await expect(page.getByRole('button', { name: 'Resume this tab' })).toHaveCount(0);
   await resume(page);
   await expect(page.locator('.seed')).toContainText('99');
-  await other.evaluate(k => {
-    window.dispatchEvent(new Event('unlock'));
-    return navigator.locks.request(k, () => {});
-  }, key);
-  expect(await raw(page)).toBe(replacement);
+  expect(await raw(page)).toBe(latest);
 });
+
+for (const changed of [true, false]) {
+  test(`Continue during a queued fight save with ${changed ? 'changed' : 'unchanged'} storage`, async ({ page, context }) => {
+    await start(page, 42);
+    const other = await context.newPage();
+    await other.goto('/');
+    await other.evaluate(k => new Promise<void>(ready => {
+      void navigator.locks.request(k, () => new Promise<void>(release => {
+        window.addEventListener('unlock', () => release(), { once: true });
+        ready();
+      }));
+    }), key);
+    await enter(page);
+    await expect.poll(() => other.evaluate(async k => (await navigator.locks.query()).pending?.some(lock => lock.name === k), key)).toBe(true);
+    const replacement = JSON.stringify(newRun(99));
+    if (changed) await other.evaluate(({ key, replacement }) => localStorage.setItem(key, replacement), { key, replacement });
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('Autosave pending');
+    await resume(page);
+    await expect(page.locator('.seed')).toContainText(changed ? '99' : '42');
+    await expect(page.locator(changed ? '.map-screen' : '.fight')).toBeVisible();
+    await other.evaluate(k => {
+      window.dispatchEvent(new Event('unlock'));
+      return navigator.locks.request(k, () => {});
+    }, key);
+    if (changed) expect(await raw(page)).toBe(replacement);
+    else expect(await snapshot(page)).toMatchObject({ seed: 42, screen: { type: 'fight' } });
+    await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
