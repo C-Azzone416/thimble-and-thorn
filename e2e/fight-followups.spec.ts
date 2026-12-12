@@ -95,7 +95,7 @@ for (const [width, height] of SIZES) {
     });
     await expect(page.locator('.ko-note')).toContainText('Knocked out last turn: Fennick');
     await expect(page.locator('.log-expand')).toContainText('★4');
-    await page.getByRole('button', { name: 'Expand log' }).click();
+    await page.getByRole('button', { name: /^Expand log/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Combat log' });
     await expect(dialog).toBeVisible();
     const keys = dialog.getByRole('region', { name: 'Key events' }).locator('li');
@@ -108,5 +108,49 @@ for (const [width, height] of SIZES) {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     if (shots) await page.screenshot({ path: `${shots}/knockout-cue-${width}x${height}.png` });
+  });
+
+  test(`${width}x${height}: log dialog is modal, traps and restores focus, labels its button`, async ({ page }) => {
+    await start(page, width, height, ['tansy', 'sloe', 'pebble'], false, fight => {
+      fight.log = ['Fight.', 'Magpie snatches the Pin Lance.', 'Bindweed grows.'];
+    });
+    const open = page.getByRole('button', { name: 'Expand log, 2 key events' });
+    await expect(open).toContainText('Log');
+    await expect(open).toContainText('★2');
+    await open.click();
+    const dialog = page.getByRole('dialog', { name: 'Combat log' });
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+    const inside = () => page.evaluate(() => !!document.activeElement?.closest('.log-full'));
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); expect(await inside()).toBe(true); }
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Shift+Tab'); expect(await inside()).toBe(true); }
+    if (shots) await page.screenshot({ path: `${shots}/log-dialog-${width}x${height}.png` });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    await open.click();
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(open).toBeFocused();
+  });
+
+  test(`${width}x${height}: opening the log mid-playback is harmless; playback continues and fast-forward works`, async ({ page }) => {
+    await start(page, width, height, ['tansy', 'sloe', 'pebble']);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
+    await page.getByRole('button', { name: /^Expand log/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Combat log' });
+    await expect(dialog).toBeVisible();
+    // Escape closes only the dialog: it does not also fast-forward the turn.
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
+    await page.getByRole('button', { name: /^Expand log/ }).click();
+    // Space presses the focused Close button; it must not also fast-forward.
+    await page.keyboard.press('Space');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
+    await expect(page.locator('.turn-phase')).toHaveText(/Your turn/);
   });
 }

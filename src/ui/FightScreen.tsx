@@ -15,6 +15,7 @@ import { TimeIcon } from './icons';
 import { FOE_HINTS } from './hints';
 import { attribution, playbackNumber, type Attribution } from './playback';
 import { isKeyEvent } from './hints';
+import { LogDialog } from './LogDialog';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
@@ -110,12 +111,6 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   }
   const [helpOpen, setHelpOpen] = useState(false);
   const [logFull, setLogFull] = useState(false);
-  useEffect(() => {
-    if (!logFull) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setLogFull(false); } };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [logFull]);
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
@@ -149,7 +144,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     return () => window.removeEventListener('keyup', release);
   }, []);
   useEffect(() => {
-    if (helpOpen || !locked || !onSkip || skipLabel === 'Continue') return;
+    if (helpOpen || logFull || !locked || !onSkip || skipLabel === 'Continue') return;
     const skip = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.repeat || target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
@@ -162,7 +157,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     };
     window.addEventListener('keydown', skip);
     return () => window.removeEventListener('keydown', skip);
-  }, [locked, onSkip, skipLabel, helpOpen]);
+  }, [locked, onSkip, skipLabel, helpOpen, logFull]);
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState<string | null>(null);
   // A click on something the selected card can't target: flash it and say what to choose.
@@ -446,28 +441,14 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
-        <button type="button" className="btn small log-expand" aria-label="Expand log" title={`Expand the combat log${keyLines.length ? ` (${keyLines.length} key events)` : ''}`} onClick={() => setLogFull(true)}>⤢{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
+        <button type="button" className="btn small log-expand" aria-label={`Expand log${keyLines.length ? `, ${keyLines.length} key event${keyLines.length === 1 ? '' : 's'}` : ''}`} title="Open the full combat log" aria-haspopup="dialog" onClick={() => setLogFull(true)}>Log{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
         <ol ref={logList}>
           {logLines.slice(-14).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={`${event?.text === line ? 'current-event' : ''}${isKeyEvent(line) ? ' key-event' : ''}`.trim() || undefined}>{line}</li>
           ))}
         </ol>
       </details>
-      {logFull && (
-        <div className="log-full" role="dialog" aria-label="Combat log">
-          <div className="log-full-head"><b>Combat log</b><button type="button" className="btn small" onClick={() => setLogFull(false)}>Close</button></div>
-          <div className="log-full-body">
-            <section aria-label="Key events">
-              <h3>Key events</h3>
-              {keyLines.length ? <ol>{keyLines.map((line, i) => <li key={i} className="key-event">{line}</li>)}</ol> : <p>Nothing yet: snatches, growth, magpies and knockouts are collected here.</p>}
-            </section>
-            <section aria-label="Everything">
-              <h3>Everything</h3>
-              <ol>{logLines.map((line, i) => <li key={i} className={isKeyEvent(line) ? 'key-event' : undefined}>{line}</li>)}</ol>
-            </section>
-          </div>
-        </div>
-      )}
+      {logFull && <LogDialog lines={logLines} onClose={() => setLogFull(false)} />}
         <div className="phone-turn-bar">
         {(playing || live) && <span className={`turn-phase ${playing ? 'is-enemies' : 'is-player'}`} role="status" aria-live="polite">
               <b>{playing ? 'Enemies acting…' : 'Your turn'}</b>
