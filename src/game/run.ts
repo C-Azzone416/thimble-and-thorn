@@ -12,8 +12,14 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 /** Parse and migrate a saved run before it is resumed. */
 export function loadRun(raw: string): RunState | null {
   try {
-    const run = JSON.parse(raw) as RunState;
-    if (run.version !== 1) return null;
+    const run = JSON.parse(raw) as RunState & { saveRevision?: string };
+    delete run.saveRevision;
+    if (run.version !== 1 || !run.burdock || !Array.isArray(run.deck) || !Array.isArray(run.path) || !Array.isArray(run.map)) return null;
+    if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
+    if (run.screen.type === 'map' && !nextChoices(run).length) return null;
+    if (run.screen.type === 'fight' && (run.fight?.status !== 'player' || !run.fight.burdock ||
+      !Array.isArray(run.fight.foes) || !Array.isArray(run.fight.hand) || !Array.isArray(run.fight.allies))) return null;
+    if ((run.screen.type === 'reward' || run.screen.type === 'lostFound') && !Array.isArray(run.screen.choices)) return null;
     run.acornPouch ??= false;
     if (run.screen.type === 'trader') {
       const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];

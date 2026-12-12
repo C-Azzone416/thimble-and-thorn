@@ -11,6 +11,7 @@ async function wildwood(page: Page, width: number, height: number, ids = ['c0r0'
   await page.goto('/?start=wildwood&seed=7');
   await page.evaluate((key) => localStorage.removeItem(key), WILD_KEY);
   await page.reload();
+  await page.waitForFunction(key => !!localStorage.getItem(key), WILD_KEY);
   await page.evaluate(({ key, ids }) => {
     const run = JSON.parse(localStorage.getItem(key)!);
     run.path = ids;
