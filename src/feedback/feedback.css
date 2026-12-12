@@ -1,0 +1,11 @@
+.fb-dialog { width: min(640px, calc(100% - 32px)); max-height: calc(100vh - 32px); box-sizing: border-box; overflow: auto; color: var(--text); background: var(--night); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; }
+.fb-dialog::backdrop { background: #000a; }
+.fb-body, .fb-notes, .fb-connection { display: grid; gap: 12px; }
+.fb-notes textarea, .fb-connection input { font: inherit; color: var(--text); background: var(--night); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; }
+.fb-notes textarea { width: 100%; box-sizing: border-box; min-height: 7em; resize: vertical; }
+.fb-connection form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.fb-connection label { display: grid; gap: 4px; }
+.fb-body [role=alert] { color: var(--danger); }
+.fb-attention { border-color: var(--amber); color: var(--amber); }
+.fb-notice { color: var(--amber); }
+@media (min-width: 1800px) { .fb-dialog { width: 760px; font-size: 1.1rem; } }

@@ -1,0 +1,25 @@
+{
+  "package": "@masra91/framebriar",
+  "version": "0.10.0",
+  "tag": "v0.10.0",
+  "commit": "72af7f8aa7a8e3b9333b9b673828acccaed47c90",
+  "entries": {
+    "playtestAccess": "adapters/browser/playtest-access.mjs",
+    "durableFeedback": "adapters/browser/durable-feedback.mjs",
+    "localExport": "adapters/browser/local-export.mjs"
+  },
+  "files": {
+    "package.json": "2cf1cf9845ead94a3a28ba24df01061a8bc7190b9c8fd6fbabdd0aa82adcba1b",
+    "adapters/browser/durable-feedback.mjs": "80f371b31f15c093dbeab1f2b239658ddf61e13fdb9ee3ba807480e58c6a2dad",
+    "adapters/browser/enrollment-store.mjs": "d3626ccb1c2e8250f9214fb353ccbb7ce2b741c406772dd0d34bd271e2dafabe",
+    "adapters/browser/feedback-runtime.mjs": "545652b1c34337c1718544010c6e1f598c0f453407ee8c44a8c02c0f6a2a84c7",
+    "adapters/browser/local-export.mjs": "160d47684a8e9051664e118b6eb9c04d8990c22e43eb3edd511c1ecba8b9d9f8",
+    "adapters/browser/migration.mjs": "9bff25bd6df13e599a35738cfb001bb67a11facc5eb68385f33c1a7090c408ee",
+    "adapters/browser/playtest-access.mjs": "8ed85b108e73c923c897a475495b56b65a9175fd57d7c78dc4fb9772d388065d",
+    "adapters/browser/queue.mjs": "84fa4a1be6be45140eb179f3092fde249be406f943bf7a9672eb3c21a843308d",
+    "adapters/browser/storage.mjs": "a6f129a90f280f5d844f1753f20469cda91facdba272827a1f9be8632e8149e7",
+    "adapters/browser/submit-feedback.mjs": "d24b4e1e530da5ec24e22a087ba819c11a544a24aae266d76499b9d5c4003d29",
+    "src/protocol.mjs": "1d9e434d4b5352fd002c4f2e0b75c120ed16a56f88cbe780c9d29ccec795f2ab"
+  },
+  "provenance": "Identity and hashes only, from Moonmoss PR 69 at 85c42ceee21d290f2c6d27dc093cbd0f327b42e9. No SDK source. UNLICENSED release: owner permission required before use/distribution."
+}

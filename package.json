@@ -9,11 +9,13 @@
     "build": "tsc -b && vite build",
     "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
-    "test": "vitest run --reporter=verbose",
+    "test": "vitest run --reporter=verbose && npm run test:sdk",
     "test:fit": "playwright test",
     "typecheck": "tsc -b",
     "build:preview": "npm run build:single && node scripts/make-preview-page.mjs",
-    "hooks:install": "git config core.hooksPath .githooks"
+    "hooks:install": "git config core.hooksPath .githooks",
+    "test:sdk": "node --test scripts/__tests__/feedback-sdk.test.mjs",
+    "test:feedback-clean": "node scripts/check-feedback-clean.mjs"
   },
   "dependencies": {
     "react": "18.3.1",

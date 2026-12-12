@@ -1,0 +1,27 @@
+// Game-owned export format. It works without any SDK, enrollment or network.
+export const NOTES_LIMIT = 2000;
+export const EXPORT_GAME_ID = 'thimble-and-thorn';
+export interface Scene { scene: string; seed?: number | string | null }
+export interface Context { gameId: string; buildSha: null; scene: string; seed: string | null; capturedAt: string }
+export function captureContext(scene: Scene, now = Date.now): Context {
+  return { gameId: EXPORT_GAME_ID, buildSha: null, scene: scene.scene.slice(0, 120),
+    seed: scene.seed == null ? null : String(scene.seed), capturedAt: new Date(now()).toISOString() };
+}
+export function reviewedNotes(notes: string): string {
+  const text = notes.trim().slice(0, NOTES_LIMIT)
+    .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, '[removed]');
+  if (!text || text.replaceAll('[removed]', '').trim() === '') throw new Error('Write a note first.');
+  return text;
+}
+export function exportNote(context: Context, notes: string) {
+  const id = crypto.randomUUID();
+  const report = { v: 1, ...context, id, notes: reviewedNotes(notes), media: null };
+  return { name: `${EXPORT_GAME_ID}-${id}.json`, blob: new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }) };
+}
+export function downloadNote(file: ReturnType<typeof exportNote>) {
+  const url = URL.createObjectURL(file.blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = file.name; link.hidden = true;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

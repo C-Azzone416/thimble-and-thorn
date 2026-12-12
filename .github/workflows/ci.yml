@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Require a public-only checkout
+        run: test -z "${THIMBLE_FEEDBACK_SDK+x}" && test ! -e dist-private
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -37,6 +39,8 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
+      - name: Require a public-only checkout
+        run: test -z "${THIMBLE_FEEDBACK_SDK+x}" && test ! -e dist-private
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -58,7 +62,9 @@ jobs:
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
-          path: playwright-report/
+          path: |
+            playwright-report/
+            !**/dist-private/**
           if-no-files-found: ignore
 
   check:
