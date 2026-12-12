@@ -99,7 +99,7 @@ describe('screens render without errors', () => {
     expect(render(20, true)).not.toContain('20 hazelnuts');
     const onBuy = vi.fn();
     const view = create(<TraderScreen run={{ ...run, hazelnuts: 10, screen }} screen={screen} onBuy={onBuy} onRemove={noop} onLeave={noop} />);
-    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' });
+    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' }).findByType('button');
     expect(button.props['aria-disabled']).toBe(true);
     expect(button.props.disabled).toBeUndefined();
     act(() => button.props.onClick());

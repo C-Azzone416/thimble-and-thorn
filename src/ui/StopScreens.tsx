@@ -3,7 +3,7 @@ import { effectiveDef } from '../game/cards';
 import { ACORNS_PER_TURN } from '../game/fight';
 import { POUCH_OFFER, POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
-import { CardView } from './CardView';
+import { CardAction, CardView } from './CardView';
 
 type Of<T extends Screen['type']> = Extract<Screen, { type: T }>;
 
@@ -24,7 +24,12 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       </p>
       <div className="offer">
         {screen.choices.map((id) => (
-          id === POUCH_OFFER ? <button key={id} type="button" className="card card-large pouch-offer" onClick={() => onTake(id)}><span className="inner"><span className="name">Acorn pouch</span><span className="species">Run upgrade</span><span className="text">+1 acorn every turn for the rest of the run.</span></span><span className="card-note">Free</span></button> : <CardView key={id} card={tempCard(id)} size="large" onClick={() => onTake(id)} />
+          id === POUCH_OFFER ? (
+            <div key={id} className="card card-large pouch-offer">
+              <span className="inner"><span className="name">Acorn pouch</span><span className="species">Run upgrade</span><span className="text">+1 acorn every turn for the rest of the run.</span></span>
+              <CardAction name="Acorn pouch" verb="Take" price={0} onCommit={() => onTake(id)} />
+            </div>
+          ) : <CardView key={id} card={tempCard(id)} size="large" action={{ verb: 'Take', onCommit: () => onTake(id) }} />
         ))}
       </div>
       <button type="button" className="btn" onClick={() => onTake(null)}>Take nothing</button>
@@ -54,7 +59,7 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
           <p>Choose a card to improve. Each preview shows its upgraded stats and effect.</p>
           <div className="offer deck-grid">
             {upgradable.map((card) => (
-              <CardView key={card.uid} card={{ ...card, upgraded: true }} onClick={() => onUpgrade(card.uid)} />
+              <CardView key={card.uid} card={{ ...card, upgraded: true }} action={{ verb: 'Improve', onCommit: () => onUpgrade(card.uid) }} />
             ))}
           </div>
           <button type="button" className="btn" onClick={() => setChoosing(false)}>Back</button>
@@ -87,11 +92,10 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 card={tempCard(item.defId)}
                 size="large"
                 disabled={item.sold || item.price > run.hazelnuts}
-                onClick={item.sold || item.price > run.hazelnuts ? undefined : () => onBuy(i)}
-                note={item.sold ? 'Sold' : `🌰 ${item.price} hazelnuts`}
+                action={{ verb: 'Buy', price: item.price, status: item.sold ? 'Sold' : undefined, onCommit: () => onBuy(i) }}
               /></div>
             ) : (
-              <button key={`pouch-${i}`} type="button" className={`card card-large pouch-offer${item.sold || run.acornPouch || item.price > run.hazelnuts ? ' is-disabled' : ''}`} aria-disabled={item.sold || run.acornPouch || item.price > run.hazelnuts} onClick={() => { if (!item.sold && !run.acornPouch && item.price <= run.hazelnuts) onBuy(i); }}>
+              <div key={`pouch-${i}`} className={`card card-large pouch-offer${item.sold || run.acornPouch || item.price > run.hazelnuts ? ' is-disabled' : ''}`}>
                 <span className="inner">
                   <span className="name"><span>Acorn pouch</span><small>Upgrade</small></span>
                   <span className="art"><svg viewBox="0 0 180 135" aria-hidden="true">
@@ -105,8 +109,9 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                   <span className="species">Run upgrade</span>
                   <span className="text">+1 acorn every turn for the rest of the run ({ACORNS_PER_TURN + 1} instead of {ACORNS_PER_TURN}).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
                 </span>
-                <span className="card-note">{item.sold || run.acornPouch ? 'Owned' : `🌰 ${item.price} hazelnuts`}</span>
-              </button>
+                <CardAction name="Acorn pouch" verb="Buy" price={item.price} disabled={item.price > run.hazelnuts}
+                  status={item.sold || run.acornPouch ? 'Owned' : undefined} onCommit={() => onBuy(i)} />
+              </div>
             ))}
           </div>
           <div className="stop-actions">
@@ -126,7 +131,8 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
           <p>The trader will take one card off your hands.</p>
           <div className="offer deck-grid">
             {run.deck.map((card) => (
-              <CardView key={card.uid} card={card} onClick={() => { onRemove(card.uid); setRemoving(false); }} />
+              <CardView key={card.uid} card={card}
+                action={{ verb: 'Remove', price: REMOVE_PRICE, onCommit: () => { onRemove(card.uid); setRemoving(false); } }} />
             ))}
           </div>
           <button type="button" className="btn" onClick={() => setRemoving(false)}>Back</button>

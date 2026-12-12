@@ -399,10 +399,14 @@ button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: 
 .card-large .text { font-size: .8rem; }
 .card-large .species { font-size: .66rem; }
 .card-large .stat { font-size: 1.05rem; }
-.card-note {
-  position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); white-space: nowrap;
-  background: var(--amber); color: #23180a; border-radius: 999px; padding: 2px 10px; font-size: .8rem; font-weight: 700;
+.card-action {
+  position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap;
+  background: var(--amber); color: #23180a; border: 1px solid var(--amber-deep); border-radius: 999px;
+  padding: 2px 10px; min-width: 50%; min-height: 44px; font-size: clamp(13px, .8vw, 22px); font-weight: 700; cursor: pointer;
 }
+.card-action[aria-disabled="true"] { cursor: default; }
+.card-action:hover:not([aria-disabled="true"]) { background: #ffd36b; }
+.card-action:focus-visible { outline: 3px solid var(--parchment); outline-offset: 2px; }
 .c-canopy { --frame: #3e5a4a; --tint: #e6ecdd; --band: #4f735e; }
 .c-understory { --frame: #3c4d2a; --tint: #e5e8d2; --band: #56703a; }
 .c-floor { --frame: #5a4026; --tint: #efe5cf; --band: #7a5a34; }
@@ -415,12 +419,14 @@ button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: 
 .stop h2 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); color: var(--parchment); }
 .stop-lede { max-width: 62ch; font-size: 1.08rem; }
 .stop-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.offer { display: flex; flex-wrap: wrap; gap: 22px 18px; padding-block: 8px 14px; }
-.offer .card { aspect-ratio: auto; }
+.offer { display: flex; flex-wrap: wrap; gap: 22px 18px; padding-top: 8px; }
+.offer .card { aspect-ratio: auto; margin-bottom: 54px; }
 .offer .card .inner { min-height: auto; }
-.offer .card .text { overflow: visible; }
+.offer .card .text { position: relative; overflow: visible; }
+.offer button.card-keyword { border: 0; padding: 0; background: none; }
+.offer button.card-keyword:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.offer .card-keyword [role="tooltip"] { bottom: 100%; left: 0; right: 0; width: auto; }
 .pouch-offer .name { padding-left: 7px; }
-.pouch-offer[aria-disabled="true"] { cursor: default; }
 .pouch-status { display: block; margin-top: 8px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; width: 100%; }
 .deck-grid .card { width: 100%; }
@@ -767,14 +773,15 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   .app:has(.stop, .map-screen) .run-bar { gap: clamp(12px, 1vw, 24px); padding-block: clamp(12px, .8vw, 24px); }
 }
 @media (min-width: 1000px) {
-  .stop .offer .card-note { top: calc(100% + 5px); bottom: auto; font-size: clamp(13px, .8vw, 22px); }
-  .stop .offer:has(.card-note) { padding-bottom: clamp(40px, 2.5vw, 75px); }
+  .stop .offer .card-action { min-height: 30px; }
+  .stop .offer .card { margin-bottom: clamp(40px, 2.5vw, 75px); }
 }
 @media (min-width: 2560px) and (min-height: 1000px) {
   .app:has(.stop) .stage { min-height: calc(100vh - 110px); display: flex; align-items: center; }
 }
 @media (min-width: 1000px) and (max-height: 700px) {
   .stop .offer .card .art { height: 65px; }
+  .stop:not(.trader):has(.offer) { gap: 7px; }
 }
 
 @media (min-width: 641px) and (max-height: 680px) {
