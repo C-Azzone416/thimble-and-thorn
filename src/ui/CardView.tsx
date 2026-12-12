@@ -10,9 +10,9 @@ export function frameClass(card: CardInstance): string {
   return `c-${def.kind}`;
 }
 
-export function Acorn({ value }: { value: number | string }) {
+export function Acorn({ value, unaffordable }: { value: number | string; unaffordable?: boolean }) {
   return (
-    <svg className="acorn" viewBox="0 0 40 44" aria-label={`Costs ${value} acorns`}>
+    <svg className={`acorn${unaffordable ? ' is-unaffordable' : ''}`} viewBox="0 0 40 44" aria-label={`Costs ${value} acorns${unaffordable ? ', more than you have left' : ''}`}>
       <path d="M20 4 L20 9" stroke="#3b2a17" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M6 17 C6 10 12 7 20 7 C28 7 34 10 34 17 Z" fill="#6b4a26" stroke="#3b2a17" strokeWidth="1.2" />
       <path d="M9 13 L31 13 M8 16 L32 16 M12 10 L28 10" stroke="#4e3519" strokeWidth=".8" />
@@ -29,9 +29,11 @@ interface Props {
   disabled?: boolean;
   onClick?: () => void;
   note?: string;
+  /** The card costs more acorns than are left: its cost is marked. */
+  unaffordable?: boolean;
 }
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, note }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, note, unaffordable }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
   const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
@@ -46,7 +48,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
       title={`${def.name}: ${def.text}`}
     >
       <span className="inner">
-        <Acorn value={def.cost} />
+        <Acorn value={def.cost} unaffordable={unaffordable} />
         <span className="name">
           <span>{def.name}</span>
           <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : tag}>{tag}</small>

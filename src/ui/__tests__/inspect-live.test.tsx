@@ -73,6 +73,6 @@ it('reflects equip, rejected second gear, and snatch on the board', () => {
   fight.allies[0].health = 20; fight.allies[0].maxHealth = 20;
   fight = endTurn(fight); render();
   expect(view.root.findAllByProps({ className: 'gear-icon' })).toHaveLength(0);
-  expect(view.root.findByProps({ 'aria-label': "Magpie snatched Pin Lance. It's back in your deck." }).children.join('')).toContain('Snatched → deck');
+  expect(view.root.findByProps({ 'aria-label': "Magpie knocked the Pin Lance into your deck. Draw it to re-equip." }).children.join('')).toContain('Snatched → deck');
   act(() => view.unmount());
 });

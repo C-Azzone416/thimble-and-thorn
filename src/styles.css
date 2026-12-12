@@ -1198,3 +1198,26 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .log-full h3 { margin: 0 0 4px; font-size: .95rem; }
 .log-full ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
 .log-full p { margin: 0; color: var(--muted); }
+
+/* Clarity pass 2: popover placement, acorn legibility, keyword overflow (#84, #85, #86) */
+.inspect-title { display: none; }
+/* Short windows: no card picture, a wide two-column text block that fits the board's empty cells. */
+.card-inspect.is-compact { width: 540px; padding: 8px 10px; }
+.card-inspect.is-compact > .card, .card-inspect.is-compact > .inspect-enemy-card { display: none; }
+.card-inspect.is-compact .inspect-title { display: block; column-span: all; }
+.card-inspect.is-compact .inspect-details { font-size: 12px; columns: 2; column-gap: 14px; }
+.card-inspect.is-compact .inspect-details p { margin: 2px 0 4px; break-inside: avoid; }
+.card-inspect.is-compact .inspect-close { margin: 0 0 4px auto; }
+.card-inspect .snatch-note { color: #7a1f1f; }
+.tok-more { cursor: help; }
+.tok .tok-more[data-also]:hover::after, .tok:focus-visible .tok-more[data-also]::after {
+  content: 'Also: ' attr(data-also); position: absolute; z-index: 40; left: 0; right: 0; bottom: 100%; margin-bottom: 4px;
+  padding: 4px 6px; border-radius: 4px; background: #30291f; color: #fff8e8; font-size: .7rem; line-height: 1.25; white-space: normal; text-align: left; pointer-events: none;
+}
+.acorn-pool { font-size: 1.1rem; color: var(--parchment); }
+.acorn-pool b { font-size: 1.9rem; line-height: 1; color: #ffd36b; margin-left: 6px; }
+.acorn-pool .pip { width: 15px; height: 19px; }
+.card .acorn text { font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-size: 20px; fill: #1d1308; }
+.hand .card .acorn text { font-family: Arial, Helvetica, sans-serif; font-weight: 800; }
+.card .acorn.is-unaffordable path:nth-of-type(4) { fill: #c0392b; stroke: #fff3e0; stroke-width: 2; }
+.card .acorn.is-unaffordable text { fill: #fff; }

@@ -89,7 +89,7 @@ export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
       {keywords.map((k, i) => (
         <span key={k.label} data-kw="" className={`kw${k.className ? ` ${k.className}` : ''}${i >= fit ? ' is-folded' : ''}`} title={k.title} aria-hidden={i >= fit || undefined}>{k.label}</span>
       ))}
-      {hidden.length > 0 && <b className="tok-more" title={`Also: ${also}`} aria-label={`Also: ${also}`}>+{hidden.length}</b>}
+      {hidden.length > 0 && <b className="tok-more" data-also={also} title={`Also: ${also}`} aria-label={`Also: ${also}`}>+{hidden.length}</b>}
       {keywords.length > 0 && <b className="tok-more tok-more-measure" aria-hidden="true">+{keywords.length}</b>}
     </span>
   );

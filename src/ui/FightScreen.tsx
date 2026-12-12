@@ -315,7 +315,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           {Array.from({ length: Math.max(fight.maxAcorns, fight.acorns) }, (_, i) => (
             <span key={i} className={i < fight.acorns ? 'pip on' : 'pip'} />
           ))}
-          <b>{fight.acorns}</b> acorns
+          <b>{fight.acorns}</b> {fight.acorns === 1 ? 'acorn' : 'acorns'}
         </span>
           <div className={`den${attr?.role === 'ko' && attr.target === 'burdock' ? ' playback-fallen' : playbackClasses(attr, 'burdock', nudging)}`} data-uid="burdock">
             <span className="den-portrait-wrap">
@@ -433,6 +433,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
                 card={card}
                 selected={selection?.kind === 'hand' && selection.index === i}
                 disabled={locked || def.cost > fight.acorns}
+                unaffordable={def.cost > fight.acorns}
                 onClick={() => clickHand(i)}
               />
             );
@@ -604,7 +605,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
         const source = fight.foes.find(foe => foe.uid === snatch?.source);
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
-        const snatchLabel = snatch ? (enemy && match ? `${enemy} snatched ${match[2]}. It's back in your deck.` : "Gear snatched. It's back in your deck.") : undefined;
+        const snatchLabel = snatch ? (enemy && match ? `${enemy} knocked the ${match[2]} into your deck. Draw it to re-equip.` : "Gear knocked into your deck. Draw it to re-equip.") : undefined;
         const kws = allyKeywords(ally);
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
@@ -716,6 +717,7 @@ function FoeInfo({ foe }: { foe: Foe }) {
   return (
     <span className="detail">
       <b>{def.name}</b> ({def.species}). {def.text}
+      {def.traits.map(t => <span key={t} className="kw-help"> {t[0].toUpperCase() + t.slice(1)}: {ENEMY_TRAIT_HELP[t]}</span>)}
       {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
     </span>
   );
