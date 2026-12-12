@@ -108,6 +108,18 @@ for (const [width, height] of SIZES) {
   test(`${width}x${height}: Hedge map keeps its layout`, async ({ page }) => {
     await hedge(page, width, height);
     await expect(page.locator('.map-key')).toBeVisible();
+    await expect(page.locator('.map-key h4')).toHaveText(['Stops', 'Time of day', 'Route status']);
+    // The Hedge has no skipped stops, so the key does not offer a Skipped glyph.
+    const status = page.locator('.map-key [aria-label="Route status"] li');
+    await expect(status).toHaveText([/Open/, /Visited/, /Not yet/]);
+    // Its "Not yet" glyph is styled like a real locked Hedge node.
+    const dash = (sel: string) => page.locator(sel).first().evaluate(el => getComputedStyle(el).strokeDasharray);
+    expect(await page.locator('.map-svg .map-node.locked').count()).toBeGreaterThan(0);
+    expect(await dash('.map-key .key-glyph.locked .node-disc')).toBe(await dash('.map-svg .map-node.locked .node-disc'));
+    // Open and visited glyphs exist for the legend and the map.
+    await expect(page.locator('.map-key .key-glyph.visited .visited-mark')).toHaveCount(1);
+    await expect(page.locator('.map-key .key-glyph.can .avail-ring')).toHaveCount(1);
+    for (const time of ['dawn', 'day', 'dusk', 'night']) await expect(page.locator(`.map-key .t-${time}`)).toHaveCount(1);
     if (shots) await page.screenshot({ path: `${shots}/hedge-${width}x${height}.png`, fullPage: true });
   });
 }
@@ -157,5 +169,49 @@ for (const [width, height] of SIZES) {
     await page.waitForTimeout(500);
     await expect(page.locator('.card-inspect')).toContainText(/creeping:/i);
     await expect(page.locator('.card-inspect')).toContainText('Grows +1 health');
+  });
+}
+
+for (const [width, height] of SIZES) {
+  test(`${width}x${height}: Hedge-keeper reasons: used, and not your turn`, async ({ page }) => {
+    await fight(page, width, height, f => {
+      f.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
+      f.acorns = 9;
+      f.burdock.abilityUsed = true;
+      f.allies = [{ uid: 'a0', card: { uid: 'c0', defId: 'pebble', upgraded: false }, layer: 'roots', slot: 2, health: 6, maxHealth: 6, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 1, burrowed: null }];
+    });
+    const keeper = page.getByRole('button', { name: /Hedge-keeper/ });
+    await expect(keeper).toBeDisabled();
+    await expect(keeper).toHaveText('Hedge-keeper used');
+    await expect(page.locator('#keeper-explanation')).toHaveText('Used this fight.');
+  });
+
+  test(`${width}x${height}: Hedge-keeper says "Available on your turn" during playback`, async ({ page }) => {
+    await fight(page, width, height, f => {
+      f.hand = ['pebble'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
+      f.acorns = 9;
+      f.allies = [{ uid: 'a0', card: { uid: 'c0', defId: 'pebble', upgraded: false }, layer: 'roots', slot: 2, health: 6, maxHealth: 6, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 1, burrowed: null }];
+    });
+    const keeper = page.getByRole('button', { name: /Hedge-keeper/ });
+    await expect(keeper).toBeEnabled();
+    await expect(page.locator('#keeper-explanation')).toHaveText('Once per fight: +2 health to a creature');
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
+    await expect(keeper).toBeDisabled();
+    await expect(page.locator('#keeper-explanation')).toHaveText('Available on your turn.');
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
+    await expect(page.locator('.turn-phase')).toHaveText(/Your turn/);
+    await expect(keeper).toBeEnabled();
+  });
+
+  test(`${width}x${height}: the Wake chip lights up only at the matching time of day`, async ({ page }) => {
+    const tansy = { uid: 'a0', card: { uid: 'c0', defId: 'tansy', upgraded: false }, layer: 'canopy', slot: 2, health: 2, maxHealth: 2, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 2, burrowed: null };
+    await fight(page, width, height, f => { f.time = 'dawn'; f.allies = [tansy]; });
+    await expect(page.locator('.tok.ally .tok-kw .wake')).toHaveCount(1);
+    await expect(page.locator('.tok.ally .tok-kw .wake.is-active')).toHaveCount(1);
+    await expect(page.locator('.tok.ally .tok-kw .wake')).toHaveText('Dawn-wake');
+    await fight(page, width, height, f => { f.time = 'dusk'; f.allies = [tansy]; });
+    await expect(page.locator('.tok.ally .tok-kw .wake')).toHaveCount(1);
+    await expect(page.locator('.tok.ally .tok-kw .wake.is-active')).toHaveCount(0);
   });
 }
