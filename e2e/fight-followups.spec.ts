@@ -95,7 +95,7 @@ for (const [width, height] of SIZES) {
     });
     await expect(page.locator('.ko-note')).toContainText('Knocked out last turn: Fennick');
     await expect(page.locator('.log-expand')).toContainText('★4');
-    await page.getByRole('button', { name: /^Expand log/ }).click();
+    await page.getByRole('button', { name: /^Log.*: expand$/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Combat log' });
     await expect(dialog).toBeVisible();
     const keys = dialog.getByRole('region', { name: 'Key events' }).locator('li');
@@ -114,7 +114,7 @@ for (const [width, height] of SIZES) {
     await start(page, width, height, ['tansy', 'sloe', 'pebble'], false, fight => {
       fight.log = ['Fight.', 'Magpie snatches the Pin Lance.', 'Bindweed grows.'];
     });
-    const open = page.getByRole('button', { name: 'Expand log, 2 key events' });
+    const open = page.getByRole('button', { name: 'Log, 2 key events: expand' });
     await expect(open).toContainText('Log');
     await expect(open).toContainText('★2');
     await open.click();
@@ -137,7 +137,7 @@ for (const [width, height] of SIZES) {
     await start(page, width, height, ['tansy', 'sloe', 'pebble']);
     await page.getByRole('button', { name: 'End turn' }).click();
     await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
-    await page.getByRole('button', { name: /^Expand log/ }).click();
+    await page.getByRole('button', { name: /^Log.*: expand$/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Combat log' });
     await expect(dialog).toBeVisible();
     // Escape closes only the dialog: it does not also fast-forward the turn.
@@ -145,7 +145,7 @@ for (const [width, height] of SIZES) {
     await expect(dialog).toHaveCount(0);
     await expect(page.locator('.turn-phase')).toHaveText(/Enemies acting/);
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
-    await page.getByRole('button', { name: /^Expand log/ }).click();
+    await page.getByRole('button', { name: /^Log.*: expand$/ }).click();
     // Space presses the focused Close button; it must not also fast-forward.
     await page.keyboard.press('Space');
     await expect(dialog).toHaveCount(0);

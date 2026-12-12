@@ -441,7 +441,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
-        <button type="button" className="btn small log-expand" aria-label={`Expand log${keyLines.length ? `, ${keyLines.length} key event${keyLines.length === 1 ? '' : 's'}` : ''}`} title="Open the full combat log" aria-haspopup="dialog" onClick={() => setLogFull(true)}>Log{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
+        <button type="button" className="btn small log-expand" aria-label={`Log${keyLines.length ? `, ${keyLines.length} key event${keyLines.length === 1 ? '' : 's'}` : ''}: expand`} title="Open the full combat log" aria-haspopup="dialog" onClick={() => setLogFull(true)}>Log{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
         <ol ref={logList}>
           {logLines.slice(-14).map((line, i) => (
             <li key={`${fight.log.length}-${i}`} className={`${event?.text === line ? 'current-event' : ''}${isKeyEvent(line) ? ' key-event' : ''}`.trim() || undefined}>{line}</li>
