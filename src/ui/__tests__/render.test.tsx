@@ -114,12 +114,13 @@ describe('screens render without errors', () => {
     expect(rest).not.toContain('At a rest stop Burdock heals');
     for (const html of [reward, rest]) expect(html).toContain('Health does not reset between fights.');
   });
-  it('shows only positive Sunken healing on the reward screen', () => {
+  it('reports capped Sunken healing and explains a zero gain at full health', () => {
     for (const healthRecovered of [8, 3, 0]) {
       const screen = { type: 'reward' as const, nodeId: 'x', choices: [], hazelnuts: 16, healthRecovered };
       expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).not.toContain('Burdock recovered');
       const html = renderToString(<RewardScreen screen={{ ...screen, sunkenHeal: healthRecovered }} onTake={noop} />);
       expect(html.includes(`Burdock recovered ${healthRecovered} health.`)).toBe(healthRecovered > 0);
+      expect(html.includes('Burdock is already at full health.')).toBe(healthRecovered === 0);
     }
   });
   it('clamps the incoming damage segment to current health', () => {
