@@ -68,11 +68,25 @@ const REST_NOTE = `heals Burdock ${REST_HEAL}`;
 
 // Per-stop lighting pools: [core, middle, edge] as colour/opacity.
 const LIGHT: Record<TimeOfDay, [string, number][]> = {
-  dawn: [['#ffd9a0', 0.6], ['#f2b8a0', 0.28], ['#f2b8a0', 0]],
+  dawn: [['#ffc7a6', 0.6], ['#f0a0a0', 0.3], ['#f0a0a0', 0]],
   day: [['#fff3c4', 0.7], ['#f4e3a1', 0.3], ['#f4e3a1', 0]],
-  dusk: [['#e88a50', 0.6], ['#8a4a72', 0.4], ['#5a3a5e', 0]],
+  dusk: [['#b88ae0', 0.55], ['#6a4a9a', 0.4], ['#4a3a7a', 0]],
   night: [['#0e1530', 0.75], ['#1b2550', 0.5], ['#1b2550', 0]],
 };
+
+/** A key glyph drawn with the node's own classes, so "Not yet", "Skipped" and the rest always match the map. */
+function KeyNode({ state }: { state: 'avail' | 'visited' | 'locked' | 'skipped' }) {
+  const cls = state === 'avail' ? 'can' : state === 'visited' ? 'visited' : state === 'locked' ? 'locked' : 'passed skipped';
+  return (
+    <svg className="key-node" viewBox="-26 -26 52 52" aria-hidden="true">
+      <g className={`key-glyph ${cls}`}>
+        {state === 'avail' && <circle r="27" className="avail-ring" />}
+        <circle r="21" className="node-disc" />
+        {state === 'visited' && <g transform="translate(15 15)" className="visited-mark"><circle r="7" /><path d="M-3.2 0 L-1 2.4 L3.4 -2.6" /></g>}
+      </g>
+    </svg>
+  );
+}
 
 export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; onChoose: (id: string) => void; readOnly?: boolean }) {
   const mapFrame = useRef<HTMLDivElement>(null);
@@ -229,10 +243,10 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             <section className="map-key-group" aria-label="Route status">
               <h4>Route status</h4>
               <ul>
-                <li><i className="swatch avail" aria-hidden="true" /> Open</li>
-                <li><i className="swatch visited" aria-hidden="true" /> Visited</li>
-                <li><i className="swatch locked" aria-hidden="true" /> Not yet</li>
-                {geo.wetland && <li className="key-skipped"><i className="swatch skipped" aria-hidden="true" /> Skipped</li>}
+                <li><KeyNode state="avail" /> Open</li>
+                <li><KeyNode state="visited" /> Visited</li>
+                <li><KeyNode state="locked" /> Not yet</li>
+                {geo.wetland && <li className="key-skipped"><KeyNode state="skipped" /> Skipped</li>}
               </ul>
             </section>
           </div>
