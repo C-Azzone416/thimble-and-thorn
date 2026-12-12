@@ -156,6 +156,31 @@ describe('Wildwood content', () => {
     expect(attribution(spores)).toMatchObject({ source: 'motherMorel', target: 'ally', motion: false });
     expect(turnSummary(before, after).map(line => line.text)).toContain('Mother Morel grows a Stalk');
   });
+  it.each([
+    { attacker: 'tansy', target: 'rear', damage: 2, front: 7, rear: 2 },
+    { attacker: 'hob', target: 'front', damage: 1, front: 6, rear: 4 },
+  ])('$attacker targets the $target by slot even with the full row reversed', ({ attacker, target, damage, front, rear }) => {
+    const before = fight();
+    before.foes = [
+      { ...foe('puffcap', 'understory', 'rear'), slot: 2 },
+      { ...foe('weasel', 'understory', 'middle'), slot: 1 },
+      { ...foe('shieldback', 'understory', 'front'), slot: 0 },
+    ];
+    before.allies = [createAlly(attacker, card(attacker), 'understory', 0)];
+    const after = endTurn(before);
+    expect(after.lastTurnEvents!.find(e => e.kind === 'strike')).toMatchObject({ source: attacker, target, amount: -damage });
+    expect(after.foes.find(f => f.uid === 'front')?.health).toBe(front);
+    expect(after.foes.find(f => f.uid === 'rear')?.health).toBe(rear);
+  });
+  it('Volley reaches Puffcap past a living Shieldback and an empty middle at Sunken hollow', () => {
+    const before = startFight({ deck: [], encounterId: 'sunkenHollow', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+    before.allies = [createAlly('tansy', card('tansy'), 'understory', 0)];
+    const rear = before.foes.find(f => f.slot === 2)!;
+    const after = endTurn(before);
+    expect(after.lastTurnEvents!.find(e => e.kind === 'strike')).toMatchObject({ source: 'tansy', target: rear.uid, amount: -2 });
+    expect(after.foes.find(f => f.slot === 0)).toMatchObject({ defId: 'shieldback', health: 7 });
+    expect(after.foes.find(f => f.uid === rear.uid)).toMatchObject({ defId: 'puffcap', health: 2 });
+  });
   it('Quill damages the rear enemy in its chosen row only', () => {
     let s = fight(['quill']);
     s.foes = [foe('weasel', 'floor', 'front'), foe('weasel', 'floor', 'rear'), foe('weasel', 'canopy')];
