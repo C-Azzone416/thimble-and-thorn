@@ -69,6 +69,13 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
       await activate(page.getByRole('button', { name: /Remove a card from your deck/ }));
       const removal = page.locator('.offer.deck-grid .card').nth(tansy);
       await inspect(removal, 'Volley');
+      if (mode === 'keyboard') {
+        await removal.getByRole('button', { name: 'Scurry' }).hover();
+        await expect(removal.getByRole('tooltip')).toHaveText(KEYWORD_HELP.scurry);
+        await expect(removal.getByRole('button', { name: 'Volley' })).toBeFocused();
+        await removal.locator('.card-action').hover();
+        await expect(removal.getByRole('tooltip')).toHaveText(KEYWORD_HELP.volley);
+      }
       await expectSave(page, bought);
       await activate(removal.getByRole('button', { name: /^Remove Tansy.*8 hazelnuts$/ }));
       await expect(page.getByRole('button', { name: 'Card already removed' })).toBeDisabled();
