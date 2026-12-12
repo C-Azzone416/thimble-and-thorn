@@ -43,7 +43,7 @@ it('shows home attack and equipped keywords on board allies', () => {
   fight.allies = [ally];
   let view!: ReturnType<typeof create>;
   act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
-  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health` });
+  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health. Keywords: Prickly, Pierce` });
   expect(token().findByProps({ className: 'atk' }).props.children).toBe(allyAttack(fight, ally));
   expect(token().findByProps({ 'aria-label': 'Home: +1 attack (included)' }).props.children).toBe('+1');
   expect(token().findAllByType('span').some(span => span.children.includes('Pierce'))).toBe(true);
@@ -73,6 +73,6 @@ it('reflects equip, rejected second gear, and snatch on the board', () => {
   fight.allies[0].health = 20; fight.allies[0].maxHealth = 20;
   fight = endTurn(fight); render();
   expect(view.root.findAllByProps({ className: 'gear-icon' })).toHaveLength(0);
-  expect(view.root.findByProps({ 'aria-label': "Magpie snatched Pin Lance. It's back in your deck." }).children.join('')).toContain('Snatched → deck');
+  expect(view.root.findByProps({ 'aria-label': "Magpie knocked the Pin Lance into your deck. Draw it to re-equip." }).children.join('')).toContain('Snatched → deck');
   act(() => view.unmount());
 });
