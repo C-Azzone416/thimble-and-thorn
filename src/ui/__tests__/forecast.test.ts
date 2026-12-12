@@ -67,6 +67,35 @@ describe('End turn forecast', () => {
     expect(damage).toBe(3);
   });
 
+  it.each([0, 1, 2])('keeps Morel’s regrowth alongside %i spore targets', count => {
+    let fight = startFight({
+      seed: 1, encounterId: 'morelsRing', time: 'day', burdockHealth: 24, burdockMax: 24,
+      deck: ['tansy', 'fennick'].map(defId => ({ uid: defId, defId, upgraded: false })),
+    });
+    fight.foes = fight.foes.filter(foe => foe.defId === 'motherMorel');
+    fight.turn = 3;
+    fight.enemyTurns = 2;
+    if (count >= 1) fight = play(fight, 'tansy', { layer: 'floor' });
+    if (count >= 2) fight = play(fight, 'fennick', { layer: 'roots' });
+    const intent = forecastTurn(fight).intents.get(fight.foes[0].uid)!;
+    expect(intent.text).toBe(count ? `Regrows · Spores ×${count}` : 'Regrows');
+    expect(intent.detail).toContain('Mother Morel grows a Stalk.');
+    expect(intent.detail.match(/spores hit/g) ?? []).toHaveLength(count);
+    if (count >= 1) expect(intent.detail).toContain('spores hit Tansy for 1');
+    if (count >= 2) expect(intent.detail).toContain('spores hit Fennick for 1');
+  });
+
+  it('keeps the countdown but does not claim a blocked Stalk will regrow', () => {
+    const fight = startFight({
+      seed: 1, encounterId: 'morelsRing', time: 'day', burdockHealth: 24, burdockMax: 24, deck: [],
+    });
+    const morel = fight.foes.find(foe => foe.defId === 'motherMorel')!;
+    fight.enemyTurns = 1;
+    expect(forecastTurn(fight).intents.get(morel.uid)?.text).toBe('Never strikes · Regrows in 2');
+    fight.enemyTurns = 2;
+    expect(forecastTurn(fight).intents.get(morel.uid)?.text).toBe('Never strikes');
+  });
+
   it.each([[150, 4], [534, 4], [947, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
     const run = botRun(newRun(seed), 2000, (before, after) => {
       const snapshot = structuredClone(before);

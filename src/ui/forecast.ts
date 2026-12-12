@@ -22,12 +22,15 @@ export function forecastTurn(fight: FightState) {
   for (const foe of fight.foes) {
     const def = enemyDef(foe.defId);
     const events = (after.lastTurnEvents ?? []).filter(e => e.source === foe.uid);
-    const hits = events.filter(e => e.kind === 'strike' || e.kind === 'spores' || e.kind === 'guard');
+    const effects = events.filter(e => e.kind === 'regrow' || e.kind === 'strike' || e.kind === 'spores' || e.kind === 'guard');
+    const hits = effects.filter(e => e.kind !== 'regrow');
     const first = hits[0];
     let text: string;
-    if (hits.length > 1) {
-      // Morel can hit several rows. Keep the full list in the description.
-      text = `Spores ×${hits.length}${events.some(e => e.kind === 'regrow') ? ' · Regrows' : ''}`;
+    if (effects.some(e => e.kind === 'regrow')) {
+      // Morel can regrow a Stalk even without a spore target.
+      text = hits.length ? `Regrows · Spores ×${hits.length}` : 'Regrows';
+    } else if (hits.length > 1) {
+      text = `Spores ×${hits.length}`;
     } else if (first?.target) {
       const action = first.kind === 'guard' ? 'Guard:' : first.kind === 'spores' ? 'Spores:' : 'Strikes';
       text = `${action} ${names.get(first.target) ?? 'ally'} · ${first.shown ?? 0}`;
@@ -37,14 +40,14 @@ export function forecastTurn(fight: FightState) {
       text = 'Snared';
     } else if (after.status === 'lost') {
       text = 'Fight ends first';
-    } else if (def.traits.includes('regrow')) {
+    } else if (def.traits.includes('regrow') && after.enemyTurns % REGROW_EVERY !== 0) {
       text = `Never strikes · Regrows in ${REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}`;
     } else {
       text = 'Never strikes';
     }
     intents.set(foe.uid, {
       text,
-      detail: hits.map(hit => hit.text).join(' ') || text,
+      detail: effects.map(effect => effect.text).join(' ') || text,
       targetsBurdock: hits.some(hit => hit.target === 'burdock'),
     });
   }
