@@ -14,6 +14,7 @@ import { HelpPanel } from './HelpPanel';
 import { TimeIcon } from './icons';
 import { FOE_HINTS } from './hints';
 import { attribution, playbackNumber, type Attribution } from './playback';
+import { isKeyEvent } from './hints';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
@@ -108,6 +109,13 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     if (!handSlots.current.cards.some(slot => slot.uid === card.uid)) handSlots.current.cards.push(card);
   }
   const [helpOpen, setHelpOpen] = useState(false);
+  const [logFull, setLogFull] = useState(false);
+  useEffect(() => {
+    if (!logFull) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setLogFull(false); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [logFull]);
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
@@ -181,6 +189,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const playing = locked && skipLabel !== 'Continue';
 
   const unspent = live && fight.hand.some(card => effectiveDef(card).cost <= fight.acorns) ? fight.acorns : 0;
+  const knockedOut = (fight.lastTurnEvents ?? []).filter(e => e.kind === 'knockout').map(e => e.text.replace(/ is knocked out\.$/, ''));
+  const logLines = fight.log.filter(line => line.trim());
+  const keyLines = logLines.filter(isKeyEvent);
   const handTarget = selection?.kind === 'hand' ? targetKindFor(fight.hand[selection.index]) : null;
   const wantsAlly = (selection?.kind === 'hand' && handTarget === 'ally') || selection?.kind === 'burdock';
   const burrowSelection = selection?.kind === 'hand' && handTarget === 'slot' && effectiveDef(fight.hand[selection.index]).keywords?.includes('burrow');
@@ -390,6 +401,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       </div>
 
       <div className="info-line" aria-live="polite">
+        {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
@@ -434,12 +446,28 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
         <summary>Combat log</summary>
+        <button type="button" className="btn small log-expand" aria-label="Expand log" title={`Expand the combat log${keyLines.length ? ` (${keyLines.length} key events)` : ''}`} onClick={() => setLogFull(true)}>⤢{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
         <ol ref={logList}>
-          {fight.log.filter(line => line.trim()).slice(-14).map((line, i) => (
-            <li key={`${fight.log.length}-${i}`} className={event?.text === line ? 'current-event' : undefined}>{line}</li>
+          {logLines.slice(-14).map((line, i) => (
+            <li key={`${fight.log.length}-${i}`} className={`${event?.text === line ? 'current-event' : ''}${isKeyEvent(line) ? ' key-event' : ''}`.trim() || undefined}>{line}</li>
           ))}
         </ol>
       </details>
+      {logFull && (
+        <div className="log-full" role="dialog" aria-label="Combat log">
+          <div className="log-full-head"><b>Combat log</b><button type="button" className="btn small" onClick={() => setLogFull(false)}>Close</button></div>
+          <div className="log-full-body">
+            <section aria-label="Key events">
+              <h3>Key events</h3>
+              {keyLines.length ? <ol>{keyLines.map((line, i) => <li key={i} className="key-event">{line}</li>)}</ol> : <p>Nothing yet: snatches, growth, magpies and knockouts are collected here.</p>}
+            </section>
+            <section aria-label="Everything">
+              <h3>Everything</h3>
+              <ol>{logLines.map((line, i) => <li key={i} className={isKeyEvent(line) ? 'key-event' : undefined}>{line}</li>)}</ol>
+            </section>
+          </div>
+        </div>
+      )}
         <div className="phone-turn-bar">
         {(playing || live) && <span className={`turn-phase ${playing ? 'is-enemies' : 'is-player'}`} role="status" aria-live="polite">
               <b>{playing ? 'Enemies acting…' : 'Your turn'}</b>

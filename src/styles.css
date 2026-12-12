@@ -855,7 +855,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (max-width: 767px) { .help-button { display: none; } }
 @media (min-width: 768px) {
   .phone-turn-bar { display: grid; grid-template-columns: auto auto; align-content: center; }
-  .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den { grid-column: 1 / -1; }
+  .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den, .phone-turn-bar .unspent-hint { grid-column: 1 / -1; text-align: center; }
 }
 .help-backdrop { zoom: calc(1 / var(--ui-scale, 1)); }
 
@@ -1183,3 +1183,18 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 @media (min-width: 641px) and (max-height: 680px) {
   .end-turn-hint:has(+ .unspent-hint) { display: none; }
 }
+
+/* Knockout cue and readable combat log (#81) */
+.ko-note { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; color: #fbe9d6; background: #7a2f22; border: 1px solid #c4564a; }
+.ko-note b { color: inherit; }
+.log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
+.log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
+.key-count { color: #ffd98a; font-weight: 400; }
+.log-expand { position: absolute; right: 4px; top: 0; z-index: 1; padding: 0 6px; font-size: .72rem; line-height: 1.4; }
+@media (max-width: 640px) { .log-expand { position: static; } }
+.log-full { position: fixed; z-index: 900; left: 50%; top: 50%; translate: -50% -50%; width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; padding: 12px 16px; border-radius: 10px; border: 1px solid #9a7a4c; background: #1b241d; color: var(--parchment); box-shadow: 0 10px 40px #000a; }
+.log-full-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.log-full-body { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; overflow: auto; font-size: .9rem; }
+.log-full h3 { margin: 0 0 4px; font-size: .95rem; }
+.log-full ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
+.log-full p { margin: 0; color: var(--muted); }
