@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { botRun } from '../src/game/bot';
 import { newRun, type RunState } from '../src/game/run';
 
 const key = 'thimble-and-thorn/run';
@@ -27,11 +28,17 @@ function trader(): RunState {
   };
   return run;
 }
+// Real, reachable end states from the bot, so the route, fights won and screen agree with the rules.
+function realEnd(type: 'victory' | 'defeat' | 'transition'): RunState {
+  const areas = type === 'victory' ? 'both' : 'hedge';
+  for (let seed = 1; seed < 400; seed++) {
+    const end = botRun(newRun(seed), 2000, undefined, undefined, undefined, areas);
+    if (end.screen.type === type) return end;
+  }
+  throw new Error(`no bot run ends in ${type}`);
+}
 function ending(type: 'victory' | 'defeat' | 'transition'): RunState {
-  const run = played();
-  run.screen = { type } as RunState['screen'];
-  if (type === 'defeat') { run.burdock.health = 0; run.fightsWon -= 1; } // the last fight in the route was lost
-  return run;
+  return realEnd(type);
 }
 
 async function show(page: Page, run: RunState) {
@@ -80,19 +87,25 @@ for (const [w, h] of sizes) {
 
     for (const type of ['victory', 'defeat', 'transition'] as const) {
       test(`${type} screen has a run summary and fits`, async ({ page }) => {
-        await show(page, ending(type));
+        const run = ending(type);
+        if (type === 'defeat') {
+          // defeat ends AT the lost fight, which is the route's last stop
+          const last = run.map.find((n) => n.id === run.path[run.path.length - 1])!;
+          expect(['fight', 'boss']).toContain(last.kind);
+        }
+        await show(page, run);
         await shot(page, type);
         await noScroll(page, 32);
         const summary = page.getByRole('list', { name: 'Run summary' });
         await expect(summary).toContainText('Fights won');
         await expect(summary).toContainText('Deck');
         await expect(summary).toContainText('Hazelnuts');
-        await expect(summary).toContainText('Route through The Hedge');
+        await expect(summary).toContainText(`Route through ${run.area}`);
       });
     }
 
     test('victory flourish never blocks Continue-style buttons', async ({ page }) => {
-      await show(page, ending('victory'));
+      await show(page, realEnd('victory'));
       await expect(page.locator('.leaf-fall')).toHaveAttribute('aria-hidden', 'true');
       expect(await page.locator('.leaf-fall').evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
       await page.getByRole('button', { name: 'New run' }).click({ trial: true });
@@ -102,6 +115,6 @@ for (const [w, h] of sizes) {
 
 test('reduced motion hides the flourish', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await show(page, ending('victory'));
+  await show(page, realEnd('victory'));
   await expect(page.locator('.leaf-fall')).toBeHidden();
 });
