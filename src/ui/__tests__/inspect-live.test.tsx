@@ -43,7 +43,7 @@ it('shows home attack and equipped keywords on board allies', () => {
   fight.allies = [ally];
   let view!: ReturnType<typeof create>;
   act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
-  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health` });
+  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health. Keywords: Prickly, Pierce` });
   expect(token().findByProps({ className: 'atk' }).props.children).toBe(allyAttack(fight, ally));
   expect(token().findByProps({ 'aria-label': 'Home: +1 attack (included)' }).props.children).toBe('+1');
   expect(token().findAllByType('span').some(span => span.children.includes('Pierce'))).toBe(true);

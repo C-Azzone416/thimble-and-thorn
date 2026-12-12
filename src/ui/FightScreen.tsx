@@ -607,6 +607,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
         const snatchLabel = snatch ? (enemy && match ? `${enemy} knocked the ${match[2]} into your deck. Draw it to re-equip.` : "Gear knocked into your deck. Draw it to re-equip.") : undefined;
         const kws = allyKeywords(ally);
+        // Every keyword, including any the token folds into a "+N" chip, reaches the accessible name.
+        const allyWords = [...kws.map(k => KEYWORD_NAMES[k]), ...(ally.guard > 0 ? ['Guard'] : [])];
         const selected = selection?.kind === 'ally' && selection.uid === ally.uid;
         return (
           <div key={`ally-${ally.uid}`} className="inspect-slot" onMouseEnter={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onMouseLeave={leave} onFocus={e => preview({ side: 'ally', uid: ally.uid }, e.currentTarget)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>
@@ -616,7 +618,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             data-uid={ally.uid}
             className={`tok${playbackClasses(attr, ally.uid, nudging)} ally c-${def.layer}${selected ? ' is-selected' : ''}${allyTargets.includes(ally.uid) || hostTargets.includes(ally.uid) ? ' is-target' : wantsAlly ? ' is-invalid' : ''}${rejected?.uid === ally.uid ? ` is-rejected r${rejected.n % 2}` : ''}${ally.uid === frontUid ? ' is-front' : ''}`}
             onClick={() => onAlly(ally)}
-            aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health`}
+            aria-label={`${def.name}, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health${allyWords.length ? `. Keywords: ${allyWords.join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}
@@ -655,7 +657,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             data-uid={foe.uid}
             className={`tok${playbackClasses(attr, foe.uid, nudging)}${event?.target === foe.uid && event.kind === 'advance' ? ' playback-advance' : ''} foe${def.boss ? ' boss' : ''}${selected ? ' is-selected' : ''}${foeTargets.includes(foe.uid) ? ' is-target' : wantsFoe ? ' is-invalid' : ''}${rejected?.uid === foe.uid ? ` is-rejected r${rejected.n % 2}` : ''}`}
             onClick={() => onFoe(foe)}
-            aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health`}
+            aria-label={`${def.name}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => t[0].toUpperCase() + t.slice(1)).join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}

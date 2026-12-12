@@ -1210,10 +1210,6 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 .card-inspect.is-compact .inspect-close { margin: 0 0 4px auto; }
 .card-inspect .snatch-note { color: #7a1f1f; }
 .tok-more { cursor: help; }
-.tok .tok-more[data-also]:hover::after, .tok:focus-visible .tok-more[data-also]::after {
-  content: 'Also: ' attr(data-also); position: absolute; z-index: 40; left: 0; right: 0; bottom: 100%; margin-bottom: 4px;
-  padding: 4px 6px; border-radius: 4px; background: #30291f; color: #fff8e8; font-size: .7rem; line-height: 1.25; white-space: normal; text-align: left; pointer-events: none;
-}
 .acorn-pool { font-size: 1.1rem; color: var(--parchment); }
 .acorn-pool b { font-size: 1.9rem; line-height: 1; color: #ffd36b; margin-left: 6px; }
 .acorn-pool .pip { width: 15px; height: 19px; }

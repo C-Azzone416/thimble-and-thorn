@@ -18,6 +18,22 @@ async function start(page: Page, width: number, height: number, setup: (fight: F
   await page.evaluate(() => document.fonts.ready);
 }
 
+/** Six allies and six foes; Tansy carries Pin Lance and a guard, so her keywords overflow her token. */
+const fullBoard = (fight: FightOf) => {
+  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
+  const ally = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health: number, base: number) =>
+    ({ uid, card: card(defId, `c-${uid}`), layer, slot, health, maxHealth: health, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: base, burrowed: null });
+  const allies = [ally('a0', 'tansy', 'canopy', 2, 2, 2), ally('a1', 'fennick', 'canopy', 1, 2, 1), ally('a2', 'sloe', 'understory', 2, 3, 3), ally('a3', 'hob', 'floor', 2, 4, 2), ally('a4', 'pebble', 'roots', 2, 6, 1), ally('a5', 'wick', 'roots', 1, 2, 2)];
+  allies[0].gear = card('pinLance', 'g0') as never;
+  allies[0].guard = 1;
+  fight.allies = allies as never;
+  const base = fight.foes[0];
+  const foe = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
+  fight.foes = [foe('f0', 'bindweed', 'canopy', 0), foe('f1', 'shieldback', 'understory', 0, 7), foe('f2', 'bindweed', 'understory', 1), foe('f3', 'bindweed', 'floor', 0), foe('f4', 'bindweed', 'roots', 0), foe('f5', 'bindweed', 'roots', 1)];
+  fight.hand = ['tansy', 'sloe'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
+  fight.acorns = 3;
+};
+
 const crowded = (fight: FightOf) => {
   const base = fight.foes[0];
   const foe = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
@@ -99,24 +115,56 @@ for (const [width, height] of SIZES) {
     if (shots) await page.screenshot({ path: `${shots}/costs-${width}x${height}.png` });
   });
 
-  test(`${width}x${height}: +N chip lists the hidden keywords on hover, and selecting the unit lists them in the info line`, async ({ page }) => {
-    await start(page, width, height, fight => {
-      crowded(fight);
-      fight.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
-      fight.acorns = 9;
-    });
-    await page.locator('.hand .card').filter({ hasText: 'Tansy' }).click();
-    await page.locator('.slot.is-open').first().click();
-    const chip = page.locator('.tok .tok-more[data-also]').first();
-    if (await chip.count()) {
-      const also = await chip.getAttribute('data-also');
-      expect(also).toBeTruthy();
-      await expect(chip).toHaveAttribute('title', `Also: ${also}`);
-      await expect(chip).toHaveAttribute('aria-label', `Also: ${also}`);
-    }
+  test(`${width}x${height}: +N chip is guaranteed here, lists hidden keywords on hover and focus, and the unit's name includes them`, async ({ page }) => {
+    await start(page, width, height, fullBoard);
+    const tok = page.locator('.tok:has(.tok-more[data-also])').first();
+    const chip = tok.locator('.tok-more[data-also]');
+    await expect(chip).toHaveCount(1);
+    const also = (await chip.getAttribute('data-also'))!;
+    expect(also.length).toBeGreaterThan(0);
+    await expect(chip).toHaveAttribute('title', `Also: ${also}`);
+    // Accessible name carries every keyword, hidden ones included.
+    const name = (await tok.getAttribute('aria-label'))!;
+    for (const word of also.split(', ')) expect(name).toContain(word);
+    for (const word of ['Scurry', 'Volley', 'Pierce', 'Guard']) expect(name).toContain(word);
+    // Hover on the chip opens the unit popover, which lists every keyword, hidden ones included.
+    const popover = page.locator('.card-inspect');
+    await chip.hover();
+    await page.waitForTimeout(500);
+    await expect(popover).toBeVisible();
+    for (const word of also.split(', ')) await expect(popover).toContainText(word);
+    if (shots) await page.screenshot({ path: `${shots}/chip-popover-${width}x${height}.png` });
+    // Keyboard focus shows it too.
+    await page.mouse.move(2, 2);
+    await expect(popover).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await tok.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(tok).toBeFocused();
+    await page.waitForTimeout(500);
+    for (const word of also.split(', ')) await expect(popover).toContainText(word);
     // Selecting a foe lists every trait in the info line.
     await page.locator('.tok.foe', { hasText: 'Shieldback' }).click();
     await expect(page.locator('.info-line')).toContainText('Braced');
+  });
+
+  test(`${width}x${height}: on a full 12-unit board the popover keeps its unit, header, info line and hand clear`, async ({ page }) => {
+    await start(page, width, height, fullBoard);
+    await expect(page.locator('.board .inspect-slot')).toHaveCount(12);
+    const units = page.locator('.board .inspect-slot');
+    for (let i = 0; i < 12; i++) {
+      await units.nth(i).hover();
+      await page.waitForTimeout(60);
+      const r = await page.evaluate((index) => {
+        const panel = document.querySelector('.card-inspect')!.getBoundingClientRect();
+        const hit = (el: Element) => { const b = el.getBoundingClientRect(); return panel.left < b.right - 1 && panel.right > b.left + 1 && panel.top < b.bottom - 1 && panel.bottom > b.top + 1; };
+        const anchor = document.querySelectorAll('.board .inspect-slot')[index];
+        return { index, anchor: hit(anchor), chrome: ['.fight-head', '.info-line', '.hand-bar'].filter(sel => hit(document.querySelector(sel)!)) };
+      }, i);
+      expect(r, JSON.stringify(r)).toEqual({ index: i, anchor: false, chrome: [] });
+      if (shots && i === 0) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/full-board-popover-${width}x${height}.png` }); }
+    }
   });
 }
 

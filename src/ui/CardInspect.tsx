@@ -17,10 +17,10 @@ type Rect = { left: number; top: number; right: number; bottom: number };
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 /**
- * The top-left of a width x height panel that overlaps the obstacles least (then sits closest
+ * The top-left of a width x height panel that overlaps the least (units, then weightier header/info line/hand) (then sits closest
  * to the anchor). The anchor itself counts as an obstacle, so the panel never hides what it describes.
  */
-export function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, obstacles: Rect[], anchor: Rect): { left: number; top: number } {
+export function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, units: Rect[], chrome: Rect[], anchor: Rect): { left: number; top: number } {
   const ax = (anchor.left + anchor.right) / 2, ay = (anchor.top + anchor.bottom) / 2;
   const maxLeft = Math.max(gap, vw - width - gap), maxTop = Math.max(gap, vh - height - gap);
   const step = 12;
@@ -28,7 +28,9 @@ export function bestPlacement(width: number, height: number, vw: number, vh: num
   const consider = (left: number, top: number) => {
     const rect = { left, top, right: left + width, bottom: top + height };
     let score = 0;
-    for (const o of obstacles) score += overlap(rect, o);
+    // Other units may be covered if there is no room; the header, info line and hand much less so.
+    for (const o of units) score += overlap(rect, o);
+    for (const o of chrome) score += overlap(rect, o) * 20;
     score += overlap(rect, anchor) * 100;
     score = score * 1000 + Math.hypot(left + width / 2 - ax, top + height / 2 - ay);
     if (score < best.score) best = { left, top, score };
@@ -61,10 +63,10 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
       const gap = 8;
       // Find the spot with the least overlap with anything the player is reading: every unit
       // on the board (stats included), the header (acorns, den), the info line and the hand.
-      const obstacles = Array.from(document.querySelectorAll<HTMLElement>('.board .inspect-slot, .board .shield-tag, .fight-head, .info-line, .hand-bar'))
-        .map(el => el.getBoundingClientRect())
-        .filter(r => r.width > 0 && r.height > 0);
-      const best = bestPlacement(box.width, box.height, window.innerWidth, window.innerHeight, gap, obstacles, anchor);
+      const rects = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+      const units = rects('.board .inspect-slot, .board .shield-tag');
+      const chrome = rects('.fight-head, .info-line, .hand-bar');
+      const best = bestPlacement(box.width, box.height, window.innerWidth, window.innerHeight, gap, units, chrome, anchor);
       setPosition({ ...best, visibility: 'visible', maxHeight: Math.max(120, window.innerHeight - 2 * gap) });
     };
     place();
@@ -89,6 +91,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         <strong>Now: attack {ally ? allyAttack(fight, ally) : foe?.attack} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
         {snatch && <p className="snatch-note"><b>Snatched:</b> {snatch.text.replace(/\.$/, '')}. The gear is back in your deck; draw it to re-equip.</p>}
         {ally && <p>Gear: {ally.gear ? `${effectiveDef(ally.gear).name} (1/1 slot)` : "none (0/1 slot)"}</p>}
+        {ally && ally.guard > 0 && <p><b>Guard:</b> turns aside the next hit.</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}
         {enemy && FOE_HINTS[enemy.id] && <p className="foe-hint"><b>{FOE_HINTS[enemy.id]}</b></p>}
