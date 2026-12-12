@@ -12,6 +12,34 @@ import { CardView } from './CardView';
 export type InspectUnit = { side: 'ally' | 'foe'; uid: string };
 export interface InspectState { unit: InspectUnit; anchor: HTMLElement; pinned: boolean }
 
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+/**
+ * The top-left of a width x height panel that overlaps the least (units, then weightier header/info line/hand) (then sits closest
+ * to the anchor). The anchor itself counts as an obstacle, so the panel never hides what it describes.
+ */
+export function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, units: Rect[], chrome: Rect[], anchor: Rect): { left: number; top: number } {
+  const ax = (anchor.left + anchor.right) / 2, ay = (anchor.top + anchor.bottom) / 2;
+  const maxLeft = Math.max(gap, vw - width - gap), maxTop = Math.max(gap, vh - height - gap);
+  const step = 12;
+  let best = { left: gap, top: gap, score: Infinity };
+  const consider = (left: number, top: number) => {
+    const rect = { left, top, right: left + width, bottom: top + height };
+    let score = 0;
+    // Other units may be covered if there is no room; the header, info line and hand much less so.
+    for (const o of units) score += overlap(rect, o);
+    for (const o of chrome) score += overlap(rect, o) * 20;
+    score += overlap(rect, anchor) * 100;
+    score = score * 1000 + Math.hypot(left + width / 2 - ax, top + height / 2 - ay);
+    if (score < best.score) best = { left, top, score };
+  };
+  for (let top = gap; top <= maxTop; top += step) for (let left = gap; left <= maxLeft; left += step) consider(left, top);
+  consider(maxLeft, maxTop);
+  return { left: best.left, top: best.top };
+}
+
 export function CardInspect({ inspect, fight, close }: { inspect: InspectState; fight: FightState; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   const ally = inspect.unit.side === 'ally' ? fight.allies.find(a => a.uid === inspect.unit.uid) : undefined;
@@ -33,30 +61,25 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
       const anchor = inspect.anchor.getBoundingClientRect();
       const box = panel.current.getBoundingClientRect();
       const gap = 8;
-      let left = inspect.unit.side === 'foe' ? anchor.left - box.width - gap : anchor.right + gap;
-      // Never cover the info line or the hand: the panel stays within the board's bottom edge.
-      const boardBottom = document.querySelector('.board-wrap')?.getBoundingClientRect().bottom ?? window.innerHeight;
-      const limit = Math.min(window.innerHeight, Math.max(boardBottom, anchor.bottom)) - gap;
-      const maxHeight = Math.max(120, limit - gap);
-      const height = Math.min(box.height, maxHeight);
-      let top = Math.max(gap, Math.min(anchor.top, limit - height));
-      if (left + box.width > window.innerWidth - gap) left = anchor.left - box.width - gap;
-      if (left < gap && anchor.right + gap + box.width <= window.innerWidth - gap) left = anchor.right + gap;
-      if (left < gap) {
-        left = Math.max(gap, Math.min(anchor.left, window.innerWidth - box.width - gap));
-        top = anchor.bottom + gap + height <= limit ? anchor.bottom + gap : Math.max(gap, anchor.top - height - gap);
-      }
-      setPosition({ left, top, visibility: 'visible', maxHeight });
+      // Find the spot with the least overlap with anything the player is reading: every unit
+      // on the board (stats included), the header (acorns, den), the info line and the hand.
+      const rects = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
+      const units = rects('.board .inspect-slot, .board .shield-tag');
+      const chrome = rects('.fight-head, .info-line, .hand-bar');
+      const best = bestPlacement(box.width, box.height, window.innerWidth, window.innerHeight, gap, units, chrome, anchor);
+      setPosition({ ...best, visibility: 'visible', maxHeight: Math.max(120, window.innerHeight - 2 * gap) });
     };
     place();
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [inspect]);
+  const snatch = ally ? fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid) : undefined;
+  const compact = typeof window !== 'undefined' && window.innerHeight < 800;
   const enemy = foe ? enemyDef(foe.defId) : undefined;
   if (!ally && !foe) return null;
   return createPortal(
-    <div ref={panel} className={`card-inspect${inspect.pinned ? ' is-pinned' : ''}`} style={position} role="region" aria-label="Unit preview">
+    <div ref={panel} className={`card-inspect${inspect.pinned ? ' is-pinned' : ''}${compact ? ' is-compact' : ''}`} style={position} role="region" aria-label="Unit preview">
       {inspect.pinned && <button type="button" className="inspect-close" onClick={close}>Close</button>}
       {ally ? <CardView card={ally.card} size="large" /> : enemy && <div className="inspect-enemy-card">
         <strong>{enemy.name}</strong><small>{enemy.species}</small>
@@ -64,8 +87,11 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         <p>{enemy.text}</p>
       </div>}
       <div className="inspect-details">
+        <p className="inspect-title"><b>{ally ? effectiveDef(ally.card).name : enemy?.name}</b>: {ally ? effectiveDef(ally.card).text : enemy?.text}</p>
         <strong>Now: attack {ally ? allyAttack(fight, ally) : foe?.attack} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
+        {snatch && <p className="snatch-note"><b>Snatched:</b> {snatch.text.replace(/\.$/, '')}. The gear is back in your deck; draw it to re-equip.</p>}
         {ally && <p>Gear: {ally.gear ? `${effectiveDef(ally.gear).name} (1/1 slot)` : "none (0/1 slot)"}</p>}
+        {ally && ally.guard > 0 && <p><b>Guard:</b> turns aside the next hit.</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}
         {enemy && FOE_HINTS[enemy.id] && <p className="foe-hint"><b>{FOE_HINTS[enemy.id]}</b></p>}
