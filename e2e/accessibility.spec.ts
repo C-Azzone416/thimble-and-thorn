@@ -16,8 +16,8 @@ function opening() {
   return battle;
 }
 
-async function resume(page: Page, height: number, run: RunState) {
-  await page.setViewportSize({ width: 1280, height });
+async function resume(page: Page, height: number, run: RunState, width = 1280) {
+  await page.setViewportSize({ width, height });
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: saveKey, run });
   await page.reload();
@@ -135,3 +135,45 @@ test('keyboard targeting announces every destination, enemy intent and gear elig
   await expect(page.locator('.info-line')).toContainText('already carries gear');
   await expect(page.locator('.hand .card.is-selected')).toContainText('Thimble Helm');
 });
+
+for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
+  test(`${width}×${height}: Deck and a long log fit when opened from a scaled fight`, async ({ page }) => {
+    const run = opening();
+    run.fight!.log = Array.from({ length: 40 }, (_, i) => `Tansy strikes Bindweed for ${i + 1}.`);
+    await resume(page, height, run, width);
+
+    const opener = page.getByRole('button', { name: /^Deck / });
+    await opener.click();
+    const deck = page.getByRole('dialog', { name: 'Your deck' });
+    const close = deck.getByRole('button', { name: 'Close' });
+    await expect(close).toBeFocused();
+    await expect(close).toBeInViewport({ ratio: 0.99 });
+    await expect(deck.getByRole('heading')).toBeInViewport({ ratio: 0.99 });
+    await expect(deck.locator('.card')).toHaveCount(run.deck.length);
+    const fits = () => deck.evaluate(panel =>
+      panel.scrollLeft === 0 && panel.scrollWidth <= panel.clientWidth + 1 &&
+      [...panel.querySelectorAll('.overlay-head, .card')].every(el => {
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.left >= -1 && box.right <= window.innerWidth + 1;
+      }));
+    expect(await fits()).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    await expect(deck.locator('.card-keyword').last()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    expect(await fits()).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+
+    const expand = page.getByRole('button', { name: /^Log.*: expand$/ });
+    await expand.click();
+    const log = page.getByRole('dialog', { name: 'Combat log' });
+    await expect(log).toBeInViewport({ ratio: 0.99 });
+    const body = log.locator('.log-full-body');
+    await body.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await expect(body.locator('li').last()).toBeInViewport({ ratio: 0.99 });
+    await expect(log.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Escape');
+    await expect(expand).toBeFocused();
+  });
+}
