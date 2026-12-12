@@ -4,6 +4,7 @@ import { ACORNS_PER_TURN } from '../game/fight';
 import { POUCH_OFFER, POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardView } from './CardView';
+import { Modal } from './Modal';
 
 type Of<T extends Screen['type']> = Extract<Screen, { type: T }>;
 
@@ -143,16 +144,16 @@ export function DeckOverlay({ deck, onClose }: { deck: CardInstance[]; onClose: 
     return da.kind.localeCompare(db.kind) || da.cost - db.cost || da.name.localeCompare(db.name);
   });
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="Your deck" onClick={onClose}>
-      <div className="overlay-panel" onClick={(e) => e.stopPropagation()}>
+    <Modal className="overlay" label="Your deck" onClose={onClose} dismissOutside>
+      <div className="overlay-panel">
         <div className="overlay-head">
           <h2>Your deck · {deck.length} cards</h2>
-          <button type="button" className="btn" onClick={onClose} autoFocus>Close</button>
+          <button type="button" className="btn" onClick={onClose}>Close</button>
         </div>
         <div className="deck-grid">
           {sorted.map((card) => <CardView key={card.uid} card={card} />)}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

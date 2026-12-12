@@ -134,7 +134,7 @@ export function App() {
           Burdock <b>{screen.type === 'fight' ? (shownFight?.burdock.health ?? run.burdock.health) : run.burdock.health}</b>/{run.burdock.maxHealth}
         </span>
         <span className="stat-pill" title="Hazelnuts are spent at traders.">Hazelnuts <b>{run.hazelnuts}</b></span>
-        <button type="button" className="stat-pill as-button" onClick={() => setShowDeck(true)}>
+        <button type="button" className="stat-pill as-button" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setShowDeck(true); }}>
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
@@ -303,7 +303,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
       <RunSummary run={run} />
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
-        <button type="button" className="btn" onClick={onViewDeck}>View deck</button>
+        <button type="button" className="btn" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); onViewDeck(); }}>View deck</button>
         <button type="button" className="btn primary" onClick={onAgain}>New run</button>
         <button type="button" className="btn" onClick={onMenu}>Back to the start</button>
       </div>

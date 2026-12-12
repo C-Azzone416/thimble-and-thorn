@@ -2,6 +2,7 @@ import { act, create } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
 import { allyAttack, createAlly, playCard, endTurn } from '../../game/fight';
 import { chooseNode, newRun, nextChoices } from '../../game/run';
+import { LAYER_NAMES } from '../../game/types';
 import { FightScreen } from '../FightScreen';
 
 vi.mock('react-dom', () => ({ createPortal: (node: unknown) => node }));
@@ -16,7 +17,7 @@ it('updates a pinned preview from the current fight and closes when its unit lea
   let view!: ReturnType<typeof create>;
   const action = vi.fn();
   act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={action} />, { createNodeMock: () => null }); });
-  act(() => view.root.findByProps({ 'aria-label': 'Inspect Hob' }).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
+  act(() => view.root.findByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
   expect(JSON.stringify(view.toJSON())).toContain('none (0/1 slot)');
   const next = structuredClone(fight);
   next.allies[0].health = 1;
@@ -43,7 +44,7 @@ it('shows home attack and equipped keywords on board allies', () => {
   fight.allies = [ally];
   let view!: ReturnType<typeof create>;
   act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={vi.fn()} />); });
-  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health. Keywords: Prickly, Pierce` });
+  const token = () => view.root.findByProps({ 'aria-label': `Hob, ${LAYER_NAMES[ally.layer]}, front, ${allyAttack(fight, ally)} attack, ${ally.health} of ${ally.maxHealth} health, carrying Pin Lance. Keywords: Prickly, Pierce` });
   expect(token().findByProps({ className: 'atk' }).props.children).toBe(allyAttack(fight, ally));
   expect(token().findByProps({ 'aria-label': 'Home: +1 attack (included)' }).props.children).toBe('+1');
   expect(token().findAllByType('span').some(span => span.children.includes('Pierce'))).toBe(true);
