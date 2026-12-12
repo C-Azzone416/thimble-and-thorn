@@ -75,7 +75,7 @@ interface TraderProps {
 export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderProps) {
   const [removing, setRemoving] = useState(false);
   return (
-    <section className="stop">
+    <section className="stop trader">
       <span className="eyebrow">Trader</span>
       <h2>A vole with a barrow of odds and ends</h2>
       <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts. Remove a card permanently from your deck to draw your other cards more often.</p>
@@ -105,7 +105,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                   <span className="species">Run upgrade</span>
                   <span className="text">+1 acorn every turn for the rest of the run ({ACORNS_PER_TURN + 1} instead of {ACORNS_PER_TURN}).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
                 </span>
-                <span className="card-note">🌰 {item.price} hazelnuts</span>
+                <span className="card-note">{item.sold || run.acornPouch ? 'Owned' : `🌰 ${item.price} hazelnuts`}</span>
               </button>
             ))}
           </div>
@@ -116,7 +116,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
               disabled={screen.removed || run.hazelnuts < REMOVE_PRICE || run.deck.length <= 5}
               onClick={() => setRemoving(true)}
             >
-              {screen.removed ? 'Card already removed' : `Remove a card (🌰 ${REMOVE_PRICE} hazelnuts)`}
+              {screen.removed ? 'Card already removed' : `Remove a card from your deck (🌰 ${REMOVE_PRICE} hazelnuts)`}
             </button>
             <button type="button" className="btn primary" onClick={onLeave}>Move on</button>
           </div>

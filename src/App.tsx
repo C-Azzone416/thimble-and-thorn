@@ -26,6 +26,7 @@ import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
+import { RunSummary } from './ui/RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackEntry, FeedbackMenuButton, FeedbackNotice } from './feedback/Feedback';
 
@@ -178,6 +179,7 @@ export function App() {
             <span className="eyebrow">The Hedge is safe!</span>
             <h2>Into the Wildwood</h2>
             <p className="stop-lede">Glint flees the hedge. The journey continues.</p>
+            <RunSummary run={run} />
             <p>{wildwoodHealAmount(run) > 0 ? `Burdock rests before the deep woods: ${run.burdock.health} → ${run.burdock.health + wildwoodHealAmount(run)} health (+${wildwoodHealAmount(run)})` : 'Burdock is rested and ready.'}</p>
             <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterWildwood)}>Continue</button></div>
           </section>
@@ -263,6 +265,14 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           </label>
           <FeedbackMenuButton />
         </div>
+      </div>
+      <div className="title-art">
+        <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
+        <div className="title-fan">
+          {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
+        </div>
+      </div>
+      <section className="title-rules" aria-label="How to play">
         <ul className="how">
           <li><b>Rows are forest layers.</b> Each row has a front, middle and back spot. Place a creature anywhere; it gets +1 attack in its home layer.</li>
           <li><b>The front takes the hits.</b> Enemies strike whoever stands at the front of their row, so put tough creatures up front.</li>
@@ -273,13 +283,7 @@ function TitleScreen({ saved, onContinue, onStart }: { saved: RunState | null; o
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
         </ul>
         <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>
-      </div>
-      <div className="title-art">
-        <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
-        <div className="title-fan">
-          {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
-        </div>
-      </div>
+      </section>
     </main>
   );
 }
@@ -292,14 +296,15 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   const defeat = foe && location ? `Felled by ${enemyDef(foe.defId).name} at ${location}, turn ${fight!.turn}.` : 'Burdock fell in battle.';
   const area = areaFor(run);
   return (
-    <section className="stop end">
+    <section className={`stop end${won ? ' is-victory' : ''}`}>
+      {won && <div className="leaf-fall" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>}
       <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
       <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
       {won && <p className="victory-support">{area.victoryText}</p>}
       <p className="stop-lede">
         {won ? (run.area === 'The Hedge' ? 'More of the forest is still to come.' : 'Burdock and friends have saved the forest.') : defeat}
       </p>
-      <p>{run.area === 'The Hedge' ? 'Route: 3 fights and Glint' : run.startArea === 'wildwood' ? 'Route: The Wildwood' : 'Route: The Hedge and the Wildwood'} · Deck: {run.deck.length} cards · Hazelnuts: {run.hazelnuts}</p>
+      <RunSummary run={run} />
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
       <div className="stop-actions">
         <button type="button" className="btn" onClick={onViewDeck}>View deck</button>

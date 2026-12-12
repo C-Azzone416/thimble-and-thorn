@@ -37,7 +37,7 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
       }), `${name} intent fits`).toBe(true);
     }
     await expect(page.getByRole('button', { name: /^Puffcap,/ }).locator('.intent')).toHaveText('Spores: Burdock · 1');
-    await expect(page.locator('.threat')).toHaveText('−3 next turn');
+    await expect(page.locator('.threat')).toHaveText('−3 incoming');
     const morel = page.getByRole('button', { name: /^Mother Morel,/ });
     await expect(morel.locator('.intent')).toContainText('Regrows in 2');
     const overlaps = await morel.evaluate(token => {
