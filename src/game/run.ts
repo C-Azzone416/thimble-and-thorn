@@ -18,7 +18,8 @@ export function loadRun(raw: string): RunState | null {
     if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
     if (run.screen.type === 'map' && !nextChoices(run).length) return null;
     if (run.screen.type === 'fight' && (run.fight?.status !== 'player' || !run.fight.burdock ||
-      !Array.isArray(run.fight.foes) || !Array.isArray(run.fight.hand) || !Array.isArray(run.fight.allies))) return null;
+      !Array.isArray(run.fight.foes) || !Array.isArray(run.fight.hand) || !Array.isArray(run.fight.allies) ||
+      !Array.isArray(run.fight.drawPile) || !Array.isArray(run.fight.discard) || !Array.isArray(run.fight.log))) return null;
     if ((run.screen.type === 'reward' || run.screen.type === 'lostFound') && !Array.isArray(run.screen.choices)) return null;
     run.acornPouch ??= false;
     if (run.screen.type === 'trader') {
