@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { chooseNode, loadRun, newRun, newWildwoodRun } from '../../game/run';
 import { commitCheckpoint, readCheckpoint } from '../useRunSave';
+import legacyWildwood from '../../game/__tests__/wildwood-9953517-save.json';
 
 const key = 'run';
 beforeEach(() => {
@@ -54,4 +55,33 @@ it('declines missing boards and broken map links without modifying storage', () 
     expect(readCheckpoint(key)).toEqual({ raw, run: null });
     expect(localStorage.getItem(key)).toBe(raw);
   }
+});
+
+it('declines fight saves with missing or malformed piles or log, keeping the original bytes', () => {
+  const fight = chooseNode(newRun(42), 'c0r0');
+  for (const field of ['discard', 'drawPile', 'log'] as const) {
+    for (const value of [undefined, null, {}, 'cards', 3]) {
+      const damaged = JSON.parse(JSON.stringify(fight));
+      if (value === undefined) delete damaged.fight[field];
+      else damaged.fight[field] = value;
+      const raw = JSON.stringify(damaged);
+      localStorage.setItem(key, raw);
+      expect(readCheckpoint(key), `${field} = ${String(value)}`).toEqual({ raw, run: null });
+      expect(localStorage.getItem(key)).toBe(raw);
+    }
+  }
+});
+
+it('still resumes valid current and legacy fight saves, and legacy map saves', () => {
+  const fight = chooseNode(newRun(42), 'c0r0');
+  expect(fight.fight!.discard).toEqual([]);
+  // Current saves carry a revision; legacy saves predate it. Both resume unchanged.
+  localStorage.setItem(key, JSON.stringify({ ...fight, saveRevision: 'r1' }));
+  expect(readCheckpoint(key).run).toEqual(fight);
+  const legacy = JSON.stringify(fight);
+  localStorage.setItem(key, legacy);
+  expect(readCheckpoint(key)).toEqual({ raw: legacy, run: fight });
+  const map = JSON.stringify(legacyWildwood);
+  localStorage.setItem(key, map);
+  expect(readCheckpoint(key).run).not.toBeNull();
 });
