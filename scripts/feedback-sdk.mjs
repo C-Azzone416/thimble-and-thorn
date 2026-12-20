@@ -3,19 +3,20 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isolatedGitEnv } from './git-environment.mjs';
 
 export const SDK_ENV = 'THIMBLE_FEEDBACK_SDK';
+// The pin (identity and hashes) lives beside the package, never in this repository.
+export const PIN_ENV = 'THIMBLE_FEEDBACK_PIN';
 const virtual = 'virtual:thimble-feedback-sdk';
 const resolved = '\0' + virtual;
-const pinPath = join(dirname(fileURLToPath(import.meta.url)), 'feedback-pin.json');
 export const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const safePath = value => typeof value === 'string' && value.length > 0 &&
   /^[A-Za-z0-9._/-]+$/.test(value) && !isAbsolute(value) &&
   value.split('/').every(part => part && part !== '.' && part !== '..');
 
-export function readPin(path = pinPath) {
+export function readPin(path) {
+  if (typeof path !== 'string' || !isAbsolute(path)) throw new Error(`${PIN_ENV} must be an absolute path to an out-of-tree pin`);
   const pin = JSON.parse(readFileSync(path, 'utf8'));
   if (!pin || typeof pin.package !== 'string' || !pin.package || typeof pin.version !== 'string' ||
       !pin.version || typeof pin.tag !== 'string' || !pin.tag || !/^[a-f0-9]{40}$/.test(pin.commit) ||
@@ -85,9 +86,9 @@ export function verifyDirectory(directory, pin) {
 }
 
 export function publicMarkers(text) {
-  return [/framebriar/i, /azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
+  return [/azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
     /createPlaytestAccess/, /supportedPlaytestOrigin/, /createDurableFeedback/, /prepareLocalFeedback/, /playtest-access/i,
-    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/].filter(pattern => pattern.test(text));
+    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/, /THIMBLE_FEEDBACK_PIN/].filter(pattern => pattern.test(text));
 }
 
 export function scanPublicOutput(directory) {
@@ -100,8 +101,11 @@ export function scanPublicOutput(directory) {
   }
 }
 
-export function feedbackSdkPlugin({ env = process.env, manifest = pinPath, cwd = process.cwd() } = {}) {
+export function feedbackSdkPlugin({ env = process.env, manifest = env[PIN_ENV], cwd = process.cwd() } = {}) {
   const requested = Object.hasOwn(env, SDK_ENV);
+  if (requested && typeof manifest === 'string' && isAbsolute(manifest) && contains(realpathSync.native(cwd), resolve(manifest))) {
+    throw new Error('The SDK pin must stay outside the worktree');
+  }
   const pin = requested ? readPin(manifest) : null;
   const root = requested ? verifyDirectory(env[SDK_ENV], pin) : null;
   if (root) outsideGit(root, cwd);

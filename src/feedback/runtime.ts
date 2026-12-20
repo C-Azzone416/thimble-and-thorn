@@ -3,14 +3,16 @@ import { APPROVED_BINDING, type Binding } from './binding';
 import { reviewedNotes, type Context } from './report';
 
 // Local contracts describe only the calls the game makes, not SDK implementation/types.
+// Fields the game reads after leaving; other fields are ignored.
+type LeaveOutcome = { readonly forgotten: boolean; readonly revoked: boolean | null };
 export interface AccessView { state: string; connected: boolean; canCapture: boolean; notice: string | null }
 interface Access {
   endpoint: string;
   status(): AccessView;
   subscribe(fn: () => void): () => void;
   start(): Promise<unknown>; stop(): void; dispose(): void;
-  connect(invitation: string): Promise<boolean>;
-  disconnect(): Promise<{ forgotten: boolean; revoked: boolean | null }>;
+  connect(code: string): Promise<boolean>;
+  disconnect(): Promise<LeaveOutcome>;
   enrollmentState(): Promise<{ enrollmentRef: string | null }>;
 }
 interface Outbox {

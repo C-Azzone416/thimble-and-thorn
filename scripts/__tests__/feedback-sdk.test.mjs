@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { digest, feedbackSdkPlugin, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
+import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
 import { checkFeedbackReport } from '../check-feedback-report.mjs';
 import { isolatedGitEnv } from '../git-environment.mjs';
 
@@ -28,12 +28,16 @@ function fixture() {
   const plugin = () => feedbackSdkPlugin({ env: { [SDK_ENV]: root }, manifest, cwd: app });
   return { root, app, pin, manifest, plugin };
 }
-test('production pin contains identity/hashes only and minimal closure', () => {
-  const pin = readPin();
-  assert.equal(pin.version, '0.10.0'); assert.equal(pin.tag, 'v0.10.0');
-  assert.equal(pin.commit, '72af7f8aa7a8e3b9333b9b673828acccaed47c90');
-  assert.equal(Object.keys(pin.files).length, 11);
-  for (const path of Object.keys(pin.files)) assert.doesNotMatch(path, /telemetry|capture|replay|settings/);
+test('no pin is committed; an SDK selection needs an absolute out-of-tree pin', () => {
+  assert.equal(existsSync(new URL('../feedback-pin.json', import.meta.url)), false);
+  const { root, app, manifest } = fixture();
+  assert.throws(() => readPin(), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => readPin('pin.json'), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root }, cwd: app }), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: 'relative.json' }, cwd: app }), /THIMBLE_FEEDBACK_PIN/);
+  const inside = join(app, 'pin.json'); writeFileSync(inside, readFileSync(manifest));
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: inside }, cwd: app }), /outside the worktree/);
+  assert.equal(feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: manifest }, cwd: app }).config().build.outDir, 'dist-private');
 });
 test('unset SDK exports null and missing/empty/relative selections throw', () => {
   const plugin = feedbackSdkPlugin({ env: {} });
@@ -75,7 +79,7 @@ test('post-generate guard checks JS, HTML, binary assets and maps', () => {
   const guard = feedbackSdkPlugin({ env: {} }).generateBundle.handler;
   const context = { error(message) { throw new Error(message); } };
   assert.deepEqual(publicMarkers('normal public game output'), []);
-  for (const source of ['Framebriar', 'createPlaytestAccess', '/v1/reports', 'example.azurewebsites.net']) {
+  for (const source of ['THIMBLE_FEEDBACK_PIN', 'createPlaytestAccess', '/v1/reports', 'example.azurewebsites.net']) {
     for (const asset of [{ type: 'asset', source }, { type: 'asset', source: Buffer.from(source) },
       { type: 'chunk', code: source }, { type: 'chunk', code: 'safe', map: { sourcesContent: [source] } }]) {
       assert.throws(() => guard.call(context, {}, { item: { ...asset, fileName: 'synthetic' } }), /Private SDK marker/);
@@ -86,7 +90,7 @@ test('disk scan catches copied assets outside Rollup output', () => {
   const { app } = fixture();
   const output = join(app, 'output'); mkdirSync(output);
   writeFileSync(join(output, 'copied.txt'), 'ordinary public asset'); scanPublicOutput(output);
-  writeFileSync(join(output, 'copied.txt'), 'Framebriar');
+  writeFileSync(join(output, 'copied.txt'), 'createDurableFeedback');
   assert.throws(() => scanPublicOutput(output), /Private SDK marker/);
 });
 
@@ -192,7 +196,7 @@ test('upload guard rejects private output and SDK markers in reports', () => {
   checkFeedbackReport(app);
   const report = join(app, 'playwright-report'); mkdirSync(report);
   writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>'); checkFeedbackReport(app);
-  writeFileSync(join(report, 'index.html'), '<p>Framebriar</p>');
+  writeFileSync(join(report, 'index.html'), '<p>prepareLocalFeedback</p>');
   assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
   writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>');
   mkdirSync(join(app, 'dist-private'));
