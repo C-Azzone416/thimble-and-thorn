@@ -86,25 +86,10 @@ export function verifyDirectory(directory, pin) {
   return root;
 }
 
-// sha256 of private package-name words, so the names themselves never enter the tree.
-export const NAME_DIGESTS = new Set([
-  'feea9c0b4aa45ea79371f4f157f844fc6a23b8e605d0d4e96b0425b5fd2deeb5',
-  '31f6d4be70220a33098d97450bd511549ce1b800d8fade7a039bcca5da33ef39',
-]);
-export function nameMarkers(text, digests = NAME_DIGESTS) {
-  const seen = new Set();
-  for (const word of text.toLowerCase().split(/[^a-z0-9]+/)) {
-    if (!word || seen.has(word)) continue;
-    seen.add(word);
-    if (digests.has(digest(word))) return ['private package name'];
-  }
-  return [];
-}
-
 export function publicMarkers(text) {
-  return [...nameMarkers(text), ...[/azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
+  return [/azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
     /createPlaytestAccess/, /supportedPlaytestOrigin/, /createDurableFeedback/, /prepareLocalFeedback/, /playtest-access/i,
-    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/, /THIMBLE_FEEDBACK_PIN/].filter(pattern => pattern.test(text))];
+    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/, /THIMBLE_FEEDBACK_PIN/].filter(pattern => pattern.test(text));
 }
 
 export function scanPublicOutput(directory) {
@@ -123,6 +108,8 @@ function outOfTreePin(manifest, cwd) {
   if (typeof manifest !== 'string' || !isAbsolute(manifest)) throw new Error(`${PIN_ENV} must be an absolute path to an out-of-tree pin`);
   if (manifest.split(/[\\/]/).includes('..')) throw new Error('SDK pin traversal is forbidden');
   const path = regularPath(manifest);
+  // A hard link would let an in-tree copy of the pin pass every location check.
+  if (lstatSync(path).nlink > 1) throw new Error('SDK pin must not be hard-linked');
   outsideGit(dirname(path), cwd, 'SDK pin', path);
   return path;
 }

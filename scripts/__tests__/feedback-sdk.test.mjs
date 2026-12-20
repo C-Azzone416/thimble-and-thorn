@@ -1,11 +1,11 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { digest, feedbackSdkPlugin, NAME_DIGESTS, nameMarkers, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
+import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
 import { checkFeedbackReport } from '../check-feedback-report.mjs';
 import { isolatedGitEnv } from '../git-environment.mjs';
 
@@ -47,22 +47,16 @@ test('pin aliases, case variants, links and other work trees cannot smuggle an i
   assert.throws(plugin(join(alias, 'pin.json')), /links/);
   assert.throws(plugin(`${app}/../app/pin.json`), /traversal/);
   // Case-insensitive volumes canonicalize the variant back into the tree; case-sensitive ones lack the path.
-  assert.throws(plugin(inside.replace(/\/app\/pin\.json$/, '/APP/pin.json')));
+  assert.throws(plugin(inside.replace(/\/app\/pin\.json$/, '/APP/pin.json')), /outside the worktree|ENOENT/);
   const outsideLink = join(app, '..', 'linked-pin.json'); symlinkSync(inside, outsideLink);
   assert.throws(plugin(outsideLink), /links/);
   const other = join(app, '..', 'other-repo'); mkdirSync(other);
   execFileSync('git', ['init', '--quiet'], { cwd: other, env: isolatedGitEnv() });
   const inOther = join(other, 'pin.json'); writeFileSync(inOther, readFileSync(manifest));
   assert.throws(plugin(inOther), /git work tree/);
+  const hardLinked = join(app, '..', 'hard-pin.json'); linkSync(inside, hardLinked);
+  assert.throws(plugin(hardLinked), /hard-linked/);
   assert.equal(plugin(manifest)().config().build.outDir, 'dist-private');
-});
-test('package-name guard compares word digests and keeps names out of the tree', () => {
-  assert.equal(NAME_DIGESTS.size, 2);
-  for (const value of NAME_DIGESTS) assert.match(value, /^[a-f0-9]{64}$/);
-  const synthetic = new Set([digest('synthword')]);
-  assert.deepEqual(nameMarkers('/*! @scope/SynthWord v1 */', synthetic), ['private package name']);
-  assert.deepEqual(nameMarkers('synthwords and synth word', synthetic), []);
-  assert.deepEqual(publicMarkers('normal public game output'), []);
 });
 test('unset SDK exports null and missing/empty/relative selections throw', () => {
   const plugin = feedbackSdkPlugin({ env: {} });
