@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { publicMarkers, SDK_ENV } from './feedback-sdk.mjs';
+import { PIN_ENV, publicMarkers, SDK_ENV } from './feedback-sdk.mjs';
 import { isolatedGitEnv } from './git-environment.mjs';
 
 const workspace = process.cwd();
@@ -12,16 +12,19 @@ if (git('status', '--porcelain')) throw new Error('Commit the exact head before 
 console.log(`Proof source: ${head}; ${git('branch', '--show-current') || 'detached HEAD'}`);
 const parent = resolve('.feedback-clean'); mkdirSync(parent, { recursive: true });
 const clone = join(mkdtempSync(join(parent, 'proof-')), 'checkout');
-const env = { ...isolatedGitEnv(), FEEDBACK_CHECK_BUILT: '1' }; delete env[SDK_ENV];
+const env = { ...isolatedGitEnv(), FEEDBACK_CHECK_BUILT: '1' }; delete env[SDK_ENV]; delete env[PIN_ENV];
 const run = (command, args) => execFileSync(command, args, { cwd: clone, env, stdio: 'inherit' });
 mkdirSync(clone);
 run('git', ['init', '--quiet']);
 run('git', ['fetch', '--no-tags', workspace, head]);
 run('git', ['checkout', '--detach', head]);
 if (execFileSync('git', ['rev-parse', 'HEAD'], { cwd: clone, env, encoding: 'utf8' }).trim() !== head) throw new Error('Wrong cloned head');
-const excluded = spawnSync('git', ['cat-file', '-e', '40f0c9d'], { cwd: clone, stdio: 'ignore', env });
-if (excluded.error || (excluded.status !== 1 && excluded.status !== 128)) throw new Error('Excluded PR object is present or object absence could not be verified');
-console.log('Excluded PR object 40f0c9d is absent; no unrelated refs fetched.');
+// The proof clone may hold only HEAD's ancestry: no refs, and no object HEAD can't reach.
+const inClone = (...args) => execFileSync('git', args, { cwd: clone, env, encoding: 'utf8' }).trim();
+if (inClone('for-each-ref')) throw new Error('Proof clone has refs beyond the detached head');
+const unreachable = spawnSync('git', ['fsck', '--unreachable', '--no-reflogs', '--no-progress'], { cwd: clone, env, encoding: 'utf8' });
+if (unreachable.error || unreachable.status !== 0 || unreachable.stdout.trim()) throw new Error('Proof clone holds objects outside HEAD or could not be checked');
+console.log('Proof clone holds only HEAD and its ancestry; no unrelated refs fetched.');
 run('npm', ['ci']);
 run('npm', ['run', 'build']);
 let files = 0;

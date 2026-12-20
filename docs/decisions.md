@@ -1,6 +1,6 @@
 # Decisions
 
-A short running list of decisions, so they can be revisited. Newest first. "Owner" means Caroline; "orchestrator" means the planning agent (bold-badger).
+A short running list of decisions, so they can be revisited. Newest first. "Owner" means the repository owner; "orchestrator" means the planning agent.
 
 | Date | Decision | Why | Who | Revisit when |
 | --- | --- | --- | --- | --- |

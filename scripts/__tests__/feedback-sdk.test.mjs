@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
+import { digest, feedbackSdkPlugin, NAME_DIGESTS, nameMarkers, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
 import { checkFeedbackReport } from '../check-feedback-report.mjs';
 import { isolatedGitEnv } from '../git-environment.mjs';
 
@@ -38,6 +38,31 @@ test('no pin is committed; an SDK selection needs an absolute out-of-tree pin', 
   const inside = join(app, 'pin.json'); writeFileSync(inside, readFileSync(manifest));
   assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: inside }, cwd: app }), /outside the worktree/);
   assert.equal(feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: manifest }, cwd: app }).config().build.outDir, 'dist-private');
+});
+test('pin aliases, case variants, links and other work trees cannot smuggle an in-tree pin', () => {
+  const { root, app, manifest } = fixture();
+  const plugin = pin => () => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: pin }, cwd: app });
+  const inside = join(app, 'pin.json'); writeFileSync(inside, readFileSync(manifest));
+  const alias = join(app, '..', 'alias'); symlinkSync(app, alias);
+  assert.throws(plugin(join(alias, 'pin.json')), /links/);
+  assert.throws(plugin(`${app}/../app/pin.json`), /traversal/);
+  // Case-insensitive volumes canonicalize the variant back into the tree; case-sensitive ones lack the path.
+  assert.throws(plugin(inside.replace(/\/app\/pin\.json$/, '/APP/pin.json')));
+  const outsideLink = join(app, '..', 'linked-pin.json'); symlinkSync(inside, outsideLink);
+  assert.throws(plugin(outsideLink), /links/);
+  const other = join(app, '..', 'other-repo'); mkdirSync(other);
+  execFileSync('git', ['init', '--quiet'], { cwd: other, env: isolatedGitEnv() });
+  const inOther = join(other, 'pin.json'); writeFileSync(inOther, readFileSync(manifest));
+  assert.throws(plugin(inOther), /git work tree/);
+  assert.equal(plugin(manifest)().config().build.outDir, 'dist-private');
+});
+test('package-name guard compares word digests and keeps names out of the tree', () => {
+  assert.equal(NAME_DIGESTS.size, 2);
+  for (const value of NAME_DIGESTS) assert.match(value, /^[a-f0-9]{64}$/);
+  const synthetic = new Set([digest('synthword')]);
+  assert.deepEqual(nameMarkers('/*! @scope/SynthWord v1 */', synthetic), ['private package name']);
+  assert.deepEqual(nameMarkers('synthwords and synth word', synthetic), []);
+  assert.deepEqual(publicMarkers('normal public game output'), []);
 });
 test('unset SDK exports null and missing/empty/relative selections throw', () => {
   const plugin = feedbackSdkPlugin({ env: {} });

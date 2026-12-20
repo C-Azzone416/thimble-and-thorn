@@ -47,12 +47,13 @@ const contains = (parent, child) => {
   const path = relative(parent, child);
   return path === '' || (!isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep));
 };
-function outsideGit(root, cwd) {
+function outsideGit(root, cwd, label = 'SDK directory', file = null) {
   const working = realpathSync.native(cwd);
-  if (contains(working, root) || contains(root, working)) throw new Error('SDK directory must be outside the worktree and its ancestors');
+  // A directory may not contain the worktree; a single file only has to sit outside it.
+  if (file ? contains(working, file) : (contains(working, root) || contains(root, working))) throw new Error(file ? `${label} must be outside the worktree` : `${label} must be outside the worktree and its ancestors`);
   // Also catches sibling paths in a checkout containing nested Clubhouse worktrees.
   for (let part = root; ; part = dirname(part)) {
-    try { lstatSync(join(part, '.git')); throw new Error('SDK directory must be outside every git work tree'); }
+    try { lstatSync(join(part, '.git')); throw new Error(`${label} must be outside every git work tree`); }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     if (dirname(part) === part) break;
   }
@@ -61,9 +62,9 @@ function outsideGit(root, cwd) {
     execFileSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { env: isolatedGitEnv(), stdio: 'ignore' });
     inWorktree = true;
   } catch (error) {
-    if (error.status !== 128) throw new Error('Git could not verify SDK isolation');
+    if (error.status !== 128) throw new Error(`Git could not verify ${label} isolation`);
   }
-  if (inWorktree) throw new Error('SDK directory must be outside every git work tree');
+  if (inWorktree) throw new Error(`${label} must be outside every git work tree`);
 }
 
 export function pinnedSource(root, pin, id) {
@@ -85,10 +86,25 @@ export function verifyDirectory(directory, pin) {
   return root;
 }
 
+// sha256 of private package-name words, so the names themselves never enter the tree.
+export const NAME_DIGESTS = new Set([
+  'feea9c0b4aa45ea79371f4f157f844fc6a23b8e605d0d4e96b0425b5fd2deeb5',
+  '31f6d4be70220a33098d97450bd511549ce1b800d8fade7a039bcca5da33ef39',
+]);
+export function nameMarkers(text, digests = NAME_DIGESTS) {
+  const seen = new Set();
+  for (const word of text.toLowerCase().split(/[^a-z0-9]+/)) {
+    if (!word || seen.has(word)) continue;
+    seen.add(word);
+    if (digests.has(digest(word))) return ['private package name'];
+  }
+  return [];
+}
+
 export function publicMarkers(text) {
-  return [/azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
+  return [...nameMarkers(text), ...[/azurewebsites\.net/i, /\/v1\/(?:access|reports)(?:\/|\b)/,
     /createPlaytestAccess/, /supportedPlaytestOrigin/, /createDurableFeedback/, /prepareLocalFeedback/, /playtest-access/i,
-    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/, /THIMBLE_FEEDBACK_PIN/].filter(pattern => pattern.test(text));
+    /virtual:thimble-feedback-sdk/, /THIMBLE_FEEDBACK_SDK/, /THIMBLE_FEEDBACK_PIN/].filter(pattern => pattern.test(text))];
 }
 
 export function scanPublicOutput(directory) {
@@ -101,12 +117,19 @@ export function scanPublicOutput(directory) {
   }
 }
 
+// The pin is checked like the SDK root: no links anywhere on its path, canonical
+// (case-normalized) location, and outside the worktree and every git work tree.
+function outOfTreePin(manifest, cwd) {
+  if (typeof manifest !== 'string' || !isAbsolute(manifest)) throw new Error(`${PIN_ENV} must be an absolute path to an out-of-tree pin`);
+  if (manifest.split(/[\\/]/).includes('..')) throw new Error('SDK pin traversal is forbidden');
+  const path = regularPath(manifest);
+  outsideGit(dirname(path), cwd, 'SDK pin', path);
+  return path;
+}
+
 export function feedbackSdkPlugin({ env = process.env, manifest = env[PIN_ENV], cwd = process.cwd() } = {}) {
   const requested = Object.hasOwn(env, SDK_ENV);
-  if (requested && typeof manifest === 'string' && isAbsolute(manifest) && contains(realpathSync.native(cwd), resolve(manifest))) {
-    throw new Error('The SDK pin must stay outside the worktree');
-  }
-  const pin = requested ? readPin(manifest) : null;
+  const pin = requested ? readPin(outOfTreePin(manifest, cwd)) : null;
   const root = requested ? verifyDirectory(env[SDK_ENV], pin) : null;
   if (root) outsideGit(root, cwd);
   let output, buildRoot = realpathSync.native(cwd);
