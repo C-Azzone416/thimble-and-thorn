@@ -59,4 +59,4 @@ Fix what they find first. Then send the owner ONE stable file or address, with a
 
 ## Branch protection
 
-The repository is private on a free GitHub plan, so GitHub won't enforce branch protection. Until that changes, these rules are kept by agreement.
+The main and develop branches are protected on GitHub. See [Actions hardening](actions-hardening.md) for the current settings.
