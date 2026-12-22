@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { create } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
 import { REST_HEAL, newRun, newWildwoodRun } from '../../game/run';
-import { TIMES } from '../../game/types';
+import { TIME_NAMES, TIMES } from '../../game/types';
 import { MapScreen } from '../MapScreen';
 
 const noop = () => {};
@@ -42,9 +42,11 @@ describe('route map', () => {
       expect(stop.findAll(el => el.props.className === 'avail-ring')).toHaveLength(1);
     }
     const rest = tree.find(el => el.props['data-node'] === 'c2r0' && typeof el.type === 'string');
-    expect(rest.props['aria-label']).toContain(`heals Burdock ${REST_HEAL}`);
+    const note = `restore up to ${REST_HEAL} health or improve a card`;
+    expect(rest.props['aria-label']).toContain(note);
+    expect(rest.findByType('title').children.join('')).toContain(note);
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
-    expect(legend).toContain(`Rest heals Burdock ${REST_HEAL}`);
+    expect(legend).toContain(`Rest · ${note}`);
   });
 
   describe('Wildwood legibility', () => {
@@ -55,10 +57,29 @@ describe('route map', () => {
     it('states the risk of Sunken hollow in its label, key and aria', () => {
       const run = wild(['c0r0', 'c1r1', 'c2r1']);
       const hollow = stop(run, 'c3r1');
-      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', 'reward: +8 health · 16 hazelnuts']);
-      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, reward: +8 health, 16 hazelnuts');
-      expect(hollow.findAll(el => el.type === 'title')[0].children.join('')).toContain('reward: +8 health · 16 hazelnuts');
-      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain('Risky: an extra fight for a better reward');
+      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', 'on win · up to 8 health · 16 hazelnuts']);
+      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, on win, up to 8 health, 16 hazelnuts');
+      expect(hollow.findByType('title').children.join('')).toContain('on win · up to 8 health · 16 hazelnuts');
+      const time = TIME_NAMES[run.map.find(n => n.id === 'c3r1')!.time];
+      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain(`Risky · Sunken hollow (${time}) · extra fight · uncommon card · on win · up to 8 health · 16 hazelnuts`);
+    });
+
+    it.each([
+      ['c1r0', 'c2r0', 'c3r0', 'c2r1', 'c3r2'],
+      ['c1r1', 'c2r1', 'c3r2', 'c2r0', 'c3r0'],
+    ])('distinguishes the unreachable lane from later choices after %s', (fork, service, rest, oppositeService, oppositeRest) => {
+      const run = wild(['c0r0', fork]);
+      expect(stop(run, service).props.className).toContain('can');
+      for (const id of [oppositeService, oppositeRest]) {
+        const node = stop(run, id);
+        expect(node.props.className).toContain('skipped');
+        expect(node.props.className).not.toContain('locked');
+        expect(node.props['aria-label']).toContain('skipped');
+        expect(node.findByType('title').children.join('')).toContain('skipped');
+      }
+      for (const id of [rest, 'c3r1', 'c4r0', 'c4r1', 'c5r0']) expect(stop(run, id).props.className).toContain('locked');
+      run.path.push(service);
+      for (const id of [rest, 'c3r1']) expect(stop(run, id).props.className).toContain('can');
     });
 
     it('fades a skipped Sunken hollow like the other skipped stops, with its label on a plate', () => {
@@ -115,11 +136,11 @@ describe('map key', () => {
     const run = newRun(21);
     for (const node of run.map) if (node.kind === 'rest') node.kind = 'trader';
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
-    expect(legend).not.toContain('Rest heals');
+    expect(legend).not.toContain('restore up to');
     expect(legend).not.toContain('Risky');
     expect(legend).not.toContain('Skipped');
     run.map.find(node => node.kind === 'trader')!.kind = 'rest';
-    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest heals Burdock ${REST_HEAL}`);
+    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest · restore up to ${REST_HEAL} health or improve a card`);
   });
   it('keeps the Hedge map on its own layout classes', () => {
     const hedge = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />);

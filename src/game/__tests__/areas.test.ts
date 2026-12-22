@@ -91,7 +91,7 @@ describe('area plans', () => {
 
   it('uses the Sunken hollow reward pool with the three-acorn limit', () => {
     const encounter = ENCOUNTERS.sunkenHollow;
-    expect(encounter).toMatchObject({ hazelnuts: 16, rewardLabel: 'uncommon card · +8 health', rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'] });
+    expect(encounter).toMatchObject({ hazelnuts: 16, rewardLabel: 'uncommon card · up to 8 health', rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'] });
     const original = CARDS.quill;
     CARDS.quill = { ...original, cost: 4 };
     try {

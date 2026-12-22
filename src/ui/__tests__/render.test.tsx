@@ -51,7 +51,10 @@ describe('screens render without errors', () => {
       setItem: (key: string, value: string) => { data[key] = value; },
       removeItem: (key: string) => { delete data[key]; },
     });
-    vi.stubGlobal('window', { location: { search: '?start=wildwood&seed=abc' } });
+    vi.stubGlobal('window', {
+      location: { search: '?start=wildwood&seed=abc' },
+      navigator: { locks: { request: async (_key: string, save: () => void) => save() } },
+    });
     try {
       let view: ReturnType<typeof create>;
       act(() => { view = create(<App />); });
@@ -99,7 +102,7 @@ describe('screens render without errors', () => {
     expect(render(20, true)).not.toContain('20 hazelnuts');
     const onBuy = vi.fn();
     const view = create(<TraderScreen run={{ ...run, hazelnuts: 10, screen }} screen={screen} onBuy={onBuy} onRemove={noop} onLeave={noop} />);
-    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' });
+    const button = view.root.findByProps({ className: 'card card-large pouch-offer is-disabled' }).findByType('button');
     expect(button.props['aria-disabled']).toBe(true);
     expect(button.props.disabled).toBeUndefined();
     act(() => button.props.onClick());
@@ -114,12 +117,13 @@ describe('screens render without errors', () => {
     expect(rest).not.toContain('At a rest stop Burdock heals');
     for (const html of [reward, rest]) expect(html).toContain('Health does not reset between fights.');
   });
-  it('shows only positive Sunken healing on the reward screen', () => {
+  it('reports capped Sunken healing and explains a zero gain at full health', () => {
     for (const healthRecovered of [8, 3, 0]) {
       const screen = { type: 'reward' as const, nodeId: 'x', choices: [], hazelnuts: 16, healthRecovered };
       expect(renderToString(<RewardScreen screen={screen} onTake={noop} />)).not.toContain('Burdock recovered');
       const html = renderToString(<RewardScreen screen={{ ...screen, sunkenHeal: healthRecovered }} onTake={noop} />);
       expect(html.includes(`Burdock recovered ${healthRecovered} health.`)).toBe(healthRecovered > 0);
+      expect(html.includes('Burdock is already at full health.')).toBe(healthRecovered === 0);
     }
   });
   it('clamps the incoming damage segment to current health', () => {
