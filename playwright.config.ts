@@ -1,6 +1,10 @@
 import { createServer } from 'node:net';
 import { defineConfig, devices } from '@playwright/test';
 
+if (Object.hasOwn(process.env, 'THIMBLE_FEEDBACK_SDK')) {
+  throw new Error('Private feedback builds cannot run through Playwright or its HTML reporter.');
+}
+
 // Pass the chosen port to workers as well as the preview server.
 const port = process.env.FIT_PORT ?? String(await new Promise<number>((resolve, reject) => {
   const server = createServer();
@@ -23,7 +27,7 @@ export default defineConfig({
   use: { baseURL, screenshot: 'only-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `${process.env.FEEDBACK_CHECK_BUILT === '1' ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

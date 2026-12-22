@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Require a public-only checkout
+        run: test -z "${THIMBLE_FEEDBACK_SDK+x}" && test ! -e dist-private
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -44,6 +46,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Require a public-only checkout
+        run: test -z "${THIMBLE_FEEDBACK_SDK+x}" && test ! -e dist-private
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
@@ -61,8 +65,12 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Reject private output and inspect report before upload
+        id: report-guard
+        if: always()
+        run: test ! -e dist-private && node scripts/check-feedback-report.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: failure()
+        if: failure() && steps.report-guard.outcome == 'success'
         with:
           name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
