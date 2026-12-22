@@ -112,8 +112,8 @@ describe('screens render without errors', () => {
     const run = newRun(21);
     const reward = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 10 }} onTake={noop} />);
     const rest = renderToString(<RestScreen run={run} onHeal={noop} onUpgrade={noop} />);
-    expect(reward.replace(/<!-- -->/g, '')).toContain(`up to ${POST_FIGHT_HEAL} after a normal fight, and ${REST_HEAL} at a rest stop`);
-    expect(rest.replace(/<!-- -->/g, '')).toContain(`up to ${POST_FIGHT_HEAL} after a normal fight, and up to ${REST_HEAL} at a rest stop`);
+    const recovery = `Burdock recovers up to ${POST_FIGHT_HEAL} health after a normal fight, and up to ${REST_HEAL} at a rest stop.`;
+    for (const html of [reward, rest]) expect(html.replace(/<!-- -->/g, '').split(recovery)).toHaveLength(2);
     expect(rest).not.toContain('At a rest stop Burdock heals');
     for (const html of [reward, rest]) expect(html).toContain('Health does not reset between fights.');
   });
