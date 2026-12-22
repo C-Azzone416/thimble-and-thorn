@@ -19,5 +19,5 @@ it('explains reward currency and recovery', () => {
   const text = JSON.stringify(create(<RewardScreen screen={screen} onTake={vi.fn()} />).toJSON());
   expect(text).toContain('You gather 6 hazelnuts.');
   expect(text).toContain('Hazelnuts are run money for the trader');
-  expect(text).toContain('Burdock recovers 1 health after a normal fight');
+  expect(text).toContain('Burdock recovers up to 1 health after a normal fight');
 });

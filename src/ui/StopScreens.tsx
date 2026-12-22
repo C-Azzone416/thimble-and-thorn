@@ -21,7 +21,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <p className="stop-lede">
         {isReward && screen.sunkenHeal === 0 && 'Burdock is already at full health. '}
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.sunkenHeal ? ` Burdock recovered ${screen.sunkenHeal} health.` : ''} Burdock recovers ${POST_FIGHT_HEAL} health after a normal fight, and up to ${REST_HEAL} at a rest stop. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
+          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.sunkenHeal ? ` Burdock recovered ${screen.sunkenHeal} health.` : ''} Burdock recovers up to ${POST_FIGHT_HEAL} health after a normal fight, and up to ${REST_HEAL} at a rest stop. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">
@@ -46,7 +46,7 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
     <section className="stop">
       <span className="eyebrow">Rest</span>
       <h2>A dry hollow under the hawthorn</h2>
-      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. The button shows the exact amount this stop gives. Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Rest is unavailable because Burdock is at full health. Spend the time improving a card instead.' : 'Rest, or spend the time improving one card.'}</p>
+      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers up to {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. The button shows the exact amount this stop gives. Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Rest is unavailable because Burdock is at full health. Spend the time improving a card instead.' : 'Rest, or spend the time improving one card.'}</p>
       {!choosing ? (
         <div className="stop-actions">
           <button type="button" className="btn primary" onClick={onHeal} disabled={run.burdock.health >= run.burdock.maxHealth}>
