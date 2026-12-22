@@ -14,22 +14,30 @@ The default build exports feedback as a text-only JSON file; it does not send it
 
 ## Run locally
 
-Install dependencies with `npm ci`, then use:
+Use Node 22.13 or later within the 22.x series; CI uses Node 22. The test runner requires at least Node 22.12 in that series. Clone the repository, install dependencies and start the development server:
 
 ```bash
-npm run dev          # start the development server
+git clone https://github.com/C-Azzone416/thimble-and-thorn.git
+cd thimble-and-thorn
+npm ci
+npm run dev
+```
+
+Open the address printed by the development server in a desktop browser. Other commands:
+
+```bash
 npm run build        # build into dist/
 npm run build:single # build a single HTML file into dist-single/
-npm run preview      # preview the production build
+npm run preview      # preview the production build (run npm run build first)
 npm test             # run unit tests
 npm run test:fit     # run browser tests
 npm run typecheck    # check TypeScript
 ```
 
-Browser tests require Chromium; install it with `npx playwright install chromium`.
+Run `npm run hooks:install` to install the pre-push check described in the development process. Browser tests require Chromium; install it with `npx playwright install chromium`.
 
 ## Contributing
 
-Branch from `develop` and open feature pull requests against `develop`. Releases go through a release branch to `main`. See [the development process](docs/process.md) for checks and review, and [Actions hardening](docs/actions-hardening.md) for the current repository protections.
+For every non-release change, branch from `develop` and open a pull request against `develop`. Releases go through a release branch to `main`. See [the development process](docs/process.md) for checks and review, and [Actions hardening](docs/actions-hardening.md) for the current repository protections.
 
-For a security issue, use the repository's private vulnerability reporting feature under its Security tab.
+To report a security issue privately, open the repository's **Security and quality** tab and select **Report a vulnerability**.

@@ -11,7 +11,7 @@ This is the working process for Thimble & Thorn. Agents and people both follow i
 ## Branches
 
 - `main` holds releases only. `develop` is where work comes together.
-- Feature changes go on a branch from `develop`, with a pull request back into `develop`.
+- Every change except a release goes on a branch from `develop`, with a pull request back into `develop`.
 - A release goes `develop` → `release/x.y.z` → `main`, merged with a merge commit, and only after the owner gives the go-ahead. Tags are unsigned and created through the GitHub release. Afterwards `main` is merged back into `develop`.
 - Never delete `develop`. Never force-push to `develop` or `main`. Dead feature branches and stale worktrees may be deleted.
 
