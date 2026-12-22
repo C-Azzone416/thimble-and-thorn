@@ -46,7 +46,7 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
     <section className="stop">
       <span className="eyebrow">Rest</span>
       <h2>A dry hollow under the hawthorn</h2>
-      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers up to {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. The button shows the exact amount this stop gives. Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Rest is unavailable because Burdock is at full health. Spend the time improving a card instead.' : 'Rest, or spend the time improving one card.'}</p>
+      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers up to {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. {run.burdock.health < run.burdock.maxHealth && 'The button shows the exact amount this stop gives. '}Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Burdock is at full health. You can improve a card instead.' : 'Rest, or spend the time improving one card.'}</p>
       {!choosing ? (
         <div className="stop-actions">
           <button type="button" className="btn primary" onClick={onHeal} disabled={run.burdock.health >= run.burdock.maxHealth}>

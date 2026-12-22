@@ -14,11 +14,23 @@ test('full health explains rest and offers improvement', async ({ page }) => {
   const run = newRun(21);
   run.screen = { type: 'rest', nodeId: 'c0r0' };
   await load(page, run);
-  await expect(page.locator('.stop-lede')).toContainText('Rest is unavailable because Burdock is at full health.');
+  await expect(page.locator('.stop-lede')).toContainText('Burdock is at full health. You can improve a card instead.');
+  await expect(page.locator('.stop-lede')).not.toContainText('The button shows the exact amount this stop gives.');
   await expect(page.locator('.stop-lede')).toContainText('Burdock recovers up to 1 health after a normal fight');
   await expect(page.getByRole('button', { name: 'Rest: already at full health' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Improve a card' })).toBeEnabled();
   await page.screenshot({ path: 'docs/screenshots/stop-copy/rest-1280x720.png' });
+});
+
+test('injured rest explains the healing amount', async ({ page }) => {
+  const run = newRun(21);
+  run.burdock.health--;
+  run.screen = { type: 'rest', nodeId: 'c0r0' };
+  await load(page, run);
+  await expect(page.locator('.stop-lede')).toContainText('The button shows the exact amount this stop gives.');
+  await expect(page.locator('.stop-lede')).toContainText('Rest, or spend the time improving one card.');
+  await expect(page.locator('.stop-lede')).not.toContainText('Burdock is at full health. You can improve a card instead.');
+  await expect(page.getByRole('button', { name: 'Rest: heal 1' })).toBeEnabled();
 });
 
 test('reward explains the payout and recovery', async ({ page }) => {
