@@ -2,7 +2,7 @@ import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
-import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type MapNode, type RunState } from './run';
+import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
@@ -78,13 +78,17 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
-export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: (before: FightState, after: FightState) => void, strategy: BotStrategy = {}): RunState {
+// Expose the decision so browser journeys can replay it without guessing from hand or board changes.
+type ActionObserver = (before: FightState, after: FightState, action: FightAction) => void;
+
+export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: ActionObserver, strategy: BotStrategy = {}): RunState {
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
     if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
-      run = fightAction(run, { type: 'burdock', allyUid: fight.allies[0].uid });
-      onAction?.(fight, run.fight!);
+      const action: FightAction = { type: 'burdock', allyUid: fight.allies[0].uid };
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
       continue;
     }
     // creatures first, then everything else, most expensive first
@@ -97,22 +101,24 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
       const target = bestTarget(fight, i);
       if (!target) continue;
       if (cannotPlayReason(fight, i, target)) continue;
-      run = fightAction(run, { type: 'play', handIndex: i, target });
-      onAction?.(fight, run.fight!);
+      const action: FightAction = { type: 'play', handIndex: i, target };
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
       played = true;
       break;
     }
     if (!played) {
-      const result = fightAction(run, { type: 'endTurn' });
+      const action: FightAction = { type: 'endTurn' };
+      const result = fightAction(run, action);
       onEndTurn?.(fight, result.fight!);
-      onAction?.(fight, result.fight!);
+      onAction?.(fight, result.fight!, action);
       return result;
     }
   }
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: (before: FightState, after: FightState) => void, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
   let run = start;
   // Route draws are independent of the game's RNG and deterministic for this seed.
   const routeRng = new Rng(start.seed ^ 0x726f7574);

@@ -22,18 +22,38 @@ export function Acorn({ value, unaffordable }: { value: number | string; unaffor
   );
 }
 
-interface Props {
+interface OfferAction {
+  verb: 'Buy' | 'Take' | 'Remove' | 'Improve';
+  price?: number;
+  status?: 'Sold' | 'Owned';
+  onCommit: () => void;
+}
+
+export function CardAction({ name, verb, price, status, disabled, onCommit }: OfferAction & { name: string; disabled?: boolean }) {
+  const cost = price === undefined ? '' : price === 0 ? 'Free' : `${price} hazelnuts`;
+  return (
+    <button
+      type="button"
+      className="card-note card-action"
+      aria-label={`${status ?? verb} ${name}${!status && cost ? ` · ${cost}` : ''}`}
+      aria-disabled={disabled || !!status}
+      onClick={() => { if (!disabled && !status) onCommit(); }}
+    >
+      {status ?? (cost ? `${verb} · ${cost}` : verb)}
+    </button>
+  );
+}
+
+type Props = {
   card: CardInstance;
   size?: 'hand' | 'large';
   selected?: boolean;
   disabled?: boolean;
-  onClick?: () => void;
-  note?: string;
   /** The card costs more acorns than are left: its cost is marked. */
   unaffordable?: boolean;
-}
+} & ({ onClick?: () => void; action?: never } | { onClick?: never; action: OfferAction });
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, note, unaffordable }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
   const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
@@ -45,7 +65,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
       disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!selected : undefined}
       type={onClick ? 'button' : undefined}
-      title={`${def.name}: ${def.text}`}
+      title={action ? undefined : `${def.name}: ${def.text}`}
     >
       <span className="inner">
         <Acorn value={def.cost} unaffordable={unaffordable} />
@@ -61,7 +81,15 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
           {def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
             const keyword = Object.entries(KEYWORD_NAMES).find(([, name]) => name.toLowerCase() === part.toLowerCase());
             const help = keyword ? KEYWORD_HELP[keyword[0] as keyof typeof KEYWORD_HELP] : /^(dawn|day|dusk|night)-wake$/i.test(part) ? WAKE_HELP : undefined;
-            return help ? <abbr key={index} tabIndex={0} aria-describedby={`${helpId}-${index}`} className="card-keyword">{part}<span role="tooltip" id={`${helpId}-${index}`}>{help}</span></abbr> : part;
+            if (!help) return part;
+            const id = `${helpId}-${index}`;
+            const tooltip = <span role="tooltip" id={id}>{help}</span>;
+            return action ? (
+              <button key={index} type="button" className="card-keyword" aria-label={part} aria-describedby={id}
+                onClick={(event) => event.currentTarget.focus({ preventScroll: true })}>
+                {part}{tooltip}
+              </button>
+            ) : <abbr key={index} tabIndex={0} aria-describedby={id} className="card-keyword">{part}{tooltip}</abbr>;
           })}
           {def.flavor && size === 'large' && <i>{def.flavor}</i>}
         </span>
@@ -78,7 +106,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, not
           </span>
         )}
       </span>
-      {note && <span className="card-note">{note}</span>}
+      {action && <CardAction {...action} name={def.name} disabled={disabled} />}
     </Tag>
   );
 }
