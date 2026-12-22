@@ -47,7 +47,7 @@ test('Wildwood map fits at 1280x600 and shows lanes, labels and the risky stop',
   await expect(page.locator('.map-path.lane-reed').first()).toBeAttached();
   await expect(page.locator('.map-path.lane-cross').first()).toBeAttached();
   await expect(page.locator('.lane-labels')).toContainText('Boardwalk');
-  await expect(page.locator('.map-node[data-node="c3r1"] .node-sub')).toHaveText(['extra fight · uncommon card', 'reward: +8 health · 16 hazelnuts']);
+  await expect(page.locator('.map-node[data-node="c3r1"] .node-sub')).toHaveText(['extra fight · uncommon card', 'on win · up to 8 health · 16 hazelnuts']);
   await expect(page.locator('.map-intro p')).toContainText('2–4 fights, depending on your route');
   await expect(page.locator('.map-path')).toHaveCount(16);
   await page.evaluate(() => document.fonts.ready);

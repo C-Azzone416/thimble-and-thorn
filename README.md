@@ -64,7 +64,7 @@ src/ui/     React screens
 src/art/    placeholder art for nine cards and enemies
 ```
 
-All rules functions take a state and return a new one, so they are easy to test and to save. The run autosaves to the browser's local storage.
+All rules functions take a state and return a new one, so they are easy to test and to save. The run autosaves to this browser's local storage when Web Locks and storage are available. Continue reads the latest save. If another tab advances first, return to Menu and continue from there. If autosave is unavailable, stay in the tab to keep playing. Reloading may lose progress.
 
 ## Art
 

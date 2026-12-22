@@ -44,7 +44,7 @@ test('Trader stock stays untouched and focus returns after viewing the map', asy
   await page.reload();
   await page.getByRole('button', { name: 'Continue run' }).click();
   const before = JSON.parse((await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))) !);
-  const buy = page.locator('.pouch-offer');
+  const buy = page.locator('.pouch-offer .card-action');
   const box = (await buy.boundingBox())!;
   const viewMap = page.getByRole('button', { name: 'View map' });
   await viewMap.click();

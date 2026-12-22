@@ -26,13 +26,13 @@ for (const mode of ['placing', 'keeper', 'target', 'playback'] as const) {
     const selection = () => mode !== 'keeper' ? selected().props['aria-pressed'] : selected().props.className;
     const initialSelection = selection();
     const unchanged = () => { expect(selection()).toEqual(initialSelection); expect(fight).toEqual(before); expect(action).not.toHaveBeenCalled(); };
-    const slot = view.root.findAllByProps({ className: 'inspect-slot' }).find(s => s.findAllByProps({ 'aria-label': 'Inspect Hob' }).length)!;
+    const slot = view.root.findAllByProps({ className: 'inspect-slot' }).find(s => s.findAllByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).length)!;
     const anchor = {};
     act(() => slot.props.onMouseEnter({ currentTarget: anchor }));
     expect(view.root.findAllByProps({ children: 'Close preview' })).toHaveLength(1);
     unchanged();
     const preventDefault = vi.fn(), stopPropagation = vi.fn();
-    act(() => slot.findByProps({ 'aria-label': 'Inspect Hob' }).props.onClick({ preventDefault, stopPropagation, currentTarget: { parentElement: anchor } }));
+    act(() => slot.findByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).props.onClick({ preventDefault, stopPropagation, currentTarget: { parentElement: anchor } }));
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(stopPropagation).toHaveBeenCalledOnce();
     unchanged();
