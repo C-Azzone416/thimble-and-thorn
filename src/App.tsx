@@ -28,6 +28,7 @@ import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, ty
 import { MapScreen } from './ui/MapScreen';
 import { RunSummary } from './ui/RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
+import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
 const SAVE_KEY = 'thimble-and-thorn/run';
 const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
@@ -116,6 +117,7 @@ export function App() {
           Deck <b>{run.deck.length}</b>
         </button>
         <span className="seed" title="Share this seed to play the same run">Seed {run.seed}</span>
+        <FeedbackButton hud scene={`${run.area}/${run.screen.type}`} seed={run.seed} />
         <button
           type="button"
           className="btn small quiet"
@@ -212,6 +214,7 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
   return (
     <main className="title">
       <div className="title-copy">
+        <FeedbackNotice />
         <p className="eyebrow">A woodland roguelike deckbuilder · first playable</p>
         <h1>
           Thimble <span>&amp;</span> Thorn
@@ -239,6 +242,7 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
             <span>Seed (optional)</span>
             <input id="seed" value={seedText} onChange={(e) => setSeedText(e.target.value)} placeholder="random" inputMode="text" />
           </label>
+          <FeedbackButton scene="title" />
         </div>
       </div>
       <div className="title-art">
