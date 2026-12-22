@@ -1,3 +1,4 @@
+import { version } from '../package.json';
 import { useEffect, useRef, useState } from 'react';
 import { ENCOUNTERS, enemyDef } from './game/enemies';
 import { STARTING_DECK } from './game/cards';
@@ -215,7 +216,7 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
     <main className="title">
       <div className="title-copy">
         <FeedbackNotice />
-        <p className="eyebrow">A woodland roguelike deckbuilder · first playable</p>
+        <p className="eyebrow">A woodland roguelike deckbuilder · Version {version}</p>
         <h1>
           Thimble <span>&amp;</span> Thorn
         </h1>
