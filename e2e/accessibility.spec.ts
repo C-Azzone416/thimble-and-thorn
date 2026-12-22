@@ -52,7 +52,7 @@ for (const height of [600, 720]) {
       await expect(dialog).toHaveCount(0);
       await expect(opener).toBeFocused();
 
-      for (const behind of [end, page.locator('.hand .card').first(), page.locator('.run-bar .quiet')]) {
+      for (const behind of [end, page.locator('.hand .card').first(), page.getByRole('button', { name: 'Menu', exact: true })]) {
         await opener.click();
         await clickCentre(page, behind);
         // Deck can dismiss on the scrim. An expanded log stays up until dismissed.
