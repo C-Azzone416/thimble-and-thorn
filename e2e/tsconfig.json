@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "rootDir": "..",
+    "types": ["node", "vite/client"],
+    "tsBuildInfoFile": "../tsconfig.e2e.tsbuildinfo"
+  },
+  "include": ["./**/*.ts", "../playwright.config.ts", "../src/**/*"],
+  "references": []
+}
