@@ -1,21 +1,84 @@
 import { expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
-import { chooseNode, fightAction, loadRun, newRun, newWildwoodRun, type RunState } from '../run';
+import { chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
+import realWildwood from './wildwood-9953517-save.json';
+
+function withSpots(spots: (number | undefined)[]) {
+  const save = chooseNode(newRun(3), 'c0r0');
+  save.fight!.allies = spots.map((slot, i) => {
+    const ally = createAlly(`a-${i}`, { ...save.deck[0], uid: `card-${i}` }, 'canopy', slot ?? 0);
+    if (slot === undefined) delete (ally as Partial<typeof ally>).slot;
+    return ally;
+  });
+  return save;
+}
 
 it.each([
   { label: 'shared spots', spots: [0, 0] },
   { label: 'four allies with distinct inferred spots', spots: [0, 1, 2, undefined] },
   { label: 'four allies without spots', spots: [undefined, undefined, undefined, undefined] },
   { label: 'a missing spot that conflicts with explicit spot 0', spots: [undefined, 0] },
+  { label: 'a stored front spot before a missing spot', spots: [0, undefined] },
+  { label: 'a stored middle spot between missing spots', spots: [undefined, 1, undefined] },
+  { label: 'a clash after two stored spots', spots: [0, 1, undefined] },
 ])('declines a hand-edited ally row with $label', ({ spots }) => {
-  const save = chooseNode(newRun(3), 'c0r0');
-  save.fight!.allies = spots.map((slot, i) => {
-    const ally = createAlly(`a-${i}`, { ...save.deck[0], uid: `card-${i}` }, 'canopy', slot ?? 0);
-    if (slot === undefined) delete (ally as any).slot;
-    return ally;
-  });
-  expect(loadRun(JSON.stringify(save))).toBeNull();
+  expect(loadRun(JSON.stringify(withSpots(spots)))).toBeNull();
+});
+
+it('numbers only missing ally spots in storage order, independently in each row', () => {
+  const save = withSpots([undefined, 1, 2, undefined, undefined, 2]);
+  save.fight!.allies.forEach((ally, i) => { if (i % 2) ally.layer = 'roots'; });
+  const loaded = loadRun(JSON.stringify(save))!;
+  expect(loaded.fight!.allies.map(a => a.slot)).toEqual([0, 1, 2, 0, 1, 2]);
+  expect(loadRun(JSON.stringify(loaded))).toEqual(loaded);
+});
+
+it.each([
+  { name: 'Hedge', start: newRun(3), last: 'c4r0' },
+  { name: 'linked Wildwood', start: newWildwoodRun(3), last: 'c5r0' },
+  { name: 'old Wildwood', start: loadRun(JSON.stringify(realWildwood))!, last: 'c3r0' },
+])('requires a next stop for every screen returning to the $name map', ({ start, last }) => {
+  const active = chooseNode({ ...start, path: [], screen: { type: 'map' } }, 'c0r0');
+  const won = { ...active.fight!, status: 'won' as const, foes: [] };
+  const nodeId = 'c0r0';
+  const stops: RunState[] = [
+    active,
+    { ...active, fight: won, screen: { type: 'reward', nodeId, choices: ['delve'], hazelnuts: 1 } },
+    { ...active, fight: null, screen: { type: 'lostFound', nodeId, choices: ['delve'] } },
+    { ...active, fight: null, screen: { type: 'rest', nodeId } },
+    { ...active, fight: null, screen: { type: 'trader', nodeId, removed: false, stock: [] } },
+    { ...active, fight: null, screen: { type: 'map' } },
+  ];
+  for (const stop of stops) {
+    const loaded = loadRun(JSON.stringify(stop))!;
+    expect(loaded, stop.screen.type).not.toBeNull();
+    expect(loadRun(JSON.stringify({ ...stop, path: [last] })), stop.screen.type).toBeNull();
+    let map = loaded;
+    switch (loaded.screen.type) {
+      case 'fight': continue;
+      case 'trader': map = leaveStop(loaded); break;
+      case 'rest': map = restHeal(loaded); break;
+      case 'reward': case 'lostFound': map = takeCard(loaded, null); break;
+    }
+    expect(nextChoices(map).length).toBeGreaterThan(0);
+    expect(loadRun(JSON.stringify(map))).toEqual(map);
+  }
+});
+
+it.each([
+  { start: newRun(3), before: 'c3r0', last: 'c4r0', end: 'transition' },
+  { start: newWildwoodRun(3), before: 'c4r0', last: 'c5r0', end: 'victory' },
+])('allows the last fight and its $end or defeat without a next stop', ({ start, before, last, end }) => {
+  const boss = chooseNode({ ...start, path: [before] }, last);
+  expect(nextChoices(boss)).toEqual([]);
+  expect(loadRun(JSON.stringify(boss))).toEqual(boss);
+  for (const type of [end, 'defeat']) {
+    const finished = { ...boss, screen: { type }, fight: { ...boss.fight!, status: type === 'defeat' ? 'lost' : 'won' } };
+    const loaded = loadRun(JSON.stringify(finished))!;
+    expect(loaded).toEqual(finished);
+    if (type === 'transition') expect(nextChoices(enterWildwood(loaded))).toHaveLength(1);
+  }
 });
 
 // These snapshots come from real engine actions, not hand-authored save shapes.

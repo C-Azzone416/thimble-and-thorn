@@ -2,7 +2,7 @@ import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { Rng } from './rng';
-import { validSave } from './save-validation';
+import { validateAndRestoreSlots } from './save-validation';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
@@ -14,24 +14,19 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
-    if (!validSave(run)) return null;
+    if (!validateAndRestoreSlots(run)) return null;
     delete run.saveRevision;
-    if (run.version !== 1 || !run.burdock || !Array.isArray(run.deck) || !Array.isArray(run.path) || !Array.isArray(run.map)) return null;
-    if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
-    if (run.screen.type === 'map' && !nextChoices(run).length) return null;
-    if (run.screen.type === 'fight' && (run.fight?.status !== 'player' || !run.fight.burdock ||
-      !Array.isArray(run.fight.foes) || !Array.isArray(run.fight.hand) || !Array.isArray(run.fight.allies) ||
-      !Array.isArray(run.fight.drawPile) || !Array.isArray(run.fight.discard) || !Array.isArray(run.fight.log))) return null;
-    if ((run.screen.type === 'reward' || run.screen.type === 'lostFound') && !Array.isArray(run.screen.choices)) return null;
+    // A boss win leaves the area. Every other fight needs a route after its reward.
+    const returnsToMap = ['map', 'reward', 'lostFound', 'rest', 'trader'].includes(run.screen.type) ||
+      (run.screen.type === 'fight' && !ENCOUNTERS[run.fight!.encounterId].boss);
+    if (returnsToMap && !nextChoices(run).length) return null;
     run.acornPouch ??= false;
     if (run.screen.type === 'trader') {
       const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];
       run.screen.stock = stock.map(item => item.kind ? item : { ...item, kind: 'card' });
     }
     if (run.fight) {
-      const seen: Record<string, number> = {};
       for (const ally of run.fight.allies) {
-        if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
         if (ally.burrowed?.card) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
         else delete ally.burrowed;
       }

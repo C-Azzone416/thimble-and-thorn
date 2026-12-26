@@ -1,10 +1,10 @@
 import { CARDS } from './cards';
 import { ENEMIES, ENCOUNTERS } from './enemies';
-import { LAYERS, TIMES } from './types';
+import { LAYERS, ROW_SLOTS, TIMES } from './types';
 
 // Invariant: a save that loadRun accepts can be continued and played to the end
 // without throwing; anything else is declined with the existing notice and the
-// title screen stays usable. Validate before the existing legacy normalization.
+// title screen stays usable. Validate the spots the player will actually see.
 // Bounds cover counters/stats, not balance rules; old builds and long fights
 // can legitimately exceed today's printed health and attack values.
 type RecordValue = Record<string, any>;
@@ -20,7 +20,7 @@ const bool = (v: unknown) => typeof v === 'boolean';
 const counters = (v: RecordValue, keys: string[], min = 0) => keys.every(k => integer(v[k], min));
 const card = (v: unknown, kind?: string): boolean => object(v) && uid(v.uid) && known(CARDS, v.defId) &&
   (!kind || CARDS[v.defId].kind === kind) && bool(v.upgraded);
-const distinct = (values: string[]) => new Set(values).size === values.length;
+const distinct = (values: unknown[]) => new Set(values).size === values.length;
 // Union of current linked nodes and the legacy four/five-column maps.
 const nodeIds = 'c0r0 c1r0 c1r1 c2r0 c2r1 c3r0 c3r1 c3r2 c4r0 c4r1 c5r0'.split(' ');
 const events = ['emerge', 'strike', 'prickly', 'guard', 'snare', 'knockout', 'drivenOff', 'advance', 'clear', 'snatch', 'hoard', 'growth', 'summon', 'fall', 'turn', 'braced', 'spores', 'regrow'];
@@ -33,7 +33,7 @@ function fight(v: unknown): boolean {
       !object(v.burdock) || !integer(v.burdock.health, -Number.MAX_SAFE_INTEGER) ||
       !integer(v.burdock.maxHealth, 1) || !bool(v.burdock.abilityUsed) ||
       !list(v.log, text) || !['hand', 'drawPile', 'discard'].every(k => list(v[k], c => card(c)))) return false;
-  const slot = (s: unknown) => integer(s, 0, 2);
+  const slot = (s: unknown) => integer(s, 0, ROW_SLOTS - 1);
   if (!list(v.allies, a => object(a) && uid(a.uid) && card(a.card, 'creature') && member(LAYERS, a.layer) &&
       optional(a.slot, slot) && counters(a, ['baseAttack', 'guard', 'bonusAttack']) && integer(a.maxHealth, 1) &&
       integer(a.health, -Number.MAX_SAFE_INTEGER) && bool(a.movedThisTurn) &&
@@ -48,13 +48,17 @@ function fight(v: unknown): boolean {
   if (!distinct([...v.allies, ...v.foes].map(a => a.uid))) return false;
   for (const layer of LAYERS) {
     const allies = v.allies.filter(a => a.layer === layer), foes = v.foes.filter(a => a.layer === layer);
-    if (allies.length > 3 || foes.length > 3 || !distinct(allies.map((a, i) => String(a.slot ?? i))) ||
-        !distinct(foes.filter(f => f.slot !== undefined).map(f => String(f.slot)))) return false;
+    if (allies.length > ROW_SLOTS || foes.length > ROW_SLOTS) return false;
+    // The legacy loader counted only omitted spots, in storage order within each row.
+    let missing = 0;
+    for (const ally of allies) ally.slot ??= missing++;
+    if (!distinct(allies.map(a => a.slot)) || !distinct(foes.filter(f => f.slot !== undefined).map(f => f.slot))) return false;
   }
   return v.status !== 'player' || (v.foes.length > 0 && v.burdock.health > 0);
 }
 
-export function validSave(v: unknown): boolean {
+/** Validate a freshly parsed save, restoring missing ally spots in place. */
+export function validateAndRestoreSlots(v: unknown): boolean {
   if (!object(v) || v.version !== 1 || !integer(v.seed, 0, 4294967295) || !integer(v.rng, -2147483648, 4294967295) ||
       !member(['The Hedge', 'The Wildwood'], v.area) || !optional(v.startArea, a => a === 'wildwood') ||
       !optional(v.saveRevision, uid) || !optional(v.acornPouch, b => b === null || bool(b)) || !optional(v.log, l => list(l, text)) ||
