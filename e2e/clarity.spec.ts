@@ -79,7 +79,7 @@ test('title sample keyword shows its help on hover', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   const tansy = page.locator('.title-fan .card').filter({ hasText: 'Tansy' });
   const tooltip = keyword.getByRole('tooltip');
-  await tansy.locator('.art').hover({ position: { x: 10, y: 10 } });
+  await tansy.getByText('Tansy', { exact: true }).hover();
   await keyword.hover();
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
