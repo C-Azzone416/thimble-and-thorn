@@ -33,10 +33,12 @@ for (const reduced of [false, true]) {
       const cue = (html: string, uid: string) => html.match(new RegExp(`<button[^>]*data-uid="${uid}"[\\s\\S]*?</button>`))?.[0] ?? '';
       expect(cue(render(first), 'hob')).not.toContain('Snatched → deck');
       expect(cue(render(first + 1), 'hob')).toContain('Pin Lance into your deck');
-      expect(cue(render(second + 1), 'hob')).toContain('Pin Lance into your deck');
-      expect(cue(render(second + 1), 'pebble')).toContain('Thimble Helm into your deck');
-      expect(cue(render(events.length), 'hob')).toContain('Pin Lance into your deck');
-      expect(cue(render(events.length), 'pebble')).toContain('Thimble Helm into your deck');
+      expect(cue(render(second), 'pebble')).not.toContain('Snatched → deck');
+      for (let index = first + 1; index <= events.length; index++) {
+        const html = render(index);
+        expect(cue(html, 'hob')).toContain('Pin Lance into your deck');
+        if (index > second) expect(cue(html, 'pebble')).toContain('Thimble Helm into your deck');
+      }
     });
   });
 }
