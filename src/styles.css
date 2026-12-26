@@ -887,28 +887,36 @@ dialog.help-backdrop::backdrop { background: transparent; }
 
 @media (min-width: 701px) {
   .app:has(.fight) .run-burdock { display: none; }
-  .fight-head .den { flex: 1 1 470px; min-width: 0; max-width: 620px; flex-wrap: nowrap; }
-  .fight-head .den-body { gap: 2px; }
-  .fight-head .den-line { gap: 2px 8px; }
+  /* Let the header wrap the den as a unit. Allow for wider fallback glyphs
+     and scaled labels as well as the portrait, gaps and padding. */
+  .fight-head .den {
+    flex: 1 1 max(470px, 30ch + 12rem + 60px); min-width: 0; flex-wrap: nowrap; gap: 6px;
+    container: den / inline-size;
+  }
+  .fight-head .den-body { flex: 1 1 250px; min-width: max-content; gap: 2px; }
+  .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
+  .fight-head .den-line { gap: 2px 8px; flex-wrap: nowrap; white-space: nowrap; }
   .fight-head .den-portrait { width: 30px; height: 30px; }
-  .fight-head .health-carry { line-height: 1.1; }
-}
-
-@media (min-width: 701px) {
-  .fight-head .den { max-width: none; gap: 6px; }
-  .fight-head .den-body { flex: 1 1 250px; }
-  .fight-head .den-line, .fight-head .health-carry { white-space: nowrap; }
-  .fight-head .den-line { flex-wrap: nowrap; }
+  .fight-head .health-carry { line-height: 1.1; white-space: nowrap; }
   .fight-head .keeper-help > span { max-width: 115px; line-height: 1.1; }
   .fight-head .keeper-help .btn { white-space: nowrap; }
+
+  @container den (max-width: 37rem) {
+    /* Reserve two lines even for the short "Used" explanation so the board stays put. */
+    .fight-head .keeper-help {
+      display: grid; grid-template-rows: minmax(2.2em, auto) auto; justify-items: center; gap: 2px;
+      width: 15em; min-width: min-content; text-align: center;
+    }
+    .fight-head .keeper-help > span { max-width: none; }
+    .fight-head .den-body { min-width: 0; }
+    .fight-head .den-line { flex-wrap: wrap; }
+    .fight-head .health-carry { white-space: normal; }
+  }
 }
 /* Keep ally keyword chips within their lane at intermediate sizes. */
 .tok.ally .tok-kw { gap: 1px; }
 .tok.ally .tok-kw span { font-size: clamp(.58rem, 4.8cqw, 1.4rem); letter-spacing: 0; padding-inline: 2px; }
 
-@media (min-width: 701px) {
-  .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
-}
 /* mini cards (#57) */
 .tok .mini-card-portrait {
   position: absolute;
