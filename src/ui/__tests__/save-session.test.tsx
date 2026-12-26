@@ -60,7 +60,7 @@ it('does not auto-start over a damaged Wildwood save', () => {
   expect(s.disk.raw).toBe('broken');
 });
 
-it.each(['victory', 'defeat'] as const)('cannot resume a finished %s if requesting the lock throws', () => {
+it.each(['victory', 'defeat'] as const)('cannot resume a finished %s if requesting the lock throws', type => {
   const s = mount(saved);
   s.request.mockImplementationOnce(denied);
   s.show({ ...newRun(42), screen: { type } });
