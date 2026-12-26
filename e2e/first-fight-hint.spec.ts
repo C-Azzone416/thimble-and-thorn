@@ -123,6 +123,7 @@ test('a busy recap keeps its newest entries in view below the hint and knockouts
   const check = async (height: number, lines: number) => {
     await page.setViewportSize({ width: 1280, height });
     await expect.poll(() => summary.evaluate(el => {
+      if (!(el instanceof HTMLElement)) throw new Error('Expected an HTML turn summary');
       const box = el.parentElement!.getBoundingClientRect();
       const items = Array.from(el.children, child => child.getBoundingClientRect());
       const fits = items.every(r => r.top >= box.top - 1 && r.bottom <= box.bottom + 1 &&
