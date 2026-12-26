@@ -36,7 +36,8 @@ export function commitCheckpoint(key: string, previous: Checkpoint, run: RunStat
   }
   // Restarting the same seed can recreate identical game state. Keep the revision
   // independent of the seeded RNG and out of the engine's state.
-  const raw = JSON.stringify({ ...run, saveRevision: crypto.randomUUID() });
+  // The run log is only read by tests, so it is left out, including one an older save carried.
+  const raw = JSON.stringify({ ...run, log: undefined, saveRevision: crypto.randomUUID() });
   localStorage.setItem(key, raw);
   return { raw, run };
 }

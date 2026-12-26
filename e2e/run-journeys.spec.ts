@@ -17,7 +17,11 @@ async function checkpoint(page: Page, run: RunState) {
   const persisted = expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? 'null'), key),
     { intervals: [15, 50, 100], message: `Seed ${run.seed} · ${run.area} · ${run.screen.type} · ${run.path.at(-1) ?? 'start'}` });
   if (run.screen.type === 'victory' || run.screen.type === 'defeat') await persisted.toBeNull();
-  else await persisted.toMatchObject(JSON.parse(JSON.stringify(run)));
+  else {
+    // Saves leave out the test-only run log.
+    await persisted.toMatchObject(JSON.parse(JSON.stringify({ ...run, log: undefined })));
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)!), key)).not.toHaveProperty('log');
+  }
 }
 
 async function resume(page: Page, run: RunState) {
