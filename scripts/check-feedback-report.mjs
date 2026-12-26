@@ -1,23 +1,88 @@
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { lstatSync, opendirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inflateRawSync } from 'node:zlib';
-import { publicMarkers, scanPublicOutput } from './feedback-sdk.mjs';
+import { crc32, inflateRawSync } from 'node:zlib';
+import { publicMarkers } from './feedback-sdk.mjs';
 
 const MAX_ENCODED = 64 * 1024 * 1024;
 const MAX_HTML = MAX_ENCODED + 8 * 1024 * 1024; // Payload plus reporter UI headroom.
 const MAX_EXPANDED = 128 * 1024 * 1024;
+const MAX_ATTACHMENT = 32 * 1024 * 1024;
+const MAX_ATTACHMENTS = 512 * 1024 * 1024;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const invalid = () => { throw new Error('Malformed or unsupported embedded Playwright report'); };
-const scan = text => { if (publicMarkers(text).length) throw new Error('Private SDK marker in embedded report'); };
-const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
-  for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ ((value & 1) ? 0xedb88320 : 0);
-  return value >>> 0;
-});
-function crc32(bytes) {
-  let crc = 0xffffffff;
-  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
-  return (crc ^ 0xffffffff) >>> 0;
+class MarkerError extends Error {}
+const scan = text => { if (publicMarkers(text).length) throw new MarkerError('Private SDK marker in embedded report'); };
+
+// Inventory the whole tree before reading file contents. Never resolve attachment
+// paths supplied by a test or limit inspection to what the reporter references.
+function reportFiles(report, index) {
+  let entries = 0, total = 0;
+  const files = [];
+  function visit(directory, depth) {
+    if (depth > 8) invalid();
+    const dir = opendirSync(directory);
+    try {
+      for (let item; (item = dir.readSync());) {
+        if (++entries > 10000) invalid();
+        scan(item.name);
+        const path = join(directory, item.name), stat = lstatSync(path);
+        if (stat.isDirectory()) {
+          visit(path, depth + 1);
+          continue;
+        }
+        if (!stat.isFile() || stat.nlink !== 1) invalid();
+        if (path === index) {
+          if (stat.size > MAX_HTML) invalid();
+        } else {
+          total += stat.size;
+          if (stat.size > MAX_ATTACHMENT || total > MAX_ATTACHMENTS) invalid();
+          files.push(path);
+        }
+      }
+    } finally { dir.closeSync(); }
+  }
+  visit(report, 0);
+  return files;
+}
+
+// Only accept the screenshot container used by Chromium. Check the framing
+// and CRCs without inflating pixels or accepting arbitrary metadata chunks.
+function checkScreenshot(data) {
+  if (!data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) invalid();
+  let at = 8, pixels = false;
+  for (let count = 0; count < 10000 && at + 12 <= data.length; count++) {
+    const size = data.readUInt32BE(at), end = at + 8 + size;
+    if (end + 4 > data.length || crc32(data.subarray(at + 4, end)) !== data.readUInt32BE(end)) invalid();
+    const type = data.toString('latin1', at + 4, at + 8);
+    if (count === 0) {
+      if (type !== 'IHDR' || size !== 13 || !data.readUInt32BE(at + 8) || !data.readUInt32BE(at + 12)) invalid();
+    } else if (type === 'IEND') {
+      if (!pixels || size || end + 4 !== data.length) invalid();
+      return;
+    } else if (type === 'IDAT') {
+      if (size) pixels = true;
+    } else if (!['sRGB', 'gAMA', 'cHRM', 'pHYs', 'sBIT', 'PLTE', 'tRNS'].includes(type)) invalid();
+    at = end + 4;
+  }
+  invalid();
+}
+
+function scanPayload(name, data) {
+  if (/\.png$/i.test(name)) {
+    scan(data.toString('utf8'));
+    checkScreenshot(data);
+    return;
+  }
+  if (!/\.(json|md|txt)$/i.test(name)) invalid();
+  const text = utf8.decode(data);
+  scan(text);
+  if (text.includes('\0') || text.startsWith('PK\x03\x04')) invalid();
+  if (/\.json$/i.test(name)) {
+    const parsed = JSON.parse(text);
+    scan(JSON.stringify(parsed)); // Also inspect escaped Unicode and slashes.
+    return parsed;
+  }
 }
 
 // Playwright embeds a flat ZIP of JSON files in its HTML template. Inspect in
@@ -64,15 +129,10 @@ function scanArchive(zip) {
     if (result.buffer.length !== size || result.engine.bytesWritten !== packed || crc32(result.buffer) !== crc) invalid();
     expanded += size;
     local = dataAt + packed;
-    const text = /\.json$/i.test(name) ? utf8.decode(result.buffer) : result.buffer.toString('utf8');
-    scan(text);
-    if (/\.json$/i.test(name)) {
-      const parsed = JSON.parse(text);
-      scan(JSON.stringify(parsed)); // Also inspect escaped Unicode and slashes.
-      if (name === 'report.json') {
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) invalid();
-        hasReport = true;
-      }
+    const parsed = scanPayload(name, result.buffer);
+    if (name === 'report.json') {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) invalid();
+      hasReport = true;
     }
   }
   if (cursor !== end || local !== central || !hasReport) invalid();
@@ -92,14 +152,25 @@ function scanEmbeddedReport(html) {
 }
 
 export function checkFeedbackReport(cwd = process.cwd()) {
-  if (existsSync(join(cwd, 'dist-private'))) throw new Error('Private output exists; report upload is forbidden');
+  if (lstatSync(join(cwd, 'dist-private'), { throwIfNoEntry: false })) {
+    throw new Error('Private output exists; report upload is forbidden');
+  }
   const report = join(cwd, 'playwright-report');
-  if (!existsSync(report)) return; // A failed install may never create a report.
-  if (!lstatSync(report).isDirectory()) invalid();
-  const index = join(report, 'index.html'), stat = lstatSync(index);
-  if (!stat.isFile() || stat.size > MAX_HTML) invalid();
-  scanPublicOutput(report);
-  scanEmbeddedReport(utf8.decode(readFileSync(index)));
+  try {
+    const stat = lstatSync(report, { throwIfNoEntry: false });
+    if (!stat) return; // A failed install may never create a report.
+    if (!stat.isDirectory()) invalid();
+    const index = join(report, 'index.html');
+    const files = reportFiles(report, index);
+    if (!lstatSync(index).isFile()) invalid();
+    const html = utf8.decode(readFileSync(index));
+    scan(html);
+    scanEmbeddedReport(html);
+    for (const path of files) scanPayload(path, readFileSync(path));
+  } catch (error) {
+    if (error instanceof MarkerError) throw error;
+    invalid(); // Do not expose file names, parser excerpts or attachment contents in CI.
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) checkFeedbackReport();
