@@ -22,11 +22,11 @@ for (const [width, height] of SIZES) {
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/your-turn-${width}x${height}.png` });
     // Watch every frame of the playback: the button must be present whenever the hand bar is playing.
     await page.evaluate(() => {
-      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] };
+      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string; at: number }[] };
       w.__frames = [];
-      const tick = () => {
+      const tick = (at: number) => {
         const bar = document.querySelector('.hand-bar');
-        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '' });
+        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '', at });
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -37,8 +37,13 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
-    // The double click's second click hit the disabled End turn: still playing a moment later.
-    await page.waitForTimeout(150);
+    // The second click hit the disabled End turn: playback remains active for another 150 ms.
+    const checkpoint = await page.evaluate(() => performance.now());
+    await expect.poll(async () => page.evaluate((start) => {
+      const frames = (window as unknown as { __frames: { playing: boolean; at: number }[] }).__frames;
+      const latest = frames[frames.length - 1];
+      return latest?.playing ? latest.at - start : 0;
+    }, checkpoint)).toBeGreaterThanOrEqual(150);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/, { timeout: 30_000 });
     const frames = await page.evaluate(() => (window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] }).__frames);
