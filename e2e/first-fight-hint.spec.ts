@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { playCard } from '../src/game/fight';
+import type { FightState } from '../src/game/types';
 import { chooseNode, newRun, type RunState } from '../src/game/run';
 
 const HINT = 'Enemies are in the understory and forest floor rows.';
@@ -56,11 +57,11 @@ function twoAboutToFall() {
   const run = chooseNode(newRun(21), 'c0r0');
   const pool = run.fight!.hand.concat(run.fight!.drawPile);
   const take = (id: string) => pool.splice(pool.findIndex(card => card.defId === id), 1)[0];
-  let fight = { ...run.fight!, hand: [take('tansy'), take('fennick')], drawPile: [], discard: [], acorns: 9 };
+  let fight: FightState = { ...run.fight!, hand: [take('tansy'), take('fennick')], drawPile: [], discard: [], acorns: 9 };
   fight = playCard(fight, 0, { layer: 'floor' });
   fight = playCard(fight, 0, { layer: 'understory' });
   for (const ally of fight.allies) ally.health = 1;
-  // The next hand: the other starter creatures.
+  // The next draw: the other starter creatures, then one knocked-out card reshuffled.
   run.fight = { ...fight, hand: [], discard: [], drawPile: ['sloe', 'fennick', 'pebble', 'hob'].map(take) };
   return run;
 }
@@ -84,8 +85,8 @@ for (const [width, height] of [[1280, 600], [1280, 720]]) {
     const sizes = [{ state: 'recap', ...await measure(page) }];
 
     const cards = page.locator('.hand button.card');
-    await expect(cards).toHaveCount(4);
-    for (let i = 0; i < 4; i++) {
+    await expect(cards).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
       await cards.nth(i).click();
       await expect(page.locator('.info-line')).toContainText('Choose a spot');
       await expect(hint).toHaveClass('row-hint');
