@@ -22,6 +22,16 @@ export const KEYWORD_HELP: Record<Keyword, string> = {
 
 export const WAKE_HELP = 'Gains the listed attack bonus when the fight is at this time of day.';
 
+export const TRAIT_NAMES: Record<keyof typeof ENEMY_TRAIT_HELP, string> = {
+  snatch: 'Snatch',
+  hoard: 'Hoard',
+  creeping: 'Creeping',
+  captain: 'Captain',
+  braced: 'Braced',
+  spores: 'Spores',
+  regrow: 'Regrow',
+};
+
 export const ENEMY_TRAIT_HELP = {
   snatch: "when it strikes a creature that survives, it knocks that creature's gear into your discard pile.",
   hoard: '+1 attack each time a magpie snatches gear.',
