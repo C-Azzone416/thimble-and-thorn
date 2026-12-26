@@ -86,7 +86,6 @@ p { margin: 0; }
 
 @media (max-width: 820px) {
   .title { grid-template-columns: 1fr; padding-block: 28px; min-height: 0; }
-  .title-art { order: -1; }
   .title-fan .card { width: 118px; }
 }
 
