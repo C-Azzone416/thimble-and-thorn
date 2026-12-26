@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
 import { newRun, POUCH_OFFER, type Screen } from '../../game/run';
-import { CardView } from '../CardView';
+import { Acorn, CardView } from '../CardView';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
 
 const mounted: ReactTestRenderer[] = [];
@@ -73,7 +73,10 @@ it('explains reward currency and recovery and distinguishes taking a card from s
   const screen = { type: 'reward' as const, nodeId: 'c0r0', choices: ['tansy', 'hob'], hazelnuts: 6 };
   const onTake = vi.fn();
   const view = mount(<RewardScreen screen={screen} onTake={onTake} />);
+  expect(view.root.findByProps({ className: 'eyebrow' }).children).toEqual(['The way is clear']);
+  expect(view.root.findByType('h2').children).toEqual(['Choose one card to add to your deck.']);
   expect(lede(view)).toContain('You gather 6 hazelnuts.');
+  expect(lede(view)).not.toContain('already at full health');
   expect(lede(view)).toContain('Hazelnuts are run money for the trader');
   expect(lede(view)).toContain('Burdock recovers up to 1 health after a normal fight');
   const scurry = button(view, 'Scurry');
@@ -91,6 +94,8 @@ it('offers a free pouch at lost and found without buying it as a deck card', () 
   const screen = { type: 'lostFound' as const, nodeId: 'x', choices: ['pinLance', POUCH_OFFER] };
   const onTake = vi.fn();
   const view = mount(<RewardScreen screen={screen} onTake={onTake} />);
+  expect(view.root.findByProps({ className: 'eyebrow' }).children).toEqual(['Lost and found']);
+  expect(view.root.findByType('h2').children).toEqual(['Something people dropped']);
   expect(lede(view)).toContain('Take one found thing for your deck.');
   expect(lede(view)).not.toContain('You gather');
   const pouch = button(view, 'Take Acorn pouch · Free');
@@ -111,9 +116,15 @@ function trader(hazelnuts: number, owned = false, sold = false) {
   return { run, screen, onBuy, onRemove, onLeave, render };
 }
 
+const pouchClasses = (view: ReactTestRenderer) => view.root.find(n =>
+  n.type === 'div' && n.props.className?.split(' ').includes('pouch-offer')).props.className.split(' ');
+
 it('buys the selected stock index only when affordable and unsold', () => {
   const { run, onBuy, onLeave, render } = trader(11);
   const view = mount(render());
+  const pouch = () => button(view, 'Buy Acorn pouch · 20 hazelnuts');
+  expect(pouchClasses(view)).toContain('is-disabled');
+  expect(view.root.findByProps({ className: 'pouch-status' }).children.join('')).toBe('Need 9 more hazelnuts');
   for (const text of ['Sold Tansy', 'Buy Hob · 12 hazelnuts', 'Buy Acorn pouch · 20 hazelnuts']) {
     const action = button(view, text);
     expect(action.props['aria-disabled']).toBe(true);
@@ -124,10 +135,14 @@ it('buys the selected stock index only when affordable and unsold', () => {
   run.hazelnuts = 12;
   view.update(render());
   expect(view.root.findAllByProps({ className: 'unaffordable-offer' })).toHaveLength(0);
+  expect(button(view, 'Buy Hob · 12 hazelnuts').props['aria-disabled']).toBe(false);
   click(button(view, 'Buy Hob · 12 hazelnuts'));
   run.hazelnuts = 20;
   view.update(render());
-  click(button(view, 'Buy Acorn pouch · 20 hazelnuts'));
+  expect(view.root.findAllByProps({ className: 'pouch-status' })).toHaveLength(0);
+  expect(pouchClasses(view)).not.toContain('is-disabled');
+  expect(pouch().props['aria-disabled']).toBe(false);
+  click(pouch());
   click(button(view, 'Move on'));
   expect(onBuy.mock.calls).toEqual([[2], [1]]);
   expect(onLeave).toHaveBeenCalledTimes(1);
@@ -138,6 +153,7 @@ it.each([[true, false], [false, true]])('blocks pouch purchase when owned=%s or 
   const view = mount(render());
   const action = button(view, 'Owned Acorn pouch');
   expect(action.props['aria-disabled']).toBe(true);
+  expect(pouchClasses(view)).toContain('is-disabled');
   expect(view.root.findByProps({ className: 'pouch-status' }).children).toEqual(['Owned']);
   click(action);
   expect(onBuy).not.toHaveBeenCalled();
@@ -176,10 +192,71 @@ it('orders the displayed deck by kind, cost and name while preserving the run or
   const before = structuredClone(deck);
   const onClose = vi.fn();
   const view = mount(<DeckOverlay deck={deck} onClose={onClose} />);
+  expect(view.root.findByType('h2').children.join('')).toBe('Your deck · 10 cards');
   expect(view.root.findAllByType(CardView).map(c => c.props.card.defId)).toEqual([
     'fennick', 'fennick', 'tansy', 'hob', 'pebble', 'sloe', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn',
   ]);
   expect(deck).toEqual(before);
   click(view.root.findByType('button'));
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['tansy', 'canopy', 'Canopy', 'Canopy', '2', '2'],
+  ['sloe', 'understory', 'Understory', 'Under', '3', '3'],
+  ['hob', 'floor', 'Forest floor', 'Floor', '2', '4'],
+  ['pebble', 'roots', 'Roots', 'Roots', '1', '6'],
+  ['pinLance', 'gear', 'Gear', 'Gear', '+2', ''],
+  ['thimbleHelm', 'gear', 'Gear', 'Gear', '', '+3'],
+  ['dewfall', 'trick', 'Trick', 'Trick', '', ''],
+])('shows the full and short labels and relevant stats for %s in a reward', (defId, frame, label, short, atk, hp) => {
+  const screen = { type: 'reward' as const, nodeId: 'c0r0', choices: [defId], hazelnuts: 6 };
+  const { root } = mount(<RewardScreen screen={screen} onTake={vi.fn()} />);
+  const card = root.findByType(CardView);
+  const outer = card.findByType('div');
+  expect(outer.props.className.split(' ')).toEqual(expect.arrayContaining(['card', 'c-' + frame, 'card-large']));
+  expect(outer.props.title).toBeUndefined();
+  const tag = card.findByType('small');
+  expect(tag.children).toEqual([label]);
+  expect(tag.props['data-short']).toBe(short);
+  const stats = (kind: string) => card.findAllByProps({ className: 'stat ' + kind }).map(n => n.children.join(''));
+  expect(stats('atk')).toEqual(atk ? [atk] : []);
+  expect(stats('hp')).toEqual(hp ? [hp] : []);
+  expect(card.findByType('i').children.join('')).not.toBe('');
+});
+
+it('omits the flavor line for an offer without flavor text', () => {
+  const card = { defId: 'fern', uid: 'fern', upgraded: false };
+  const view = mount(<CardView card={card} size="large" />);
+  expect(view.root.findAllByType('i')).toHaveLength(0);
+});
+
+it('keeps hand costs, selection and keyword help separate from the offer action', () => {
+  const card = { defId: 'tansy', uid: 'tansy', upgraded: false };
+  const select = vi.fn();
+  const view = mount(<CardView card={card} onClick={select} />);
+  const face = () => view.root.findByType('button');
+  const cost = () => view.root.findByType(Acorn).findByType('svg');
+  expect(face().props).toMatchObject({ type: 'button', 'aria-pressed': false,
+    title: 'Tansy: Scurry. Volley. Dawn-wake: +1 attack.' });
+  expect(face().props.className.split(' ').sort()).toEqual(['c-canopy', 'card', 'card-hand']);
+  expect(cost().props).toMatchObject({ className: 'acorn', 'aria-label': 'Costs 1 acorns' });
+  expect(face().findAllByType('i')).toHaveLength(0);
+  const keywords = face().findAllByType('abbr');
+  expect(keywords.map(word => word.children[0])).toEqual(['Scurry', 'Volley', 'Dawn-wake']);
+  const ids = keywords.map(word => word.props['aria-describedby']);
+  expect(new Set(ids).size).toBe(3);
+  for (const word of keywords) {
+    expect(word.props.tabIndex).toBe(0);
+    expect(word.findByProps({ role: 'tooltip' }).props.id).toBe(word.props['aria-describedby']);
+  }
+  click(face());
+  expect(select).toHaveBeenCalledTimes(1);
+  view.update(<CardView card={{ ...card, upgraded: true }} onClick={select} selected disabled unaffordable />);
+  expect(face().props).toMatchObject({ disabled: true, 'aria-pressed': true });
+  expect(face().props.className.split(' ')).toEqual(expect.arrayContaining(['is-selected', 'is-disabled', 'is-upgraded']));
+  expect(cost().props).toMatchObject({ className: 'acorn is-unaffordable',
+    'aria-label': 'Costs 1 acorns, more than you have left' });
+  expect(face().findByProps({ title: 'Attack' }).children).toEqual(['3']);
+  expect(face().findByProps({ title: 'Health' }).children).toEqual(['3']);
 });
