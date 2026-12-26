@@ -517,14 +517,22 @@ function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
       more.className = 'summary-more';
       more.textContent = '…';
       const items = lines.map(text => { const span = document.createElement('span'); span.textContent = text; return span; });
+      if (latest && items.length) items[items.length - 1].className = 'is-latest';
       probe.append(label, ' ', more, ...items);
-      el.parentElement!.append(probe);
+      const info = el.parentElement!;
+      info.append(probe);
+      // The row hint and knockout note can leave room for only one line.
+      // Compare rendered heights so desktop zoom applies to both measurements.
+      const room = getComputedStyle(info).overflowY === 'hidden'
+        ? info.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+        : Infinity;
       const style = getComputedStyle(probe);
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35;
       let next = 0;
       const show = (n: number) => { more.style.display = n > 0 ? '' : 'none'; items.forEach((item, i) => { item.style.display = i < n ? 'none' : ''; }); };
       show(0);
-      while (next < items.length - 1 && probe.offsetHeight > lineHeight * 2.5) show(++next);
+      while (next < items.length - 1 &&
+        (probe.offsetHeight > lineHeight * 2.5 || probe.getBoundingClientRect().height > room + 1)) show(++next);
       probe.remove();
       setSkip(current => current === next ? current : next);
     };
@@ -534,7 +542,7 @@ function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
     observer.observe(el.parentElement);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [signature]);
+  }, [signature, latest]);
   const shown = lines.slice(Math.min(skip, Math.max(0, lines.length - 1)));
   return (
     <span className="turn-summary" ref={box}>
