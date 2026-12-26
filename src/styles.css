@@ -811,6 +811,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
   transform: translateY(-50%); overflow: visible;
 }
 .title-fan .card:hover .name, .title-fan .card:focus-within .name { flex-wrap: wrap; }
+/* Keep each keyword's line break stable when its tooltip appears. */
+.title-fan .card:is(:hover, :focus-within) .card-keyword { display: inline-block; }
 .title-fan .card-keyword [role="tooltip"] { top: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
 .title-fan .card .text { min-height: 0; }
 .title-fan .card .text i { pointer-events: none; }

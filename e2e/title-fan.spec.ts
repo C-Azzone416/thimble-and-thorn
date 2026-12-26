@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
+const sizes = [[1280, 600], [1280, 720], [1440, 900], [1920, 1080], [960, 540], [640, 360]];
+// With transitions disabled, the hover regression flipped on consecutive frames.
+const hoverFrames = 12;
+
 async function settle(page: Page) {
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
@@ -132,7 +136,7 @@ async function measure(card: Locator) {
   });
 }
 
-for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 1080], [960, 540], [640, 360]]) {
+for (const [width, height] of sizes) {
   test(`${width}x${height}: sample fan rules have pointer and keyboard full views`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -164,42 +168,39 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       await leaveFan(page);
       await card.scrollIntoViewIfNeeded();
       await record('rest');
-      if (width >= 1280 && height >= 720) {
-        const image = await card.screenshot();
-        console.log('TITLE_FAN_REST_IMAGE', JSON.stringify({ width, height, name, sha256: createHash('sha256').update(image).digest('hex') }));
-        await testInfo.attach(`${name}-rest`, { body: image, contentType: 'image/png' });
-      }
       await enterCard(page, card);
       pointer.push(await record('card-hover'));
       const keywords = card.locator('.card-keyword');
-      let unreachable = 0;
-      for (let i = 0; i < await keywords.count(); i++) {
+      for (const [i, keyword] of (await keywords.all()).entries()) {
         await leaveFan(page);
-        try {
-          // Enter through the fixed slot before moving to a rule. A user can
-          // scroll the page while the card is open; never force a hidden target.
-          await enterCard(page, card);
-          await keywords.nth(i).hover({ timeout: 1500 });
-          await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
-          pointer.push(await record(`keyword-hover:${i}`));
-        } catch (error) {
-          unreachable++;
-          console.log('TITLE_FAN_UNREACHABLE', JSON.stringify({ width, height, name, state: `keyword-hover:${i}`,
-            error: error instanceof Error ? error.message : String(error) }));
-        }
+        await enterCard(page, card);
+        const before = (await keyword.boundingBox())!;
+        await keyword.hover({ timeout: 1500 });
+        await expect(keyword.getByRole('tooltip')).toBeVisible();
+        const stable = await keyword.evaluate(async (el, { before, frames }) => {
+          const help = el.querySelector('[role="tooltip"]')!;
+          for (let frame = 0; frame < frames; frame++) {
+            await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+            const box = el.getBoundingClientRect();
+            if (!el.matches(':hover') || !help.getClientRects().length ||
+                Math.abs(box.x - before.x) > .01 || Math.abs(box.y - before.y) > .01) return false;
+          }
+          return true;
+        }, { before, frames: hoverFrames });
+        expect.soft(stable, `${name}: keyword ${i} stays under the pointer with help open`).toBe(true);
+        pointer.push(await record(`keyword-hover:${i}`));
         await leaveFan(page);
         for (let tabs = 0; tabs < 20; tabs++) {
           await page.keyboard.press('Tab');
-          if (await keywords.nth(i).evaluate(el => el === document.activeElement)) break;
+          if (await keyword.evaluate(el => el === document.activeElement)) break;
         }
-        await expect(keywords.nth(i)).toBeFocused();
+        await expect(keyword).toBeFocused();
         await centreInner(page, card);
-        await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
+        await expect(keyword.getByRole('tooltip')).toBeVisible();
         keyboard.push(await record(`keyword-focus:${i}`));
       }
       expect.soft(pointer.some(state => state.readable), `${name}: pointer full rules view`).toBe(true);
       expect.soft(keyboard.some(state => state.readable), `${name}: keyboard full rules view`).toBe(true);
-      expect.soft(unreachable, `${name}: all pointer keyword targets reachable`).toBe(0);
       if (!pointer.some(state => state.readable) || !keyboard.some(state => state.readable)) {
         await testInfo.attach(`${name}-focused`, { body: await card.screenshot(), contentType: 'image/png' });
       }
@@ -248,7 +249,7 @@ async function controlsCovered(page: Page) {
   });
 }
 
-for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 1080], [960, 540], [640, 360]]) {
+for (const [width, height] of sizes) {
   test(`${width}x${height}: fan inspection keeps slots and controls still and starts on one click`, async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width, height });
@@ -350,10 +351,10 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         await page.evaluate(({ x, y }) => scrollTo(x, y), origin);
         await settle(page);
         await page.mouse.move(point.x, point.y);
-        const stability = await card.evaluate(async (el, point) => {
+        const stability = await card.evaluate(async (el, { point, hoverFrames }) => {
           const start = performance.now();
           let frames = 0, flips = 0, previous: boolean | undefined, allHovered = true, allOwned = true;
-          while (performance.now() - start < 1000) {
+          while (frames < hoverFrames) {
             await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
             const hovered = el.matches(':hover');
             if (previous !== undefined && previous !== hovered) flips++;
@@ -361,7 +362,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
             allOwned &&= document.elementFromPoint(point.x, point.y)?.closest('.card') === el;
           }
           return { frames, flips, allHovered, allOwned, elapsed: performance.now() - start };
-        }, point);
+        }, { point, hoverFrames });
         console.log('TITLE_FAN_EDGE', JSON.stringify({ width, height, name, ...point, lost: lost.length, ...stability }));
         expect.soft(stability.flips, `${name}: stationary edge has no hover flips`).toBe(0);
         expect.soft(stability.allHovered, `${name}: stationary edge keeps hover`).toBe(true);
