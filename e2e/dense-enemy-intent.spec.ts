@@ -50,6 +50,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
           const box = el.getBoundingClientRect();
           return { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY, hintVisible: hintRect ? hintRect.top >= box.top && hintRect.bottom <= box.bottom : null };
         });
+        if (foe.defId === 'motherMorel') expect(selectedInfo.hintVisible).toBe(true);
         if (selectedInfo.scrollHeight > selectedInfo.clientHeight) {
           await expect(info).toHaveAttribute('tabindex', '0');
           await expect(info).toHaveAttribute('role', 'region');
