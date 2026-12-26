@@ -62,5 +62,3 @@ export function seedFromText(text: string): number {
 export function randomSeed(): number {
   return Math.floor(Math.random() * 1_000_000_000);
 }
-
-void process.env;
