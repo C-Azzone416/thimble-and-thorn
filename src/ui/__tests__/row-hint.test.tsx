@@ -19,7 +19,9 @@ describe('first-fight row hint', () => {
   });
   it('is absent after the first fight and while the turn plays out', () => {
     expect(html(fight(), false)).not.toContain('Enemies are in the');
-    expect(html(fight(), true, true)).not.toContain('Enemies are in the');
+    // Kept in the page but visually hidden, so it is not announced again when the turn returns.
+    expect(html(fight(), true, true)).toContain('class="row-hint is-quiet"');
+    expect(html(fight(), true)).toContain('class="row-hint"');
   });
 });
 
