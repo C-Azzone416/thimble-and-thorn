@@ -18,9 +18,7 @@ export function startPlayback(before: FightState, after: FightState, reducedMoti
 /** Build a display-only board from the authoritative states and the events seen so far. */
 export function playbackFrame({ before, after, index }: Playback): FightState {
   const state = structuredClone(before);
-  const seenEvents = (after.lastTurnEvents ?? []).slice(0, index);
-  if (seenEvents.length || state.lastTurnEvents !== undefined) state.lastTurnEvents = seenEvents;
-  for (const event of seenEvents) {
+  for (const event of (after.lastTurnEvents ?? []).slice(0, index)) {
     const ally = state.allies.find(a => a.uid === event.target);
     const foe = state.foes.find(f => f.uid === event.target);
     if (event.kind === 'emerge') {

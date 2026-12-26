@@ -613,7 +613,9 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           return <div key={`a${slot}`} className="slot" onClick={onBadSlot} />;
         }
         const def = effectiveDef(ally.card);
-        const snatch = fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid);
+        const snatch = locked
+          ? (event?.kind === 'snatch' && event.target === ally.uid ? event : undefined)
+          : fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid);
         const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
         const source = fight.foes.find(foe => foe.uid === snatch?.source);
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
