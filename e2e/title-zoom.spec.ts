@@ -134,18 +134,52 @@ for (const [width, height] of [[640, 360], [960, 540]]) {
       for (const name of names) {
         await expect.soft(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
       }
-      // Read the rectangles without scrolling any element into view. The selector
-      // returns DOM order; the narrow visual layout must follow the same order.
+      // Read the rectangles without scrolling any element into view. Below 821px,
+      // visual order follows DOM order vertically; the wider layout stays in two columns.
       const sections = await page.locator('.title h1, .title-actions, .title-art, .title-rules').evaluateAll(elements =>
         elements.map(el => {
           const rect = el.getBoundingClientRect();
           return { name: el.className || el.tagName, top: rect.top, bottom: rect.bottom };
         }));
       expect(sections.map(section => section.name)).toEqual(['H1', 'title-actions', 'title-art', 'title-rules']);
-      for (let i = 1; i < sections.length; i++) {
-        expect.soft(sections[i].top, `${sections[i - 1].name} before ${sections[i].name}`).toBeGreaterThanOrEqual(sections[i - 1].bottom);
+      if (width <= 820) {
+        for (let i = 1; i < sections.length; i++) {
+          expect.soft(sections[i].top, `${sections[i - 1].name} before ${sections[i].name}`).toBeGreaterThanOrEqual(sections[i - 1].bottom);
+        }
+      } else {
+        const copy = (await page.locator('.title-copy').boundingBox())!;
+        for (const element of await page.locator('.title-art, .title-fan .card').all()) {
+          const art = (await element.boundingBox())!;
+          expect(copy.x + copy.width <= art.x || art.x + art.width <= copy.x ||
+            copy.y + copy.height <= art.y || art.y + art.height <= copy.y).toBe(true);
+        }
       }
       expect(await page.evaluate(() => scrollY)).toBe(0);
+      for (const control of await page.locator('.title-actions button, .title-actions input').all()) {
+        await page.keyboard.press('Tab');
+        await expect(control).toBeFocused();
+      }
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.title-art .card-keyword').first()).toBeFocused();
     });
   }
 }
+
+test('853x480: intermediate desktop zoom keeps two title columns', async ({ page }) => {
+  await page.setViewportSize({ width: 853, height: 480 });
+  for (const saved of [false, true]) {
+    await openTitle(page, saved);
+    const geometry = await page.locator('.title').evaluate(el => {
+      const rect = (element: Element) => {
+        const { top, bottom, left, right } = element.getBoundingClientRect();
+        return { top, bottom, left, right, fullyVisible: top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth };
+      };
+      return { scrollY, columns: getComputedStyle(el).gridTemplateColumns.split(' '),
+        heading: rect(el.querySelector('h1')!),
+        buttons: [...el.querySelectorAll('.title-actions button')].map(button => ({ text: button.textContent, ...rect(button) })) };
+    });
+    expect(geometry.columns).toHaveLength(2);
+    expect(geometry.scrollY).toBe(0);
+    console.log('TITLE_WINDOW_GEOMETRY', JSON.stringify({ saved, width: 853, height: 480, ...geometry }));
+  }
+});
