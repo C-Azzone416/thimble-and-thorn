@@ -1155,6 +1155,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
 /* Knockout cue and readable combat log (#81) */
 .ko-note { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; color: #fbe9d6; background: #7a2f22; border: 1px solid #c4564a; }
 .ko-note b { color: inherit; }
+.row-hint { margin-right: 8px; color: var(--parchment); font-weight: 700; }
 .log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
 .log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
 .key-count { color: #ffd98a; font-weight: 400; }
