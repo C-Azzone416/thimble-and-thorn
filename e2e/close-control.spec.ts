@@ -18,6 +18,11 @@ test('Help and unit inspection share one Close control', async ({ page }) => {
   const helpClose = page.locator('.help-panel').getByRole('button', { name: 'Close', exact: true });
   await page.mouse.move(0, 0);
   const help = await look(helpClose);
+  // Pin the pill itself, so two equally unstyled buttons cannot pass.
+  expect(help).toMatchObject({
+    color: 'rgb(235, 230, 214)', background: 'rgb(38, 50, 43)', border: '1px solid rgb(58, 74, 64)',
+    radius: '999px', padding: '9px 18px', cursor: 'pointer',
+  });
   await helpClose.click();
 
   await page.locator('.inspect-pin').first().click();

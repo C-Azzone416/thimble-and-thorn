@@ -17,7 +17,7 @@ describe('first-fight row hint', () => {
     state.foes = state.foes.filter(f => f.layer === 'floor');
     expect(html(state, true)).toContain('Enemies are in the forest floor row.');
   });
-  it('is absent after the first fight and while the turn plays out', () => {
+  it('is absent after the first fight and hidden while the turn plays out', () => {
     expect(html(fight(), false)).not.toContain('Enemies are in the');
     // Kept in the page but visually hidden, so it is not announced again when the turn returns.
     expect(html(fight(), true, true)).toContain('class="row-hint is-quiet"');
