@@ -6,13 +6,14 @@ import type { Layer } from '../src/game/types';
 
 for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
   for (const encounter of ['brambleScreen', 'morelsRing'] as const) {
-    test(`${width}x${height} ${encounter}: dense enemy intents remain readable`, async ({ page }) => {
+    for (const target of ['pebble', 'thistledown'] as const) {
+    test(`${width}x${height} ${encounter} ${target}: dense enemy intents remain readable`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       const run = firstFight(21);
       const fight = startFight({ deck: [], encounterId: encounter, time: 'day', burdockHealth: 24, burdockMax: 24, seed: 21 });
       fight.enemyTurns = encounter === 'morelsRing' ? 2 : 0;
       fight.allies = (['canopy', 'understory', 'floor', 'roots'] as Layer[]).map((layer, i) =>
-        createAllyForRow(layer, i));
+        createAllyForRow(layer, i, target));
       run.fight = fight;
       const forecast = forecastTurn(fight);
       await loadRunWithFonts(page, run);
@@ -49,7 +50,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
         }
         results.push({ foe: foe.defId, uid: foe.uid, ...geometry, expectedDetail: expected.detail, detailOnFocusOrSelect, selectedInfo });
       }
-      console.log(`DENSE_INTENT ${width}x${height} ${encounter} ${JSON.stringify(results)}`);
+      console.log(`DENSE_INTENT ${width}x${height} ${encounter} ${target} ${JSON.stringify(results)}`);
       for (const result of results) {
         expect(result.title).toBe(result.expectedDetail);
         expect(result.overlap).toBe(false);
@@ -58,9 +59,16 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
         expect(['auto', 'scroll']).toContain(result.selectedInfo.overflowY);
       }
     });
+    }
   }
 }
 
-function createAllyForRow(layer: Layer, index: number) {
-  return createAlly(`ally-${index}`, card('moss', `card-${index}`), layer, 0);
+function createAllyForRow(layer: Layer, index: number, target: 'pebble' | 'thistledown') {
+  const ally = createAlly(`ally-${index}`, card(target, `card-${index}`), layer, 0);
+  if (target === 'thistledown') {
+    ally.gear = card('buttonShield', `gear-${index}`);
+    ally.maxHealth += 2;
+    ally.health += 2;
+  }
+  return ally;
 }
