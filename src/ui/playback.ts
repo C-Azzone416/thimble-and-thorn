@@ -1,6 +1,6 @@
 import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
-import { createAlly } from '../game/fight';
+import { createAlly, removeGear } from '../game/fight';
 import type { FightState, TurnEvent } from '../game/types';
 
 export interface Playback {
@@ -47,7 +47,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
     }
     if (event.kind === 'guard' && ally) ally.guard--;
     if (event.kind === 'snare' && foe) foe.snared = false;
-    if (event.kind === 'snatch' && ally) ally.gear = null;
+    if (event.kind === 'snatch' && ally) removeGear(ally);
     if (event.kind === 'hoard' && foe) foe.attack++;
     if (event.kind === 'growth' && foe) foe.maxHealth++;
     // Keep the departing token for its event so the animation can be seen.

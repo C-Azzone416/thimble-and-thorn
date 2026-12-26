@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { createAlly, endTurn, startFight } from '../../game/fight';
+import { createAlly, endTurn, playCard, startFight } from '../../game/fight';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame } from '../playback';
 
@@ -9,13 +9,13 @@ const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
 for (const reduced of [false, true]) {
   describe(`two snatches in playback (reduced motion: ${reduced})`, () => {
     it('keeps each seen cue on its own ally until playback ends', () => {
-      const before = startFight({ deck: [], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+      let before = startFight({ deck: [card('thimbleHelm', 'g2')], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
       const hob = createAlly('hob', card('hob', 'c1'), 'floor', 0);
       const pebble = createAlly('pebble', card('pebble', 'c2'), 'roots', 0);
       hob.gear = card('pinLance', 'g1');
-      pebble.gear = card('thimbleHelm', 'g2');
       hob.baseAttack = pebble.baseAttack = -10;
       before.allies = [hob, pebble];
+      before = playCard(before, 0, { allyUid: pebble.uid });
       before.foes = [
         { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
@@ -36,10 +36,14 @@ for (const reduced of [false, true]) {
       expect(cue(render(first), 'hob')).not.toContain('Snatched → deck');
       expect(cue(render(first + 1), 'hob')).toContain('Pin Lance into your deck');
       expect(cue(render(second), 'pebble')).not.toContain('Snatched → deck');
+      expect(cue(render(second), 'pebble')).toContain('9 of 9 health, carrying Thimble Helm');
       for (let index = first + 1; index <= events.length; index++) {
         const html = render(index);
         expect(cue(html, 'hob')).toContain('Pin Lance into your deck');
-        if (index > second) expect(cue(html, 'pebble')).toContain('Thimble Helm into your deck');
+        if (index > second) {
+          expect(cue(html, 'pebble')).toContain('Thimble Helm into your deck');
+          expect(cue(html, 'pebble')).toContain('6 of 6 health');
+        }
       }
       for (const status of ['won', 'lost'] as const) {
         const finished = { ...after, status };

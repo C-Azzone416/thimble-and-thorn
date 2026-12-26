@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createAlly, endTurn } from '../src/game/fight';
+import { createAlly, endTurn, playCard } from '../src/game/fight';
 import { stepDelay } from '../src/ui/playback';
 import { card, firstFight, loadRunWithFonts } from './support';
 
@@ -9,16 +9,17 @@ for (const height of [600, 720]) {
       await page.setViewportSize({ width: 1280, height });
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
       const run = firstFight(21);
-      const fight = run.fight!;
+      let fight = run.fight!;
       const hob = createAlly('hob', card('hob', 'hob-card'), 'floor', 0);
       const pebble = createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 0);
       hob.gear = card('pinLance', 'pin');
-      pebble.gear = card('thimbleHelm', 'helm');
       fight.allies = [hob, pebble];
       fight.foes = [
         { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
       ];
+      fight = playCard(fight, fight.hand.findIndex(c => c.defId === 'thimbleHelm'), { allyUid: pebble.uid });
+      run.fight = fight;
       const after = endTurn(fight);
       const events = after.lastTurnEvents!;
       const second = events.findIndex(event => event.kind === 'snatch' && event.target === 'pebble');
@@ -32,6 +33,8 @@ for (const height of [600, 720]) {
       const before = await board.boundingBox();
       const hobCue = page.locator('[data-uid="hob"] .snatch-cue');
       const pebbleCue = page.locator('[data-uid="pebble"] .snatch-cue');
+      const bearer = page.locator('[data-uid="pebble"]');
+      await expect(bearer).toHaveAccessibleName(/9 of 9 health, carrying Thimble Helm/);
       await page.getByRole('button', { name: 'End turn' }).click();
       for (let index = 0; index <= second; index++) {
         await page.clock.runFor(stepDelay({ before: fight, after, index, reduced }));
@@ -41,6 +44,8 @@ for (const height of [600, 720]) {
       expect(await hobCue.getAttribute('title')).toContain('Pin Lance');
       expect(await pebbleCue.count()).toBe(1);
       expect(await pebbleCue.getAttribute('title')).toContain('Thimble Helm');
+      expect(await bearer.getAttribute('aria-label')).toContain('6 of 6 health');
+      expect(await bearer.locator('.hp.hurt').count()).toBe(0);
       expect(await board.boundingBox()).toEqual(before);
       for (let index = second + 1; index <= events.length; index++) {
         await page.clock.runFor(stepDelay({ before: fight, after, index, reduced }));
