@@ -59,7 +59,7 @@ for (const [width, height] of SIZES) {
     expect(count).toBeGreaterThan(6);
     for (let i = 0; i < count; i++) {
       await units.nth(i).hover();
-      await page.waitForTimeout(80);
+      await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
       const result = await page.evaluate((index) => {
         const panel = document.querySelector('.card-inspect')!.getBoundingClientRect();
         const slots = Array.from(document.querySelectorAll('.board .inspect-slot'));
@@ -71,7 +71,7 @@ for (const [width, height] of SIZES) {
       expect(result.inside, JSON.stringify(result)).toBe(true);
       expect(result.chrome, JSON.stringify(result)).toEqual([]);
       expect(result.covered, JSON.stringify(result)).toEqual([]);
-      if (shots && i === 3) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/popover-${width}x${height}.png` }); }
+      if (shots && i === 3) { await page.screenshot({ path: `${shots}/popover-${width}x${height}.png` }); }
     }
   });
 
@@ -85,7 +85,7 @@ for (const [width, height] of SIZES) {
       ];
     });
     await page.locator('.tok.foe', { hasText: 'Mother Morel' }).hover();
-    await page.waitForTimeout(80);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     const panel = (await page.locator('.card-inspect').boundingBox())!;
     for (const sel of ['.fight-head', '.info-line', '.hand-bar', '.board .inspect-slot:has(.tok:not(:has-text("Mother Morel")))']) {
       for (const box of await page.locator(sel).evaluateAll(els => els.map(el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }))) {
@@ -93,7 +93,7 @@ for (const [width, height] of SIZES) {
         expect(apart, `${sel} ${JSON.stringify(box)} vs ${JSON.stringify(panel)}`).toBe(true);
       }
     }
-    if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/morel-popover-${width}x${height}.png` }); }
+    if (shots) { await page.screenshot({ path: `${shots}/morel-popover-${width}x${height}.png` }); }
   });
 
   test(`${width}x${height}: the +N chip is explained, snatched gear is explained, costs are legible and unaffordable ones marked`, async ({ page }) => {
@@ -130,7 +130,7 @@ for (const [width, height] of SIZES) {
     // Hover on the chip opens the unit popover, which lists every keyword, hidden ones included.
     const popover = page.locator('.card-inspect');
     await chip.hover();
-    await page.waitForTimeout(500);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     await expect(popover).toBeVisible();
     for (const word of also.split(', ')) await expect(popover).toContainText(word);
     if (shots) await page.screenshot({ path: `${shots}/chip-popover-${width}x${height}.png` });
@@ -142,7 +142,7 @@ for (const [width, height] of SIZES) {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(tok).toBeFocused();
-    await page.waitForTimeout(500);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     for (const word of also.split(', ')) await expect(popover).toContainText(word);
     // Selecting a foe lists every trait in the info line.
     await page.locator('.tok.foe', { hasText: 'Shieldback' }).click();
@@ -155,7 +155,7 @@ for (const [width, height] of SIZES) {
     const units = page.locator('.board .inspect-slot');
     for (let i = 0; i < 12; i++) {
       await units.nth(i).hover();
-      await page.waitForTimeout(60);
+      await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
       const r = await page.evaluate((index) => {
         const panel = document.querySelector('.card-inspect')!.getBoundingClientRect();
         const hit = (el: Element) => { const b = el.getBoundingClientRect(); return panel.left < b.right - 1 && panel.right > b.left + 1 && panel.top < b.bottom - 1 && panel.bottom > b.top + 1; };
@@ -163,7 +163,7 @@ for (const [width, height] of SIZES) {
         return { index, anchor: hit(anchor), chrome: ['.fight-head', '.info-line', '.hand-bar'].filter(sel => hit(document.querySelector(sel)!)) };
       }, i);
       expect(r, JSON.stringify(r)).toEqual({ index: i, anchor: false, chrome: [] });
-      if (shots && i === 0) { await page.waitForTimeout(500); await page.screenshot({ path: `${shots}/full-board-popover-${width}x${height}.png` }); }
+      if (shots && i === 0) { await page.screenshot({ path: `${shots}/full-board-popover-${width}x${height}.png` }); }
     }
   });
 }
@@ -178,7 +178,7 @@ test('snatched gear is explained in place (badge title and popover)', async ({ p
   await expect(badge).toHaveCount(1);
   await expect(badge).toHaveAttribute('title', /Draw it to re-equip/);
   await page.locator('.tok.ally').hover();
-  await page.waitForTimeout(500);
+  await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
   await expect(page.locator('.card-inspect .snatch-note')).toContainText('draw it to re-equip');
   if (shots) await page.screenshot({ path: `${shots}/snatch-1280x720.png` });
 });

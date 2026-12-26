@@ -37,8 +37,10 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
-    // The double click's second click hit the disabled End turn: still playing a moment later.
-    await page.waitForTimeout(150);
+    // The double click's second click hit the disabled End turn: playback spans several frames.
+    await expect.poll(async () => page.evaluate(() =>
+      (window as unknown as { __frames: { playing: boolean }[] }).__frames.filter(frame => frame.playing).length
+    )).toBeGreaterThan(3);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/, { timeout: 30_000 });
     const frames = await page.evaluate(() => (window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] }).__frames);
