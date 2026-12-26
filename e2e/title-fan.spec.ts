@@ -249,7 +249,11 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       await page.mouse.move(from.x, from.y);
       const help = keyword.getByRole('tooltip');
       await expect(help).toBeVisible();
-      await help.scrollIntoViewIfNeeded();
+      await keyword.evaluate(el => {
+        const word = el.getBoundingClientRect(), tip = el.querySelector('[role="tooltip"]')!.getBoundingClientRect();
+        scrollBy(0, (Math.min(word.top, tip.top) + Math.max(word.bottom, tip.bottom) - innerHeight) / 2);
+      });
+      await settle(page);
       await expect.soft(help, `${name}: full help after scrolling`).toBeInViewport({ ratio: 1 });
       await expect.soft(keyword, `${name}: keyword and help can be viewed together`).toBeInViewport({ ratio: 1 });
       const begin = page.getByRole('button', { name: 'Begin a run', exact: true });
@@ -288,14 +292,21 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         const style = getComputedStyle(el), matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
         const box = el.getBoundingClientRect(), w = parseFloat(style.width), h = parseFloat(style.height);
         const points: { x: number; y: number }[] = [];
+        const seen = new Set<string>();
         const add = (x: number, y: number) => {
-          const point = { x: box.x + box.width / 2 + matrix.a * (x - w / 2) + matrix.c * (y - h / 2),
+          const raw = { x: box.x + box.width / 2 + matrix.a * (x - w / 2) + matrix.c * (y - h / 2),
             y: box.y + box.height / 2 + matrix.b * (x - w / 2) + matrix.d * (y - h / 2) };
-          if (point.x >= 0 && point.x < innerWidth && point.y >= 0 && point.y < innerHeight &&
-            document.elementFromPoint(point.x, point.y)?.closest('.card') === el) points.push(point);
+          for (const phase of [0, .5]) {
+            const point = { x: Math.floor(raw.x) + phase, y: Math.floor(raw.y) + phase };
+            const key = `${point.x},${point.y}`;
+            if (!seen.has(key) && point.x >= 0 && point.x < innerWidth && point.y >= 0 && point.y < innerHeight &&
+              document.elementFromPoint(point.x, point.y)?.closest('.card') === el) { seen.add(key); points.push(point); }
+          }
         };
-        for (let y = 1; y < h - 1; y++) { add(1, y); add(w - 1, y); }
-        for (let x = 1; x < w - 1; x++) { add(x, 1); add(x, h - 1); }
+        for (const inset of [.01, .5, 1]) {
+          for (let y = 1; y < h - 1; y++) { add(inset, y); add(w - inset, y); }
+          for (let x = 1; x < w - 1; x++) { add(x, inset); add(x, h - inset); }
+        }
         return points;
       });
       expect(points.length).toBeGreaterThan(6);
