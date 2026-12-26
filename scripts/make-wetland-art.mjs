@@ -1,5 +1,5 @@
 // Generates src/art/map-wildwood.svg (the Wildwood route-map background)
-// Original art. Same 1000x320 framing as map-woodland.svg. Run: node scripts/make-wetland-art.mjs
+// Original art. 1000x360, taller than map-woodland.svg (1000x320). Run: node scripts/make-wetland-art.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

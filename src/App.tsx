@@ -282,7 +282,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
       <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
       {won && <p className="victory-support">{area.victoryText}</p>}
       <p className="stop-lede">
-        {won ? (run.area === 'The Hedge' ? 'More of the forest is still to come.' : 'Burdock and friends have saved the forest.') : defeat}
+        {won ? 'Burdock and friends have saved the forest.' : defeat}
       </p>
       <RunSummary run={run} />
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}

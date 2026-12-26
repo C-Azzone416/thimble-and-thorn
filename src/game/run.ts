@@ -40,9 +40,9 @@ export function loadRun(raw: string): RunState | null {
   }
 }
 
-export const BURDOCK_MAX = 24;
+const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
-export const WILDWOOD_HEAL = 6;
+const WILDWOOD_HEAL = 6;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
@@ -77,7 +77,7 @@ export interface MapNode {
   lane?: 'boardwalk' | 'water' | 'reed';
 }
 
-export type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
+type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
   price: number;
   sold: boolean;
 };
@@ -158,7 +158,7 @@ export const AREAS = {
   },
 };
 
-export type AreaId = keyof typeof AREAS;
+type AreaId = keyof typeof AREAS;
 
 export function areaFor(run: RunState) {
   return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
@@ -204,10 +204,6 @@ export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
   return nodes;
 }
 
-export function buildHedgeMap(rng: Rng): MapNode[] {
-  return buildAreaMap('hedge', rng);
-}
-
 export function currentCol(run: RunState): number {
   const last = run.map.find((n) => n.id === run.path[run.path.length - 1]);
   return last ? last.col : -1;
@@ -245,7 +241,7 @@ export function newRun(seed: number): RunState {
     nextCardUid: 0,
     fightsWon: 0,
   };
-  run.map = buildHedgeMap(rng);
+  run.map = buildAreaMap('hedge', rng);
   run.rng = rng.state;
   run.deck = STARTING_DECK.map((id) => makeCard(run, id));
   return run;
@@ -323,7 +319,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
   return run;
 }
 
-export function priceFor(defId: string): number {
+function priceFor(defId: string): number {
   const def = CARDS[defId];
   if (def.kind === 'gear') return 7;
   return def.rarity === 'uncommon' ? 9 : 6;

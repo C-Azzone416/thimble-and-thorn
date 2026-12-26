@@ -17,10 +17,10 @@ type Rect = { left: number; top: number; right: number; bottom: number };
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 /**
- * The top-left of a width x height panel that overlaps the least (units, then weightier header/info line/hand) (then sits closest
- * to the anchor). The anchor itself counts as an obstacle, so the panel never hides what it describes.
+ * The top-left for a width x height panel that overlaps the least. Covering the anchor costs most, then the header, info line
+ * and hand, then other units; distance to the anchor breaks ties.
  */
-export function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, units: Rect[], chrome: Rect[], anchor: Rect): { left: number; top: number } {
+function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, units: Rect[], chrome: Rect[], anchor: Rect): { left: number; top: number } {
   const ax = (anchor.left + anchor.right) / 2, ay = (anchor.top + anchor.bottom) / 2;
   const maxLeft = Math.max(gap, vw - width - gap), maxTop = Math.max(gap, vh - height - gap);
   const step = 12;

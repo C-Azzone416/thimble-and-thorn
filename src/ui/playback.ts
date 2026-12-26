@@ -68,7 +68,7 @@ export function playbackNumber(event: TurnEvent | undefined): string | null {
  * hurt the striker) and a guarded swing. Everything else (growth, summon, snatch, snare,
  * hoard, advance, emerge, knock-outs) names at most a target and never an attacker.
  */
-export type AttributionRole = 'attack' | 'return' | 'guard' | 'ko' | 'effect';
+type AttributionRole = 'attack' | 'return' | 'guard' | 'ko' | 'effect';
 export interface Attribution {
   role: AttributionRole;
   source: string | null;

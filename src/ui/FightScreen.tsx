@@ -53,7 +53,7 @@ interface Props {
 
 /** How far an attacker leans toward its target, in px. */
 export const NUDGE_PX = 10;
-export const NUDGE_MS = 220;
+const NUDGE_MS = 220;
 
 /** Offset of at most NUDGE_PX from one box's centre toward another's. */
 export function nudgeVector(from: DOMRect, to: DOMRect): [number, number] {
@@ -480,7 +480,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
  * The reduced-motion turn summary, at most two lines: when the whole turn doesn't fit, the
  * earliest entries fold into a leading "…" (the combat log keeps every line).
  */
-export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
+function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [skip, setSkip] = useState(0);
   const signature = lines.join('\n');

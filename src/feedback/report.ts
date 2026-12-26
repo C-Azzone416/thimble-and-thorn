@@ -1,6 +1,6 @@
 // Game-owned export format. It works without any SDK, enrollment or network.
 export const NOTES_LIMIT = 2000;
-export const EXPORT_GAME_ID = 'thimble-and-thorn';
+const EXPORT_GAME_ID = 'thimble-and-thorn';
 export interface Scene { scene: string; seed?: number | string | null }
 export interface Context { gameId: string; buildSha: null; scene: string; seed: string | null; capturedAt: string }
 export function captureContext(scene: Scene, now = Date.now): Context {
