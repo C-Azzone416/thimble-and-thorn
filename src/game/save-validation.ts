@@ -69,7 +69,7 @@ export function validSave(v: unknown): boolean {
       (!['fight', 'boss'].includes(n.kind) || known(ENCOUNTERS, n.encounterId)) &&
       optional(n.next, ids => list(ids, uid)))) return false;
   if (!v.map.length || !distinct(v.map.map(n => n.id))) return false;
-  const node = (id: unknown) => v.map.find(n => n.id === id);
+  const node = (id: unknown) => v.map.find((n: RecordValue) => n.id === id);
   if (!list(v.path, id => uid(id) && !!node(id)) || !distinct(v.path)) return false;
   // All stored links must resolve forward. Legacy maps have no explicit links.
   const lastCol = Math.max(...v.map.map(n => n.col));

@@ -14,8 +14,8 @@ export class GameBoundary extends Component<{ children: ReactNode }, { failed: b
       <div className="stop-actions">
         <button className="btn primary" onClick={() => {
           try {
-            localStorage.removeItem('thimble-and-thorn/run');
-            localStorage.removeItem('thimble-and-thorn/debug-wildwood');
+            const debug = new URLSearchParams(window.location.search).get('start') === 'wildwood';
+            localStorage.removeItem(debug ? 'thimble-and-thorn/debug-wildwood' : 'thimble-and-thorn/run');
           } catch (error) { console.error('Could not clear the saved run.', error); }
           // Drop the debug-start query as well, so recovery always opens the title.
           window.location.assign(window.location.pathname);
