@@ -81,3 +81,44 @@ test('title keyword help stays open without moving the card content', async ({ p
     expect(frame.artHeight).toBeCloseTo(artBefore!.height, 1);
   }
 });
+
+for (const [width, height] of [[640, 360], [960, 540]]) {
+  for (const saved of [false, true]) {
+    test(`${width}x${height}: title art stays clear of copy (${saved ? 'saved' : 'new'} run)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openTitle(page, saved);
+      const copy = page.locator('.title-copy');
+      const elements = page.locator('.title-art, .title-fan .card');
+      const copyBox = (await copy.boundingBox())!;
+      for (const element of await elements.all()) {
+        const box = (await element.boundingBox())!;
+        expect(box.x + box.width <= copyBox.x || copyBox.x + copyBox.width <= box.x ||
+          box.y + box.height <= copyBox.y || copyBox.y + copyBox.height <= box.y).toBe(true);
+      }
+      for (const selector of ['.title-copy', '.title-art', '.title-rules']) {
+        const section = page.locator(selector);
+        await section.scrollIntoViewIfNeeded();
+        await expect(section).toBeVisible();
+        const box = (await section.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+    });
+
+    test(`${width}x${height}: title buttons work after crossing the fan (${saved ? 'saved' : 'new'} run)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const names = saved ? ['Continue run', 'Start a new run', 'Feedback'] : ['Begin a run', 'Feedback'];
+      for (const name of names) {
+        await openTitle(page, saved);
+        const button = page.getByRole('button', { name, exact: true });
+        const card = page.locator('.title-fan .card').nth(1);
+        await card.scrollIntoViewIfNeeded();
+        await card.hover();
+        await button.scrollIntoViewIfNeeded();
+        const box = (await button.boundingBox())!;
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 20 });
+        await button.click({ timeout: 5000 });
+      }
+    });
+  }
+}
