@@ -19,7 +19,7 @@ export function startPlayback(before: FightState, after: FightState, reducedMoti
 export function playbackFrame({ before, after, index }: Playback): FightState {
   const state = structuredClone(before);
   const seenEvents = (after.lastTurnEvents ?? []).slice(0, index);
-  state.lastTurnEvents = seenEvents;
+  if (seenEvents.length || state.lastTurnEvents !== undefined) state.lastTurnEvents = seenEvents;
   for (const event of seenEvents) {
     const ally = state.allies.find(a => a.uid === event.target);
     const foe = state.foes.find(f => f.uid === event.target);

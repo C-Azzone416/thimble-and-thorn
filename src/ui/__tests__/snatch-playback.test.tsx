@@ -20,6 +20,7 @@ for (const reduced of [false, true]) {
         { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
       ];
+      before.lastTurnEvents = [{ kind: 'snatch', source: 'magpie1', target: 'hob', text: 'Magpie snatches the old gear.' }];
       const after = endTurn(before);
       const events = after.lastTurnEvents!;
       const first = events.findIndex(event => event.kind === 'snatch' && event.target === 'hob');
@@ -31,6 +32,7 @@ for (const reduced of [false, true]) {
         return renderToStaticMarkup(<FightScreen fight={fight} locked event={events[index - 1]} reducedMotion={reduced} onAction={() => {}} />);
       };
       const cue = (html: string, uid: string) => html.match(new RegExp(`<button[^>]*data-uid="${uid}"[\\s\\S]*?</button>`))?.[0] ?? '';
+      expect(cue(render(0), 'hob')).not.toContain('Snatched → deck');
       expect(cue(render(first), 'hob')).not.toContain('Snatched → deck');
       expect(cue(render(first + 1), 'hob')).toContain('Pin Lance into your deck');
       expect(cue(render(second), 'pebble')).not.toContain('Snatched → deck');
