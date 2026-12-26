@@ -3,7 +3,24 @@
 const MAX_LAYERS = 4;
 const jsonType = type => /^(?:application|text)\/(?:[\w.-]+\+)?json$/i.test(type);
 const textType = type => /^text\/[\w.+-]+$/i.test(type);
-const dataUrls = /\bdata:(?=[,;]|[\w.+-]+\/)[^\s"'<>)]*/gi;
+
+// encodeURIComponent leaves parentheses in JSON strings. Only an unmatched
+// closing parenthesis in a Markdown link ends the URL.
+function dataEnd(text, start) {
+  const link = text.slice(start - 2, start) === '](';
+  let open = 0, end = start + 'data:'.length;
+  for (; end < text.length; end++) {
+    const c = text[end];
+    if (/[\s"<>]/.test(c) || (c === "'" && text[start - 1] === "'")) break;
+    if (!link) continue;
+    if (c === '(') open++;
+    if (c === ')') {
+      if (!open) break;
+      open--;
+    }
+  }
+  return end;
+}
 
 export function reportTextScanner(scan, invalid) {
   const utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -98,11 +115,14 @@ export function reportTextScanner(scan, invalid) {
       charge(text, depth + 1);
       if (parse(text, required, depth + 1) !== undefined) return;
     }
+    const data = /\bdata:(?=[,;]|[\w.+-]+\/)/gi;
     let start = 0;
-    for (const match of text.matchAll(dataUrls)) {
+    for (let match; (match = data.exec(text));) {
       inspectEscapes(text.slice(start, match.index), depth);
-      inspectData(match[0], depth);
-      start = match.index + match[0].length;
+      const end = dataEnd(text, match.index);
+      inspectData(text.slice(match.index, end), depth);
+      data.lastIndex = end;
+      start = end;
     }
     inspectEscapes(text.slice(start), depth);
   }

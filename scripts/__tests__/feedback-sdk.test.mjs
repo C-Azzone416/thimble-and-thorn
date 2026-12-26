@@ -282,6 +282,23 @@ test('accept summary-only attachments, inline bodies, normal output and nested p
   checkFeedbackReport(app);
 });
 
+test('preserve parentheses in standalone and linked JSON data without losing adjacent links', () => {
+  const { app, data } = publicReport();
+  const link = note => 'data:application/json,' + encodeURIComponent(JSON.stringify({ note }));
+  const file = join(data, 'context.md');
+  writeFileSync(file, 'data:application/json,%22ok(1)%22');
+  checkFeedbackReport(app);
+  writeFileSync(file, 'data:application/json,true)extra');
+  assert.throws(() => checkFeedbackReport(app), malformed);
+  for (const note of ['ok (1)', "Burdock's turn (1 (of 3))"]) {
+    const url = link(note);
+    writeFileSync(file, url + '\n[details](' + url + ')[next](' + base64Text('clean') + ').');
+    checkFeedbackReport(app);
+    writeFileSync(file, '[details](' + url + ')[next](' + base64Text('prepareLocalFeedback') + ')');
+    assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+  }
+});
+
 test('reject overwritten JSON members, including escaped names, without confusing sibling objects', () => {
   const { app, index, data } = publicReport();
   const file = join(data, 'example.json');
