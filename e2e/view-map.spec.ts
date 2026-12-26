@@ -1,6 +1,45 @@
 import { test, expect } from '@playwright/test';
 import { newRun } from '../src/game/run';
 
+for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
+  for (const kind of ['trader', 'lostFound'] as const) {
+    test(`${kind} map contains Tab and returns focus at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const run = newRun(21);
+      const node = run.map.find(n => n.kind === kind) ?? run.map[1];
+      run.path = [node.id];
+      run.screen = kind === 'trader'
+        ? { type: 'trader', nodeId: node.id, stock: [], removed: false }
+        : { type: 'lostFound', nodeId: node.id, choices: [] };
+      await page.goto('/');
+      await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
+      await page.reload();
+      await page.getByRole('button', { name: 'Continue run' }).click();
+      const opener = page.getByRole('button', { name: 'View map' });
+      const dialog = page.getByRole('dialog', { name: 'Map', exact: true });
+      const close = dialog.getByRole('button', { name: 'Close' });
+      await opener.click();
+      await expect(close).toBeFocused();
+      for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+        await page.keyboard.press(key);
+        await expect(close).toBeFocused();
+      }
+      await close.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      await opener.press('Enter');
+      await expect(close).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      await opener.click();
+      await page.mouse.click(1, 1); // Existing outside-click dismissal.
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  }
+}
+
 for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]) {
   for (const kind of ['trader', 'lostFound'] as const) {
     test(`${kind} map fits at ${size.width}`, async ({ page }, testInfo) => {
@@ -50,7 +89,9 @@ test('Trader stock stays untouched and focus returns after viewing the map', asy
   await viewMap.click();
   const close = page.getByRole('dialog', { name: 'Map' }).getByRole('button', { name: 'Close' });
   await expect(close).toBeFocused();
-  expect(await buy.evaluate(el => !!el.closest('[inert]'))).toBe(true);
+  // Native modal inertness blocks focus without adding an inert attribute.
+  await buy.evaluate(el => (el as HTMLElement).focus());
+  await expect(close).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   if (await close.isVisible()) await close.click();

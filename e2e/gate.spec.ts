@@ -105,7 +105,7 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
     if (shots) await page.screenshot({ path: `${shots}/help-${width}x${height}.png` });
     await expect(preview).toHaveCount(0);
     if (width === 2956) {
-      const panel = (await page.getByRole('dialog', { name: 'Help' }).boundingBox())!;
+      const panel = (await page.getByRole('dialog', { name: 'Help' }).locator('.help-panel').boundingBox())!;
       expect(panel.width, 'Help scales with the UI').toBeGreaterThan(1500);
     }
   });
