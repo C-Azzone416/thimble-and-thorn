@@ -22,11 +22,11 @@ for (const [width, height] of SIZES) {
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/your-turn-${width}x${height}.png` });
     // Watch every frame of the playback: the button must be present whenever the hand bar is playing.
     await page.evaluate(() => {
-      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] };
+      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string; at: number }[] };
       w.__frames = [];
-      const tick = () => {
+      const tick = (at: number) => {
         const bar = document.querySelector('.hand-bar');
-        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '' });
+        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '', at });
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -37,10 +37,11 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
-    // The double click's second click hit the disabled End turn: playback spans several frames.
-    await expect.poll(async () => page.evaluate(() =>
-      (window as unknown as { __frames: { playing: boolean }[] }).__frames.filter(frame => frame.playing).length
-    )).toBeGreaterThan(3);
+    // The second click hit the disabled End turn: playback is still active after 150 ms of frames.
+    await expect.poll(async () => page.evaluate(() => {
+      const frames = (window as unknown as { __frames: { playing: boolean; at: number }[] }).__frames.filter(frame => frame.playing);
+      return frames.length > 1 ? frames[frames.length - 1].at - frames[0].at : 0;
+    })).toBeGreaterThanOrEqual(150);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/, { timeout: 30_000 });
     const frames = await page.evaluate(() => (window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] }).__frames);

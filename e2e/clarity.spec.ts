@@ -75,16 +75,18 @@ test('title sample keyword shows its help on hover', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const keyword = page.locator('.title-fan .card').filter({ hasText: 'Tansy' }).locator('.card-keyword').filter({ hasText: 'Scurry' });
-  // Fonts affect the overlapping fan's layout. Focus raises the card above its neighbours.
+  // Fonts affect the overlapping fan. Hover an exposed part to raise Tansy first.
   await page.evaluate(() => document.fonts.ready);
-  await keyword.focus();
-  await expect(keyword).toBeFocused();
+  const tansy = page.locator('.title-fan .card').filter({ hasText: 'Tansy' });
   const tooltip = keyword.getByRole('tooltip');
+  await tansy.locator('.art').hover({ position: { x: 10, y: 10 } });
+  await keyword.hover();
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
-  await keyword.hover();
-  await keyword.evaluate(el => (el as HTMLElement).blur());
-  await expect(keyword).not.toBeFocused();
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+  await keyword.focus();
+  await expect(keyword).toBeFocused();
   await expect(tooltip).toBeVisible();
   await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
 });

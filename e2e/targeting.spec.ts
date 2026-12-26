@@ -24,8 +24,10 @@ for (const [width, height] of SIZES) {
     await page.locator('.slot.is-open').first().click();
     // Trick: enemies highlighted, the creature is not.
     const acorn = page.locator('.hand .card').filter({ hasText: 'Thrown Acorn' });
+    await page.mouse.move(0, 0);
     const rest = await acorn.boundingBox();
     await acorn.click();
+    await page.mouse.move(0, 0);
     await expect(acorn).toHaveClass(/is-selected/);
     await expect.poll(async () => (await acorn.boundingBox())?.y ?? Infinity).toBeLessThan(rest!.y - 1);
     const lifted = await acorn.boundingBox();

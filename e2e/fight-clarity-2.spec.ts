@@ -18,6 +18,11 @@ async function start(page: Page, width: number, height: number, setup: (fight: F
   await page.evaluate(() => document.fonts.ready);
 }
 
+// Let React update the preview and its placement after moving directly between units.
+const settleHover = (page: Page) => page.evaluate(() => new Promise<void>(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+));
+
 /** Six allies and six foes; Tansy carries Pin Lance and a guard, so her keywords overflow her token. */
 const fullBoard = (fight: FightOf) => {
   const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
@@ -59,6 +64,7 @@ for (const [width, height] of SIZES) {
     expect(count).toBeGreaterThan(6);
     for (let i = 0; i < count; i++) {
       await units.nth(i).hover();
+      await settleHover(page);
       await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
       const result = await page.evaluate((index) => {
         const panel = document.querySelector('.card-inspect')!.getBoundingClientRect();
@@ -155,6 +161,7 @@ for (const [width, height] of SIZES) {
     const units = page.locator('.board .inspect-slot');
     for (let i = 0; i < 12; i++) {
       await units.nth(i).hover();
+      await settleHover(page);
       await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
       const r = await page.evaluate((index) => {
         const panel = document.querySelector('.card-inspect')!.getBoundingClientRect();
