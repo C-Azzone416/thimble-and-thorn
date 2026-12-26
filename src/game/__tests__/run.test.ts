@@ -227,7 +227,7 @@ describe('a run through The Hedge', () => {
     expect(Math.min(scurries, gear)).toBeGreaterThan(0);
   });
 
-  it('drops a corrupt empty burrow before emergence', () => {
+  it('declines a corrupt empty burrow before emergence', () => {
     const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
     let fight = run.fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }];
@@ -239,10 +239,7 @@ describe('a run through The Hedge', () => {
     run.fight = fight;
     const raw = JSON.parse(JSON.stringify(run));
     raw.fight.allies[0].burrowed = {};
-    const loaded = loadRun(JSON.stringify(raw))!;
-    expect(loaded.fight!.allies[0].burrowed).toBeUndefined();
-    const result = fightAction(loaded, { type: 'endTurn' }).fight!;
-    expect(result.lastTurnEvents?.some(e => e.kind === 'emerge')).toBe(false);
+    expect(loadRun(JSON.stringify(raw))).toBeNull();
   });
 
   it('migrates an old nested burrow save and emerges from the card', () => {

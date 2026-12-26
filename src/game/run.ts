@@ -2,6 +2,7 @@ import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { Rng } from './rng';
+import { validSave } from './save-validation';
 import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
@@ -13,6 +14,7 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
+    if (!validSave(run)) return null;
     delete run.saveRevision;
     if (run.version !== 1 || !run.burdock || !Array.isArray(run.deck) || !Array.isArray(run.path) || !Array.isArray(run.map)) return null;
     if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
