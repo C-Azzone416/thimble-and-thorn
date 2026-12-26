@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { newRun, type RunState } from '../src/game/run';
+import type { StoredRun } from './legacy-save';
 
 const key = 'thimble-and-thorn/run';
 
-async function load(page: import('@playwright/test').Page, run: RunState) {
+async function load(page: import('@playwright/test').Page, run: StoredRun) {
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
   await page.reload();
@@ -13,7 +14,7 @@ async function load(page: import('@playwright/test').Page, run: RunState) {
 
 test('trader card names stay whole at 1280x720', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const run = newRun(21);
+  const run: StoredRun = newRun(21);
   run.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
   await load(page, run);
   const names = page.locator('.offer .card .name');

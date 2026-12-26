@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
+import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
 
@@ -51,7 +52,7 @@ async function tokenContentsFit(page: Page) {
   expect(errors).toEqual([]);
 }
 
-async function load(page: Page, run: RunState) {
+async function load(page: Page, run: StoredRun) {
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
   await page.reload();
@@ -78,7 +79,7 @@ async function cardTextFits(page: Page, fullText: boolean, soft = false) {
 
 async function fightFits(page: Page, playback = false) {
   await noHorizontalOverflow(page);
-  const metrics = await page.evaluate((playing) => {
+  const metrics = await page.evaluate((_playing) => {
     const selectors = ['.board-rows', '.den', '.info-line', '.hand', '.end-turn'];
     const boxes = selectors.map(s => {
       const r = document.querySelector(s)!.getBoundingClientRect();
@@ -325,7 +326,7 @@ test('Space skip returns focus to End turn on release', async ({ page }) => {
 
 // Desktop non-fight screens should use the available space without hiding actions or card copy.
 const desktopSizes = [[1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [2956, 1644]];
-const stops: { name: string; screen: RunState['screen']; action: string }[] = [
+const stops: { name: string; screen: StoredRun['screen']; action: string }[] = [
   { name: 'map', screen: { type: 'map' }, action: '.map-node.can' },
   { name: 'reward', screen: { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 }, action: '.stop > button' },
   { name: 'rest', screen: { type: 'rest', nodeId: 'c0r0' }, action: '.stop-actions .primary' },
@@ -362,7 +363,7 @@ for (const [width, height] of desktopSizes) {
   for (const stop of stops) {
     test(`desktop ${width}x${height}: ${stop.name} and deck`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      const run = newRun(21);
+      const run: StoredRun = newRun(21);
       run.screen = stop.screen;
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
@@ -727,7 +728,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
       if (width === 1280 && height === 720) expect((await slot.locator('.gear-icon').boundingBox())!.height).toBeGreaterThanOrEqual(14);
       const errors = await slot.evaluate(slot => {
         const helmet = slot.querySelector('.gear-icon')!.getBoundingClientRect();
-        const token = slot.querySelector('.tok')!.getBoundingClientRect();
+        void slot.querySelector('.tok')!.getBoundingClientRect();
         const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
         const marker = slot.querySelector('.home-attack')!, attack = slot.querySelector('.atk')!;
@@ -792,7 +793,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const trader = newRun(21);
+    const trader: StoredRun = newRun(21);
     trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
     await load(page, trader);
     await expect(page.locator('.offer .card .name').first()).toBeVisible();

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newRun } from '../src/game/run';
+import type { FightState } from '../src/game/types';
 
 const WILD_KEY = 'thimble-and-thorn/debug-wildwood';
 const RUN_KEY = 'thimble-and-thorn/run';
@@ -126,11 +127,11 @@ for (const [width, height] of SIZES) {
 }
 
 const FIGHT_KEY = 'thimble-and-thorn/run';
-async function fight(page: Page, width: number, height: number, setup: (f: any) => void) {
+async function fight(page: Page, width: number, height: number, setup: (f: FightState) => void) {
   const { chooseNode, nextChoices } = await import('../src/game/run');
   await page.setViewportSize({ width, height });
   const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-  setup(run.fight);
+  setup(run.fight!);
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: FIGHT_KEY, run });
   await page.reload();
