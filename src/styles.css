@@ -805,7 +805,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 }
 /* Keep title sample keyword help reachable while the fan is hovered. */
 .title-fan .card { transition: none; }
-.title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; }
+.title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; aspect-ratio: auto; }
+.title-fan .card:hover .inner, .title-fan .card:focus-within .inner { overflow: visible; }
+.title-fan .card:hover .name, .title-fan .card:focus-within .name { flex-wrap: wrap; }
+.title-fan .card-keyword [role="tooltip"] { top: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
 .title-fan .card .text { min-height: 0; }
 .title-fan .card .text i { pointer-events: none; }
 

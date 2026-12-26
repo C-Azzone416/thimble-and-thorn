@@ -94,7 +94,8 @@ async function measure(card: Locator) {
     return { cardWidth: width, cardHeight: height, nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
       clientWidth: text.clientWidth, scrollWidth: text.scrollWidth, overflow: textStyle.overflowY, box: textBox },
     rules, flavor, badges, tooltips: [...root.querySelectorAll('[role="tooltip"]')].filter(el => getComputedStyle(el).display !== 'none').length,
-    readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 };
+    readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 &&
+      badges.every(badge => !badge.clipped && badge.offViewport === 0 && Object.keys(badge.covered).length === 0) };
   });
 }
 
@@ -124,11 +125,19 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         await testInfo.attach(`${name}-rest`, { body: image, contentType: 'image/png' });
       }
       await card.locator('.name').hover();
+      await settle(page);
+      await card.scrollIntoViewIfNeeded();
+      await card.locator('.name').hover();
       pointer.push(await record('card-hover'));
       const keywords = card.locator('.card-keyword');
       for (let i = 0; i < await keywords.count(); i++) {
         await leaveFan(page);
         try {
+          // Enter through the visible header before moving to a rule. A user can
+          // scroll the page while the card is open; never force a hidden target.
+          await card.locator('.name').hover();
+          await settle(page);
+          await card.scrollIntoViewIfNeeded();
           await keywords.nth(i).hover({ timeout: 1500 });
           pointer.push(await record(`keyword-hover:${i}`));
         } catch {
@@ -140,6 +149,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
           if (await keywords.nth(i).evaluate(el => el === document.activeElement)) break;
         }
         await expect(keywords.nth(i)).toBeFocused();
+        await card.scrollIntoViewIfNeeded();
         keyboard.push(await record(`keyword-focus:${i}`));
       }
       expect.soft(pointer.some(state => state.readable), `${name}: pointer full rules view`).toBe(true);
