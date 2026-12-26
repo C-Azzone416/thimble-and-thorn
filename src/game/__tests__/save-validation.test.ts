@@ -1,30 +1,21 @@
 import { expect, it } from 'vitest';
-import { createElement } from 'react';
-import { renderToString } from 'react-dom/server';
-import { FightScreen } from '../../ui/FightScreen';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
 import { chooseNode, fightAction, loadRun, newRun, newWildwoodRun, type RunState } from '../run';
 
 it.each([
   { label: 'shared spots', spots: [0, 0] },
-  { label: 'four allies in a row', spots: [0, 1, 2, 0] },
-  { label: 'mixed missing and explicit spots', spots: [undefined, undefined, undefined, 0] },
-])('accepts carried-build $label and can render/play on', ({ spots }) => {
-  // Constructed shapes from the reviewed 8104a91 -> 81969e5 carry case.
+  { label: 'four allies with distinct inferred spots', spots: [0, 1, 2, undefined] },
+  { label: 'four allies without spots', spots: [undefined, undefined, undefined, undefined] },
+  { label: 'a missing spot that conflicts with explicit spot 0', spots: [undefined, 0] },
+])('declines a hand-edited ally row with $label', ({ spots }) => {
   const save = chooseNode(newRun(3), 'c0r0');
   save.fight!.allies = spots.map((slot, i) => {
-    const ally = createAlly(`legacy-${i}`, { ...save.deck[0], uid: `legacy-card-${i}` }, 'canopy', slot ?? 0);
+    const ally = createAlly(`a-${i}`, { ...save.deck[0], uid: `card-${i}` }, 'canopy', slot ?? 0);
     if (slot === undefined) delete (ally as any).slot;
     return ally;
   });
-  const raw = JSON.stringify(save), expected = JSON.parse(raw) as RunState;
-  let next = 0;
-  for (const ally of expected.fight!.allies) if (ally.slot === undefined) ally.slot = next++;
-  const loaded = loadRun(raw);
-  expect(loaded).toEqual(expected);
-  expect(() => renderToString(createElement(FightScreen, { fight: loaded!.fight!, locked: false, onAction: () => {} }))).not.toThrow();
-  expect(['victory', 'defeat']).toContain(botRun(loaded!).screen.type);
+  expect(loadRun(JSON.stringify(save))).toBeNull();
 });
 
 // These snapshots come from real engine actions, not hand-authored save shapes.
