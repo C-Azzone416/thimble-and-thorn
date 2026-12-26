@@ -1177,6 +1177,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .ko-note { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; color: #fbe9d6; background: #7a2f22; border: 1px solid #c4564a; }
 .ko-note b { color: inherit; }
 .row-hint { margin-right: 8px; color: var(--parchment); font-weight: 700; }
+/* Mother Morel fight: the win rule sits in the enemies' heading, so it adds no row and stays through playback. */
+.win-rule { margin-left: 10px; color: var(--parchment); font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .row-hint.is-quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
 .log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
