@@ -45,10 +45,15 @@ function openSession(point: Checkpoint) {
   return { point, stale: false, pending: null as RunState | null };
 }
 
+/** `?start=wildwood` is for testing only; the public builds ignore it. */
+export function wildwoodStartRequested(search: string) {
+  return __WILDWOOD_START__ && new URLSearchParams(search).get('start') === 'wildwood';
+}
+
 // The boundary and game share one slot for this root, even if the game unmounts.
 export function openSaveSlot() {
   const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
-  const debug = new URLSearchParams(search).get('start') === 'wildwood';
+  const debug = wildwoodStartRequested(search);
   const key = debug ? 'thimble-and-thorn/debug-wildwood' : 'thimble-and-thorn/run';
   const session = { current: openSession(readCheckpoint(key)) };
 
