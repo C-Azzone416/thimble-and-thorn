@@ -11,11 +11,13 @@ This is the working process for Thimble & Thorn. Agents and people both follow i
 ## Branches
 
 - `main` holds releases only. `develop` is where work comes together.
-- Every change goes on a feature branch from `develop`, and a pull request back into `develop`.
+- Every change except a release goes on a branch from `develop`, with a pull request back into `develop`.
 - A release goes `develop` → `release/x.y.z` → `main`, merged with a merge commit, and only after the owner gives the go-ahead. Tags are unsigned and created through the GitHub release. Afterwards `main` is merged back into `develop`.
 - Never delete `develop`. Never force-push to `develop` or `main`. Dead feature branches and stale worktrees may be deleted.
 
 ## Every pull request
+
+Update README.md wherever a change affects what players or developers notice, including rules, areas, quoted numbers, commands, setup or process. Reviewers check the README for needed updates.
 
 1. **Developer** (Codex) builds the change, runs the checks below and opens the PR against `develop`.
 2. **QA** (a separate Codex helper) checks out the PR head, runs the tests and tries to break the change, using mutants or fault injection where that matters. The first QA review is complete: it lists every blocking finding at once.
@@ -32,7 +34,7 @@ A PR merges into `develop` only when CI is green and every approval was given on
 
 ## Checks
 
-CI runs the following steps. The pre-push check runs the same steps except `npm ci`, which it skips for speed:
+The pre-push check runs the commands below except `npm ci`, which it skips for speed. CI runs the same checks, with the browser tests split across shards:
 
 ```bash
 npm ci
@@ -59,4 +61,4 @@ Fix what they find first. Then send the owner ONE stable file or address, with a
 
 ## Branch protection
 
-The repository is private on a free GitHub plan, so GitHub won't enforce branch protection. Until that changes, these rules are kept by agreement.
+The main and develop branches are protected on GitHub. See [Actions hardening](actions-hardening.md) for the current settings.

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
@@ -7,6 +8,7 @@ import type { Layer } from '../src/game/types';
 // v1 is desktop only (docs/decisions.md)
 const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
 const key = 'thimble-and-thorn/run';
+const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 function fixture(): RunState {
   const run = newRun(21);
@@ -354,6 +356,7 @@ for (const [width, height] of desktopSizes) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.title .eyebrow')).toHaveText(`A woodland roguelike deckbuilder · Version ${version}`);
     await desktopFit(page, '.title', '.title .lede', '.title-actions .primary', width);
   });
   for (const stop of stops) {
