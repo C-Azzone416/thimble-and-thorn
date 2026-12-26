@@ -122,3 +122,30 @@ for (const [width, height] of [[640, 360], [960, 540]]) {
     });
   }
 }
+
+for (const [width, height] of [[640, 360], [960, 540]]) {
+  for (const saved of [false, true]) {
+    test(`${width}x${height}: title controls precede art without initial scrolling (${saved ? 'saved' : 'new'} run)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openTitle(page, saved);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await expect.soft(page.locator('.title h1')).toBeInViewport({ ratio: 1 });
+      const names = saved ? ['Continue run', 'Start a new run'] : ['Begin a run'];
+      for (const name of names) {
+        await expect.soft(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+      }
+      // Read the rectangles without scrolling any element into view. The selector
+      // returns DOM order; the narrow visual layout must follow the same order.
+      const sections = await page.locator('.title h1, .title-actions, .title-art, .title-rules').evaluateAll(elements =>
+        elements.map(el => {
+          const rect = el.getBoundingClientRect();
+          return { name: el.className || el.tagName, top: rect.top, bottom: rect.bottom };
+        }));
+      expect(sections.map(section => section.name)).toEqual(['H1', 'title-actions', 'title-art', 'title-rules']);
+      for (let i = 1; i < sections.length; i++) {
+        expect.soft(sections[i].top, `${sections[i - 1].name} before ${sections[i].name}`).toBeGreaterThanOrEqual(sections[i - 1].bottom);
+      }
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+    });
+  }
+}
