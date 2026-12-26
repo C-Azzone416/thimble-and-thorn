@@ -42,3 +42,42 @@ for (const [width, height] of [[640, 360], [960, 540], [1280, 600], [1280, 720],
     }
   });
 }
+
+test('title keyword help stays open without moving the card content', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openTitle(page, false);
+  const card = page.locator('.title-fan .card').filter({ hasText: 'Tansy' });
+  await card.getByText('Tansy', { exact: true }).hover();
+  const keyword = card.locator('.card-keyword').filter({ hasText: 'Scurry' });
+  const art = card.locator('.art');
+  const before = await keyword.evaluate(el => {
+    const rect = el.getClientRects()[0];
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  });
+  const artBefore = await art.boundingBox();
+  expect(artBefore).not.toBeNull();
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  const samples = await keyword.evaluate(async el => {
+    const art = el.closest('.card')!.querySelector('.art')!;
+    const tooltip = el.querySelector('[role="tooltip"]')!;
+    const frames = [];
+    for (let i = 0; i < 12; i++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const rect = el.getClientRects()[0];
+      const artRect = art.getBoundingClientRect();
+      frames.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+        artWidth: artRect.width, artHeight: artRect.height,
+        visible: getComputedStyle(tooltip).display !== 'none' });
+    }
+    return frames;
+  });
+  for (const frame of samples) {
+    expect(frame.visible).toBe(true);
+    expect(frame.x).toBeCloseTo(before.x, 1);
+    expect(frame.y).toBeCloseTo(before.y, 1);
+    expect(frame.width).toBeCloseTo(before.width, 1);
+    expect(frame.height).toBeCloseTo(before.height, 1);
+    expect(frame.artWidth).toBeCloseTo(artBefore!.width, 1);
+    expect(frame.artHeight).toBeCloseTo(artBefore!.height, 1);
+  }
+});
