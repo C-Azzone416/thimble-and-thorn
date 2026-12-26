@@ -22,7 +22,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1240, height: 900 } });
 writeFileSync('/tmp/ww-sheet.html', html); await p.goto('file:///tmp/ww-sheet.html');
 await p.waitForTimeout(500);
-const out = join(root, 'docs/screenshots/wildwood-art');
+const out = join(root, 'test-results/screenshots/wildwood-art');
 await p.screenshot({ path: join(out, 'style-sheet.png'), fullPage: true });
 await p.setViewportSize({ width: 1280, height: 720 });
 writeFileSync('/tmp/ww-bg.html', `<body style="margin:0"><img style="width:1280px;height:720px;display:block" src="${art('forest-tiers-wildwood')}">`); await p.goto('file:///tmp/ww-bg.html');

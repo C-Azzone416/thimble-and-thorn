@@ -4,7 +4,7 @@ import { newRun } from '../src/game/run';
 const WILD_KEY = 'thimble-and-thorn/debug-wildwood';
 const RUN_KEY = 'thimble-and-thorn/run';
 const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
-const shots = process.env.POLISH_SHOTS ? 'docs/screenshots/map-fight-polish' : '';
+const shots = process.env.POLISH_SHOTS ? 'test-results/screenshots/map-fight-polish' : '';
 
 async function wildwood(page: Page, width: number, height: number, ids = ['c0r0', 'c1r1']) {
   await page.setViewportSize({ width, height });

@@ -6,7 +6,7 @@ import { newRun } from '../src/game/run';
 import { Lane } from '../src/ui/wetlandRoutes';
 
 const shots = process.env.WETLAND_SHOTS === '1';
-const dir = 'docs/screenshots/wetland';
+const dir = 'test-results/screenshots/wetland';
 const sizes = [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }];
 const debugKey = 'thimble-and-thorn/debug-wildwood';
 

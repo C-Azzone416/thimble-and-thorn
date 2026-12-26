@@ -788,20 +788,20 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   });
 }
 
-test('capture snatch cue comparison', async ({ page }) => {
+test('capture snatch cue comparison', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const run = fixture();
   run.fight!.allies[0].gear = null;
   run.fight!.lastTurnEvents = [];
   await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/before.png' });
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: testInfo.outputPath('before.png') });
   run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
   await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/after.png' });
+  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: testInfo.outputPath('after.png') });
 });
 
 test('capture the new fork fights at 1280x720', async ({ page }) => {
-  test.skip(!process.env.VARIETY_SCREENSHOTS, 'Set VARIETY_SCREENSHOTS=1 to refresh docs/screenshots/variety.');
+  test.skip(!process.env.VARIETY_SCREENSHOTS, 'Set VARIETY_SCREENSHOTS=1 to refresh test-results/screenshots/variety.');
   await page.setViewportSize({ width: 1280, height: 720 });
   for (const [encounterId, col] of [['scatteredThieves', 1], ['brambleScreen', 3]] as const) {
     // The first seed whose fork offers this fight, reached along the top row of the map.
@@ -812,7 +812,7 @@ test('capture the new fork fights at 1280x720', async ({ page }) => {
     const fightRun = chooseNode(run, run.map.find(n => n.col === col && n.encounterId === encounterId)!.id);
     await load(page, fightRun);
     await expect(page.locator('.tok').first()).toBeVisible();
-    await page.screenshot({ path: `docs/screenshots/variety/${encounterId}-1280x720.png` });
+    await page.screenshot({ path: `test-results/screenshots/variety/${encounterId}-1280x720.png` });
   }
 });
 
@@ -827,7 +827,7 @@ test('capture gear helmet comparisons', async ({ page }) => {
       if (mode === 'snatched') run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-1', text: 'Glint snatches the Pin Lance.' }];
       await load(page, run);
       for (const name of mode === 'snatched' ? ['Fennick'] : ['Fennick', 'Hob']) {
-        await page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..').screenshot({ path: `docs/screenshots/gear-helmet/${process.env.GEAR_CAPTURE}-${width}x${height}-${name.toLowerCase()}-${mode}.png` });
+        await page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..').screenshot({ path: `test-results/screenshots/gear-helmet/${process.env.GEAR_CAPTURE}-${width}x${height}-${name.toLowerCase()}-${mode}.png` });
       }
     }
   }

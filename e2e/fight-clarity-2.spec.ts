@@ -3,7 +3,7 @@ import { chooseNode, newRun, nextChoices } from '../src/game/run';
 
 const key = 'thimble-and-thorn/run';
 const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
-const shots = process.env.CLARITY_SHOTS ? 'docs/screenshots/fight-clarity-2' : '';
+const shots = process.env.CLARITY_SHOTS ? 'test-results/screenshots/fight-clarity-2' : '';
 
 type FightOf = NonNullable<ReturnType<typeof chooseNode>['fight']>;
 

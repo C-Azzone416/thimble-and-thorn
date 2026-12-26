@@ -8,7 +8,7 @@ import { busyTurnRun } from '../src/ui/__tests__/busyTurn';
 // 100ms in so the motion is visible in a still.
 const mode = process.env.ATTRIB_SHOTS;
 const key = 'thimble-and-thorn/run';
-const dir = 'docs/screenshots/attrib';
+const dir = 'test-results/screenshots/attrib';
 const events = endTurn(busyTurnRun().fight!).lastTurnEvents!;
 // [event index, file name]
 const frames: [number, string][] = [

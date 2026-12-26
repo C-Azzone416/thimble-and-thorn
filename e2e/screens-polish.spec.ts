@@ -59,7 +59,7 @@ async function noScroll(page: Page, slack = 0) {
 for (const [w, h] of sizes) {
   test.describe(`${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
-    const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `docs/screenshots/screens-polish/${name}-${w}x${h}.png` }); };
+    const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `test-results/screenshots/screens-polish/${name}-${w}x${h}.png` }); };
 
     test('title rules fit without scrolling', async ({ page }) => {
       await page.goto('/');
