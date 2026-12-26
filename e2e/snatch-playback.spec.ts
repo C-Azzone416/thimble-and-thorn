@@ -51,3 +51,33 @@ for (const height of [600, 720]) {
     });
   }
 }
+
+for (const status of ['won', 'lost'] as const) {
+  test(`finished ${status} fight hides the re-equip cue and note`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const run = firstFight(21);
+    const fight = run.fight!;
+    const hob = createAlly('hob', card('hob', 'hob-card'), 'floor', 0);
+    hob.gear = card('thimbleHelm', 'helm');
+    hob.maxHealth += 3;
+    hob.health += 3;
+    fight.allies = [hob];
+    fight.foes = [{ uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 3, health: status === 'won' ? 4 : 20, maxHealth: status === 'won' ? 4 : 20, snared: false }];
+    if (status === 'lost') {
+      fight.burdock.health = run.burdock.health = 1;
+      fight.foes.push({ uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 3, health: 20, maxHealth: 20, snared: false });
+    }
+    const after = endTurn(fight);
+    expect(after.status).toBe(status);
+    expect(after.lastTurnEvents?.some(event => event.kind === 'snatch' && event.target === 'hob')).toBe(true);
+    await loadRunWithFonts(page, run);
+    await page.getByRole('button', { name: 'End turn' }).click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+    await expect(page.locator('[data-uid="hob"] .snatch-cue')).toHaveCount(0);
+    await page.getByRole('button', { name: /Inspect Hob/ }).click();
+    const preview = page.getByRole('region', { name: 'Unit preview' });
+    await expect(preview).toBeVisible();
+    await expect(preview.locator('.snatch-note')).toHaveCount(0);
+  });
+}
