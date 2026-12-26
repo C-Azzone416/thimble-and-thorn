@@ -205,8 +205,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         : [];
   const homeLayer = placingDef?.layer ?? null;
   const enemyRows = LAYERS.filter(layer => fight.foes.some(f => f.layer === layer)).map(layer => LAYER_NAMES[layer].toLowerCase());
-  // Only while choosing where to play: other details keep the whole info line.
-  const showRowHint = firstFight && live && !summary && enemyRows.length > 0 && (!selection || handTarget === 'slot');
+  // Shown only while choosing where to play: other details keep the whole info line.
+  const showRowHint = live && (!selection || handTarget === 'slot');
 
   const allyTargets = !live ? [] : selection?.kind === 'burdock' ? fight.allies.map(a => a.uid)
     : selection?.kind === 'hand' && handTarget === 'ally' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : [];
@@ -406,7 +406,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
 
       <div className="info-line" aria-live="polite">
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
-        {showRowHint && <span className="row-hint">Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
+        {/* Stays mounted so the live region does not announce it again every turn. */}
+        {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`}>Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
