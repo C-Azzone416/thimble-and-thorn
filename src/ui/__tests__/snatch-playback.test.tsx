@@ -41,6 +41,12 @@ for (const reduced of [false, true]) {
         expect(cue(html, 'hob')).toContain('Pin Lance into your deck');
         if (index > second) expect(cue(html, 'pebble')).toContain('Thimble Helm into your deck');
       }
+      for (const status of ['won', 'lost'] as const) {
+        const finished = { ...after, status };
+        const html = renderToStaticMarkup(<FightScreen fight={finished} locked skipLabel="Continue" onAction={() => {}} />);
+        expect(html).not.toContain('Snatched → deck');
+        expect(html).not.toContain('Draw it to re-equip.');
+      }
     });
   });
 }

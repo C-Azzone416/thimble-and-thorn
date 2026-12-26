@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { createAlly } from '../src/game/fight';
+import { createAlly, endTurn } from '../src/game/fight';
+import { stepDelay } from '../src/ui/playback';
 import { card, firstFight, loadRunWithFonts } from './support';
 
 for (const height of [600, 720]) {
@@ -18,18 +19,32 @@ for (const height of [600, 720]) {
         { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
       ];
+      const after = endTurn(fight);
+      const events = after.lastTurnEvents!;
+      const second = events.findIndex(event => event.kind === 'snatch' && event.target === 'pebble');
+      expect(second).toBeGreaterThan(events.findIndex(event => event.kind === 'snatch' && event.target === 'hob'));
+      const now = new Date('2025-01-01T00:00:00Z');
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(now);
       await loadRunWithFonts(page, run);
+      await page.clock.runFor(100);
       const board = page.locator('.board-rows');
       const before = await board.boundingBox();
       const hobCue = page.locator('[data-uid="hob"] .snatch-cue');
       const pebbleCue = page.locator('[data-uid="pebble"] .snatch-cue');
       await page.getByRole('button', { name: 'End turn' }).click();
-      await expect(hobCue).toHaveAttribute('title', /Pin Lance/);
-      await expect(pebbleCue).toHaveAttribute('title', /Thimble Helm/);
-      await expect(page.locator('.hand-bar')).toHaveClass(/is-playing/);
-      await expect(hobCue).toHaveAttribute('title', /Pin Lance/);
-      await expect(pebbleCue).toHaveAttribute('title', /Thimble Helm/);
-      await expect(page.getByRole('button', { name: 'End turn' })).toBeEnabled();
+      for (let index = 0; index <= second; index++) {
+        await page.clock.runFor(stepDelay({ before: fight, after, index, reduced }));
+      }
+      expect(await page.locator('.hand-bar.is-playing').count()).toBe(1);
+      expect(await hobCue.count()).toBe(1);
+      expect(await hobCue.getAttribute('title')).toContain('Pin Lance');
+      expect(await pebbleCue.count()).toBe(1);
+      expect(await pebbleCue.getAttribute('title')).toContain('Thimble Helm');
+      expect(await board.boundingBox()).toEqual(before);
+      for (let index = second + 1; index <= events.length; index++) {
+        await page.clock.runFor(stepDelay({ before: fight, after, index, reduced }));
+      }
       await expect(hobCue).toBeVisible();
       await expect(pebbleCue).toBeVisible();
       expect(await board.boundingBox()).toEqual(before);
