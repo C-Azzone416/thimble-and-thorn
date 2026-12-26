@@ -4,5 +4,6 @@
     "types": ["node", "vite/client"],
     "tsBuildInfoFile": "../tsconfig.e2e.tsbuildinfo"
   },
-  "include": ["./**/*.ts", "../playwright.config.ts", "../src/**/*"]
+  "include": ["./**/*.ts", "../playwright.config.ts", "../vite.config.ts", "../scripts/**/*.ts", "../scripts/**/*.mts", "../src/**/*"],
+  "exclude": []
 }
