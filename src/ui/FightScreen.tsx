@@ -125,7 +125,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       const bounds = list.getBoundingClientRect();
       for (const child of Array.from(list.children) as HTMLElement[]) {
         const rect = child.getBoundingClientRect();
-        child.style.visibility = rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1 ? 'hidden' : '';
+        // A wrapped entry taller than the pane can only be read by scrolling through it.
+        const clipped = rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1;
+        child.style.visibility = clipped && rect.height <= bounds.height ? 'hidden' : '';
       }
     };
     list.scrollTop = list.scrollHeight;

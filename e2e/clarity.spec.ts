@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { firstFight, loadRun, plantRun } from './support';
+import { firstFight, loadRun, loadRunWithFonts, plantRun } from './support';
 
 test('hand stays put, log aligns, and one click ends the turn', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -62,6 +62,32 @@ test('log shows whole wrapped entries with their numbers', async ({ page }) => {
       return [...el.children].some(child => { const r = child.getBoundingClientRect(); return getComputedStyle(child).visibility !== 'hidden' && r.bottom > bounds.top + 1 && r.top < bounds.bottom - 1 && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1); });
     })).toBe(false);
   }
+});
+
+test('an enlarged combat log entry is readable from its first line to its last', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const run = firstFight(21);
+  const message = "Mother Morel's spores hit Thistledown for 0. Thick skin: 1 less damage.";
+  run.fight!.log = ['Turn 1.', message, 'Turn 2.'];
+  await loadRunWithFonts(page, run);
+  await page.addStyleTag({ content: 'html { font-size: 20px }' });
+  const entry = page.locator('.log ol').getByText(message, { exact: true });
+  await expect.poll(() => entry.evaluate(el => el.clientHeight > el.parentElement!.clientHeight)).toBe(true);
+  for (const edge of ['start', 'end'] as const) {
+    await entry.evaluate((el, top) => el.scrollIntoView({ block: top ? 'start' : 'end' }), edge === 'start');
+    await expect(entry).toBeVisible();
+    await expect.poll(() => entry.evaluate((el, edge) => {
+      const box = el.parentElement!.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const lines = Array.from(text.getClientRects());
+      const line = edge === 'start' ? lines[0] : lines.at(-1)!;
+      const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
+      return line.top >= box.top - 1 && line.bottom <= box.bottom + 1 && el.contains(hit);
+    }, edge)).toBe(true);
+  }
+  await page.locator('.log-expand').click();
+  await expect(page.getByRole('dialog', { name: 'Combat log' })).toContainText(message);
 });
 
 test('title sample keyword shows its help on hover', async ({ page }) => {
