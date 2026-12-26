@@ -1,10 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newRun } from '../src/game/run';
+import type { Ally, FightState } from '../src/game/types';
 
 const WILD_KEY = 'thimble-and-thorn/debug-wildwood';
 const RUN_KEY = 'thimble-and-thorn/run';
 const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
-const shots = process.env.POLISH_SHOTS ? 'docs/screenshots/map-fight-polish' : '';
+const shots = process.env.POLISH_SHOTS ? 'captures/map-fight-polish' : '';
 
 async function wildwood(page: Page, width: number, height: number, ids = ['c0r0', 'c1r1']) {
   await page.setViewportSize({ width, height });
@@ -126,11 +127,11 @@ for (const [width, height] of SIZES) {
 }
 
 const FIGHT_KEY = 'thimble-and-thorn/run';
-async function fight(page: Page, width: number, height: number, setup: (f: any) => void) {
+async function fight(page: Page, width: number, height: number, setup: (f: FightState) => void) {
   const { chooseNode, nextChoices } = await import('../src/game/run');
   await page.setViewportSize({ width, height });
   const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
-  setup(run.fight);
+  setup(run.fight!);
   await page.goto('/');
   await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: FIGHT_KEY, run });
   await page.reload();
@@ -206,7 +207,7 @@ for (const [width, height] of SIZES) {
   });
 
   test(`${width}x${height}: the Wake chip lights up only at the matching time of day`, async ({ page }) => {
-    const tansy = { uid: 'a0', card: { uid: 'c0', defId: 'tansy', upgraded: false }, layer: 'canopy', slot: 2, health: 2, maxHealth: 2, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 2, burrowed: null };
+    const tansy: Ally = { uid: 'a0', card: { uid: 'c0', defId: 'tansy', upgraded: false }, layer: 'canopy', slot: 2, health: 2, maxHealth: 2, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 2, burrowed: null };
     await fight(page, width, height, f => { f.time = 'dawn'; f.allies = [tansy]; });
     await expect(page.locator('.tok.ally .tok-kw .wake')).toHaveCount(1);
     await expect(page.locator('.tok.ally .tok-kw .wake.is-active')).toHaveCount(1);

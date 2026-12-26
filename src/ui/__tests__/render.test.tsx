@@ -160,7 +160,7 @@ describe('screens render without errors', () => {
     const victory = renderToString(<EndScreen {...props} won />);
     expect(victory).toContain('<h2 class="victory-title">The Hedge is safe!</h2>');
     expect(victory).toContain('Glint flees the hedge.');
-    expect(victory).toContain('More of the forest is still to come.');
+    expect(victory).toContain('Burdock and friends have saved the forest.');
     expect(victory).toContain('Deck</span>');
   });
   it('title screen', () => {

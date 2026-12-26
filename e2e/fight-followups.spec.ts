@@ -3,7 +3,7 @@ import { chooseNode, newRun, nextChoices } from '../src/game/run';
 
 const key = 'thimble-and-thorn/run';
 const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
-const shots = process.env.FOLLOWUP_SHOTS ? 'docs/screenshots/fight-followups' : '';
+const shots = process.env.FOLLOWUP_SHOTS ? 'captures/fight-followups' : '';
 
 type Setup = (fight: NonNullable<ReturnType<typeof chooseNode>['fight']>) => void;
 

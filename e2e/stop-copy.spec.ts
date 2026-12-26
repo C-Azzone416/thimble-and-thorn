@@ -10,7 +10,7 @@ async function load(page: Page, run: RunState) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-test('full health explains rest and offers improvement', async ({ page }) => {
+test('full health explains rest and offers improvement', async ({ page }, testInfo) => {
   const run = newRun(21);
   run.screen = { type: 'rest', nodeId: 'c0r0' };
   await load(page, run);
@@ -19,7 +19,7 @@ test('full health explains rest and offers improvement', async ({ page }) => {
   await expect(page.locator('.stop-lede')).toContainText('Burdock recovers up to 1 health after a normal fight');
   await expect(page.getByRole('button', { name: 'Rest: already at full health' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Improve a card' })).toBeEnabled();
-  await page.screenshot({ path: 'docs/screenshots/stop-copy/rest-1280x720.png' });
+  await page.screenshot({ path: testInfo.outputPath('rest-1280x720.png') });
 });
 
 test('injured rest explains the healing amount', async ({ page }) => {
@@ -33,21 +33,21 @@ test('injured rest explains the healing amount', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Rest: heal 1' })).toBeEnabled();
 });
 
-test('reward explains the payout and recovery', async ({ page }) => {
+test('reward explains the payout and recovery', async ({ page }, testInfo) => {
   const run = newRun(21);
   run.screen = { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 };
   await load(page, run);
   await expect(page.locator('.stop-lede')).toContainText('You gather 6 hazelnuts.');
   await expect(page.locator('.stop-lede')).toContainText('Hazelnuts are run money for the trader');
   await expect(page.locator('.stop-lede')).toContainText('Burdock recovers up to 1 health after a normal fight');
-  await page.screenshot({ path: 'docs/screenshots/stop-copy/reward-1280x720.png' });
+  await page.screenshot({ path: testInfo.outputPath('reward-1280x720.png') });
 });
 
 
-test('Help capitalizes the Snatch explanation', async ({ page }) => {
+test('Help capitalizes the Snatch explanation', async ({ page }, testInfo) => {
   const run = newRun(21);
   await load(page, chooseNode(run, nextChoices(run)[0].id));
   await page.getByRole('button', { name: 'Help' }).click();
   await expect(page.getByRole('dialog', { name: 'Help' }).locator('dd').filter({ hasText: 'When it strikes a creature that survives' })).toBeVisible();
-  await page.screenshot({ path: 'docs/screenshots/stop-copy/help-1280x720.png' });
+  await page.screenshot({ path: testInfo.outputPath('help-1280x720.png') });
 });

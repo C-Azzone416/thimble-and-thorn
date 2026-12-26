@@ -3,7 +3,7 @@ import { newRun } from '../src/game/run';
 
 for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]) {
   for (const kind of ['trader', 'lostFound'] as const) {
-    test(`${kind} map fits at ${size.width}`, async ({ page }) => {
+    test(`${kind} map fits at ${size.width}`, async ({ page }, testInfo) => {
       await page.setViewportSize(size);
       const run = newRun(21);
       const node = run.map.find(n => n.kind === kind) ?? run.map[1];
@@ -25,7 +25,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]
       const box = await close.boundingBox();
       expect(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= size.width && box.y + box.height <= size.height).toBeTruthy();
       await expect(dialog.locator('.map-node[role="button"]')).toHaveCount(0);
-      await page.screenshot({ path: `docs/screenshots/view-map/${kind}-${size.width}.png` });
+      await page.screenshot({ path: testInfo.outputPath(`${kind}-${size.width}.png`) });
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       expect(await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))).toBe(before);

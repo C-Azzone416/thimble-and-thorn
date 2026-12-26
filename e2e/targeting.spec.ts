@@ -32,12 +32,12 @@ for (const [width, height] of SIZES) {
     expect(lifted!.y).toBeLessThan(rest!.y - 1);
     await expect(page.locator('.tok.foe.is-target').first()).toBeVisible();
     await expect(page.locator('.tok.ally.is-target')).toHaveCount(0);
-    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/trick-targets-${width}x${height}.png` });
+    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/trick-targets-${width}x${height}.png` });
     await page.locator('.tok.ally').first().click();
     await page.mouse.move(5, 5);
     await expect(page.locator('.tok.ally.is-rejected')).toHaveCount(1);
     await expect(page.locator('.info-line')).toContainText('needs an enemy');
-    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/invalid-click-${width}x${height}.png` });
+    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/invalid-click-${width}x${height}.png` });
     await expect(page.locator('.tok.is-rejected')).toHaveCount(0, { timeout: 3000 });
     // Gear: creatures highlighted, enemies are not.
     await page.locator('.hand .card').filter({ hasText: 'Pin Lance' }).click();
@@ -57,7 +57,7 @@ for (const [width, height] of SIZES) {
       await expect(page.locator('.info-line')).toContainText(hint);
       await page.locator('.tok.foe').first().hover();
       await expect(page.locator('.card-inspect')).toContainText(hint);
-      if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/hint-${foe}-${width}x${height}.png` });
+      if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/hint-${foe}-${width}x${height}.png` });
     });
   }
 }
