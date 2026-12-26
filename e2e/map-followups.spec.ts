@@ -60,7 +60,7 @@ for (const [w, h] of sizes) {
   for (const [name, path] of cases) {
     test(`Sunken hollow ${name} at ${w}x${h}`, async ({ page }) => {
       await openWildwood(page, w, h, path);
-      if (shots) await page.screenshot({ path: `test-results/screenshots/map-followups/wildwood-sunken-${name}-${w}x${h}.png` });
+      if (shots) await page.screenshot({ path: `captures/map-followups/wildwood-sunken-${name}-${w}x${h}.png` });
       const dots = await routeDotsUnderLabel(page, 'c3r1');
       expect(dots.covered).toBe(true);
       expect(dots.alpha).toBeGreaterThanOrEqual(0.8);
@@ -80,5 +80,5 @@ test('Wildwood map key is visible without scrolling at 1280x720', async ({ page 
   await openWildwood(page, 1280, 720, cases[0][1]);
   const bottom = await page.locator('.map-key').evaluate((el) => el.getBoundingClientRect().bottom);
   expect(bottom).toBeLessThanOrEqual(720);
-  if (shots) await page.screenshot({ path: 'test-results/screenshots/map-followups/wildwood-key-1280x720.png', fullPage: false });
+  if (shots) await page.screenshot({ path: 'captures/map-followups/wildwood-key-1280x720.png', fullPage: false });
 });

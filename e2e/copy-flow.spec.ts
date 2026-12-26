@@ -16,6 +16,15 @@ test('trader card names stay whole at 1280x720', async ({ page }, testInfo) => {
   const run = newRun(21);
   run.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
   await load(page, run);
+  const names = page.locator('.offer .card .name');
+  await expect(names).toHaveCount(2);
+  await expect(names.first()).toContainText('Thistledown');
+  expect(await names.evaluateAll(rows => rows.every(row => {
+    const card = row.closest('.card')!.getBoundingClientRect();
+    const name = row.querySelector(':scope > span:first-child')!;
+    const box = name.getBoundingClientRect();
+    return name.scrollWidth <= name.clientWidth + 1 && box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom;
+  }))).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('trader-thistledown-1280x720.png') });
 });
 

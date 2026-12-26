@@ -788,51 +788,6 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   });
 }
 
-test('capture snatch cue comparison', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  const run = fixture();
-  run.fight!.allies[0].gear = null;
-  run.fight!.lastTurnEvents = [];
-  await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: testInfo.outputPath('before.png') });
-  run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
-  await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: testInfo.outputPath('after.png') });
-});
-
-test('capture the new fork fights at 1280x720', async ({ page }) => {
-  test.skip(!process.env.VARIETY_SCREENSHOTS, 'Set VARIETY_SCREENSHOTS=1 to refresh test-results/screenshots/variety.');
-  await page.setViewportSize({ width: 1280, height: 720 });
-  for (const [encounterId, col] of [['scatteredThieves', 1], ['brambleScreen', 3]] as const) {
-    // The first seed whose fork offers this fight, reached along the top row of the map.
-    let seed = 1;
-    while (!newRun(seed).map.some(n => n.col === col && n.encounterId === encounterId)) seed++;
-    const run = newRun(seed);
-    run.path = run.map.filter(n => n.col < col && n.id.endsWith('r0')).map(n => n.id);
-    const fightRun = chooseNode(run, run.map.find(n => n.col === col && n.encounterId === encounterId)!.id);
-    await load(page, fightRun);
-    await expect(page.locator('.tok').first()).toBeVisible();
-    await page.screenshot({ path: `test-results/screenshots/variety/${encounterId}-1280x720.png` });
-  }
-});
-
-test('capture gear helmet comparisons', async ({ page }) => {
-  test.skip(!process.env.GEAR_CAPTURE, 'Set GEAR_CAPTURE to before or after.');
-  for (const [width, height] of [[1280, 720], [2956, 1644]]) {
-    await page.setViewportSize({ width, height });
-    for (const mode of ['equipped', 'empty', 'snatched']) {
-      const run = fixture();
-      run.fight!.allies[1].layer = 'understory';
-      for (const i of [1, 3]) run.fight!.allies[i].gear = mode === 'equipped' ? { uid: `gear-${i}`, defId: 'pinLance', upgraded: false } : null;
-      if (mode === 'snatched') run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-1', text: 'Glint snatches the Pin Lance.' }];
-      await load(page, run);
-      for (const name of mode === 'snatched' ? ['Fennick'] : ['Fennick', 'Hob']) {
-        await page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..').screenshot({ path: `test-results/screenshots/gear-helmet/${process.env.GEAR_CAPTURE}-${width}x${height}-${name.toLowerCase()}-${mode}.png` });
-      }
-    }
-  }
-});
-
 // Long card names (Thistledown) stay whole on trader and reward cards, at every desktop size.
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
