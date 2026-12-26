@@ -31,7 +31,7 @@ npm run build:single # build a single HTML file into dist-single/
 npm run preview      # preview the production build (run npm run build first)
 npm test             # run unit tests
 npm run test:fit     # run browser tests
-npm run typecheck    # check TypeScript
+npm run typecheck    # check app, browser tests and Playwright config
 ```
 
 Run `npm run hooks:install` to install the pre-push check described in the development process. Browser tests require Chromium; install it with `npx playwright install chromium`.

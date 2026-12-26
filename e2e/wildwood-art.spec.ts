@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chooseNode, newWildwoodRun, nextChoices } from '../src/game/run';
+import { chooseNode, newWildwoodRun } from '../src/game/run';
 
 const debugKey = 'thimble-and-thorn/debug-wildwood';
 const shots = process.env.WILDWOOD_SHOTS === '1';
