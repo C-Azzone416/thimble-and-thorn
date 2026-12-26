@@ -1,0 +1,42 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createAlly, endTurn, startFight } from '../../game/fight';
+import { FightScreen } from '../FightScreen';
+import { playbackFrame } from '../playback';
+
+const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
+
+for (const reduced of [false, true]) {
+  describe(`two snatches in playback (reduced motion: ${reduced})`, () => {
+    it('keeps each seen cue on its own ally until playback ends', () => {
+      const before = startFight({ deck: [], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+      const hob = createAlly('hob', card('hob', 'c1'), 'floor', 0);
+      const pebble = createAlly('pebble', card('pebble', 'c2'), 'roots', 0);
+      hob.gear = card('pinLance', 'g1');
+      pebble.gear = card('thimbleHelm', 'g2');
+      hob.baseAttack = pebble.baseAttack = -10;
+      before.allies = [hob, pebble];
+      before.foes = [
+        { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
+        { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
+      ];
+      const after = endTurn(before);
+      const events = after.lastTurnEvents!;
+      const first = events.findIndex(event => event.kind === 'snatch' && event.target === 'hob');
+      const second = events.findIndex(event => event.kind === 'snatch' && event.target === 'pebble');
+      expect(first).toBeGreaterThanOrEqual(0);
+      expect(second).toBeGreaterThan(first);
+      const render = (index: number) => {
+        const fight = playbackFrame({ before, after, index, reduced });
+        return renderToStaticMarkup(<FightScreen fight={fight} locked event={events[index - 1]} reducedMotion={reduced} onAction={() => {}} />);
+      };
+      const cue = (html: string, uid: string) => html.match(new RegExp(`<button[^>]*data-uid="${uid}"[\\s\\S]*?</button>`))?.[0] ?? '';
+      expect(cue(render(first), 'hob')).not.toContain('Snatched → deck');
+      expect(cue(render(first + 1), 'hob')).toContain('Pin Lance into your deck');
+      expect(cue(render(second + 1), 'hob')).toContain('Pin Lance into your deck');
+      expect(cue(render(second + 1), 'pebble')).toContain('Thimble Helm into your deck');
+      expect(cue(render(events.length), 'hob')).toContain('Pin Lance into your deck');
+      expect(cue(render(events.length), 'pebble')).toContain('Thimble Helm into your deck');
+    });
+  });
+}
