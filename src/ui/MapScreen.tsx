@@ -187,7 +187,6 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
             const nuts = geo.wetland && enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
             const detail = `${risk ? ` · ${risk}` : nuts}`;
-            const skipped = passed;
             const crowded = geo.wetland && node.lane === 'water' && run.map.filter((n) => n.col === node.col).length === 3;
             const lines = riskLines(node);
             // The two open rings on the reed route leave 42 map units for the plate.
@@ -198,14 +197,14 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                 key={node.id}
                 data-node={node.id}
                 transform={`translate(${x} ${y})`}
-                className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${skipped && geo.wetland ? ' skipped' : ''}${locked ? ' locked' : ''}`}
+                className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${passed && geo.wetland ? ' skipped' : ''}${locked ? ' locked' : ''}`}
                 role={can && !readOnly ? 'button' : undefined}
                 tabIndex={can && !readOnly ? 0 : undefined}
-                aria-label={`${label}${detail.replace(/ · /g, ', ')}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${skipped ? ', skipped' : ''}${can && !readOnly ? ', go here' : ''}`}
+                aria-label={`${label}${detail.replace(/ · /g, ', ')}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${passed ? ', skipped' : ''}${can && !readOnly ? ', go here' : ''}`}
                 onClick={can && !readOnly ? () => onChoose(node.id) : undefined}
                 onKeyDown={can && !readOnly ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
-                <title>{`${label}${detail} · ${TIME_NAMES[node.time]}${note}${skipped ? ' · skipped' : ''}`}</title>
+                <title>{`${label}${detail} · ${TIME_NAMES[node.time]}${note}${passed ? ' · skipped' : ''}`}</title>
                 <circle r={r + 10} fill="transparent" pointerEvents="all" />
                 {can && <circle r={r + 6} className="avail-pulse" />}
                 {can && <circle r={r + 6} className="avail-ring" />}
@@ -227,7 +226,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                 )}
                 {lines && geo.wetland && <rect className="node-plate" x={-plateWidth / 2} y="29" width={plateWidth} height="42" rx="5" aria-hidden="true" />}
                 <text y={labelY} textAnchor="middle" className="node-label">{label}</text>
-                {skipped && geo.wetland && <line className="skip-strike" x1={-label.length * 3.7} x2={label.length * 3.7} y1={labelY - 5} y2={labelY - 5} aria-hidden="true" />}
+                {passed && geo.wetland && <line className="skip-strike" x1={-label.length * 3.7} x2={label.length * 3.7} y1={labelY - 5} y2={labelY - 5} aria-hidden="true" />}
                 {lines && lines.map((line, i) => <text key={i} y={labelY + (i + 1) * 12} textAnchor="middle" className="node-sub">{line}</text>)}
               </g>
             );

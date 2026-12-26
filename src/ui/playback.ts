@@ -111,15 +111,21 @@ export function playbackDuration(playback: Playback): number {
   return total;
 }
 
-function namer(before: FightState, after: FightState) {
+/** Display names by uid for everyone in the given states, burrowed creatures included. */
+export function unitNames(...states: FightState[]) {
   const names = new Map<string, string>([['burdock', 'Burdock']]);
-  for (const state of [before, after]) {
+  for (const state of states) {
     for (const ally of state.allies) {
       names.set(ally.uid, effectiveDef(ally.card).name);
       if (ally.burrowed) names.set(ally.burrowed.uid, effectiveDef(ally.burrowed.card).name);
     }
     for (const foe of state.foes) names.set(foe.uid, enemyDef(foe.defId).name);
   }
+  return names;
+}
+
+function namer(before: FightState, after: FightState) {
+  const names = unitNames(before, after);
   return (uid: string | null) => (uid && names.get(uid)) || 'Someone';
 }
 
