@@ -193,7 +193,7 @@ describe('Wildwood content', () => {
     const after = playCard(s, 0);
     expect(after.foes.find(f => f.uid === 'rear')?.health).toBe(7);
     expect(after.foes.find(f => f.uid === 'front')?.health).toBe(3);
-    expect(after.log).toContain('Shieldback braces against the hit.');
+    expect(after.log).toContain('Shieldback braces against the hit. Braced: 1 less damage.');
   });
   it('Windfall hits only the rear enemy of each crowded row', () => {
     let s = fight(['windfall']);
