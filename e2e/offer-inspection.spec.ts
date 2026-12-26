@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { botRun } from '../src/game/bot';
 import { KEYWORD_HELP } from '../src/game/keywords';
 import { buy, newRun, newWildwoodRun, removeCard, restUpgrade, takeCard, type RunState } from '../src/game/run';
+import { loadRun } from './support';
 
 // Capture the original report's boardwalk trader before the bot buys anything.
 function boardwalkTrader(): RunState {
@@ -14,10 +15,7 @@ function boardwalkTrader(): RunState {
 }
 
 async function resume(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
   await expect(page.locator('.stop')).toBeVisible();
 }
 

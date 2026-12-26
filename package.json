@@ -1,7 +1,7 @@
 {
   "name": "thimble-and-thorn",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "description": "A woodland roguelike deckbuilder.",
   "scripts": {
@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run --reporter=verbose && npm run test:sdk",
     "test:fit": "playwright test",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -b tsconfig.json e2e/tsconfig.json",
     "build:preview": "npm run build:single && node scripts/make-preview-page.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "test:sdk": "node --test scripts/__tests__/feedback-sdk.test.mjs",
@@ -23,6 +23,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
+    "@types/node": "22.20.8",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@types/react-test-renderer": "18.3.1",

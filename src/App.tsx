@@ -1,5 +1,5 @@
 import { version } from '../package.json';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ENCOUNTERS, enemyDef } from './game/enemies';
 import { STARTING_DECK } from './game/cards';
 import { randomSeed, seedFromText } from './game/rng';
@@ -21,18 +21,16 @@ import {
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
-import { useRunSave } from './ui/useRunSave';
+import { openSaveSlot, useRunSave, type SaveSlot } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
+import { ViewMapOverlay } from './ui/ViewMapOverlay';
 import { RunSummary } from './ui/RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
-
-const SAVE_KEY = 'thimble-and-thorn/run';
-const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
 
 export function debugStart(search: string): RunState | null {
   const params = new URLSearchParams(search);
@@ -41,28 +39,14 @@ export function debugStart(search: string): RunState | null {
   return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
 }
 
-export function App() {
-  const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
-  const [debug] = useState(() => new URLSearchParams(search).get('start') === 'wildwood');
-  const saveKey = debug ? DEBUG_SAVE_KEY : SAVE_KEY;
-  const { run, setRun, menu, saved, resume, resumeLocal, notice } = useRunSave(saveKey, debug, () => debugStart(search));
+export function App({ slot }: { slot?: SaveSlot }) {
+  const [save] = useState(() => slot ?? openSaveSlot());
+  const { run, setRun, menu, saved, resume, resumeLocal, notice } = useRunSave(save, () => debugStart(save.search));
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);
   const [reviewResult, setReviewResult] = useState(false);
   const [showMap, setShowMap] = useState(false);
-  const background = useRef<HTMLDivElement>(null);
-  const mapButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!showMap) return;
-    const element = background.current;
-    element?.setAttribute('inert', '');
-    return () => {
-      element?.removeAttribute('inert');
-      mapButton.current?.focus();
-    };
-  }, [showMap]);
   const [helpOpen, setHelpOpen] = useState(false);
   /** A reduced-motion recap survives Fast-forward until the next action or leaving this fight's review. */
   const [summary, setSummary] = useState<SummaryLine[] | null>(null);
@@ -107,7 +91,6 @@ export function App() {
 
   return (
     <div className="app">
-      <div ref={background} style={{ display: 'contents' }}>
       <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill run-burdock" title="Burdock's health carries from fight to fight.">
@@ -136,7 +119,7 @@ export function App() {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen onHelpChange={setHelpOpen} fight={shownFight} boardBackground={areaFor(run).boardBackground} areaName={areaFor(run).name} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
+          <FightScreen onHelpChange={setHelpOpen} firstFight={run.fightsWon === 0} fight={shownFight} boardBackground={areaFor(run).boardBackground} areaName={areaFor(run).name} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
             summary={summary?.filter(line => !playback || line.index < playback.index).map(line => line.text)}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? resetPlayback : undefined} skipLabel={playback ? 'Fast-forward' : 'Continue'}
             onAction={(a: FightAction) => {
@@ -192,25 +175,17 @@ export function App() {
         )}
       </main>
 
-      {(screen.type === 'trader' || screen.type === 'lostFound') && <button ref={mapButton} type="button" className="btn view-map-button" onClick={() => setShowMap(true)}>View map</button>}
-      </div>
+      {(screen.type === 'trader' || screen.type === 'lostFound') && <button type="button" className="btn view-map-button" onClick={event => { event.currentTarget.focus(); setShowMap(true); }}>View map</button>}
       {showMap && <ViewMapOverlay run={run} onClose={() => setShowMap(false)} />}
       {showDeck && <DeckOverlay deck={run.deck} onClose={() => setShowDeck(false)} />}
     </div>
   );
 }
 
-function ViewMapOverlay({ run, onClose }: { run: RunState; onClose: () => void }) {
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
-  }, [onClose]);
-  return <div className="overlay" role="dialog" aria-modal="true" aria-label="Map" onClick={onClose}><div className="overlay-panel view-map-panel" onClick={(event) => event.stopPropagation()}><div className="overlay-head"><h2>Map</h2><button type="button" className="btn" autoFocus onClick={onClose}>Close</button></div><MapScreen run={run} readOnly onChoose={() => {}} /></div></div>;
-}
-
 function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { saved: RunState | null; notice: string | null; resumeLocal: (() => void) | null; onContinue: () => void; onStart: (seed: number) => void }) {
   const [seedText, setSeedText] = useState('');
+  // A parked pointer must not override Tab, or a prior click override hover.
+  const [helpSource, setHelpSource] = useState<'pointer' | 'focus'>('pointer');
   const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
   return (
     <main className="title">
@@ -248,7 +223,9 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
       </div>
       <div className="title-art">
         <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
-        <div className="title-fan">
+        <div className="title-fan" data-help={helpSource}
+          onFocus={() => setHelpSource('focus')}
+          onPointerMove={() => setHelpSource('pointer')}>
           {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
         </div>
       </div>
@@ -282,7 +259,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
       <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
       {won && <p className="victory-support">{area.victoryText}</p>}
       <p className="stop-lede">
-        {won ? (run.area === 'The Hedge' ? 'More of the forest is still to come.' : 'Burdock and friends have saved the forest.') : defeat}
+        {won ? 'Burdock and friends have saved the forest.' : defeat}
       </p>
       <RunSummary run={run} />
       {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}

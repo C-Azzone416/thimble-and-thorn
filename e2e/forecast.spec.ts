@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { botRun } from '../src/game/bot';
 import { newRun, type RunState } from '../src/game/run';
 import type { FightState } from '../src/game/types';
+import { loadRunWithFonts } from './support';
 
 // Capture a reachable pre-End turn save, after the bot has played its hand.
 function lastTurn(seed: number) {
@@ -12,6 +13,7 @@ function lastTurn(seed: number) {
   }, (before, after) => {
     if (after.screen.type === 'defeat') start = before;
   }, undefined, 'both', { route: 'first', pouch: 'take' });
+  if (!fight || !start) throw new Error(`Seed ${seed} no longer ends in defeat: pick another seed for this test.`);
   return { ...start, fight, burdock: { ...start.burdock, health: fight.burdock.health } };
 }
 
@@ -21,11 +23,7 @@ for (const [seed, hp, height] of [[150, 4, 720], [534, 4, 720], [947, 1, 600]]) 
     await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2025-01-01T00:00:01Z'));
     const run = lastTurn(seed);
-    await page.goto('/');
-    await page.evaluate(run => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(run)), run);
-    await page.reload();
-    await page.getByRole('button', { name: 'Continue run' }).click();
-    await page.evaluate(() => document.fonts.ready);
+    await loadRunWithFonts(page, run);
     await expect(page.locator('.den-hp')).toHaveText(`${hp} / 24`);
     await expect(page.locator('.threat')).toHaveText(`−${hp} lethal`);
     await expect(page.locator('.phone-den')).toContainText(`${hp} lethal`);

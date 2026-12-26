@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
 import { botRun } from '../src/game/bot';
 import { newRun, type RunState } from '../src/game/run';
+import { loadRunWithFonts as show } from './support';
 
-const key = 'thimble-and-thorn/run';
 const sizes: [number, number][] = [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]];
 const shots = process.env.SCREEN_SHOTS === '1';
 
@@ -41,14 +41,6 @@ function ending(type: 'victory' | 'defeat' | 'transition'): RunState {
   return realEnd(type);
 }
 
-async function show(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
-}
-
 // The page keeps 32px of bottom padding below the content.
 async function noScroll(page: Page, slack = 0) {
   const m = await page.evaluate(() => ({ h: document.scrollingElement!.scrollHeight, w: document.scrollingElement!.scrollWidth, vh: innerHeight, vw: innerWidth }));
@@ -59,7 +51,7 @@ async function noScroll(page: Page, slack = 0) {
 for (const [w, h] of sizes) {
   test.describe(`${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
-    const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `docs/screenshots/screens-polish/${name}-${w}x${h}.png` }); };
+    const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `captures/screens-polish/${name}-${w}x${h}.png` }); };
 
     test('title rules fit without scrolling', async ({ page }) => {
       await page.goto('/');

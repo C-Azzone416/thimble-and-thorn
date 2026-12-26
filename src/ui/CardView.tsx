@@ -4,7 +4,7 @@ import { KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { LAYER_NAMES, type CardInstance } from '../game/types';
 import { CardArt } from './art';
 
-export function frameClass(card: CardInstance): string {
+function frameClass(card: CardInstance): string {
   const def = effectiveDef(card);
   if (def.kind === 'creature') return `c-${def.layer}`;
   return `c-${def.kind}`;

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
-import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
+import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES, WAKE_HELP } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import forestTiers from '../art/forest-tiers.svg';
@@ -38,6 +38,8 @@ interface Props {
   boardBackground?: string;
   areaName?: string;
   carriedOver?: boolean;
+  /** No fight won yet this run: name the rows that hold enemies. */
+  firstFight?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
   event?: TurnEvent;
@@ -53,7 +55,7 @@ interface Props {
 
 /** How far an attacker leans toward its target, in px. */
 export const NUDGE_PX = 10;
-export const NUDGE_MS = 220;
+const NUDGE_MS = 220;
 
 /** Offset of at most NUDGE_PX from one box's centre toward another's. */
 export function nudgeVector(from: DOMRect, to: DOMRect): [number, number] {
@@ -79,7 +81,7 @@ const GEAR_FULL = 'That creature already carries gear.';
 
 const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
 
-export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary, firstFight }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -123,7 +125,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       const bounds = list.getBoundingClientRect();
       for (const child of Array.from(list.children) as HTMLElement[]) {
         const rect = child.getBoundingClientRect();
-        child.style.visibility = rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1 ? 'hidden' : '';
+        // A wrapped entry taller than the pane can only be read by scrolling through it.
+        const clipped = rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1;
+        child.style.visibility = clipped && rect.height <= bounds.height ? 'hidden' : '';
       }
     };
     list.scrollTop = list.scrollHeight;
@@ -202,6 +206,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         ? [selection.to]
         : [];
   const homeLayer = placingDef?.layer ?? null;
+  const enemyRows = LAYERS.filter(layer => fight.foes.some(f => f.layer === layer)).map(layer => LAYER_NAMES[layer].toLowerCase());
+  // Shown only while choosing where to play: other details keep the whole info line.
+  const showRowHint = live && (!selection || handTarget === 'slot');
 
   const allyTargets = !live ? [] : selection?.kind === 'burdock' ? fight.allies.map(a => a.uid)
     : selection?.kind === 'hand' && handTarget === 'ally' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : [];
@@ -299,6 +306,18 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
 
   const selectedAlly = selection?.kind === 'ally' ? fight.allies.find((a) => a.uid === selection.uid) : undefined;
   const selectedFoe = selection?.kind === 'foe' ? fight.foes.find((f) => f.uid === selection.uid) : undefined;
+  const infoLine = useRef<HTMLDivElement>(null);
+  const [infoOverflows, setInfoOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const el = infoLine.current;
+    if (!el) return;
+    const update = () => setInfoOverflows(!!selectedFoe && !!el.querySelector('.foe-intent-detail') && el.scrollHeight > el.clientHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, [selectedFoe, forecast, message]);
   const healthPct = Math.max(0, (fight.burdock.health / fight.burdock.maxHealth) * 100);
   const burdockThreat = forecast?.damage ?? 0;
   const warning = forecast?.lethal ? 'lethal' : 'incoming';
@@ -336,7 +355,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               <div className="hpbar"><span style={{ width: `${healthPct}%` }} />{burdockThreat > 0 && fight.burdock.health > 0 && <span className="hp-ghost" style={{ left: `${Math.max(0, healthPct - burdockThreat / fight.burdock.maxHealth * 100)}%`, width: `${Math.min(burdockThreat, fight.burdock.health) / fight.burdock.maxHealth * 100}%` }} />}</div>
               {fight.turn === 1 && carriedOver && <div className="health-carry">Burdock {Math.max(0, fight.burdock.health)}/{fight.burdock.maxHealth}, health carries between fights</div>}
             </div>
-            <span className="keeper-help"><span id="keeper-explanation">{keeperReason ?? 'Once per fight: +2 health to a creature'}</span>
+            <span className="keeper-help"><span id="keeper-explanation">{keeperReason ?? `Once per fight: +${BURDOCK_BOOST} health to a creature`}</span>
             <button
               type="button"
               aria-describedby="keeper-explanation"
@@ -345,9 +364,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               disabled={!live || fight.burdock.abilityUsed || fight.allies.length === 0}
               onClick={() => {
                 setSelection(selection?.kind === 'burdock' ? null : { kind: 'burdock' });
-                setMessage(selection?.kind === 'burdock' ? null : 'Choose a creature for Burdock to give +2 health.');
+                setMessage(selection?.kind === 'burdock' ? null : `Choose a creature for Burdock to give +${BURDOCK_BOOST} health.`);
               }}
-              title="Burdock's ability, once per fight: +2 health to one creature"
+              title={`Burdock's ability, once per fight: +${BURDOCK_BOOST} health to one creature`}
             >
               {fight.burdock.abilityUsed ? 'Hedge-keeper used' : `Hedge-keeper: +${BURDOCK_BOOST} health`}
             </button></span>
@@ -399,8 +418,11 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       </div>
 
-      <div className="info-line" aria-live="polite">
+      <div ref={infoLine} className="info-line" aria-live="polite" tabIndex={infoOverflows ? 0 : undefined}
+        role={infoOverflows ? 'region' : undefined} aria-label={infoOverflows ? 'Selected enemy details' : undefined}>
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
+        {/* Stays mounted so the live region does not announce it again every turn. */}
+        {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`} aria-atomic="true">Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
@@ -414,7 +436,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               }}
             />
           ) : null) ??
-          (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
+          (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
@@ -467,7 +489,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
             End turn
           </button>}
-        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
+        <button type="button" className="btn help-button" aria-label="Help" aria-haspopup="dialog" title="Help" onClick={event => { event.currentTarget.focus(); setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
       {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}
@@ -480,7 +502,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
  * The reduced-motion turn summary, at most two lines: when the whole turn doesn't fit, the
  * earliest entries fold into a leading "…" (the combat log keeps every line).
  */
-export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
+function TurnSummary({ lines, latest }: { lines: string[]; latest: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [skip, setSkip] = useState(0);
   const signature = lines.join('\n');
@@ -497,14 +519,22 @@ export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolea
       more.className = 'summary-more';
       more.textContent = '…';
       const items = lines.map(text => { const span = document.createElement('span'); span.textContent = text; return span; });
+      if (latest && items.length) items[items.length - 1].className = 'is-latest';
       probe.append(label, ' ', more, ...items);
-      el.parentElement!.append(probe);
+      const info = el.parentElement!;
+      info.append(probe);
+      // The row hint and knockout note can leave room for only one line.
+      // Compare rendered heights so desktop zoom applies to both measurements.
+      const room = getComputedStyle(info).overflowY === 'hidden'
+        ? info.getBoundingClientRect().bottom - el.getBoundingClientRect().top
+        : Infinity;
       const style = getComputedStyle(probe);
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.35;
       let next = 0;
       const show = (n: number) => { more.style.display = n > 0 ? '' : 'none'; items.forEach((item, i) => { item.style.display = i < n ? 'none' : ''; }); };
       show(0);
-      while (next < items.length - 1 && probe.offsetHeight > lineHeight * 2.5) show(++next);
+      while (next < items.length - 1 &&
+        (probe.offsetHeight > lineHeight * 2.5 || probe.getBoundingClientRect().height > room + 1)) show(++next);
       probe.remove();
       setSkip(current => current === next ? current : next);
     };
@@ -514,7 +544,7 @@ export function TurnSummary({ lines, latest }: { lines: string[]; latest: boolea
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
     observer.observe(el.parentElement);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  }, [signature]);
+  }, [signature, latest]);
   const shown = lines.slice(Math.min(skip, Math.max(0, lines.length - 1)));
   return (
     <span className="turn-summary" ref={box}>
@@ -579,8 +609,8 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   const position = (slot: number) => `${LAYER_NAMES[layer]}, ${SLOT_NAMES[slot]}`;
   const targeting = selection?.kind === 'hand' || selection?.kind === 'move' || selection?.kind === 'burdock';
   const targetState = (valid: boolean) => !targeting ? '' : valid ? ', valid target' : ', invalid target';
-  const frontUid = fight.allies.filter((a) => a.layer === layer).sort((a, b) => a.slot - b.slot)[0]?.uid;
-  const foes = fight.foes.filter((f) => f.layer === layer);
+  const frontUid = frontAlly(fight, layer)?.uid;
+  const foes = foesIn(fight, layer);
   return (
     <>
       <div className="rowlbl">
@@ -606,9 +636,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           return <div key={`a${slot}`} className="slot" onClick={onBadSlot} />;
         }
         const def = effectiveDef(ally.card);
-        const snatch = locked
-          ? (event?.kind === 'snatch' && event.target === ally.uid ? event : undefined)
-          : fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid);
+        const snatch = fight.status === 'player' ? fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid) : undefined;
         const match = snatch?.text.match(/^(.+?) snatches the (.+)\.$/);
         const source = fight.foes.find(foe => foe.uid === snatch?.source);
         const enemy = source ? enemyDef(source.defId).name : match?.[1];
@@ -670,14 +698,14 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             aria-pressed={targeting ? undefined : selected}
             id={`foe-${foe.uid}`}
             aria-labelledby={`foe-${foe.uid} intent-${foe.uid}`}
-            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => t[0].toUpperCase() + t.slice(1)).join(', ')}` : ''}`}
+            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => TRAIT_NAMES[t]).join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              keywords={def.traits.map(trait => ({ label: trait[0].toUpperCase() + trait.slice(1), title: ENEMY_TRAIT_HELP[trait] }))}
+              keywords={def.traits.map(trait => ({ label: TRAIT_NAMES[trait], title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
                 {intent?.text}
               </span>}
@@ -728,13 +756,14 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   );
 }
 
-function FoeInfo({ foe }: { foe: Foe }) {
+function FoeInfo({ foe, intent }: { foe: Foe; intent?: ForecastIntent }) {
   const def = enemyDef(foe.defId);
   return (
     <span className="detail">
       <b>{def.name}</b> ({def.species}). {def.text}
-      {def.traits.map(t => <span key={t} className="kw-help"> {t[0].toUpperCase() + t.slice(1)}: {ENEMY_TRAIT_HELP[t]}</span>)}
+      {def.traits.map(t => <span key={t} className="kw-help"> {TRAIT_NAMES[t]}: {ENEMY_TRAIT_HELP[t]}</span>)}
       {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
+      {intent && <span className="foe-intent-detail"> <b>Next:</b> {intent.detail}{/[.!?]$/.test(intent.detail) ? '' : '.'}</span>}
     </span>
   );
 }

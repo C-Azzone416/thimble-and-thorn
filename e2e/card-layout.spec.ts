@@ -3,18 +3,16 @@ import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
+import { card, loadRunWithFonts } from './support';
 
 // Played mini cards on a full board: keyword row, info icon, and attack/HP outside the drawn portrait.
-const key = 'thimble-and-thorn/run';
 const sizes = [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]] as const;
-const shots = 'docs/screenshots/card-layout';
-const baseline = `${shots}/board-grid-develop.json`;
+const baseline = 'e2e/fixtures/board-grid-develop.json';
 
 function fullBoard(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   // Every ally spot filled: long names (Thistledown), 0, 1 and several keywords, gear-granted keywords.
   const placements: [string, Layer, number][] = [
     ['tansy', 'canopy', 0], ['hush', 'canopy', 1], ['wick', 'canopy', 2],
@@ -42,11 +40,7 @@ function fullBoard(): RunState {
 }
 
 async function load(page: Page, run: RunState, fakeClock = false) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.mini-card-portrait')].every(img => img.complete));
   // Two frames: the keyword fit settles after layout.
   if (fakeClock) await page.clock.runFor(100);
@@ -85,21 +79,6 @@ test('record the develop board grid', async ({ page }) => {
     out[`${width}x${height}`] = { ...await gridMetrics(page), portraits: await enemyPortraits(page) };
   }
   writeFileSync(baseline, JSON.stringify(out, null, 1));
-});
-
-test('capture card layout comparisons', async ({ page }) => {
-  test.skip(!['before', 'after'].includes(process.env.CARD_LAYOUT ?? ''), 'Set CARD_LAYOUT to before or after.');
-  for (const [width, height] of [[1280, 720], [2956, 1644]]) {
-    await page.setViewportSize({ width, height });
-    await load(page, fullBoard());
-    const tag = `${process.env.CARD_LAYOUT}-${width}x${height}`;
-    await page.locator('.board').screenshot({ path: `${shots}/${tag}-board.png` });
-    for (const [name, nth] of [['fennick', 0], ['hob', 0], ['fennick-21hp', 1]] as const) {
-      const base = name.split('-')[0];
-      await page.getByRole('button', { name: new RegExp(`^${base[0].toUpperCase()}${base.slice(1)},`) }).nth(nth).locator('..').screenshot({ path: `${shots}/${tag}-${name}.png` });
-    }
-    await page.getByRole('button', { name: /^Glint,/ }).locator('..').screenshot({ path: `${shots}/${tag}-glint.png` });
-  }
 });
 
 // Text, chips and stats inside each played card: clipping, collisions, and the drawn portrait.

@@ -2,19 +2,19 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
+import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
+import { card, firstFight, loadRunWithFonts as load } from './support';
 
 // v1 is desktop only (docs/decisions.md)
 const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
-const key = 'thimble-and-thorn/run';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 function fixture(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
   const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
@@ -51,14 +51,6 @@ async function tokenContentsFit(page: Page) {
   expect(errors).toEqual([]);
 }
 
-async function load(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
-}
-
 async function noHorizontalOverflow(page: Page) {
   const size = await page.evaluate(() => ({ width: document.scrollingElement!.scrollWidth, viewport: innerWidth }));
   expect(size.width).toBeLessThanOrEqual(size.viewport + 1);
@@ -78,7 +70,7 @@ async function cardTextFits(page: Page, fullText: boolean, soft = false) {
 
 async function fightFits(page: Page, playback = false) {
   await noHorizontalOverflow(page);
-  const metrics = await page.evaluate((playing) => {
+  const metrics = await page.evaluate((_playing) => {
     const selectors = ['.board-rows', '.den', '.info-line', '.hand', '.end-turn'];
     const boxes = selectors.map(s => {
       const r = document.querySelector(s)!.getBoundingClientRect();
@@ -325,7 +317,7 @@ test('Space skip returns focus to End turn on release', async ({ page }) => {
 
 // Desktop non-fight screens should use the available space without hiding actions or card copy.
 const desktopSizes = [[1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [2956, 1644]];
-const stops: { name: string; screen: RunState['screen']; action: string }[] = [
+const stops: { name: string; screen: StoredRun['screen']; action: string }[] = [
   { name: 'map', screen: { type: 'map' }, action: '.map-node.can' },
   { name: 'reward', screen: { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 }, action: '.stop > button' },
   { name: 'rest', screen: { type: 'rest', nodeId: 'c0r0' }, action: '.stop-actions .primary' },
@@ -362,7 +354,7 @@ for (const [width, height] of desktopSizes) {
   for (const stop of stops) {
     test(`desktop ${width}x${height}: ${stop.name} and deck`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      const run = newRun(21);
+      const run: StoredRun = newRun(21);
       run.screen = stop.screen;
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
@@ -549,7 +541,7 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     const dialog = page.getByRole('dialog', { name: 'Help' });
     await expect(dialog).toBeVisible();
     if (width === 1280 && height === 600) {
-      const panelBounds = (await dialog.boundingBox())!;
+      const panelBounds = (await dialog.locator('.help-panel').boundingBox())!;
       const fixedItems = [dialog.getByRole('button', { name: 'Close' }), dialog.getByLabel('Turn hint')];
       for (const item of fixedItems) {
         const rect = (await item.boundingBox())!;
@@ -569,7 +561,7 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
       await dialog.locator('.help-scroll').evaluate(el => { el.scrollTop = 0; });
       if (process.env.HELP_SCREENSHOT) await page.screenshot({ path: process.env.HELP_SCREENSHOT });
     }
-    const box = (await dialog.boundingBox())!;
+    const box = (await dialog.locator('.help-panel').boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -578,6 +570,79 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     await expect(dialog).toBeHidden();
   });
 }
+
+// A flex item can fit inside the den while its text paints over the next item.
+// Measure each line, including wrapped explanations, before scrolling or focusing.
+async function expectDenFits(page: Page) {
+  const errors = await page.locator('.den').evaluate(den => {
+    const bounds = den.getBoundingClientRect();
+    const parts: { selector: string; rect: DOMRect }[] = [];
+    const issues: string[] = [];
+    for (const selector of ['.den-line b', '.den-hp', '.threat', '.health-carry', '#keeper-explanation', '.keeper-help .btn']) {
+      const el = den.querySelector(selector);
+      if (!el) {
+        if (selector !== '.health-carry') issues.push('missing ' + selector);
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      if (!range.getBoundingClientRect().width) issues.push('empty ' + selector);
+      for (const rect of range.getClientRects()) {
+        if (!rect.width) continue;
+        parts.push({ selector, rect });
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (!el.contains(hit)) issues.push('covered ' + selector);
+      }
+    }
+    for (const selector of ['.hpbar', '.den-portrait', '.keeper-help .btn']) {
+      parts.push({ selector, rect: den.querySelector(selector)!.getBoundingClientRect() });
+    }
+    parts.forEach(({ selector, rect: a }, i) => {
+      if (a.left < bounds.left - 1 || a.right > bounds.right + 1 || a.top < bounds.top - 1 || a.bottom > bounds.bottom + 1) {
+        issues.push('outside den ' + selector);
+      }
+      for (const { selector: other, rect: b } of parts.slice(i + 1)) {
+        if (selector !== other && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) {
+          issues.push(selector + ' overlaps ' + other);
+        }
+      }
+    });
+    return issues;
+  });
+  expect(errors).toEqual([]);
+}
+
+test('den text stays separate from Hedge-keeper as available space and ability state change', async ({ page }) => {
+  const run = firstFight(21);
+  await load(page, run);
+  const keeper = page.getByRole('button', { name: /Hedge-keeper/ });
+  await expect(keeper).toBeDisabled();
+  await expect(page.locator('.threat')).toHaveText('−4 incoming');
+  for (const [width, height, root] of [[1100, 610, 16], [960, 540, 20], [1152, 648, 20], [1280, 600, 20], [1280, 720, 20]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, root);
+    await test.step(`${width}x${height} at ${root}px`, () => expectDenFits(page));
+  }
+  const board = await page.locator('.board-rows').boundingBox();
+  const creature = run.fight!.hand.find(c => effectiveDef(c).kind === 'creature')!;
+  await page.locator('.hand .card').filter({ hasText: effectiveDef(creature).name }).first().click();
+  await page.locator('.slot.is-open').first().click();
+  await expect(keeper).toBeEnabled();
+  await expectDenFits(page);
+  expect(await page.locator('.board-rows').boundingBox()).toEqual(board);
+  await keeper.click();
+  await page.locator('.tok.ally').click();
+  await expect(keeper).toHaveText('Hedge-keeper used');
+  expect(await page.locator('.board-rows').boundingBox()).toEqual(board);
+  await expectDenFits(page);
+
+  run.burdock.health = run.fight!.burdock.health = 3;
+  await load(page, run);
+  await page.addStyleTag({ content: 'html { font-size: 20px; }' });
+  await expect(page.locator('.threat')).toHaveText('−3 lethal');
+  await expect(page.locator('.health-carry')).toBeVisible();
+  await expectDenFits(page);
+});
 
 for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
   test(`health carry and projection fit at ${width}x${height}`, async ({ page }) => {
@@ -727,7 +792,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
       if (width === 1280 && height === 720) expect((await slot.locator('.gear-icon').boundingBox())!.height).toBeGreaterThanOrEqual(14);
       const errors = await slot.evaluate(slot => {
         const helmet = slot.querySelector('.gear-icon')!.getBoundingClientRect();
-        const token = slot.querySelector('.tok')!.getBoundingClientRect();
+        void slot.querySelector('.tok')!.getBoundingClientRect();
         const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
         const marker = slot.querySelector('.home-attack')!, attack = slot.querySelector('.atk')!;
@@ -788,56 +853,11 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   });
 }
 
-test('capture snatch cue comparison', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  const run = fixture();
-  run.fight!.allies[0].gear = null;
-  run.fight!.lastTurnEvents = [];
-  await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/before.png' });
-  run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-0', text: 'Glint snatches the Pin lance.' }];
-  await load(page, run);
-  await page.getByRole('button', { name: /^Tansy,/ }).locator('..').screenshot({ path: 'docs/screenshots/snatch/after.png' });
-});
-
-test('capture the new fork fights at 1280x720', async ({ page }) => {
-  test.skip(!process.env.VARIETY_SCREENSHOTS, 'Set VARIETY_SCREENSHOTS=1 to refresh docs/screenshots/variety.');
-  await page.setViewportSize({ width: 1280, height: 720 });
-  for (const [encounterId, col] of [['scatteredThieves', 1], ['brambleScreen', 3]] as const) {
-    // The first seed whose fork offers this fight, reached along the top row of the map.
-    let seed = 1;
-    while (!newRun(seed).map.some(n => n.col === col && n.encounterId === encounterId)) seed++;
-    const run = newRun(seed);
-    run.path = run.map.filter(n => n.col < col && n.id.endsWith('r0')).map(n => n.id);
-    const fightRun = chooseNode(run, run.map.find(n => n.col === col && n.encounterId === encounterId)!.id);
-    await load(page, fightRun);
-    await expect(page.locator('.tok').first()).toBeVisible();
-    await page.screenshot({ path: `docs/screenshots/variety/${encounterId}-1280x720.png` });
-  }
-});
-
-test('capture gear helmet comparisons', async ({ page }) => {
-  test.skip(!process.env.GEAR_CAPTURE, 'Set GEAR_CAPTURE to before or after.');
-  for (const [width, height] of [[1280, 720], [2956, 1644]]) {
-    await page.setViewportSize({ width, height });
-    for (const mode of ['equipped', 'empty', 'snatched']) {
-      const run = fixture();
-      run.fight!.allies[1].layer = 'understory';
-      for (const i of [1, 3]) run.fight!.allies[i].gear = mode === 'equipped' ? { uid: `gear-${i}`, defId: 'pinLance', upgraded: false } : null;
-      if (mode === 'snatched') run.fight!.lastTurnEvents = [{ kind: 'snatch', source: 'gone', target: 'ally-1', text: 'Glint snatches the Pin Lance.' }];
-      await load(page, run);
-      for (const name of mode === 'snatched' ? ['Fennick'] : ['Fennick', 'Hob']) {
-        await page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..').screenshot({ path: `docs/screenshots/gear-helmet/${process.env.GEAR_CAPTURE}-${width}x${height}-${name.toLowerCase()}-${mode}.png` });
-      }
-    }
-  }
-});
-
 // Long card names (Thistledown) stay whole on trader and reward cards, at every desktop size.
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const trader = newRun(21);
+    const trader: StoredRun = newRun(21);
     trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
     await load(page, trader);
     await expect(page.locator('.offer .card .name').first()).toBeVisible();

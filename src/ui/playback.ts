@@ -1,6 +1,6 @@
 import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
-import { createAlly } from '../game/fight';
+import { createAlly, removeGear } from '../game/fight';
 import type { FightState, TurnEvent } from '../game/types';
 
 export interface Playback {
@@ -18,7 +18,9 @@ export function startPlayback(before: FightState, after: FightState, reducedMoti
 /** Build a display-only board from the authoritative states and the events seen so far. */
 export function playbackFrame({ before, after, index }: Playback): FightState {
   const state = structuredClone(before);
-  for (const event of (after.lastTurnEvents ?? []).slice(0, index)) {
+  const seenEvents = (after.lastTurnEvents ?? []).slice(0, index);
+  if (seenEvents.length || state.lastTurnEvents !== undefined) state.lastTurnEvents = seenEvents;
+  for (const event of seenEvents) {
     const ally = state.allies.find(a => a.uid === event.target);
     const foe = state.foes.find(f => f.uid === event.target);
     if (event.kind === 'emerge') {
@@ -45,7 +47,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
     }
     if (event.kind === 'guard' && ally) ally.guard--;
     if (event.kind === 'snare' && foe) foe.snared = false;
-    if (event.kind === 'snatch' && ally) ally.gear = null;
+    if (event.kind === 'snatch' && ally) removeGear(ally);
     if (event.kind === 'hoard' && foe) foe.attack++;
     if (event.kind === 'growth' && foe) foe.maxHealth++;
     // Keep the departing token for its event so the animation can be seen.
@@ -68,7 +70,7 @@ export function playbackNumber(event: TurnEvent | undefined): string | null {
  * hurt the striker) and a guarded swing. Everything else (growth, summon, snatch, snare,
  * hoard, advance, emerge, knock-outs) names at most a target and never an attacker.
  */
-export type AttributionRole = 'attack' | 'return' | 'guard' | 'ko' | 'effect';
+type AttributionRole = 'attack' | 'return' | 'guard' | 'ko' | 'effect';
 export interface Attribution {
   role: AttributionRole;
   source: string | null;
@@ -111,15 +113,21 @@ export function playbackDuration(playback: Playback): number {
   return total;
 }
 
-function namer(before: FightState, after: FightState) {
+/** Display names by uid for everyone in the given states, burrowed creatures included. */
+export function unitNames(...states: FightState[]) {
   const names = new Map<string, string>([['burdock', 'Burdock']]);
-  for (const state of [before, after]) {
+  for (const state of states) {
     for (const ally of state.allies) {
       names.set(ally.uid, effectiveDef(ally.card).name);
       if (ally.burrowed) names.set(ally.burrowed.uid, effectiveDef(ally.burrowed.card).name);
     }
     for (const foe of state.foes) names.set(foe.uid, enemyDef(foe.defId).name);
   }
+  return names;
+}
+
+function namer(before: FightState, after: FightState) {
+  const names = unitNames(before, after);
   return (uid: string | null) => (uid && names.get(uid)) || 'Someone';
 }
 

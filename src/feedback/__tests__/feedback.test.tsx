@@ -136,6 +136,24 @@ describe('game-owned wrapper with synthetic SDK only', () => {
     }
     expect(reviewedNotes('The map button was hard to find.')).toBe('The map button was hard to find.');
   });
+  it('keeps ordinary dotted versions, filenames, domains and addresses', () => {
+    for (const note of ['Broke in version 1.2.3', 'Broke in 1.2.3.', 'The link www.example.com failed',
+      'I loaded save.v2.json', 'My file is thimble-save.backup.json.', 'The host was 192.168.0.1']) {
+      expect(reviewedNotes(note)).toBe(note);
+    }
+  });
+  it('removes dotted credential shapes, including before sentence punctuation', () => {
+    for (const token of ['eyJfake.eyJfake.sig', 'SYNTHETIC.header.signature', 'SYNTHETICIDENTIFIER.FAKE.SYNTHETICSIGNATURE']) {
+      expect(reviewedNotes('Useful note ' + token)).toBe('Useful note [removed]');
+      expect(reviewedNotes(`Useful note ${token}. More`)).toBe('Useful note [removed]. More');
+    }
+  });
+  it('removes dotted tokens with a short first part and a long last part', () => {
+    for (const parts of [['ab', 'x'.repeat(6), 'y'.repeat(27)], ['v1', 'x'.repeat(24), 'y'.repeat(24)],
+      ['v2', 'eyJfake', 'y'.repeat(22)], ['v3', 'x'.repeat(22), 'y'.repeat(43)]]) {
+      expect(reviewedNotes('Useful note ' + parts.join('.'))).toBe('Useful note [removed]');
+    }
+  });
 });
 describe('feedback UI', () => {
   function mount(runtime: FeedbackRuntime) {

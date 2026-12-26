@@ -1,7 +1,7 @@
-import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
 import { endTurn, REGROW_EVERY } from '../game/fight';
 import type { FightState } from '../game/types';
+import { unitNames } from './playback';
 
 export interface ForecastIntent {
   text: string;
@@ -12,11 +12,7 @@ export interface ForecastIntent {
 /** End turn on the resolver's private copy, before any run-level victory healing. */
 export function forecastTurn(fight: FightState) {
   const after = endTurn(fight);
-  const names = new Map([['burdock', 'Burdock']]);
-  for (const ally of fight.allies) {
-    names.set(ally.uid, effectiveDef(ally.card).name);
-    if (ally.burrowed) names.set(ally.burrowed.uid, effectiveDef(ally.burrowed.card).name);
-  }
+  const names = unitNames(fight);
 
   const intents = new Map<string, ForecastIntent>();
   for (const foe of fight.foes) {

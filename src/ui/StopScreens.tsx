@@ -4,6 +4,7 @@ import { ACORNS_PER_TURN } from '../game/fight';
 import { POUCH_OFFER, POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardAction, CardView } from './CardView';
+import { CloseButton } from './CloseButton';
 import { Modal } from './Modal';
 
 type Of<T extends Screen['type']> = Extract<Screen, { type: T }>;
@@ -155,7 +156,7 @@ export function DeckOverlay({ deck, onClose }: { deck: CardInstance[]; onClose: 
       <div className="overlay-panel">
         <div className="overlay-head">
           <h2>Your deck · {deck.length} cards</h2>
-          <button type="button" className="btn" onClick={onClose}>Close</button>
+          <CloseButton onClose={onClose} />
         </div>
         <div className="deck-grid">
           {sorted.map((card) => <CardView key={card.uid} card={card} />)}

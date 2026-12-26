@@ -1,16 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { firstFight, loadRun, loadRunWithFonts, plantRun } from './support';
 
-const key = 'thimble-and-thorn/run';
 test('hand stays put, log aligns, and one click ends the turn', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.log = ['', ...Array.from({ length: 12 }, (_, i) => `Line ${i}: a longer combat log entry wraps over more than one line.`)];
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
   await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
   await page.evaluate(() => document.fonts.ready);
   const second = page.locator('.hand .card').filter({ hasText: 'Sloe' });
@@ -22,12 +18,10 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   const log = page.locator('.log ol');
   expect(await log.locator('li').allTextContents()).not.toContain('');
   await log.evaluate(el => { el.scrollTop = 40; });
-  await page.waitForTimeout(300);
-  const aligned = await log.evaluate(el => {
+  await expect.poll(async () => log.evaluate(el => {
     const bounds = el.getBoundingClientRect();
     return [...el.children].every(child => { const r = child.getBoundingClientRect(); return r.bottom <= bounds.top + 1 || r.top >= bounds.bottom - 1 || (r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1); });
-  });
-  expect(aligned).toBe(true);
+  })).toBe(true);
   await page.getByRole('button', { name: 'End turn' }).click();
   await expect(page.getByRole('button', { name: 'Fast-forward', exact: true })).toBeVisible();
 });
@@ -35,11 +29,9 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
 for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
   test(`${width}: enemy trait chips have readable, contained text`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const run = firstFight(21);
     run.fight!.foes[0].defId = 'glint';
-    await page.goto('/');
-    await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-    await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+    await plantRun(page, run); await page.getByRole('button', { name: 'Continue run' }).click();
     const chips = page.locator('.foe').filter({ hasText: 'Glint' }).locator('.tok-kw span');
     await expect(chips).toHaveCount(3);
     const gap = await chips.first().evaluate(chip => {
@@ -59,34 +51,65 @@ for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
 
 test('log shows whole wrapped entries with their numbers', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.log = Array.from({ length: 10 }, (_, i) => i % 2 ? `Entry ${i}: A long line that wraps across several lines of the canopy.` : `Short entry ${i}.`);
-  await page.goto('/'); await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+  await plantRun(page, run); await page.getByRole('button', { name: 'Continue run' }).click();
   const log = page.locator('.log ol');
   for (const offset of [0, 25, 60, 110, 200, 10000]) {
-    await log.evaluate((el, n) => { el.scrollTop = n; }, offset); await page.waitForTimeout(250);
-    const clipped = await log.evaluate(el => {
+    await log.evaluate((el, n) => { el.scrollTop = n; }, offset);
+    await expect.poll(async () => log.evaluate(el => {
       const bounds = el.getBoundingClientRect();
       return [...el.children].some(child => { const r = child.getBoundingClientRect(); return getComputedStyle(child).visibility !== 'hidden' && r.bottom > bounds.top + 1 && r.top < bounds.bottom - 1 && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1); });
-    });
-    expect(clipped).toBe(false);
+    })).toBe(false);
   }
+});
+
+test('an enlarged combat log entry is readable from its first line to its last', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const run = firstFight(21);
+  const message = "Mother Morel's spores hit Thistledown for 0. Thick skin: 1 less damage.";
+  run.fight!.log = ['Turn 1.', message, 'Turn 2.'];
+  await loadRunWithFonts(page, run);
+  await page.addStyleTag({ content: 'html { font-size: 20px }' });
+  const entry = page.locator('.log ol').getByText(message, { exact: true });
+  await expect.poll(() => entry.evaluate(el => el.clientHeight > el.parentElement!.clientHeight)).toBe(true);
+  for (const position of ['start', 'center', 'end'] as const) {
+    await entry.evaluate((el, block) => el.scrollIntoView({ block }), position);
+    await expect(entry).toBeVisible();
+    await expect.poll(() => entry.evaluate((el, position) => {
+      const box = el.parentElement!.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      const lines = Array.from(text.getClientRects());
+      const line = position === 'start' ? lines[0] : position === 'end' ? lines.at(-1)! : lines[Math.floor(lines.length / 2)];
+      const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
+      return line.top >= box.top - 1 && line.bottom <= box.bottom + 1 && el.contains(hit);
+    }, position)).toBe(true);
+  }
+  await page.locator('.log-expand').click();
+  await expect(page.getByRole('dialog', { name: 'Combat log' })).toContainText(message);
 });
 
 test('title sample keyword shows its help on hover', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const keyword = page.locator('.title-fan .card').filter({ hasText: 'Tansy' }).locator('.card-keyword').filter({ hasText: 'Scurry' });
-  // Layout can still shift after load (web fonts, overlapping fan cards), so re-measure and hover until the tooltip shows (#44).
-  await expect(async () => {
-    const point = await keyword.evaluate(el => {
-      const range = document.createRange(); range.selectNodeContents(el.firstChild!);
-      const rect = range.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    });
-    await page.mouse.move(0, 0);
-    await page.mouse.move(point.x, point.y);
-    await expect(keyword.getByRole('tooltip')).toBeVisible({ timeout: 500 });
-    await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.', { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+  // Fonts affect the overlapping fan. Hover an exposed part to raise Tansy first.
+  await page.evaluate(() => document.fonts.ready);
+  const tansy = page.locator('.title-fan .card').filter({ hasText: 'Tansy' });
+  const tooltip = keyword.getByRole('tooltip');
+  await tansy.getByText('Tansy', { exact: true }).hover({ timeout: 5000 });
+  const point = await keyword.evaluate(element => {
+    const rect = element.getClientRects()[0];
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+  await keyword.focus();
+  await expect(keyword).toBeFocused();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
 });

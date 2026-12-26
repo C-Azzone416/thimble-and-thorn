@@ -61,7 +61,7 @@ for (const height of [600, 720]) {
       await expect(page.locator('[data-node="c3r1"].can')).toHaveCount(1);
       await expect(page.locator(`[data-node="c3r${2 * lane}"].can`)).toHaveCount(1);
       await checkDecision(page, time);
-      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `docs/screenshots/wildwood-art/decision-${lane}-1280x${height}.png` });
+      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `captures/wildwood-art/decision-${lane}-1280x${height}.png` });
       await page.addStyleTag({ content: '.map-screen { --body: Arial, sans-serif }' });
       await checkDecision(page, time);
     });
