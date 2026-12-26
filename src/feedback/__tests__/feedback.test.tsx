@@ -148,6 +148,12 @@ describe('game-owned wrapper with synthetic SDK only', () => {
       expect(reviewedNotes(`Useful note ${token}. More`)).toBe('Useful note [removed]. More');
     }
   });
+  it('removes dotted tokens with a short first part and a long last part', () => {
+    for (const parts of [['ab', 'x'.repeat(6), 'y'.repeat(27)], ['v1', 'x'.repeat(24), 'y'.repeat(24)],
+      ['v2', 'eyJfake', 'y'.repeat(22)], ['v3', 'x'.repeat(22), 'y'.repeat(43)]]) {
+      expect(reviewedNotes('Useful note ' + parts.join('.'))).toBe('Useful note [removed]');
+    }
+  });
 });
 describe('feedback UI', () => {
   function mount(runtime: FeedbackRuntime) {
