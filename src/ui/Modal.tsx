@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'rea
 
 /** Mount in the browser's top layer. showModal makes the rest of the page inert,
  * including controls outside the fight and previews rendered in a portal. */
-export function Modal({ label, className, onClose, children, dismissOutside = false }: {
+export function Modal({ label, labelledBy, className, onClose, children, dismissOutside = false }: {
   label: string;
+  labelledBy?: string;
   className: string;
   onClose: () => void;
   children: ReactNode;
@@ -33,7 +34,7 @@ export function Modal({ label, className, onClose, children, dismissOutside = fa
   }
 
   return (
-    <dialog ref={panel} className={className} aria-modal="true" aria-label={label}
+    <dialog ref={panel} className={className} aria-modal="true" aria-label={label} aria-labelledby={labelledBy}
       onCancel={event => { event.preventDefault(); onClose(); }}
       onKeyDown={handleKey} onKeyUp={event => event.stopPropagation()}
       onClick={event => { if (dismissOutside && event.target === event.currentTarget) onClose(); }}>

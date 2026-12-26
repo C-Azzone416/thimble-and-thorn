@@ -810,6 +810,8 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 
 /* help panel (#49) */
 .help-backdrop { position: fixed; inset: 0; z-index: 100; background: #000a; display: grid; place-items: center; }
+dialog.help-backdrop { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; }
+dialog.help-backdrop::backdrop { background: transparent; }
 .help-panel { background: var(--night); color: #fff; width: min(850px, 94vw); max-height: 94vh; overflow: hidden; display: flex; flex-direction: column; padding: 20px; border: 2px solid #aa8954; border-radius: 12px; }
 .help-panel header { display: flex; justify-content: space-between; align-items: center; }
 .help-content { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
@@ -1153,6 +1155,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Knockout cue and readable combat log (#81) */
 .ko-note { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; color: #fbe9d6; background: #7a2f22; border: 1px solid #c4564a; }
 .ko-note b { color: inherit; }
+.row-hint { margin-right: 8px; color: var(--parchment); font-weight: 700; }
 .log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
 .log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
 .key-count { color: #ffd98a; font-weight: 400; }
