@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { newRun } from '../src/game/run';
+import { newRun, newWildwoodRun } from '../src/game/run';
 
 for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
   for (const kind of ['trader', 'lostFound'] as const) {
@@ -105,3 +105,45 @@ test('Trader stock stays untouched and focus returns after viewing the map', asy
   await page.keyboard.press('Escape');
   await expect(viewMap).toBeFocused();
 });
+
+for (const start of [newRun, newWildwoodRun]) {
+  const run = start(21);
+  test(`${run.area} read-only map scrolls by keyboard at 200% desktop layout zoom`, async ({ page }) => {
+    // Same CSS viewport as a 1280x720 desktop window at 200%; no mobile emulation.
+    await page.setViewportSize({ width: 640, height: 360 });
+    const node = run.map.find(n => n.kind === 'trader')!;
+    run.path = [node.id];
+    run.screen = { type: 'trader', nodeId: node.id, stock: [], removed: false };
+    await page.goto('/');
+    await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue run' }).click();
+    const opener = page.getByRole('button', { name: 'View map' });
+    const dialog = page.getByRole('dialog', { name: 'Map', exact: true });
+    const close = dialog.getByRole('button', { name: 'Close' });
+    const frame = dialog.getByRole('region', { name: `Scrollable map of ${run.area}` });
+    await opener.click();
+    await expect(close).toBeFocused();
+    expect(await frame.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+    await page.keyboard.press('Tab');
+    await expect(frame).toBeFocused();
+    const before = await frame.evaluate(el => el.scrollLeft);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => frame.evaluate(el => el.scrollLeft)).toBeGreaterThan(before);
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(frame).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await opener.click();
+    const wideFrame = dialog.locator('.map-frame');
+    await expect.poll(() => wideFrame.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(wideFrame).not.toHaveAttribute('tabindex', '0');
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+  });
+}
