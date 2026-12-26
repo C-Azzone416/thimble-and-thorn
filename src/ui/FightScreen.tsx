@@ -467,7 +467,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
             End turn
           </button>}
-        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
+        <button type="button" className="btn help-button" aria-label="Help" aria-haspopup="dialog" title="Help" onClick={event => { event.currentTarget.focus(); setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
       {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}

@@ -1,5 +1,5 @@
 import { version } from '../package.json';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ENCOUNTERS, enemyDef } from './game/enemies';
 import { STARTING_DECK } from './game/cards';
 import { randomSeed, seedFromText } from './game/rng';
@@ -27,6 +27,7 @@ import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
+import { ViewMapOverlay } from './ui/ViewMapOverlay';
 import { RunSummary } from './ui/RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
@@ -51,18 +52,6 @@ export function App() {
   const [highlightLog, setHighlightLog] = useState(false);
   const [reviewResult, setReviewResult] = useState(false);
   const [showMap, setShowMap] = useState(false);
-  const background = useRef<HTMLDivElement>(null);
-  const mapButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!showMap) return;
-    const element = background.current;
-    element?.setAttribute('inert', '');
-    return () => {
-      element?.removeAttribute('inert');
-      mapButton.current?.focus();
-    };
-  }, [showMap]);
   const [helpOpen, setHelpOpen] = useState(false);
   /** A reduced-motion recap survives Fast-forward until the next action or leaving this fight's review. */
   const [summary, setSummary] = useState<SummaryLine[] | null>(null);
@@ -107,7 +96,6 @@ export function App() {
 
   return (
     <div className="app">
-      <div ref={background} style={{ display: 'contents' }}>
       <header className="run-bar">
         <span className="wordmark">Thimble <span>&amp;</span> Thorn</span>
         <span className="stat-pill run-burdock" title="Burdock's health carries from fight to fight.">
@@ -192,21 +180,11 @@ export function App() {
         )}
       </main>
 
-      {(screen.type === 'trader' || screen.type === 'lostFound') && <button ref={mapButton} type="button" className="btn view-map-button" onClick={() => setShowMap(true)}>View map</button>}
-      </div>
+      {(screen.type === 'trader' || screen.type === 'lostFound') && <button type="button" className="btn view-map-button" onClick={event => { event.currentTarget.focus(); setShowMap(true); }}>View map</button>}
       {showMap && <ViewMapOverlay run={run} onClose={() => setShowMap(false)} />}
       {showDeck && <DeckOverlay deck={run.deck} onClose={() => setShowDeck(false)} />}
     </div>
   );
-}
-
-function ViewMapOverlay({ run, onClose }: { run: RunState; onClose: () => void }) {
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
-  }, [onClose]);
-  return <div className="overlay" role="dialog" aria-modal="true" aria-label="Map" onClick={onClose}><div className="overlay-panel view-map-panel" onClick={(event) => event.stopPropagation()}><div className="overlay-head"><h2>Map</h2><button type="button" className="btn" autoFocus onClick={onClose}>Close</button></div><MapScreen run={run} readOnly onChoose={() => {}} /></div></div>;
 }
 
 function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { saved: RunState | null; notice: string | null; resumeLocal: (() => void) | null; onContinue: () => void; onStart: (seed: number) => void }) {
