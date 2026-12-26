@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newRun } from '../src/game/run';
-import type { FightState } from '../src/game/types';
+import type { Ally, FightState } from '../src/game/types';
 
 const WILD_KEY = 'thimble-and-thorn/debug-wildwood';
 const RUN_KEY = 'thimble-and-thorn/run';
@@ -207,7 +207,7 @@ for (const [width, height] of SIZES) {
   });
 
   test(`${width}x${height}: the Wake chip lights up only at the matching time of day`, async ({ page }) => {
-    const tansy = { uid: 'a0', card: { uid: 'c0', defId: 'tansy', upgraded: false }, layer: 'canopy', slot: 2, health: 2, maxHealth: 2, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 2, burrowed: null };
+    const tansy: Ally = { uid: 'a0', card: { uid: 'c0', defId: 'tansy', upgraded: false }, layer: 'canopy', slot: 2, health: 2, maxHealth: 2, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: 2, burrowed: null };
     await fight(page, width, height, f => { f.time = 'dawn'; f.allies = [tansy]; });
     await expect(page.locator('.tok.ally .tok-kw .wake')).toHaveCount(1);
     await expect(page.locator('.tok.ally .tok-kw .wake.is-active')).toHaveCount(1);
