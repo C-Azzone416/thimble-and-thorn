@@ -1,5 +1,8 @@
+import { createElement } from 'react';
+import { act, create } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { chooseNode, loadRun, newRun, newWildwoodRun } from '../../game/run';
+import { App } from '../../App';
+import { chooseNode, enterWildwood, loadRun, newRun, newWildwoodRun } from '../../game/run';
 import { commitCheckpoint, readCheckpoint } from '../useRunSave';
 import legacyWildwood from '../../game/__tests__/wildwood-9953517-save.json';
 
@@ -84,4 +87,36 @@ it('still resumes valid current and legacy fight saves, and legacy map saves', (
   const map = JSON.stringify(legacyWildwood);
   localStorage.setItem(key, map);
   expect(readCheckpoint(key).run).not.toBeNull();
+});
+
+it('loads and continues an older save that carries a run log, and stops storing the log', async () => {
+  vi.stubGlobal('window', { location: { search: '' }, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    navigator: { locks: { request: async (_key: string, save: () => void) => save() } } });
+  const slot = 'thimble-and-thorn/run';
+  // Older builds stored the log written on entering the Wildwood.
+  const old = enterWildwood({ ...newRun(42), screen: { type: 'transition' } });
+  expect(old.log).toHaveLength(1);
+  localStorage.setItem(slot, JSON.stringify({ ...old, saveRevision: 'older-build' }));
+  const stored = () => JSON.parse(localStorage.getItem(slot)!);
+  const continueRun = async () => {
+    let view!: ReturnType<typeof create>;
+    await act(async () => { view = create(createElement(App)); });
+    const button = view.root.findAllByType('button').find(b => b.children.includes('Continue run'))!;
+    await act(async () => { button.props.onClick(); });
+    return view;
+  };
+
+  let view = await continueRun();
+  const node = view.root.findAll(n => n.type === 'g' && !!n.props['data-node'] && !!n.props.onClick)[0];
+  const id: string = node.props['data-node']; // the click replaces the map
+  await act(async () => { node.props.onClick(); });
+  const { log, ...expected } = chooseNode(old, id);
+  expect(stored()).toEqual({ ...expected, saveRevision: expect.any(String) });
+  act(() => view.unmount());
+
+  // The rewritten save, now without a log, resumes too.
+  view = await continueRun();
+  expect(JSON.stringify(view.toJSON())).toContain('The Wildwood');
+  expect(loadRun(localStorage.getItem(slot)!)).toEqual(expected);
+  act(() => view.unmount());
 });

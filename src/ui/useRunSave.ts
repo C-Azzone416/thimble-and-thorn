@@ -36,7 +36,8 @@ export function commitCheckpoint(key: string, previous: Checkpoint, run: RunStat
   }
   // Restarting the same seed can recreate identical game state. Keep the revision
   // independent of the seeded RNG and out of the engine's state.
-  const raw = JSON.stringify({ ...run, saveRevision: crypto.randomUUID() });
+  // The run log is only read by tests, so it is left out, including one an older save carried.
+  const raw = JSON.stringify({ ...run, log: undefined, saveRevision: crypto.randomUUID() });
   localStorage.setItem(key, raw);
   return { raw, run };
 }
@@ -45,10 +46,15 @@ function openSession(point: Checkpoint) {
   return { point, stale: false, pending: null as RunState | null };
 }
 
+/** `?start=wildwood` is for testing only; the public builds ignore it. */
+export function wildwoodStartRequested(search: string) {
+  return __WILDWOOD_START__ && new URLSearchParams(search).get('start') === 'wildwood';
+}
+
 // The boundary and game share one slot for this root, even if the game unmounts.
 export function openSaveSlot() {
   const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
-  const debug = new URLSearchParams(search).get('start') === 'wildwood';
+  const debug = wildwoodStartRequested(search);
   const key = debug ? 'thimble-and-thorn/debug-wildwood' : 'thimble-and-thorn/run';
   const session = { current: openSession(readCheckpoint(key)) };
 
