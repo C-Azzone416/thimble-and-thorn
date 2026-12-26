@@ -57,7 +57,7 @@ function fight(v: unknown): boolean {
 export function validSave(v: unknown): boolean {
   if (!object(v) || v.version !== 1 || !integer(v.seed, 0, 4294967295) || !integer(v.rng, -2147483648, 4294967295) ||
       !member(['The Hedge', 'The Wildwood'], v.area) || !optional(v.startArea, a => a === 'wildwood') ||
-      !optional(v.acornPouch, b => b === null || bool(b)) || !optional(v.log, l => list(l, text)) ||
+      !optional(v.saveRevision, uid) || !optional(v.acornPouch, b => b === null || bool(b)) || !optional(v.log, l => list(l, text)) ||
       !counters(v, ['hazelnuts', 'nextCardUid', 'fightsWon']) || !object(v.burdock) ||
       !integer(v.burdock.health, -Number.MAX_SAFE_INTEGER) || !integer(v.burdock.maxHealth, 1) ||
       !list(v.deck, c => card(c)) || !v.deck.length || !distinct(v.deck.map(c => c.uid)) ||
@@ -66,7 +66,7 @@ export function validSave(v: unknown): boolean {
       integer(n.col, 0, 5) && Number(n.id[1]) === n.col && member(['fight', 'boss', 'lostFound', 'rest', 'trader'], n.kind) &&
       member(TIMES, n.time) && optional(n.lane, l => member(['boardwalk', 'water', 'reed'], l)) &&
       optional(n.encounterId, id => known(ENCOUNTERS, id)) &&
-      (!['fight', 'boss'].includes(n.kind) || known(ENCOUNTERS, n.encounterId)) &&
+      (!['fight', 'boss'].includes(n.kind) || (known(ENCOUNTERS, n.encounterId) && (n.kind === 'boss') === !!ENCOUNTERS[n.encounterId].boss)) &&
       optional(n.next, ids => list(ids, uid)))) return false;
   if (!v.map.length || !distinct(v.map.map(n => n.id))) return false;
   const node = (id: unknown) => v.map.find((n: RecordValue) => n.id === id);

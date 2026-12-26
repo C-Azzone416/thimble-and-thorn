@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { botRun } from '../bot';
+import { createAlly } from '../fight';
 import { chooseNode, fightAction, loadRun, newRun, newWildwoodRun, type RunState } from '../run';
 
 // These snapshots come from real engine actions, not hand-authored save shapes.
@@ -23,11 +24,22 @@ for (let seed = 1; seed <= 12; seed++) {
 it('accepts genuine engine saves unchanged, across seeds, screens and both areas', () => {
   expect([...bases.keys()].some(k => k.endsWith('/trader'))).toBe(true);
   expect([...bases.keys()].some(k => k.endsWith('/rest'))).toBe(true);
-  for (const save of genuine) expect(loadRun(JSON.stringify(save))).toEqual(save);
+  for (const save of genuine) {
+    const raw = JSON.stringify(save); // Compare stored JSON, including JSON's -0 → 0 normalization.
+    expect(loadRun(raw)).toEqual(JSON.parse(raw));
+  }
   console.log(`GENUINE current: ${genuine.length} saves accepted unchanged`);
 });
 
 it('declines one-field damage throughout the complete save shape', () => {
+  // A constructed stress shape ensures gear, burrow and event payloads are all walked.
+  const rich = chooseNode(newRun(42), 'c0r0');
+  const ally = createAlly('a-rich', rich.deck[0], 'canopy', 0);
+  ally.gear = { uid: 'gear', defId: 'thimbleHelm', upgraded: false };
+  ally.burrowed = { uid: 'hidden', card: { uid: 'burrow', defId: 'delve', upgraded: false } };
+  rich.fight!.allies = [ally];
+  rich.fight!.lastTurnEvents = [{ kind: 'strike', source: 'f1', target: 'a-rich', amount: -1, shown: 1, text: 'A hit.' }];
+  bases.set('stress', rich);
   let declined = 0;
   // No five-level cutoff: nested card, gear, burrow and event fields are included.
   for (const base of bases.values()) {

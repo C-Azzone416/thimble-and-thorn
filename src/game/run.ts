@@ -14,8 +14,8 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
-    delete run.saveRevision;
     if (!validSave(run)) return null;
+    delete run.saveRevision;
     if (run.version !== 1 || !run.burdock || !Array.isArray(run.deck) || !Array.isArray(run.path) || !Array.isArray(run.map)) return null;
     if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
     if (run.screen.type === 'map' && !nextChoices(run).length) return null;
