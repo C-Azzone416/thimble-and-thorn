@@ -6,13 +6,15 @@ Thimble & Thorn is a woodland roguelike deckbuilder for desktop browsers. Lead B
 
 Choose a path through fights, lost and found stops, rests and traders. Fights reward cards and hazelnuts; use hazelnuts at traders, or rest to heal or improve a card. Defeat Glint to continue into the Wildwood.
 
-Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. The log explains damage reduced by Braced or Thick skin and hits blocked by Guard. You can enter a seed on the title screen to replay a run.
+Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. Your first fight names the rows that hold enemies, and selecting an enemy shows its next action. The log explains damage reduced by Braced or Thick skin and hits blocked by Guard. You can enter a seed on the title screen to replay a run, and hover or focus its sample cards to read them.
 
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
-A damaged save is declined with a notice, and you can start a fresh run.
+A damaged save is declined with a notice, and you can start a fresh run. If the game cannot be displayed, an error screen lets you reload or start a new run.
 
 The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
+
+See the [0.4.0 release notes](docs/releases/0.4.0.md) for what changed.
 
 ## Run locally
 
