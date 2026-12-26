@@ -304,6 +304,18 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
 
   const selectedAlly = selection?.kind === 'ally' ? fight.allies.find((a) => a.uid === selection.uid) : undefined;
   const selectedFoe = selection?.kind === 'foe' ? fight.foes.find((f) => f.uid === selection.uid) : undefined;
+  const infoLine = useRef<HTMLDivElement>(null);
+  const [infoOverflows, setInfoOverflows] = useState(false);
+  useLayoutEffect(() => {
+    const el = infoLine.current;
+    if (!el) return;
+    const update = () => setInfoOverflows(!!selectedFoe && !!el.querySelector('.foe-intent-detail') && el.scrollHeight > el.clientHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+  }, [selectedFoe, forecast, message]);
   const healthPct = Math.max(0, (fight.burdock.health / fight.burdock.maxHealth) * 100);
   const burdockThreat = forecast?.damage ?? 0;
   const warning = forecast?.lethal ? 'lethal' : 'incoming';
@@ -404,10 +416,11 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       </div>
 
-      <div className="info-line" aria-live="polite">
+      <div ref={infoLine} className="info-line" aria-live="polite" tabIndex={infoOverflows ? 0 : undefined}
+        role={infoOverflows ? 'region' : undefined} aria-label={infoOverflows ? 'Selected enemy details' : undefined}>
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
         {/* Stays mounted so the live region does not announce it again every turn. */}
-        {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`}>Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
+        {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`} aria-atomic="true">Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
@@ -421,7 +434,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               }}
             />
           ) : null) ??
-          (selectedFoe ? <FoeInfo foe={selectedFoe} /> : null) ??
+          (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
       </div>
@@ -733,13 +746,14 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
   );
 }
 
-function FoeInfo({ foe }: { foe: Foe }) {
+function FoeInfo({ foe, intent }: { foe: Foe; intent?: ForecastIntent }) {
   const def = enemyDef(foe.defId);
   return (
     <span className="detail">
       <b>{def.name}</b> ({def.species}). {def.text}
       {def.traits.map(t => <span key={t} className="kw-help"> {TRAIT_NAMES[t]}: {ENEMY_TRAIT_HELP[t]}</span>)}
       {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
+      {intent && <span className="foe-intent-detail"> <b>Next:</b> {intent.detail}{/[.!?]$/.test(intent.detail) ? '' : '.'}</span>}
     </span>
   );
 }

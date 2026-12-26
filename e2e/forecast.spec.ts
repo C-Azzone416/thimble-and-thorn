@@ -13,6 +13,7 @@ function lastTurn(seed: number) {
   }, (before, after) => {
     if (after.screen.type === 'defeat') start = before;
   }, undefined, 'both', { route: 'first', pouch: 'take' });
+  if (!fight || !start) throw new Error(`Seed ${seed} no longer ends in defeat: pick another seed for this test.`);
   return { ...start, fight, burdock: { ...start.burdock, health: fight.burdock.health } };
 }
 
