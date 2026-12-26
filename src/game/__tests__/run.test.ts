@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, expect, it } from 'vitest';
 import { botRun, botTurn } from '../bot';
 import { balanceStats } from '../balance';
@@ -13,35 +14,56 @@ const allCards = (state: FightState) => [
   ...state.allies.flatMap(a => [a.card, ...(a.gear ? [a.gear] : []), ...(a.burrowed ? [a.burrowed.card] : [])]),
 ].map(card => card.uid).sort();
 
+// These checks run on every action. Use strict assertions without building a matcher for each one.
 function verifyState(before: FightState, after: FightState) {
   const cards = allCards(after);
-  expect(new Set(cards).size).toBe(cards.length);
-  expect(cards).toEqual(allCards(before));
+  assert.equal(new Set(cards).size, cards.length, 'duplicate card');
+  assert.deepEqual(cards, allCards(before));
   const slots = after.allies.map(a => `${a.layer}:${a.slot}`);
-  expect(new Set(slots).size).toBe(slots.length);
+  assert.equal(new Set(slots).size, slots.length, 'shared ally spot');
   const uids = [...after.allies.flatMap(a => [a.uid, ...(a.burrowed ? [a.burrowed.uid] : [])]), ...after.foes.map(f => f.uid)];
-  expect(new Set(uids).size).toBe(uids.length);
-  expect(after.allies.every(a => a.health > 0)).toBe(true);
+  assert.equal(new Set(uids).size, uids.length, 'duplicate unit');
+  assert.ok(after.allies.every(a => a.health > 0), 'defeated ally still present');
   for (const ally of after.allies) {
-    if (ally.burrowed) expect(Object.keys(ally.burrowed).sort()).toEqual(['card', 'uid']);
+    if (ally.burrowed) assert.deepEqual(Object.keys(ally.burrowed).sort(), ['card', 'uid']);
   }
 }
+
+const eventKinds: [RegExp, string][] = [
+  [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
+  [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
+  [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
+  [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
+  [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
+  [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
+  [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
+];
 
 function verifyEventLog(before: FightState, after: FightState) {
   const lines = after.lastTurnEvents!.map(e => e.text).filter(Boolean);
   // The fight log keeps only its final 40 lines.
-  expect(after.log).toEqual([...before.log, ...lines].slice(-40));
-  const kinds: [RegExp, string][] = [
-    [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
-    [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
-    [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
-    [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
-    [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
-    [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
-    [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
-  ];
-  const loggedKinds = lines.map(line => kinds.find(([pattern]) => pattern.test(line))?.[1]);
-  expect(loggedKinds).toEqual(after.lastTurnEvents!.filter(e => e.text).map(e => e.kind));
+  assert.deepEqual(after.log, [...before.log, ...lines].slice(-40));
+  const loggedKinds = lines.map(line => eventKinds.find(([pattern]) => pattern.test(line))?.[1]);
+  assert.deepEqual(loggedKinds, after.lastTurnEvents!.filter(e => e.text).map(e => e.kind));
+}
+
+function verifyTurn(before: FightState, after: FightState) {
+  verifyEventLog(before, after);
+  const health = new Map<string, number>([
+    ['burdock', before.burdock.health],
+    ...before.allies.map((a): [string, number] => [a.uid, a.health]),
+    ...before.foes.map((f): [string, number] => [f.uid, f.health]),
+  ]);
+  for (const event of after.lastTurnEvents!) {
+    if (event.shown !== undefined && event.kind !== 'growth') assert.match(event.text, new RegExp(`\\b${event.shown}\\b`));
+    if (event.amount !== undefined && event.target) {
+      health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
+    }
+    if (event.kind === 'knockout' || event.kind === 'drivenOff') health.delete(event.target!);
+  }
+  assert.equal(health.get('burdock'), after.burdock.health);
+  assert.deepEqual([...health.keys()].sort(), ['burdock', ...after.allies.map(a => a.uid), ...after.foes.map(f => f.uid)].sort());
+  for (const creature of [...after.allies, ...after.foes]) assert.equal(health.get(creature.uid), creature.health, creature.uid);
 }
 
 describe('a run through The Hedge', () => {
@@ -157,18 +179,27 @@ describe('a run through The Hedge', () => {
     expect(run.deck[0].upgraded).toBe(true);
   });
 
-  it('conserves cards through every bot fight action', () => {
-    let actions = 0;
-    let burrows = 0;
-    for (let seed = 1; seed <= 120; seed++) {
-      botRun(newRun(seed), 2000, undefined, undefined, (before, after) => {
+  it('conserves cards, replays every turn and reaches an ending across 120 seeded bot runs', () => {
+    let actions = 0, burrows = 0, turns = 0, wins = 0;
+    const runs = 120;
+    for (let seed = 1; seed <= runs; seed++) {
+      const end = botRun(newRun(seed), 2000, (before, after) => {
+        turns++;
+        verifyTurn(before, after);
+      }, undefined, (before, after) => {
         actions++;
         if (after.allies.some(a => a.burrowed)) burrows++;
         verifyState(before, after);
       });
+      expect(['victory', 'defeat'], `seed ${seed}`).toContain(end.screen.type);
+      if (end.screen.type === 'victory') wins++;
     }
-    expect(actions).toBeGreaterThan(120);
+    expect(actions).toBeGreaterThan(runs);
+    expect(turns).toBeGreaterThan(runs);
     expect(burrows).toBeGreaterThan(0);
+    console.log(`bot win rate: ${wins}/${runs}`);
+    expect(wins).toBeGreaterThan(0);
+    expect(wins).toBeLessThan(runs);
   });
 
   it('preserves fight invariants during 300 seeded random legal fights', () => {
@@ -186,6 +217,7 @@ describe('a run through The Hedge', () => {
       let steps = 0;
       while (fight.status === 'player' && steps++ < 300) {
         const actions: { kind: string; threatened?: boolean; placement?: boolean; run: () => FightState }[] = [{ kind: 'end', run: () => endTurn(fight) }];
+        const intents = foeIntents(fight);
         for (let i = 0; i < fight.hand.length; i++) {
           const kind = targetKindFor(fight.hand[i]);
           const targets: Target[] = kind === 'none' ? [{}] : kind === 'foe' ? fight.foes.map(f => ({ foeUid: f.uid })) :
@@ -193,7 +225,12 @@ describe('a run through The Hedge', () => {
               ...fight.allies.map(a => ({ allyUid: a.uid })),
               ...LAYERS.flatMap(layer => Array.from({ length: ROW_SLOTS }, (_, slot) => ({ layer, slot }))) ];
           for (const target of targets) if (!cannotPlayReason(fight, i, target)) {
-            actions.push({ placement: kind === 'slot' && target.layer !== undefined && fight.foes.some(f => f.layer === target.layer), threatened: foeIntents(fight).some(intent => intent.target === target.allyUid && intent.damage > 0), kind: target.allyUid && kind === 'slot' ? 'burrow' : effectiveDef(fight.hand[i]).kind === 'gear' ? 'gear' : 'play', run: () => playCard(fight, i, target) });
+            actions.push({
+              placement: kind === 'slot' && target.layer !== undefined && fight.foes.some(f => f.layer === target.layer),
+              threatened: intents.some(intent => intent.target === target.allyUid && intent.damage > 0),
+              kind: target.allyUid && kind === 'slot' ? 'burrow' : effectiveDef(fight.hand[i]).kind === 'gear' ? 'gear' : 'play',
+              run: () => playCard(fight, i, target),
+            });
           }
         }
         for (const ally of fight.allies) {
@@ -309,31 +346,7 @@ describe('a run through The Hedge', () => {
     expect(won.fight!.allies[0].burrowed?.card.uid).toBe(delve.uid);
   });
 
-  it('replays health changes on every turn of seeded bot fights', () => {
-    let turns = 0;
-    let emergences = 0;
-    const verify = (before: FightState, after: FightState) => {
-      turns++;
-      verifyEventLog(before, after);
-      const health = new Map<string, number>([
-        ['burdock', before.burdock.health],
-        ...before.allies.map((a): [string, number] => [a.uid, a.health]),
-        ...before.foes.map((f): [string, number] => [f.uid, f.health]),
-      ]);
-      for (const event of after.lastTurnEvents!) {
-        if (event.kind === 'emerge') emergences++;
-        if (event.shown !== undefined && event.kind !== 'growth') expect(event.text).toMatch(new RegExp(`\\b${event.shown}\\b`));
-        if (event.amount !== undefined && event.target) {
-          health.set(event.target, (health.get(event.target) ?? 0) + event.amount);
-        }
-        if (event.kind === 'knockout' || event.kind === 'drivenOff') health.delete(event.target!);
-      }
-      expect(health.get('burdock')).toBe(after.burdock.health);
-      expect([...health.keys()].sort()).toEqual(['burdock', ...after.allies.map(a => a.uid), ...after.foes.map(f => f.uid)].sort());
-      for (const creature of [...after.allies, ...after.foes]) expect(health.get(creature.uid)).toBe(creature.health);
-    };
-    for (let seed = 1; seed <= 120; seed++) botRun(newRun(seed), 2000, verify);
-    expect(turns).toBeGreaterThan(120);
+  it('replays the health of an emerging ally after its host falls', () => {
     let fight = chooseNode(newRun(1), nextChoices(newRun(1))[0].id).fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: false }];
     fight.acorns = 10;
@@ -341,20 +354,8 @@ describe('a run through The Hedge', () => {
     fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
     fight.allies[0].health = 1;
     fight.foes.forEach(f => { f.health = 30; f.attack = 3; });
-    verify(fight, endTurn(fight));
-    expect(emergences).toBeGreaterThan(0);
-  });
-
-  it('every bot run ends in victory or defeat, never stuck', () => {
-    let wins = 0;
-    const runs = 120;
-    for (let seed = 1; seed <= runs; seed++) {
-      const end = botRun(newRun(seed));
-      expect(['victory', 'defeat']).toContain(end.screen.type);
-      if (end.screen.type === 'victory') wins++;
-    }
-    // A greedy bot should win some runs and lose some. If this drifts, the balance moved.
-    console.log(`bot win rate: ${wins}/${runs}`);
-    expect(wins).toBeGreaterThan(0);
+    const after = endTurn(fight);
+    expect(after.lastTurnEvents!.some(event => event.kind === 'emerge')).toBe(true);
+    verifyTurn(fight, after);
   });
 });
