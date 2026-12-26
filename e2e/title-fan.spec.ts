@@ -10,6 +10,37 @@ async function leaveFan(page: Page) {
   await page.getByRole('button', { name: 'Begin a run', exact: true }).focus();
 }
 
+async function centreInner(page: Page, card: Locator) {
+  await card.locator('.inner').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    scrollBy(0, (box.top + box.bottom - innerHeight) / 2);
+  });
+  await settle(page);
+}
+
+async function enterCard(page: Page, card: Locator) {
+  // The slot stays still; its header moves when the inner opens. Enter through
+  // the slot, then follow it after scrolling rather than chasing the header.
+  await card.hover();
+  await settle(page);
+  await centreInner(page, card);
+  await card.hover();
+  await settle(page);
+}
+
+async function expectViewportBox(page: Page, target: Locator, name: string) {
+  const box = (await target.boundingBox())!;
+  expect(box, name).not.toBeNull();
+  const viewport = page.viewportSize()!;
+  // IntersectionObserver can return 0.999999 for a rotated, fully visible box.
+  // Check every actual edge instead, tolerating only numerical round-off.
+  expect.soft(box.x, `${name}: left`).toBeGreaterThanOrEqual(-.01);
+  expect.soft(box.y, `${name}: top`).toBeGreaterThanOrEqual(-.01);
+  expect.soft(box.x + box.width, `${name}: right`).toBeLessThanOrEqual(viewport.width + .01);
+  expect.soft(box.y + box.height, `${name}: bottom`).toBeLessThanOrEqual(viewport.height + .01);
+  return box;
+}
+
 async function measure(card: Locator) {
   return card.evaluate(root => {
     const text = root.querySelector<HTMLElement>('.text')!;
@@ -91,7 +122,8 @@ async function measure(card: Locator) {
       clipped: innerStyle.overflowY !== 'visible' && outside(box, innerBox) };
     });
     const blocked = Object.values(rules.blocked).reduce((sum, count) => sum + count, 0);
-    return { cardWidth: width, cardHeight: height, pageX: scrollX, pageY: scrollY, cardX: cardBox.x, cardY: cardBox.y,
+    return { cardWidth: width, cardHeight: height, innerWidth: inner.clientWidth, innerHeight: inner.clientHeight,
+    pageX: scrollX, pageY: scrollY, cardX: cardBox.x, cardY: cardBox.y,
     hovered: root.matches(':hover'), focused: root.matches(':focus-within'), nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
       clientWidth: text.clientWidth, scrollWidth: text.scrollWidth, overflow: textStyle.overflowY, box: textBox },
     rules, flavor, badges, tooltips: [...root.querySelectorAll('[role="tooltip"]')].filter(el => getComputedStyle(el).display !== 'none').length,
@@ -137,27 +169,23 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         console.log('TITLE_FAN_REST_IMAGE', JSON.stringify({ width, height, name, sha256: createHash('sha256').update(image).digest('hex') }));
         await testInfo.attach(`${name}-rest`, { body: image, contentType: 'image/png' });
       }
-      await card.locator('.name').hover();
-      await settle(page);
-      await card.locator('.inner').scrollIntoViewIfNeeded();
-      await card.locator('.name').hover();
+      await enterCard(page, card);
       pointer.push(await record('card-hover'));
       const keywords = card.locator('.card-keyword');
       let unreachable = 0;
       for (let i = 0; i < await keywords.count(); i++) {
         await leaveFan(page);
         try {
-          // Enter through the visible header before moving to a rule. A user can
+          // Enter through the fixed slot before moving to a rule. A user can
           // scroll the page while the card is open; never force a hidden target.
-          await card.locator('.name').hover();
-          await settle(page);
-          await card.locator('.inner').scrollIntoViewIfNeeded();
+          await enterCard(page, card);
           await keywords.nth(i).hover({ timeout: 1500 });
           await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
           pointer.push(await record(`keyword-hover:${i}`));
-        } catch {
+        } catch (error) {
           unreachable++;
-          console.log('TITLE_FAN_UNREACHABLE', JSON.stringify({ width, height, name, state: `keyword-hover:${i}` }));
+          console.log('TITLE_FAN_UNREACHABLE', JSON.stringify({ width, height, name, state: `keyword-hover:${i}`,
+            error: error instanceof Error ? error.message : String(error) }));
         }
         await leaveFan(page);
         for (let tabs = 0; tabs < 20; tabs++) {
@@ -165,7 +193,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
           if (await keywords.nth(i).evaluate(el => el === document.activeElement)) break;
         }
         await expect(keywords.nth(i)).toBeFocused();
-        await card.locator('.inner').scrollIntoViewIfNeeded();
+        await centreInner(page, card);
         await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
         keyboard.push(await record(`keyword-focus:${i}`));
       }
@@ -230,17 +258,15 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       const name = await card.locator('.name > span').innerText();
       await card.scrollIntoViewIfNeeded();
       const before = await flow(page);
-      await card.locator('.name').hover();
-      await settle(page);
+      await enterCard(page, card);
       const hoverDelta = flowDelta(before, await flow(page), index);
       expect.soft(hoverDelta, `${name}: hover leaves slots, neighbours and controls unchanged`).toBeLessThan(.01);
       const inner = card.locator('.inner');
-      await inner.scrollIntoViewIfNeeded();
       const keyword = card.locator('.card-keyword').last();
       await keyword.click();
       await expect(keyword).toBeFocused();
-      await inner.scrollIntoViewIfNeeded();
-      await expect.soft(inner, `${name}: complete overlay in viewport`).toBeInViewport({ ratio: 1 });
+      await centreInner(page, card);
+      const overlay = await expectViewportBox(page, inner, `${name}: complete overlay in viewport`);
       const focusDelta = flowDelta(before, await flow(page), index);
       expect.soft(focusDelta, `${name}: focus leaves slots, neighbours and controls unchanged`).toBeLessThan(.01);
       expect.soft(await controlsCovered(page), `${name}: overlay leaves run controls clear`).toBe(0);
@@ -254,8 +280,8 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         scrollBy(0, (Math.min(word.top, tip.top) + Math.max(word.bottom, tip.bottom) - innerHeight) / 2);
       });
       await settle(page);
-      await expect.soft(help, `${name}: full help after scrolling`).toBeInViewport({ ratio: 1 });
-      await expect.soft(keyword, `${name}: keyword and help can be viewed together`).toBeInViewport({ ratio: 1 });
+      const helpBox = await expectViewportBox(page, help, `${name}: full help after scrolling`);
+      await expectViewportBox(page, keyword, `${name}: keyword and help can be viewed together`);
       const begin = page.getByRole('button', { name: 'Begin a run', exact: true });
       await begin.scrollIntoViewIfNeeded();
       await expect(keyword).toBeFocused();
@@ -274,7 +300,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       expect.soft(releaseDelta, `${name}: button stays put between down and up`).toBeLessThan(.01);
       await expect.soft(page.locator('.map-screen'), `${name}: first click starts a run`).toBeVisible({ timeout: 1500 });
       console.log('TITLE_FAN_CLICK', JSON.stringify({ width, height, name, fraction, hoverDelta, focusDelta,
-        releaseDelta, started: await page.locator('.map-screen').isVisible() }));
+        releaseDelta, overlay, help: helpBox, started: await page.locator('.map-screen').isVisible() }));
     }
   });
 
@@ -310,7 +336,10 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         return points;
       });
       expect(points.length).toBeGreaterThan(6);
-      await card.locator('.name').hover();
+      await card.hover();
+      await page.evaluate(({ x, y }) => scrollTo(x, y), origin);
+      const centre = (await card.boundingBox())!;
+      await page.mouse.move(centre.x + centre.width / 2, centre.y + centre.height / 2);
       await settle(page);
       const lost = await card.evaluate((el, points) => points.filter(p => document.elementFromPoint(p.x, p.y)?.closest('.card') !== el), points);
       expect.soft(lost.length, `${name}: active card retains its resting edge pixels`).toBe(0);
