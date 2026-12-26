@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+import { createAlly, startFight } from '../src/game/fight';
+import { forecastTurn } from '../src/ui/forecast';
+import { card, firstFight, loadRunWithFonts } from './support';
+import type { Layer } from '../src/game/types';
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
+  for (const encounter of ['brambleScreen', 'morelsRing'] as const) {
+    test(`${width}x${height} ${encounter}: dense enemy intents remain readable`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const run = firstFight(21);
+      const fight = startFight({ deck: [], encounterId: encounter, time: 'day', burdockHealth: 24, burdockMax: 24, seed: 21 });
+      fight.enemyTurns = encounter === 'morelsRing' ? 2 : 0;
+      fight.allies = (['canopy', 'understory', 'floor', 'roots'] as Layer[]).map((layer, i) =>
+        createAlyForRow(layer, i));
+      run.fight = fight;
+      const forecast = forecastTurn(fight);
+      await loadRunWithFonts(page, run);
+      const results = [];
+      for (const foe of fight.foes) {
+        const token = page.locator(`[data-uid="${foe.uid}"]`);
+        const intent = token.locator('.intent');
+        const expected = forecast.intents.get(foe.uid)!;
+        const geometry = await intent.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          const parent = el.closest('.tok')!;
+          const own = parent.getBoundingClientRect();
+          const other = [...document.querySelectorAll('.tok.foe')].filter(x => x !== parent);
+          const overlap = other.some(x => { const r = x.getBoundingClientRect(); return rect.left < r.right && rect.right > r.left && rect.top < r.bottom && rect.bottom > r.top; });
+          const css = getComputedStyle(el);
+          return { text: el.textContent, title: el.getAttribute('title'), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, ellipsis: css.textOverflow, clippedByToken: rect.left < own.left || rect.right > own.right || rect.top < own.top || rect.bottom > own.bottom, overlap };
+        });
+        await intent.hover();
+        await token.focus();
+        await expect(token).toBeFocused();
+        await page.keyboard.press('Enter');
+        const info = page.locator('.info-line');
+        const detailOnFocusOrSelect = await page.locator('.card-inspect, .info-line').evaluateAll((els, text) => els.some(el => el.textContent?.includes(text)), expected.detail);
+        const selectedInfo = await info.evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+        results.push({ foe: foe.defId, uid: foe.uid, ...geometry, expectedDetail: expected.detail, detailOnFocusOrSelect, selectedInfo });
+      }
+      console.log(`DENSE_INTENT ${width}x${height} ${encounter} ${JSON.stringify(results)}`);
+      for (const result of results) {
+        expect(result.title).toBe(result.expectedDetail);
+        expect(result.overlap).toBe(false);
+        const truncated = result.scrollWidth > result.clientWidth || result.scrollHeight > result.clientHeight || result.clippedByToken;
+        if (truncated || result.expectedDetail !== result.text) expect(result.detailOnFocusOrSelect, JSON.stringify(result)).toBe(true);
+      }
+    });
+  }
+}
+
+function createAlyForRow(layer: Layer, index: number) {
+  return createAlly(`ally-${index}`, card('moss', `card-${index}`), layer, 0);
+}
