@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { FeedbackRoot } from './feedback/Feedback';
+import './fonts/fonts.css';
 import './styles.css';
 import { GameBoundary } from './ui/GameBoundary';
 import { openSaveSlot } from './ui/useRunSave';

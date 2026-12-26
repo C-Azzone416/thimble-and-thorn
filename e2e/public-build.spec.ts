@@ -6,11 +6,20 @@ import { DEBUG_SAVE_KEY, SAVE_KEY } from './support';
 // The other specs use the browser-test build. These load what players get:
 // the output of `npm run build` and `npm run build:single`.
 const ORIGIN = 'https://public.test'; // https, so Web Locks (and so autosave) work
-const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' };
+const TYPES: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' };
 const URL_WITH_QUERY = `${ORIGIN}/?start=wildwood&seed=7`;
 
+/** Serves one build, and returns the list of requests that tried to leave it (all are blocked). */
 async function serve(page: Page, directory: string) {
   const root = new URL(`../${directory}/`, import.meta.url);
+  const external: string[] = [];
+  // Registered first, so the build's own route below takes precedence.
+  await page.route('**/*', (route) => {
+    const url = route.request().url();
+    if (url.startsWith('data:')) return route.continue();
+    external.push(url);
+    return route.abort();
+  });
   await page.route(`${ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname.slice(1) || 'index.html';
     try {
@@ -19,6 +28,7 @@ async function serve(page: Page, directory: string) {
       await route.fulfill({ status: 404 });
     }
   });
+  return external;
 }
 
 /** Seeds storage once, then records every key the game touches. */
@@ -46,7 +56,13 @@ const stored = (page: Page, key: string) => page.evaluate((key) => (window as un
 
 for (const directory of ['dist', 'dist-single']) {
   test.describe(`public build in ${directory}/`, () => {
-    test.beforeEach(({ page }) => serve(page, directory));
+    let external: string[];
+    test.beforeEach(async ({ page }) => { external = await serve(page, directory); });
+    // The fonts are bundled, so a public build asks nothing of any other origin.
+    test.afterEach(async ({ page }) => {
+      await page.evaluate(() => document.fonts.ready);
+      expect(external).toEqual([]);
+    });
 
     test('ignores ?start=wildwood with no save', async ({ page }) => {
       await watchStorage(page, {});
