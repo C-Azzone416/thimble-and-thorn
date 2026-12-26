@@ -5,7 +5,7 @@ import { createAlly } from '../src/game/fight';
 import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
-import { card, loadRunWithFonts as load } from './support';
+import { card, firstFight, loadRunWithFonts as load } from './support';
 
 // v1 is desktop only (docs/decisions.md)
 const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
@@ -570,6 +570,79 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     await expect(dialog).toBeHidden();
   });
 }
+
+// A flex item can fit inside the den while its text paints over the next item.
+// Measure each line, including wrapped explanations, before scrolling or focusing.
+async function expectDenFits(page: Page) {
+  const errors = await page.locator('.den').evaluate(den => {
+    const bounds = den.getBoundingClientRect();
+    const parts: { selector: string; rect: DOMRect }[] = [];
+    const issues: string[] = [];
+    for (const selector of ['.den-line b', '.den-hp', '.threat', '.health-carry', '#keeper-explanation', '.keeper-help .btn']) {
+      const el = den.querySelector(selector);
+      if (!el) {
+        if (selector !== '.health-carry') issues.push('missing ' + selector);
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      if (!range.getBoundingClientRect().width) issues.push('empty ' + selector);
+      for (const rect of range.getClientRects()) {
+        if (!rect.width) continue;
+        parts.push({ selector, rect });
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        if (!el.contains(hit)) issues.push('covered ' + selector);
+      }
+    }
+    for (const selector of ['.hpbar', '.den-portrait', '.keeper-help .btn']) {
+      parts.push({ selector, rect: den.querySelector(selector)!.getBoundingClientRect() });
+    }
+    parts.forEach(({ selector, rect: a }, i) => {
+      if (a.left < bounds.left - 1 || a.right > bounds.right + 1 || a.top < bounds.top - 1 || a.bottom > bounds.bottom + 1) {
+        issues.push('outside den ' + selector);
+      }
+      for (const { selector: other, rect: b } of parts.slice(i + 1)) {
+        if (selector !== other && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) {
+          issues.push(selector + ' overlaps ' + other);
+        }
+      }
+    });
+    return issues;
+  });
+  expect(errors).toEqual([]);
+}
+
+test('den text stays separate from Hedge-keeper as available space and ability state change', async ({ page }) => {
+  const run = firstFight(21);
+  await load(page, run);
+  const keeper = page.getByRole('button', { name: /Hedge-keeper/ });
+  await expect(keeper).toBeDisabled();
+  await expect(page.locator('.threat')).toHaveText('−4 incoming');
+  for (const [width, height, root] of [[1100, 610, 16], [960, 540, 20], [1152, 648, 20], [1280, 600, 20], [1280, 720, 20]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, root);
+    await test.step(`${width}x${height} at ${root}px`, () => expectDenFits(page));
+  }
+  const board = await page.locator('.board-rows').boundingBox();
+  const creature = run.fight!.hand.find(c => effectiveDef(c).kind === 'creature')!;
+  await page.locator('.hand .card').filter({ hasText: effectiveDef(creature).name }).first().click();
+  await page.locator('.slot.is-open').first().click();
+  await expect(keeper).toBeEnabled();
+  await expectDenFits(page);
+  expect(await page.locator('.board-rows').boundingBox()).toEqual(board);
+  await keeper.click();
+  await page.locator('.tok.ally').click();
+  await expect(keeper).toHaveText('Hedge-keeper used');
+  expect(await page.locator('.board-rows').boundingBox()).toEqual(board);
+  await expectDenFits(page);
+
+  run.burdock.health = run.fight!.burdock.health = 3;
+  await load(page, run);
+  await page.addStyleTag({ content: 'html { font-size: 20px; }' });
+  await expect(page.locator('.threat')).toHaveText('−3 lethal');
+  await expect(page.locator('.health-carry')).toBeVisible();
+  await expectDenFits(page);
+});
 
 for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080]]) {
   test(`health carry and projection fit at ${width}x${height}`, async ({ page }) => {
