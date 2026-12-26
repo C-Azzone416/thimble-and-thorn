@@ -814,6 +814,10 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Keep each keyword's line break stable when its tooltip appears. */
 .title-fan .card:is(:hover, :focus-within) .card-keyword { display: inline-block; }
 .title-fan .card-keyword [role="tooltip"] { top: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
+.title-fan[data-help="focus"] .card:focus-within,
+.title-fan[data-help="pointer"] .card:has(.card-keyword:hover) { z-index: 21; }
+.title-fan[data-help="focus"]:has(.card-keyword:focus) .card-keyword:not(:focus) [role="tooltip"],
+.title-fan[data-help="pointer"]:has(.card-keyword:hover) .card-keyword:not(:hover) [role="tooltip"] { display: none; }
 .title-fan .card .text { min-height: 0; }
 .title-fan .card .text i { pointer-events: none; }
 

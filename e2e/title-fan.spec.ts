@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
+import { KEYWORD_HELP, WAKE_HELP } from '../src/game/keywords';
 
 const sizes = [[1280, 600], [1280, 720], [1440, 900], [1920, 1080], [960, 540], [640, 360]];
 // With transitions disabled, the hover regression flipped on consecutive frames.
@@ -126,50 +126,28 @@ async function measure(card: Locator) {
       clipped: innerStyle.overflowY !== 'visible' && outside(box, innerBox) };
     });
     const blocked = Object.values(rules.blocked).reduce((sum, count) => sum + count, 0);
-    return { cardWidth: width, cardHeight: height, innerWidth: inner.clientWidth, innerHeight: inner.clientHeight,
-    pageX: scrollX, pageY: scrollY, cardX: cardBox.x, cardY: cardBox.y,
-    hovered: root.matches(':hover'), focused: root.matches(':focus-within'), nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
-      clientWidth: text.clientWidth, scrollWidth: text.scrollWidth, overflow: textStyle.overflowY, box: textBox },
-    rules, flavor, badges, tooltips: [...root.querySelectorAll('[role="tooltip"]')].filter(el => getComputedStyle(el).display !== 'none').length,
-    readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 &&
-      badges.every(badge => !badge.clipped && badge.offViewport === 0 && Object.keys(badge.covered).length === 0) };
+    return { rules, flavor, badges,
+      readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 &&
+        badges.length > 0 && badges.every(badge => !badge.clipped && badge.offViewport === 0 && Object.keys(badge.covered).length === 0) };
   });
 }
 
 for (const [width, height] of sizes) {
-  test(`${width}x${height}: sample fan rules have pointer and keyboard full views`, async ({ page }, testInfo) => {
+  test(`${width}x${height}: sample fan rules have pointer and keyboard full views`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.title-art img')].every(img => img.complete));
     const cards = page.locator('.title-fan .card');
     await expect(cards).toHaveCount(3);
-    if (width >= 1280 && height >= 720) {
-      await leaveFan(page);
-      // Capture all three before the first interaction can change page scrolling
-      // or the fractional crop origin of a later element screenshot.
-      for (const card of await cards.all()) {
-        await card.scrollIntoViewIfNeeded();
-        await settle(page);
-        const image = await card.screenshot();
-        console.log('TITLE_FAN_PRISTINE_REST_IMAGE', JSON.stringify({ width, height,
-          name: await card.locator('.name > span').innerText(), sha256: createHash('sha256').update(image).digest('hex') }));
-      }
-    }
     for (const card of await cards.all()) {
       const name = await card.locator('.name > span').innerText();
       const pointer: Awaited<ReturnType<typeof measure>>[] = [], keyboard: typeof pointer = [];
-      const record = async (state: string) => {
-        await settle(page);
-        const result = await measure(card);
-        console.log('TITLE_FAN_MEASURE', JSON.stringify({ width, height, name, state, ...result }));
-        return result;
-      };
+      const record = async () => { await settle(page); return measure(card); };
       await leaveFan(page);
       await card.scrollIntoViewIfNeeded();
-      await record('rest');
       await enterCard(page, card);
-      pointer.push(await record('card-hover'));
+      pointer.push(await record());
       const keywords = card.locator('.card-keyword');
       for (const [i, keyword] of (await keywords.all()).entries()) {
         await leaveFan(page);
@@ -188,7 +166,7 @@ for (const [width, height] of sizes) {
           return true;
         }, { before, frames: hoverFrames });
         expect.soft(stable, `${name}: keyword ${i} stays under the pointer with help open`).toBe(true);
-        pointer.push(await record(`keyword-hover:${i}`));
+        pointer.push(await record());
         await leaveFan(page);
         for (let tabs = 0; tabs < 20; tabs++) {
           await page.keyboard.press('Tab');
@@ -197,13 +175,11 @@ for (const [width, height] of sizes) {
         await expect(keyword).toBeFocused();
         await centreInner(page, card);
         await expect(keyword.getByRole('tooltip')).toBeVisible();
-        keyboard.push(await record(`keyword-focus:${i}`));
+        keyboard.push(await record());
       }
-      expect.soft(pointer.some(state => state.readable), `${name}: pointer full rules view`).toBe(true);
-      expect.soft(keyboard.some(state => state.readable), `${name}: keyboard full rules view`).toBe(true);
-      if (!pointer.some(state => state.readable) || !keyboard.some(state => state.readable)) {
-        await testInfo.attach(`${name}-focused`, { body: await card.screenshot(), contentType: 'image/png' });
-      }
+      expect.soft(pointer.filter(state => !state.readable), `${name}: pointer full rules view`).toEqual([]);
+      expect(keyboard.length).toBeGreaterThan(0);
+      expect.soft(keyboard.filter(state => !state.readable), `${name}: keyboard full rules view`).toEqual([]);
     }
   });
 }
@@ -369,5 +345,49 @@ for (const [width, height] of sizes) {
         expect.soft(stability.allOwned, `${name}: stationary edge stays on the card`).toBe(true);
       }
     }
+  });
+}
+
+for (const [width, height] of sizes) {
+  test(`${width}x${height}: mixed focus and hover show only the requested explanation`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await freshTitle(page);
+    const fan = page.locator('.title-fan'), cards = fan.locator('.card');
+    const [scurry, volley, wake] = await cards.first().locator('.card-keyword').all();
+    const show = async (target: Locator, text: string) => {
+      const tip = target.getByRole('tooltip');
+      await expect(fan.getByRole('tooltip')).toHaveCount(1);
+      await expect(tip).toHaveText(text);
+      const box = await expectViewportBox(page, tip, text);
+      expect(await tip.evaluate((el, r) =>
+        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el, box)).toBe(true);
+    };
+    await enterCard(page, cards.first());
+    await wake.click();
+    // Centre the pair while focused. Scrolling after hover would move the pointer off the word.
+    await wake.evaluate(el => {
+      const tip = el.querySelector('[role="tooltip"]')!.getBoundingClientRect();
+      scrollBy(0, (el.getBoundingClientRect().top + tip.bottom - innerHeight) / 2);
+    });
+    await scurry.hover();
+    await show(scurry, KEYWORD_HELP.scurry);
+    await page.mouse.move(0, 0);
+    await show(wake, WAKE_HELP);
+    await wake.hover();
+    await page.keyboard.press('Shift+Tab');
+    await show(volley, KEYWORD_HELP.volley);
+    await page.keyboard.press('Shift+Tab');
+    await show(scurry, KEYWORD_HELP.scurry);
+    await scurry.click();
+    await wake.hover();
+    await show(wake, WAKE_HELP);
+    await scurry.hover();
+    await page.keyboard.press('Tab');
+    await show(volley, KEYWORD_HELP.volley);
+    const den = cards.nth(1).locator('.card-keyword').first();
+    await cards.nth(1).hover();
+    await den.hover();
+    await show(den, KEYWORD_HELP.den);
+    await expect(volley).toBeFocused();
   });
 }

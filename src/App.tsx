@@ -189,6 +189,8 @@ export function App() {
 
 function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { saved: RunState | null; notice: string | null; resumeLocal: (() => void) | null; onContinue: () => void; onStart: (seed: number) => void }) {
   const [seedText, setSeedText] = useState('');
+  // A parked pointer must not override Tab, or a prior click override hover.
+  const [helpSource, setHelpSource] = useState<'pointer' | 'focus'>('pointer');
   const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
   return (
     <main className="title">
@@ -226,7 +228,9 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
       </div>
       <div className="title-art">
         <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
-        <div className="title-fan">
+        <div className="title-fan" data-help={helpSource}
+          onFocus={() => setHelpSource('focus')}
+          onPointerMove={() => setHelpSource('pointer')}>
           {showcase.map((card) => <CardView key={card.uid} card={card} size="large" />)}
         </div>
       </div>
