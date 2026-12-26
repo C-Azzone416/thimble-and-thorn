@@ -227,7 +227,7 @@ p { margin: 0; }
   background-color: #2a3a25; background-size: 100% 100%; background-repeat: no-repeat;
   box-shadow: inset 0 0 0 1px rgba(255,240,200,.05), inset 0 0 40px rgba(0,0,0,.35);
 }
-.spot-head { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #6f7a6c; text-align: center; }
+.spot-head { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: #838e80; text-align: center; }
 .spot-head.front { color: var(--amber); }
 .slot.is-open {
   cursor: pointer; border-color: var(--amber); color: var(--parchment); font-size: .8rem; text-align: center;
