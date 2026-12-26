@@ -12,9 +12,10 @@ export function reviewedNotes(notes: string): string {
   const redacted = notes.trim()
     .replace(/(?<![A-Za-z0-9_-])(?:ghp_|gho_|github_pat_)[A-Za-z0-9_]+/g, '[removed]')
     // Three dotted parts look like a credential when the first starts as a JWT
-    // header does, or both outer parts are long. Versions, filenames and domains stay.
+    // header does, the last is long enough to be a signature, or both outer parts
+    // are long. Ordinary versions, filenames and domains stay.
     .replace(/(?<![A-Za-z0-9_-])([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)(?![A-Za-z0-9_-]|\.[A-Za-z0-9_-])/g,
-      (match, first: string, last: string) => first.startsWith('eyJ') || (first.length >= 8 && last.length >= 8) ? '[removed]' : match)
+      (match, first: string, last: string) => first.startsWith('eyJ') || last.length >= 20 || (first.length >= 8 && last.length >= 8) ? '[removed]' : match)
     .replace(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_-])/g, '[removed]');
   let text = redacted.slice(0, NOTES_LIMIT);
   // Browsers may already have cut pasted text at maxLength. Remove a trailing
