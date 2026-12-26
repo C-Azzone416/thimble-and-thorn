@@ -26,5 +26,5 @@ test('the bundled fonts load without any external request, with their licences',
     const licence = await page.request.get(`/licences/OFL-${name}.txt`);
     expect(await licence.text()).toContain('SIL OPEN FONT LICENSE');
   }
-  await expect(page.locator('#font-licences')).toContainText('SIL OPEN FONT LICENSE');
+  expect(await page.locator('#font-licences').textContent()).toContain('SIL OPEN FONT LICENSE');
 });
