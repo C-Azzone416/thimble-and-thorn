@@ -234,6 +234,91 @@ test('upload guard reads deflated and stored reports without extracting files', 
   }
 });
 
+function publicReport() {
+  const { app } = fixture();
+  const report = join(app, 'playwright-report'), data = join(report, 'data');
+  mkdirSync(data, { recursive: true });
+  const index = join(report, 'index.html');
+  writeFileSync(index, reportHtml());
+  return { app, report, data, index };
+}
+
+// Synthetic 1 × 1 RGB image with a single IDAT chunk.
+const screenshot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC', 'base64');
+const malformed = /Malformed or unsupported embedded Playwright report/;
+
+test('inspect all attachment contents, including unreferenced files and escaped JSON keys', () => {
+  const { app, data } = publicReport();
+  writeFileSync(join(data, 'shot.png'), screenshot);
+  writeFileSync(join(data, 'details.md'), '# Error context\n\n- text: ordinary example');
+  writeFileSync(join(data, 'stdout.txt'), '60% finished');
+  const file = join(data, 'payload.JSON');
+  writeFileSync(file, JSON.stringify({ urls: ['https://example.org/a%20b'] }));
+  checkFeedbackReport(app);
+  for (const contents of ['{"\\u0070repareLocalFeedback":1}', '{"s":"\\/v1\\/reports"}']) {
+    writeFileSync(file, contents);
+    assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+  }
+  writeFileSync(file, '{}');
+  writeFileSync(join(data, 'details.md'), 'ordinary text\nprepareLocalFeedback');
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+});
+
+test('reject damaged or unsupported files without printing contents or paths', () => {
+  const corrupt = Buffer.from(screenshot);
+  corrupt[42] ^= 1;
+  for (const [name, contents] of [
+    ['a.png', 'ordinary text'], ['b.png', screenshot.subarray(0, 32)], ['c.png', corrupt],
+    ['d.png', Buffer.concat([screenshot, Buffer.from('extra')])],
+    ['a.txt', Buffer.from([0xff])], ['a.md', 'text\0binary'],
+    ['a.zip', Buffer.from(reportFixtures.clean, 'base64')], ['a.txt', Buffer.from(reportFixtures.clean, 'base64')],
+    ['a.json', '{"SYNTHETIC_PAYLOAD": invalid}'],
+  ]) {
+    const { app, data } = publicReport();
+    writeFileSync(join(data, 'SYNTHETIC_PATH-' + name), contents);
+    assert.throws(() => checkFeedbackReport(app), error => malformed.test(error.message) && !error.message.includes('SYNTHETIC'));
+  }
+});
+
+test('reject links to and inside report trees including dangling and hard links', () => {
+  for (const link of [
+    ({ index, data }) => symlinkSync(index, join(data, 'link.txt')),
+    ({ index, data }) => linkSync(index, join(data, 'link.txt')),
+    ({ data }) => symlinkSync(data, join(data, 'cycle')),
+    ({ data }) => symlinkSync('missing', join(data, 'dangling')),
+    ({ report, app }) => { renameSync(report, join(app, 'elsewhere')); symlinkSync('elsewhere', report); },
+  ]) {
+    const report = publicReport();
+    link(report);
+    assert.throws(() => checkFeedbackReport(report.app), malformed);
+  }
+});
+
+test('apply attachment byte and directory limits before reading even the index', () => {
+  const { app, data, index } = publicReport();
+  writeFileSync(index, 'prepareLocalFeedback'); // Reaching the first content scan gives a distinct error.
+  const max = 32 * 1024 * 1024;
+  for (let i = 0; i < 16; i++) {
+    const file = join(data, i + '.txt');
+    writeFileSync(file, '');
+    if (i === 0) {
+      truncateSync(file, max + 1);
+      assert.throws(() => checkFeedbackReport(app), malformed);
+    }
+    truncateSync(file, max);
+  }
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker/); // Exactly 512 MiB.
+  const extra = join(data, 'extra.txt');
+  writeFileSync(extra, 'x');
+  assert.throws(() => checkFeedbackReport(app), malformed);
+  rmSync(extra);
+  const deep = join(data, ...Array(7).fill('dir'));
+  mkdirSync(deep, { recursive: true });
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+  mkdirSync(join(deep, 'extra'));
+  assert.throws(() => checkFeedbackReport(app), malformed);
+});
+
 for (const kind of ['blocked', 'escaped']) test(`upload guard rejects a marker inside ${kind} compressed JSON`, () => {
   const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
   writeFileSync(join(report, 'index.html'), reportHtml(reportFixtures[kind]));
