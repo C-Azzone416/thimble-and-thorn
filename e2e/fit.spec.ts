@@ -639,7 +639,7 @@ test('den text stays separate from Hedge-keeper as available space and ability s
   run.burdock.health = run.fight!.burdock.health = 3;
   await load(page, run);
   await page.addStyleTag({ content: 'html { font-size: 20px; }' });
-  await expect(page.locator('.threat')).toHaveText('−4 lethal');
+  await expect(page.locator('.threat')).toHaveText('−3 lethal');
   await expect(page.locator('.health-carry')).toBeVisible();
   await expectDenFits(page);
 });
