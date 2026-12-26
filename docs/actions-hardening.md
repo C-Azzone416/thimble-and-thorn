@@ -26,11 +26,9 @@ As of 2026-12-22, the repository is public. The values below were read from the 
   - Read/verify inventory: `gh api "$R/environments"`; after creation: `gh api "$R/environments/production"` and `gh api "$R/environments/production/deployment-branch-policies"`.
   - Set (replace `123` with an authorized reviewer user ID): `gh api -X PUT "$R/environments/production" --input - <<<'{"reviewers":[{"type":"User","id":123}],"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'` then `gh api -X POST "$R/environments/production/deployment-branch-policies" -f name=main -f type=branch`. Verify the workflow actually references that environment. Do not create it until a deploy is planned.
 
-## Before any private-to-public change (stop gate)
+## Public history
 
-When the repository becomes public, its whole history becomes public: every branch and tag, closed and unmerged pull requests and their `refs/pull/*` refs, PR and issue titles, descriptions and comments, and existing Actions runs, logs and artifacts. Pull request refs remain after branch deletion; the owner cannot delete them. Contact GitHub Support or publish from a clean repository if they must be removed.
-
-Before the flip, inventory and review workflow runs, logs and unexpired artifacts and delete anything that must not be public; review all branches, tags and pull request refs; review PR and issue text; run a full-history secret scan; and obtain owner sign-off. Do not flip until every item is clear.
+The private-to-public change is done, so its one-time gate is no longer pending. The whole history is public: every branch and tag, pull requests and their `refs/pull/*` refs, PR and issue text, and existing Actions runs, logs and artifacts. Pull request refs remain after branch deletion and the owner cannot delete them; removing them needs GitHub Support or a clean repository.
 
 Tested inventory reads: `gh api "$R/actions/runs" --jq .total_count`, `gh api "$R/actions/artifacts" --paginate --jq '.artifacts[] | select(.expired|not) | [.id,.name,.expires_at] | @tsv'`, and `git ls-remote origin 'refs/pull/*'`.
 
