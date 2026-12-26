@@ -8,6 +8,7 @@ import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords'
 import { TIME_NAMES, type FightState } from '../game/types';
 import { enemyArtUrl } from './art';
 import { CardView } from './CardView';
+import { CloseButton } from './CloseButton';
 
 export type InspectUnit = { side: 'ally' | 'foe'; uid: string };
 export interface InspectState { unit: InspectUnit; anchor: HTMLElement; pinned: boolean }
@@ -80,7 +81,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
   if (!ally && !foe) return null;
   return createPortal(
     <div ref={panel} className={`card-inspect${inspect.pinned ? ' is-pinned' : ''}${compact ? ' is-compact' : ''}`} style={position} role="region" aria-label="Unit preview">
-      {inspect.pinned && <button type="button" className="inspect-close" onClick={close}>Close</button>}
+      {inspect.pinned && <CloseButton className="inspect-close" onClose={close} />}
       {ally ? <CardView card={ally.card} size="large" /> : enemy && <div className="inspect-enemy-card">
         <strong>{enemy.name}</strong><small>{enemy.species}</small>
         {enemyArtUrl(enemy.id) && <img src={enemyArtUrl(enemy.id)!} alt="" />}
