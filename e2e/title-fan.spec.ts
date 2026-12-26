@@ -91,7 +91,7 @@ async function measure(card: Locator) {
       clipped: innerStyle.overflowY !== 'visible' && outside(box, innerBox) };
     });
     const blocked = Object.values(rules.blocked).reduce((sum, count) => sum + count, 0);
-    return { width, height, text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
+    return { cardWidth: width, cardHeight: height, nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
       clientWidth: text.clientWidth, scrollWidth: text.scrollWidth, overflow: textStyle.overflowY, box: textBox },
     rules, flavor, badges, tooltips: [...root.querySelectorAll('[role="tooltip"]')].filter(el => getComputedStyle(el).display !== 'none').length,
     readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 };
