@@ -1,13 +1,17 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync, truncateSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
 import { checkFeedbackReport } from '../check-feedback-report.mjs';
 import { isolatedGitEnv } from '../git-environment.mjs';
+import { reportFixtures } from './report-fixtures.mjs';
+
+const reportHtml = (zip = reportFixtures.clean) => `<template id="playwrightReportBase64">data:application/zip;base64,${zip}</template>`;
 
 const directories = [];
 afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
@@ -214,10 +218,78 @@ test('upload guard rejects private output and SDK markers in reports', () => {
   const { app } = fixture();
   checkFeedbackReport(app);
   const report = join(app, 'playwright-report'); mkdirSync(report);
-  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>'); checkFeedbackReport(app);
+  writeFileSync(join(report, 'index.html'), reportHtml()); checkFeedbackReport(app);
   writeFileSync(join(report, 'index.html'), '<p>prepareLocalFeedback</p>');
   assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
-  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>');
+  writeFileSync(join(report, 'index.html'), reportHtml());
   mkdirSync(join(app, 'dist-private'));
   assert.throws(() => checkFeedbackReport(app), /report upload is forbidden/);
+});
+
+test('upload guard reads deflated and stored reports without extracting files', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  for (const zip of [reportFixtures.clean, reportFixtures.stored]) {
+    writeFileSync(join(report, 'index.html'), reportHtml(zip)); checkFeedbackReport(app);
+    assert.equal(existsSync(join(report, 'report.json')), false);
+  }
+});
+
+for (const kind of ['blocked', 'escaped']) test(`upload guard rejects a marker inside ${kind} compressed JSON`, () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  writeFileSync(join(report, 'index.html'), reportHtml(reportFixtures[kind]));
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker in embedded report/);
+});
+
+test('upload guard declines missing, malformed and unreadable embedded data', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  assert.throws(() => checkFeedbackReport(app)); // A partial directory must not be uploaded.
+  const cases = {
+    missingTemplate: '<p>Incomplete report</p>', duplicateTemplate: reportHtml() + reportHtml(),
+    invalidBase64: reportHtml('%%%'), invalidPadding: reportHtml(reportFixtures.clean.slice(0, -1)),
+    notZip: reportHtml(Buffer.from('not an archive').toString('base64')),
+    ...Object.fromEntries(['invalidJson', 'invalidUtf8', 'missingRoot', 'traversal'].map(k => [k, reportHtml(reportFixtures[k])])),
+  };
+  for (const [label, html] of Object.entries(cases)) {
+    writeFileSync(join(report, 'index.html'), html);
+    assert.throws(() => checkFeedbackReport(app), undefined, label);
+  }
+});
+
+test('upload guard declines corrupt headers, checksums, unsupported ZIP features and inflated size bombs', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  const mutations = [
+    zip => zip.subarray(0, zip.length - 1),
+    zip => Buffer.concat([zip, Buffer.from([0])]),
+    zip => { zip.writeUInt32LE(0, 0); return zip; },
+    ...[1, 8].map(flags => (zip, central) => { zip.writeUInt16LE(flags, 6); zip.writeUInt16LE(flags, central + 8); return zip; }),
+    (zip, central) => { zip.writeUInt16LE(99, 8); zip.writeUInt16LE(99, central + 10); return zip; },
+    (zip, central) => { zip.writeUInt32LE(0, 14); zip.writeUInt32LE(0, central + 16); return zip; },
+    (zip, central) => { zip.writeUInt32LE(128 * 1024 * 1024 + 1, 22); zip.writeUInt32LE(128 * 1024 * 1024 + 1, central + 24); return zip; },
+  ];
+  for (const mutate of mutations) {
+    const zip = Buffer.from(reportFixtures.clean, 'base64');
+    const damaged = mutate(zip, zip.indexOf(Buffer.from('504b0102', 'hex')));
+    writeFileSync(join(report, 'index.html'), reportHtml(damaged.toString('base64')));
+    assert.throws(() => checkFeedbackReport(app));
+  }
+});
+
+test('upload guard terminates on many unclosed template tags', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  for (const html of ['<template '.repeat(200000), '<template id="playwrightReportBase64">'.repeat(50000)]) {
+    writeFileSync(join(report, 'index.html'), html);
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('../check-feedback-report.mjs', import.meta.url))],
+      { cwd: app, encoding: 'utf8', timeout: 2000 });
+    assert.equal(result.error, undefined, 'guard must finish without a timeout');
+    assert.equal(result.signal, null);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Malformed or unsupported embedded Playwright report/);
+  }
+});
+
+test('upload guard rejects HTML above the 72 MiB cap before reading it', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  const index = join(report, 'index.html'); writeFileSync(index, reportHtml());
+  truncateSync(index, 72 * 1024 * 1024 + 1); // Sparse fixture, not a large allocated payload.
+  assert.throws(() => checkFeedbackReport(app), /Malformed or unsupported embedded Playwright report/);
 });

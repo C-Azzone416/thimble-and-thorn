@@ -71,7 +71,7 @@ for (const [width, height] of SIZES) {
     const panel = page.locator('.card-inspect');
     await expect(panel).toBeVisible();
     expect(await panel.evaluate(el => getComputedStyle(el).animationDuration)).not.toBe('0s');
-    await page.waitForTimeout(600);
+    await expect(panel).toHaveCSS('opacity', '1');
     const box = (await panel.boundingBox())!;
     const info = (await page.locator('.info-line').boundingBox())!;
     const hand = (await page.locator('.hand-bar').boundingBox())!;

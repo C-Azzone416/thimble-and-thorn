@@ -158,17 +158,17 @@ for (const [width, height] of SIZES) {
     await expect(page.locator('.info-line')).toContainText('Dawn-wake: +1 attack when the fight is at dawn');
     await page.mouse.move(2, 2);
     await page.locator('.board .inspect-slot', { hasText: 'Tansy' }).hover();
-    await page.waitForTimeout(500);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     await expect(page.locator('.card-inspect')).toContainText('Dawn-wake:');
     if (shots) await page.screenshot({ path: `${shots}/fight-wake-${width}x${height}.png` });
     // Den and Creeping growth are explained in place too.
     await page.locator('.hand .card').filter({ hasText: 'Sloe' }).first().click();
     await page.locator('.slot.is-open').first().click();
     await page.locator('.board .inspect-slot', { hasText: 'Sloe' }).hover();
-    await page.waitForTimeout(500);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     await expect(page.locator('.card-inspect')).toContainText('Den:');
     await page.locator('.board .inspect-slot', { hasText: 'Bindweed' }).first().hover();
-    await page.waitForTimeout(500);
+    await expect(page.locator('.card-inspect')).toHaveCSS('opacity', '1');
     await expect(page.locator('.card-inspect')).toContainText(/creeping:/i);
     await expect(page.locator('.card-inspect')).toContainText('Grows +1 health');
   });
