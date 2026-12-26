@@ -139,7 +139,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       }
       await card.locator('.name').hover();
       await settle(page);
-      await card.scrollIntoViewIfNeeded();
+      await card.locator('.inner').scrollIntoViewIfNeeded();
       await card.locator('.name').hover();
       pointer.push(await record('card-hover'));
       const keywords = card.locator('.card-keyword');
@@ -151,7 +151,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
           // scroll the page while the card is open; never force a hidden target.
           await card.locator('.name').hover();
           await settle(page);
-          await card.scrollIntoViewIfNeeded();
+          await card.locator('.inner').scrollIntoViewIfNeeded();
           await keywords.nth(i).hover({ timeout: 1500 });
           await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
           pointer.push(await record(`keyword-hover:${i}`));
@@ -165,7 +165,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
           if (await keywords.nth(i).evaluate(el => el === document.activeElement)) break;
         }
         await expect(keywords.nth(i)).toBeFocused();
-        await card.scrollIntoViewIfNeeded();
+        await card.locator('.inner').scrollIntoViewIfNeeded();
         await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
         keyboard.push(await record(`keyword-focus:${i}`));
       }
@@ -174,6 +174,158 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       expect.soft(unreachable, `${name}: all pointer keyword targets reachable`).toBe(0);
       if (!pointer.some(state => state.readable) || !keyboard.some(state => state.readable)) {
         await testInfo.attach(`${name}-focused`, { body: await card.screenshot(), contentType: 'image/png' });
+      }
+    }
+  });
+}
+
+async function freshTitle(page: Page) {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.removeItem('thimble-and-thorn/run'));
+  await page.reload();
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.title-art img')].every(img => img.complete));
+}
+
+async function flow(page: Page) {
+  return page.evaluate(() => {
+    const rect = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + scrollX, y: r.y + scrollY, width: r.width, height: r.height };
+    };
+    return {
+      slots: [...document.querySelectorAll('.title-fan .card')].map(rect),
+      inners: [...document.querySelectorAll('.title-fan .card .inner')].map(rect),
+      controls: [...document.querySelectorAll('.title-actions button, .title-actions input')].map(rect),
+    };
+  });
+}
+
+function flowDelta(before: Awaited<ReturnType<typeof flow>>, after: Awaited<ReturnType<typeof flow>>, active: number) {
+  const pairs = [...before.slots.map((r, i) => [r, after.slots[i]]),
+    ...before.controls.map((r, i) => [r, after.controls[i]]),
+    ...before.inners.flatMap((r, i) => i === active ? [] : [[r, after.inners[i]]])];
+  return Math.max(...pairs.flatMap(([a, b]) => [Math.abs(a.x - b.x), Math.abs(a.y - b.y),
+    Math.abs(a.width - b.width), Math.abs(a.height - b.height)]));
+}
+
+async function controlsCovered(page: Page) {
+  return page.evaluate(() => {
+    const controls = [...document.querySelectorAll('.title-actions button')].map(el => el.getBoundingClientRect());
+    const overlays = [...document.querySelectorAll('.title-fan .card')]
+      .filter(el => el.matches(':hover, :focus-within')).map(el => el.querySelector('.inner')!.getBoundingClientRect());
+    return controls.filter(button => overlays.some(card =>
+      Math.min(button.right, card.right) - Math.max(button.left, card.left) > .5 &&
+      Math.min(button.bottom, card.bottom) - Math.max(button.top, card.top) > .5)).length;
+  });
+}
+
+for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 1080], [960, 540], [640, 360]]) {
+  test(`${width}x${height}: fan inspection keeps slots and controls still and starts on one click`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height });
+    for (let index = 0; index < 3; index++) for (const fraction of [.2, .5, .8]) {
+      await freshTitle(page);
+      const card = page.locator('.title-fan .card').nth(index);
+      const name = await card.locator('.name > span').innerText();
+      await card.scrollIntoViewIfNeeded();
+      const before = await flow(page);
+      await card.locator('.name').hover();
+      await settle(page);
+      const hoverDelta = flowDelta(before, await flow(page), index);
+      expect.soft(hoverDelta, `${name}: hover leaves slots, neighbours and controls unchanged`).toBeLessThan(.01);
+      const inner = card.locator('.inner');
+      await inner.scrollIntoViewIfNeeded();
+      const keyword = card.locator('.card-keyword').last();
+      await keyword.click();
+      await expect(keyword).toBeFocused();
+      await inner.scrollIntoViewIfNeeded();
+      await expect.soft(inner, `${name}: complete overlay in viewport`).toBeInViewport({ ratio: 1 });
+      const focusDelta = flowDelta(before, await flow(page), index);
+      expect.soft(focusDelta, `${name}: focus leaves slots, neighbours and controls unchanged`).toBeLessThan(.01);
+      expect.soft(await controlsCovered(page), `${name}: overlay leaves run controls clear`).toBe(0);
+      const pointerBox = (await keyword.boundingBox())!;
+      const from = { x: pointerBox.x + pointerBox.width / 2, y: pointerBox.y + pointerBox.height / 2 };
+      await page.mouse.move(from.x, from.y);
+      const help = keyword.getByRole('tooltip');
+      await expect(help).toBeVisible();
+      await help.scrollIntoViewIfNeeded();
+      await expect.soft(help, `${name}: full help after scrolling`).toBeInViewport({ ratio: 1 });
+      await expect.soft(keyword, `${name}: keyword and help can be viewed together`).toBeInViewport({ ratio: 1 });
+      const begin = page.getByRole('button', { name: 'Begin a run', exact: true });
+      await begin.scrollIntoViewIfNeeded();
+      await expect(keyword).toBeFocused();
+      const button = (await begin.boundingBox())!;
+      const x = button.x + button.width / 2, y = button.y + button.height * fraction;
+      for (let step = 1; step <= 8; step++) {
+        await page.mouse.move(from.x + (x - from.x) * step / 8, from.y + (y - from.y) * step / 8);
+        expect.soft(await controlsCovered(page), `${name}: controls clear along pointer path`).toBe(0);
+      }
+      // A real down/up at one coordinate: never retarget the button after blur.
+      await page.mouse.down();
+      await settle(page);
+      const during = (await begin.boundingBox())!;
+      const releaseDelta = Math.max(Math.abs(during.x - button.x), Math.abs(during.y - button.y));
+      await page.mouse.up();
+      expect.soft(releaseDelta, `${name}: button stays put between down and up`).toBeLessThan(.01);
+      await expect.soft(page.locator('.map-screen'), `${name}: first click starts a run`).toBeVisible({ timeout: 1500 });
+      console.log('TITLE_FAN_CLICK', JSON.stringify({ width, height, name, fraction, hoverDelta, focusDelta,
+        releaseDelta, started: await page.locator('.map-screen').isVisible() }));
+    }
+  });
+
+  test(`${width}x${height}: fan card edge hover stays stable`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height });
+    await freshTitle(page);
+    for (const card of await page.locator('.title-fan .card').all()) {
+      await leaveFan(page);
+      await card.scrollIntoViewIfNeeded();
+      await settle(page);
+      const name = await card.locator('.name > span').innerText();
+      const origin = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
+      const points = await card.evaluate(el => {
+        const style = getComputedStyle(el), matrix = new DOMMatrix(style.transform === 'none' ? undefined : style.transform);
+        const box = el.getBoundingClientRect(), w = parseFloat(style.width), h = parseFloat(style.height);
+        const points: { x: number; y: number }[] = [];
+        const add = (x: number, y: number) => {
+          const point = { x: box.x + box.width / 2 + matrix.a * (x - w / 2) + matrix.c * (y - h / 2),
+            y: box.y + box.height / 2 + matrix.b * (x - w / 2) + matrix.d * (y - h / 2) };
+          if (point.x >= 0 && point.x < innerWidth && point.y >= 0 && point.y < innerHeight &&
+            document.elementFromPoint(point.x, point.y)?.closest('.card') === el) points.push(point);
+        };
+        for (let y = 1; y < h - 1; y++) { add(1, y); add(w - 1, y); }
+        for (let x = 1; x < w - 1; x++) { add(x, 1); add(x, h - 1); }
+        return points;
+      });
+      expect(points.length).toBeGreaterThan(6);
+      await card.locator('.name').hover();
+      await settle(page);
+      const lost = await card.evaluate((el, points) => points.filter(p => document.elementFromPoint(p.x, p.y)?.closest('.card') !== el), points);
+      expect.soft(lost.length, `${name}: active card retains its resting edge pixels`).toBe(0);
+      const candidates = lost.length ? lost : points;
+      const sample = Array.from({ length: Math.min(6, candidates.length) }, (_, i) => candidates[Math.floor(i * candidates.length / Math.min(6, candidates.length))]);
+      for (const point of sample) {
+        await leaveFan(page);
+        await page.evaluate(({ x, y }) => scrollTo(x, y), origin);
+        await settle(page);
+        await page.mouse.move(point.x, point.y);
+        const stability = await card.evaluate(async (el, point) => {
+          const start = performance.now();
+          let frames = 0, flips = 0, previous: boolean | undefined, allHovered = true, allOwned = true;
+          while (performance.now() - start < 1000) {
+            await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+            const hovered = el.matches(':hover');
+            if (previous !== undefined && previous !== hovered) flips++;
+            previous = hovered; frames++; allHovered &&= hovered;
+            allOwned &&= document.elementFromPoint(point.x, point.y)?.closest('.card') === el;
+          }
+          return { frames, flips, allHovered, allOwned, elapsed: performance.now() - start };
+        }, point);
+        console.log('TITLE_FAN_EDGE', JSON.stringify({ width, height, name, ...point, lost: lost.length, ...stability }));
+        expect.soft(stability.flips, `${name}: stationary edge has no hover flips`).toBe(0);
+        expect.soft(stability.allHovered, `${name}: stationary edge keeps hover`).toBe(true);
+        expect.soft(stability.allOwned, `${name}: stationary edge stays on the card`).toBe(true);
       }
     }
   });
