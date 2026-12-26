@@ -21,7 +21,7 @@ import {
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
-import { useRunSave } from './ui/useRunSave';
+import { openSaveSlot, useRunSave, type SaveSlot } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
@@ -32,9 +32,6 @@ import { RunSummary } from './ui/RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
-const SAVE_KEY = 'thimble-and-thorn/run';
-const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
-
 export function debugStart(search: string): RunState | null {
   const params = new URLSearchParams(search);
   if (params.get('start') !== 'wildwood') return null;
@@ -42,11 +39,9 @@ export function debugStart(search: string): RunState | null {
   return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
 }
 
-export function App() {
-  const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
-  const [debug] = useState(() => new URLSearchParams(search).get('start') === 'wildwood');
-  const saveKey = debug ? DEBUG_SAVE_KEY : SAVE_KEY;
-  const { run, setRun, menu, saved, resume, resumeLocal, notice } = useRunSave(saveKey, debug, () => debugStart(search));
+export function App({ slot }: { slot?: SaveSlot }) {
+  const [save] = useState(() => slot ?? openSaveSlot());
+  const { run, setRun, menu, saved, resume, resumeLocal, notice } = useRunSave(save, () => debugStart(save.search));
   const [showDeck, setShowDeck] = useState(false);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [highlightLog, setHighlightLog] = useState(false);

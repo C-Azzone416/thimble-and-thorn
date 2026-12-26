@@ -14,6 +14,27 @@ async function start(page: Page, seed: number) {
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
 }
 
+for (const changed of [false, true]) {
+  test(`crash recovery ${changed ? 'preserves a newer save from another tab' : 'clears this tab’s latest save'}`, async ({ page, context }) => {
+    await start(page, 42);
+    if (changed) await start(await context.newPage(), 99);
+    const latest = await raw(page);
+    // Fail the next map action inside React's state updater, after the last save.
+    await page.evaluate(() => {
+      window.structuredClone = () => { throw new Error('Simulated map action failure'); };
+    });
+    await enter(page);
+    await expect(page.getByRole('heading', { name: 'The game could not be displayed.' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start a new run' }).click();
+    await expect(page.locator('#seed')).toBeVisible();
+    expect(await raw(page)).toBe(changed ? latest : null);
+    if (changed) {
+      await resume(page);
+      await expect(page.locator('.seed')).toContainText('99');
+    }
+  });
+}
+
 for (const first of ['original', 'resumed']) {
   test(`Continue reloads the real fight, then only the ${first} tab advances first`, async ({ page, context }) => {
     await start(page, 42);
