@@ -5,6 +5,7 @@ import { inflateRawSync } from 'node:zlib';
 import { publicMarkers, scanPublicOutput } from './feedback-sdk.mjs';
 
 const MAX_ENCODED = 64 * 1024 * 1024;
+const MAX_HTML = MAX_ENCODED + 8 * 1024 * 1024; // Payload plus reporter UI headroom.
 const MAX_EXPANDED = 128 * 1024 * 1024;
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 const invalid = () => { throw new Error('Malformed or unsupported embedded Playwright report'); };
@@ -78,9 +79,12 @@ function scanArchive(zip) {
 }
 
 function scanEmbeddedReport(html) {
-  const templates = [...html.matchAll(/<template\b[^>]*\bid\s*=\s*["']playwrightReportBase64["'][^>]*>([\s\S]*?)<\/template\s*>/gi)];
-  if (templates.length !== 1) invalid();
-  const match = /^data:application\/zip;base64,([A-Za-z0-9+/]+={0,2})$/.exec(templates[0][1].trim());
+  const opening = '<template id="playwrightReportBase64">';
+  const start = html.indexOf(opening);
+  if (start === -1 || html.indexOf(opening, start + opening.length) !== -1) invalid();
+  const dataAt = start + opening.length, end = html.indexOf('</template>', dataAt);
+  if (end === -1) invalid();
+  const match = /^data:application\/zip;base64,([A-Za-z0-9+/]+={0,2})$/.exec(html.slice(dataAt, end).trim());
   if (!match || match[1].length > MAX_ENCODED || match[1].length % 4) invalid();
   const zip = Buffer.from(match[1], 'base64');
   if (zip.toString('base64') !== match[1]) invalid();
@@ -92,8 +96,10 @@ export function checkFeedbackReport(cwd = process.cwd()) {
   const report = join(cwd, 'playwright-report');
   if (!existsSync(report)) return; // A failed install may never create a report.
   if (!lstatSync(report).isDirectory()) invalid();
+  const index = join(report, 'index.html'), stat = lstatSync(index);
+  if (!stat.isFile() || stat.size > MAX_HTML) invalid();
   scanPublicOutput(report);
-  scanEmbeddedReport(utf8.decode(readFileSync(join(report, 'index.html'))));
+  scanEmbeddedReport(utf8.decode(readFileSync(index)));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) checkFeedbackReport();

@@ -50,6 +50,8 @@ Never skip or bypass a check. If one fails, find out why.
 
 The required `check` job accepts only a successful unit job and successful browser shards. Typecheck, build and audit run inside the unit job. Before uploading a failed browser report, CI checks both its files and its decoded embedded ZIP data; malformed or unreadable reports fail the shard and are not uploaded. Reports keep commit metadata and omit source diffs, which remain available on the PR and may contain guard-test literals.
 
+Unit and browser jobs time out after 15 minutes; the aggregate `check` job times out after 5 minutes.
+
 The rendered fit check requires Chromium: install it with `npx playwright install chromium` before the pre-push check. CI installs Chromium and its system dependencies.
 
 ## Before asking the owner to playtest

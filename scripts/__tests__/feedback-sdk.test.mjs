@@ -1,9 +1,10 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync, truncateSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
 import { checkFeedbackReport } from '../check-feedback-report.mjs';
@@ -271,4 +272,24 @@ test('upload guard declines corrupt headers, checksums, unsupported ZIP features
     writeFileSync(join(report, 'index.html'), reportHtml(damaged.toString('base64')));
     assert.throws(() => checkFeedbackReport(app));
   }
+});
+
+test('upload guard terminates on many unclosed template tags', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  for (const html of ['<template '.repeat(200000), '<template id="playwrightReportBase64">'.repeat(50000)]) {
+    writeFileSync(join(report, 'index.html'), html);
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('../check-feedback-report.mjs', import.meta.url))],
+      { cwd: app, encoding: 'utf8', timeout: 2000 });
+    assert.equal(result.error, undefined, 'guard must finish without a timeout');
+    assert.equal(result.signal, null);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Malformed or unsupported embedded Playwright report/);
+  }
+});
+
+test('upload guard rejects HTML above the 72 MiB cap before reading it', () => {
+  const { app } = fixture(), report = join(app, 'playwright-report'); mkdirSync(report);
+  const index = join(report, 'index.html'); writeFileSync(index, reportHtml());
+  truncateSync(index, 72 * 1024 * 1024 + 1); // Sparse fixture, not a large allocated payload.
+  assert.throws(() => checkFeedbackReport(app), /Malformed or unsupported embedded Playwright report/);
 });
