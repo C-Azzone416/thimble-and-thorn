@@ -1,4 +1,4 @@
-// Wetland route-line styles for MapScreen. Design source: src/art/wetland-routes.svg. Look: .lane-board / .lane-reed in styles.css.
+// Wetland route-line styles for MapScreen. Look: .lane-board / .lane-reed in styles.css.
 // The route graph decides which edge uses which style; these helpers only draw a lane between two points.
 export type LaneStyle = 'trail' | 'boardwalk' | 'reed' | 'cross';
 

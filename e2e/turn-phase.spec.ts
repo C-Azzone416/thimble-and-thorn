@@ -19,7 +19,7 @@ for (const [width, height] of SIZES) {
     await start(page, width, height);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/);
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toHaveCount(0);
-    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `test-results/screenshots/turn-phase/your-turn-${width}x${height}.png` });
+    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/your-turn-${width}x${height}.png` });
     // Watch every frame of the playback: the button must be present whenever the hand bar is playing.
     await page.evaluate(() => {
       const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] };
@@ -36,7 +36,7 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
-    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `test-results/screenshots/turn-phase/enemies-acting-${width}x${height}.png` });
+    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
     // The double click's second click hit the disabled End turn: still playing a moment later.
     await page.waitForTimeout(150);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
