@@ -806,6 +806,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 /* Keep title sample keyword help reachable while the fan is hovered. */
 .title-fan .card { transition: none; }
 .title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; }
+.title-fan .card .text { min-height: 0; }
 .title-fan .card .text i { pointer-events: none; }
 
 /* help panel (#49) */
@@ -1195,7 +1196,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .title .lede { font-size: .92rem; }
 }
 @media (max-width: 999px) {
-  .title-rules { grid-area: auto; }
+  .title-copy, .title-art, .title-rules { grid-area: auto; }
   .title { grid-template-areas: none; }
 }
 
