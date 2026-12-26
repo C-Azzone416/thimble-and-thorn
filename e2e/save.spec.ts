@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseNode, newRun, type RunState } from '../src/game/run';
+import { chooseNode, newRun } from '../src/game/run';
+import { plantRun as load, SAVE_KEY as key } from './support';
 
-const key = 'thimble-and-thorn/run';
 const raw = (page: Page) => page.evaluate(k => localStorage.getItem(k), key);
 const snapshot = async (page: Page) => JSON.parse((await raw(page)) ?? 'null');
 const resume = (page: Page) => page.getByRole('button', { name: 'Continue run' }).click();
@@ -12,12 +12,6 @@ async function start(page: Page, seed: number) {
   await page.locator('#seed').fill(String(seed));
   await page.getByRole('button', { name: /Begin a run|Start a new run/ }).click();
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
-}
-
-async function load(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
 }
 
 for (const first of ['original', 'resumed']) {

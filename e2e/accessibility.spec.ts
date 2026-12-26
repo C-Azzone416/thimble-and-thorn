@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseNode, newRun, newWildwoodRun, nextChoices, type RunState } from '../src/game/run';
+import { loadRunWithFonts, SAVE_KEY as saveKey } from './support';
 
-const saveKey = 'thimble-and-thorn/run';
 const saved = (page: Page) => page.evaluate(key => localStorage.getItem(key), saveKey);
 
 function opening() {
@@ -18,11 +18,7 @@ function opening() {
 
 async function resume(page: Page, height: number, run: RunState, width = 1280) {
   await page.setViewportSize({ width, height });
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: saveKey, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 async function clickCentre(page: Page, control: Locator) {

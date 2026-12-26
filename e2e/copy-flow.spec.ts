@@ -1,16 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { newRun, type RunState } from '../src/game/run';
 import type { StoredRun } from './legacy-save';
-
-const key = 'thimble-and-thorn/run';
-
-async function load(page: import('@playwright/test').Page, run: StoredRun) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
-}
+import { loadRunWithFonts as load } from './support';
 
 test('trader card names stay whole at 1280x720', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });

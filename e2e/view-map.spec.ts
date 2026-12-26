@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { newRun, newWildwoodRun } from '../src/game/run';
+import { loadRun } from './support';
 
 for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
   for (const kind of ['trader', 'lostFound'] as const) {
@@ -11,10 +12,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
       run.screen = kind === 'trader'
         ? { type: 'trader', nodeId: node.id, stock: [], removed: false }
         : { type: 'lostFound', nodeId: node.id, choices: [] };
-      await page.goto('/');
-      await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
-      await page.reload();
-      await page.getByRole('button', { name: 'Continue run' }).click();
+      await loadRun(page, run);
       const opener = page.getByRole('button', { name: 'View map' });
       const dialog = page.getByRole('dialog', { name: 'Map', exact: true });
       const close = dialog.getByRole('button', { name: 'Close' });
@@ -50,10 +48,7 @@ for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]
       run.screen = kind === 'trader'
         ? { type: 'trader', nodeId: node.id, stock: [], removed: false }
         : { type: 'lostFound', nodeId: node.id, choices: [] };
-      await page.goto('/');
-      await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
-      await page.reload();
-      await page.getByRole('button', { name: 'Continue run' }).click();
+      await loadRun(page, run);
       const before = await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'));
       await page.getByRole('button', { name: 'View map' }).click();
       const dialog = page.getByRole('dialog', { name: 'Map', exact: true });
@@ -78,10 +73,7 @@ test('Trader stock stays untouched and focus returns after viewing the map', asy
   run.path = [node.id];
   run.hazelnuts = 100;
   run.screen = { type: 'trader', nodeId: node.id, stock: [{ kind: 'pouch', price: 1, sold: false }], removed: false };
-  await page.goto('/');
-  await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
   const before = JSON.parse((await page.evaluate(() => localStorage.getItem('thimble-and-thorn/run'))) !);
   const buy = page.locator('.pouch-offer .card-action');
   const box = (await buy.boundingBox())!;
@@ -113,10 +105,7 @@ for (const start of [newRun, newWildwoodRun]) {
     const node = run.map.find(n => n.kind === 'trader')!;
     run.path = [node.id];
     run.screen = { type: 'trader', nodeId: node.id, stock: [], removed: false };
-    await page.goto('/');
-    await page.evaluate(value => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), run);
-    await page.reload();
-    await page.getByRole('button', { name: 'Continue run' }).click();
+    await loadRun(page, run);
     // Zoom after entering the run: same CSS viewport as 1280x720 at 200%.
     await page.setViewportSize({ width: 640, height: 360 });
     const opener = page.getByRole('button', { name: 'View map' });

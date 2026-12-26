@@ -6,10 +6,10 @@ import {
   newRun, nextChoices, removeCard, restHeal, restUpgrade, takeCard, type FightAction, type RunState,
 } from '../src/game/run';
 import { LAYERS } from '../src/game/types';
+import { SAVE_KEY as key } from './support';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
-const key = 'thimble-and-thorn/run';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 // Storage is read-only to this driver. Wait for a durable checkpoint before reloading or moving on.

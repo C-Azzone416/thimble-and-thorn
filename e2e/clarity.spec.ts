@@ -1,16 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { firstFight, loadRun, plantRun } from './support';
 
-const key = 'thimble-and-thorn/run';
 test('hand stays put, log aligns, and one click ends the turn', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.log = ['', ...Array.from({ length: 12 }, (_, i) => `Line ${i}: a longer combat log entry wraps over more than one line.`)];
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
   await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
   await page.evaluate(() => document.fonts.ready);
   const second = page.locator('.hand .card').filter({ hasText: 'Sloe' });
@@ -33,11 +29,9 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
 for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
   test(`${width}: enemy trait chips have readable, contained text`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+    const run = firstFight(21);
     run.fight!.foes[0].defId = 'glint';
-    await page.goto('/');
-    await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-    await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+    await plantRun(page, run); await page.getByRole('button', { name: 'Continue run' }).click();
     const chips = page.locator('.foe').filter({ hasText: 'Glint' }).locator('.tok-kw span');
     await expect(chips).toHaveCount(3);
     const gap = await chips.first().evaluate(chip => {
@@ -57,10 +51,9 @@ for (const [width, height] of [[1920, 1080], [2560, 1440], [2956, 1644]]) {
 
 test('log shows whole wrapped entries with their numbers', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.log = Array.from({ length: 10 }, (_, i) => i % 2 ? `Entry ${i}: A long line that wraps across several lines of the canopy.` : `Short entry ${i}.`);
-  await page.goto('/'); await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
+  await plantRun(page, run); await page.getByRole('button', { name: 'Continue run' }).click();
   const log = page.locator('.log ol');
   for (const offset of [0, 25, 60, 110, 200, 10000]) {
     await log.evaluate((el, n) => { el.scrollTop = n; }, offset);

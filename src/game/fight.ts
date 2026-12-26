@@ -130,7 +130,7 @@ function damageFoe(state: FightState, foe: Foe, raw: number, recording = false):
   const braced = enemyDef(foe.defId).traits.includes('braced');
   const damage = Math.max(0, raw - (braced ? 1 : 0));
   if (braced) {
-    const text = `${enemyDef(foe.defId).name} braces against the hit.`;
+    const text = `${enemyDef(foe.defId).name} braces against the hit.${raw > damage ? ' Braced: 1 less damage.' : ''}`;
     if (recording) event(state, 'braced', foe.uid, foe.uid, text); else log(state, text);
   }
   foe.health -= damage;
@@ -546,7 +546,7 @@ function foesStrike(state: FightState) {
       } else {
         const dmg = damageToAlly(ally, foe.attack);
         ally.health -= dmg;
-        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.`, -dmg, dmg);
+        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.${dmg < foe.attack ? ' Thick skin: 1 less damage.' : ''}`, -dmg, dmg);
       }
       if (allyKeywords(ally).includes('prickly')) {
         const damage = damageFoe(state, foe, 1, true);
@@ -584,7 +584,7 @@ function releaseSpores(state: FightState, foe: Foe, layer: Layer, hitBurdock: bo
   } else {
     const damage = damageToAlly(ally, 1);
     ally.health -= damage;
-    event(state, 'spores', foe.uid, ally.uid, `${enemyDef(foe.defId).name}'s spores hit ${effectiveDef(ally.card).name} for ${damage}.`, -damage, damage);
+    event(state, 'spores', foe.uid, ally.uid, `${enemyDef(foe.defId).name}'s spores hit ${effectiveDef(ally.card).name} for ${damage}.${damage < 1 ? ' Thick skin: 1 less damage.' : ''}`, -damage, damage);
     if (ally.health <= 0) knockOut(state, ally);
   }
 }

@@ -1,17 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
-
-const key = 'thimble-and-thorn/run';
-const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
+import { SIZES, firstFight, loadRun } from './support';
 
 async function start(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
 }
 
 for (const [width, height] of SIZES) {
