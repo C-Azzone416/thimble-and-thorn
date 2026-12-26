@@ -17,7 +17,7 @@ test('Wildwood fight shows the Wildwood board and the new portraits', async ({ p
   await expect(page.locator('.board-grid.board-rows')).toBeVisible();
   expect(await bgOf(page)).toContain('forest-tiers-wildwood');
   await page.evaluate(() => document.fonts.ready);
-  if (shots) await page.screenshot({ path: 'docs/screenshots/wildwood-art/fight-1280x720.png' });
+  if (shots) await page.screenshot({ path: 'test-results/screenshots/wildwood-art/fight-1280x720.png' });
 });
 
 test('Wildwood boss fight shows Mother Morel art on the Wildwood board', async ({ page }) => {
@@ -44,5 +44,5 @@ test('Wildwood boss fight shows Mother Morel art on the Wildwood board', async (
   }), 'Mother Morel name is whole').toBe(true);
   expect(await bgOf(page)).toContain('forest-tiers-wildwood');
   await page.evaluate(() => document.fonts.ready);
-  if (shots) await page.screenshot({ path: 'docs/screenshots/wildwood-art/boss-1280x720.png' });
+  if (shots) await page.screenshot({ path: 'test-results/screenshots/wildwood-art/boss-1280x720.png' });
 });

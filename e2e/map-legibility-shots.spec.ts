@@ -30,7 +30,7 @@ for (const [w, h] of sizes) {
       if (await cont.count()) await cont.click();
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('.map-screen')).toBeVisible();
-      if (shots) await page.screenshot({ path: `docs/screenshots/map-legibility/wildwood-${name}-${w}x${h}.png` });
+      if (shots) await page.screenshot({ path: `test-results/screenshots/map-legibility/wildwood-${name}-${w}x${h}.png` });
     });
   }
 }
@@ -46,5 +46,5 @@ test('Hedge map', async ({ page }) => {
   if (await cont.count()) await cont.click();
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('.map-screen')).toBeVisible();
-  if (shots) await page.screenshot({ path: 'docs/screenshots/map-legibility/hedge-1280x720.png' });
+  if (shots) await page.screenshot({ path: 'test-results/screenshots/map-legibility/hedge-1280x720.png' });
 });

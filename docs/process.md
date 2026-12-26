@@ -22,7 +22,7 @@ Update README.md wherever a change affects what players or developers notice, in
 1. **Developer** (Codex) builds the change, runs the checks below and opens the PR against `develop`.
 2. **QA** (a separate Codex helper) checks out the PR head, runs the tests and tries to break the change, using mutants or fault injection where that matters. The first QA review is complete: it lists every blocking finding at once.
 3. **Judge** (Codex) decides whether the PR is ready.
-4. **Design review** with screenshots, for any UI or art change.
+4. **Design review** for any UI or art change; attach review screenshots to the pull request.
 
 A PR merges into `develop` only when CI is green and every approval was given on the exact head commit.
 
@@ -53,9 +53,9 @@ The rendered fit check requires Chromium: install it with `npx playwright instal
 
 Before any build goes to the owner for a playtest, run a readiness check:
 
-1. **Scripted full run:** play one whole run, from the title to victory or defeat, with Playwright, saving screenshots at desktop sizes from a small laptop (1280x720) to a large monitor (2560x1440). v1 is desktop only, so there are no phone sizes.
+1. **Scripted full run:** play one whole run, from the title to victory or defeat, with Playwright, capturing screenshots at desktop sizes from a small laptop (1280x600) to a large monitor (2956x1644). v1 is desktop only, so there are no phone sizes.
 2. **First-time player:** a helper with no prior knowledge (no README, code or docs) plays through the UI only and writes down every point of confusion.
-3. **Design review:** a review of the full-run screenshots.
+3. **Design review:** review the full-run screenshots and attach them to the pull request.
 
 Fix what they find first. Then send the owner ONE stable file or address, with about 5 lines on what to try. Don't send piecemeal builds that aren't yet understandable or playable.
 

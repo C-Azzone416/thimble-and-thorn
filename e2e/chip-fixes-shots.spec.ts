@@ -6,7 +6,7 @@ import { busyTurnRun } from '../src/ui/__tests__/busyTurn';
 // at 1280x720. Run with CHIP_SHOTS=before on develop's UI files and CHIP_SHOTS=after on this branch.
 const mode = process.env.CHIP_SHOTS;
 const key = 'thimble-and-thorn/run';
-const dir = 'docs/screenshots/chip-fixes';
+const dir = 'test-results/screenshots/chip-fixes';
 const events = endTurn(busyTurnRun().fight!).lastTurnEvents!;
 const index = (pred: (e: (typeof events)[number]) => boolean) => events.findIndex(pred);
 

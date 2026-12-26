@@ -7,8 +7,8 @@ import type { Layer } from '../src/game/types';
 // Played mini cards on a full board: keyword row, info icon, and attack/HP outside the drawn portrait.
 const key = 'thimble-and-thorn/run';
 const sizes = [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]] as const;
-const shots = 'docs/screenshots/card-layout';
-const baseline = `${shots}/board-grid-develop.json`;
+const shots = 'test-results/screenshots/card-layout';
+const baseline = 'e2e/fixtures/board-grid-develop.json';
 
 function fullBoard(): RunState {
   const run = newRun(21);

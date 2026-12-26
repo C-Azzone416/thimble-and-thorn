@@ -45,7 +45,7 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
       return boxes.some((a, i) => boxes.slice(i + 1).some(b => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top));
     });
     expect(overlaps, 'Morel labels and stats do not overlap').toBe(false);
-    if (shots) await page.screenshot({ path: `docs/screenshots/wildwood-rules/board-${width}x${height}.png` });
+    if (shots) await page.screenshot({ path: `test-results/screenshots/wildwood-rules/board-${width}x${height}.png` });
 
     for (const [name, trait] of [['Shieldback', 'braced'], ['Puffcap', 'spores'], ['Mother Morel', 'regrow']]) {
       await page.getByRole('button', { name: `Inspect ${name}` }).click();
