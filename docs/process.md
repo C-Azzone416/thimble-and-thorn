@@ -48,6 +48,8 @@ npm audit --audit-level=high
 
 Never skip or bypass a check. If one fails, find out why.
 
+The required `check` job accepts only a successful unit job and successful browser shards. Typecheck, build and audit run inside the unit job. Before uploading a failed browser report, CI checks both its files and its decoded embedded ZIP data; malformed or unreadable reports fail the shard and are not uploaded.
+
 The rendered fit check requires Chromium: install it with `npx playwright install chromium` before the pre-push check. CI installs Chromium and its system dependencies.
 
 ## Before asking the owner to playtest
