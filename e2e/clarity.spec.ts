@@ -22,12 +22,10 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   const log = page.locator('.log ol');
   expect(await log.locator('li').allTextContents()).not.toContain('');
   await log.evaluate(el => { el.scrollTop = 40; });
-  await page.waitForTimeout(300);
-  const aligned = await log.evaluate(el => {
+  await expect.poll(async () => log.evaluate(el => {
     const bounds = el.getBoundingClientRect();
     return [...el.children].every(child => { const r = child.getBoundingClientRect(); return r.bottom <= bounds.top + 1 || r.top >= bounds.bottom - 1 || (r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1); });
-  });
-  expect(aligned).toBe(true);
+  })).toBe(true);
   await page.getByRole('button', { name: 'End turn' }).click();
   await expect(page.getByRole('button', { name: 'Fast-forward', exact: true })).toBeVisible();
 });
@@ -65,12 +63,11 @@ test('log shows whole wrapped entries with their numbers', async ({ page }) => {
   await page.reload(); await page.getByRole('button', { name: 'Continue run' }).click();
   const log = page.locator('.log ol');
   for (const offset of [0, 25, 60, 110, 200, 10000]) {
-    await log.evaluate((el, n) => { el.scrollTop = n; }, offset); await page.waitForTimeout(250);
-    const clipped = await log.evaluate(el => {
+    await log.evaluate((el, n) => { el.scrollTop = n; }, offset);
+    await expect.poll(async () => log.evaluate(el => {
       const bounds = el.getBoundingClientRect();
       return [...el.children].some(child => { const r = child.getBoundingClientRect(); return getComputedStyle(child).visibility !== 'hidden' && r.bottom > bounds.top + 1 && r.top < bounds.bottom - 1 && (r.top < bounds.top - 1 || r.bottom > bounds.bottom + 1); });
-    });
-    expect(clipped).toBe(false);
+    })).toBe(false);
   }
 });
 
@@ -78,15 +75,22 @@ test('title sample keyword shows its help on hover', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   const keyword = page.locator('.title-fan .card').filter({ hasText: 'Tansy' }).locator('.card-keyword').filter({ hasText: 'Scurry' });
-  // Layout can still shift after load (web fonts, overlapping fan cards), so re-measure and hover until the tooltip shows (#44).
-  await expect(async () => {
-    const point = await keyword.evaluate(el => {
-      const range = document.createRange(); range.selectNodeContents(el.firstChild!);
-      const rect = range.getBoundingClientRect(); return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    });
-    await page.mouse.move(0, 0);
-    await page.mouse.move(point.x, point.y);
-    await expect(keyword.getByRole('tooltip')).toBeVisible({ timeout: 500 });
-    await expect(keyword.getByRole('tooltip')).toHaveText('Once per turn, may move to a neighbouring row.', { timeout: 500 });
-  }).toPass({ timeout: 10_000 });
+  // Fonts affect the overlapping fan. Hover an exposed part to raise Tansy first.
+  await page.evaluate(() => document.fonts.ready);
+  const tansy = page.locator('.title-fan .card').filter({ hasText: 'Tansy' });
+  const tooltip = keyword.getByRole('tooltip');
+  await tansy.getByText('Tansy', { exact: true }).hover({ timeout: 5000 });
+  const point = await keyword.evaluate(element => {
+    const rect = element.getClientRects()[0];
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(point.x, point.y);
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+  await keyword.focus();
+  await expect(keyword).toBeFocused();
+  await expect(tooltip).toBeVisible();
+  await expect(tooltip).toHaveText('Once per turn, may move to a neighbouring row.');
 });

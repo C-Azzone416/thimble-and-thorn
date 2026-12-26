@@ -38,6 +38,8 @@ interface Props {
   boardBackground?: string;
   areaName?: string;
   carriedOver?: boolean;
+  /** No fight won yet this run: name the rows that hold enemies. */
+  firstFight?: boolean;
   onAction: (action: FightAction) => void;
   locked: boolean;
   event?: TurnEvent;
@@ -79,7 +81,7 @@ const GEAR_FULL = 'That creature already carries gear.';
 
 const backgrounds = import.meta.glob<string>('../art/forest-tiers*.svg', { eager: true, query: '?url', import: 'default' });
 
-export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary }: Props) {
+export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary, firstFight }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -202,6 +204,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         ? [selection.to]
         : [];
   const homeLayer = placingDef?.layer ?? null;
+  const enemyRows = LAYERS.filter(layer => fight.foes.some(f => f.layer === layer)).map(layer => LAYER_NAMES[layer].toLowerCase());
+  // Shown only while choosing where to play: other details keep the whole info line.
+  const showRowHint = live && (!selection || handTarget === 'slot');
 
   const allyTargets = !live ? [] : selection?.kind === 'burdock' ? fight.allies.map(a => a.uid)
     : selection?.kind === 'hand' && handTarget === 'ally' ? fight.allies.filter(a => !cannotPlayReason(fight, selection.index, { allyUid: a.uid })).map(a => a.uid) : [];
@@ -401,6 +406,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
 
       <div className="info-line" aria-live="polite">
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
+        {/* Stays mounted so the live region does not announce it again every turn. */}
+        {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`}>Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}
         {message ??
           (selectedAlly ? (
@@ -467,7 +474,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           : <button ref={endTurn} type="button" className="btn primary end-turn" disabled={!live} onClick={() => act({ type: 'endTurn' })}>
             End turn
           </button>}
-        <button type="button" className="btn help-button" aria-label="Help" title="Help" onClick={() => { setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
+        <button type="button" className="btn help-button" aria-label="Help" aria-haspopup="dialog" title="Help" onClick={event => { event.currentTarget.focus(); setInspect(null); setHelpOpen(true); onHelpChange?.(true); }}>?</button>
         </div>
       </div>
       {inspect && <CardInspect inspect={inspect} fight={fight} close={() => setInspect(null)} />}

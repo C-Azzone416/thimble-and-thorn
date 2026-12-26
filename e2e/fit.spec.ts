@@ -550,7 +550,7 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
     const dialog = page.getByRole('dialog', { name: 'Help' });
     await expect(dialog).toBeVisible();
     if (width === 1280 && height === 600) {
-      const panelBounds = (await dialog.boundingBox())!;
+      const panelBounds = (await dialog.locator('.help-panel').boundingBox())!;
       const fixedItems = [dialog.getByRole('button', { name: 'Close' }), dialog.getByLabel('Turn hint')];
       for (const item of fixedItems) {
         const rect = (await item.boundingBox())!;
@@ -570,7 +570,7 @@ for (const [width, height] of [[1280, 600], [1440, 900], [1920, 1080], [2956, 16
       await dialog.locator('.help-scroll').evaluate(el => { el.scrollTop = 0; });
       if (process.env.HELP_SCREENSHOT) await page.screenshot({ path: process.env.HELP_SCREENSHOT });
     }
-    const box = (await dialog.boundingBox())!;
+    const box = (await dialog.locator('.help-panel').boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);

@@ -24,6 +24,8 @@ export default defineConfig({
   // Lets CI shard by test instead of by file, so shards take similar time. With one worker,
   // tests still run one at a time; they must not depend on each other.
   fullyParallel: true,
+  // Keep provenance without copying source diffs (including guard-test literals) into reports.
+  captureGitInfo: { commit: true, diff: false },
   // One worker: local machines share a one-heavy-job-at-a-time lock, and CI runners are small.
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],

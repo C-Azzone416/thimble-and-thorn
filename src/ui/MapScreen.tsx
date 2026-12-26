@@ -140,7 +140,10 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
-      <div className="map-frame" ref={mapFrame}>
+      <div className="map-frame" ref={mapFrame}
+        tabIndex={readOnly && (edges.left || edges.right) ? 0 : undefined}
+        role={readOnly && (edges.left || edges.right) ? 'region' : undefined}
+        aria-label={readOnly && (edges.left || edges.right) ? `Scrollable map of ${area.name}` : undefined}>
         <svg viewBox={`0 0 ${W} ${H}`} className="map-svg" role="group" aria-label={`Map of ${area.name}`}>
           <defs>
             <clipPath id="map-clip"><rect x="0" y="0" width={W} height={H} rx="18" /></clipPath>
