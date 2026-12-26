@@ -17,6 +17,19 @@ function barn(health = 24, blocker = 'tansy') {
   return play(fight, blocker, { layer: 'floor', slot: 0 });
 }
 
+function morelTurn(count: number, stalk = false) {
+  let fight = startFight({
+    seed: 1, encounterId: 'morelsRing', time: 'day', burdockHealth: 24, burdockMax: 24,
+    deck: ['tansy', 'fennick'].map(defId => ({ uid: defId, defId, upgraded: false })),
+  });
+  fight.foes = fight.foes.filter(foe => foe.defId === 'motherMorel' || (stalk && foe.defId === 'stalk'));
+  fight.turn = 3;
+  fight.enemyTurns = 2;
+  if (count >= 1) fight = play(fight, 'tansy', { layer: 'floor' });
+  if (count >= 2) fight = play(fight, 'fennick', { layer: 'roots' });
+  return fight;
+}
+
 describe('End turn forecast', () => {
   it('seed 4 excludes a Bindweed that Sloe will drive off before it attacks', () => {
     const run = chooseNode(newRun(4), 'c0r0');
@@ -54,9 +67,24 @@ describe('End turn forecast', () => {
     const { damage, intents } = forecastTurn(fight);
     expect(intents.get(fight.foes[0].uid)?.text).toBe('Guard: Tansy · 0');
     expect(intents.get(fight.foes[1].uid)?.text).toBe('Strikes Tansy · 3');
+    expect(intents.get(fight.foes[1].uid)?.targetsBurdock).toBe(false);
     expect(damage).toBe(3);
     expect(fight.allies[0].guard).toBe(1);
     expect(endTurn(fight).allies[0]).toMatchObject({ guard: 0, health: 2 });
+  });
+
+  it('distinguishes a snared enemy from one whose turn never comes', () => {
+    const fight = barn(1);
+    fight.foes[0].snared = true;
+    const [snared, attacker, late] = fight.foes;
+    const { intents } = forecastTurn(fight);
+    expect(intents.get(snared.uid)).toEqual({ text: 'Snared', detail: 'Snared', targetsBurdock: false });
+    expect(intents.get(attacker.uid)?.text).toBe('Strikes Tansy · 3');
+    expect(intents.get(late.uid)?.text).toBe('Strikes Burdock · 3');
+    fight.foes[0].snared = false;
+    expect(forecastTurn(fight).intents.get(late.uid)).toEqual({
+      text: 'Fight ends first', detail: 'Fight ends first', targetsBurdock: false,
+    });
   });
 
   it('names the newly emerged blocker even when absent from the original row', () => {
@@ -68,15 +96,7 @@ describe('End turn forecast', () => {
   });
 
   it.each([0, 1, 2])('keeps Morel’s regrowth alongside %i spore targets', count => {
-    let fight = startFight({
-      seed: 1, encounterId: 'morelsRing', time: 'day', burdockHealth: 24, burdockMax: 24,
-      deck: ['tansy', 'fennick'].map(defId => ({ uid: defId, defId, upgraded: false })),
-    });
-    fight.foes = fight.foes.filter(foe => foe.defId === 'motherMorel');
-    fight.turn = 3;
-    fight.enemyTurns = 2;
-    if (count >= 1) fight = play(fight, 'tansy', { layer: 'floor' });
-    if (count >= 2) fight = play(fight, 'fennick', { layer: 'roots' });
+    const fight = morelTurn(count);
     const intent = forecastTurn(fight).intents.get(fight.foes[0].uid)!;
     expect(intent.text).toBe(count ? `Regrows · Spores ×${count}` : 'Regrows');
     expect(intent.detail).toContain('Mother Morel grows a Stalk.');
@@ -94,6 +114,16 @@ describe('End turn forecast', () => {
     expect(forecastTurn(fight).intents.get(morel.uid)?.text).toBe('Never strikes · Regrows in 2');
     fight.enemyTurns = 2;
     expect(forecastTurn(fight).intents.get(morel.uid)?.text).toBe('Never strikes');
+  });
+
+  it('describes multiple spore hits when a living Stalk prevents regrowth', () => {
+    const fight = morelTurn(2, true);
+    const morel = fight.foes.find(foe => foe.defId === 'motherMorel')!;
+    expect(forecastTurn(fight).intents.get(morel.uid)).toEqual({
+      text: 'Spores ×2',
+      detail: "Mother Morel's spores hit Tansy for 1. Mother Morel's spores hit Fennick for 1.",
+      targetsBurdock: false,
+    });
   });
 
   it.each([[150, 4], [534, 4], [947, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
