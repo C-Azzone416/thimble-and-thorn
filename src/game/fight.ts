@@ -510,6 +510,18 @@ function alliesStrike(state: FightState) {
   }
 }
 
+/** A blow that reaches Burdock, and the fall if it was the last of his health. */
+function damageBurdock(state: FightState, foe: Foe, damage: number, kind: 'strike' | 'spores', text: string) {
+  state.burdock.health -= damage;
+  event(state, kind, foe.uid, 'burdock', text, -damage, damage);
+  if (state.burdock.health <= 0) {
+    const correction = -state.burdock.health;
+    state.burdock.health = 0;
+    state.status = 'lost';
+    event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
+  }
+}
+
 function foesStrike(state: FightState) {
   for (const layer of LAYERS) {
     for (const foe of foesIn(state, layer)) {
@@ -524,14 +536,7 @@ function foesStrike(state: FightState) {
       if (def.neverStrikes) continue;
       const ally = frontAlly(state, foe.layer);
       if (!ally) {
-        state.burdock.health -= foe.attack;
-        event(state, 'strike', foe.uid, 'burdock', `${def.name} reaches Burdock for ${foe.attack}.`, -foe.attack, foe.attack);
-        if (state.burdock.health <= 0) {
-          const correction = -state.burdock.health;
-          state.burdock.health = 0;
-          state.status = 'lost';
-          event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
-        }
+        damageBurdock(state, foe, foe.attack, 'strike', `${def.name} reaches Burdock for ${foe.attack}.`);
         continue;
       }
       const name = effectiveDef(ally.card).name;
@@ -572,14 +577,7 @@ function releaseSpores(state: FightState, foe: Foe, layer: Layer, hitBurdock: bo
   const ally = frontAlly(state, layer);
   if (!ally && !hitBurdock) return;
   if (!ally) {
-    state.burdock.health -= 1;
-    event(state, 'spores', foe.uid, 'burdock', `${enemyDef(foe.defId).name}'s spores reach Burdock for 1.`, -1, 1);
-    if (state.burdock.health <= 0) {
-      const correction = -state.burdock.health;
-      state.burdock.health = 0;
-      state.status = 'lost';
-      event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
-    }
+    damageBurdock(state, foe, 1, 'spores', `${enemyDef(foe.defId).name}'s spores reach Burdock for 1.`);
   } else if (ally.guard > 0) {
     ally.guard--;
     event(state, 'guard', foe.uid, ally.uid, `${effectiveDef(ally.card).name}'s guard turns aside the spores.`);
