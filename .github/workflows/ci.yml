@@ -65,6 +65,9 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Temporary failing-shard gate probe
+        if: matrix.shard == 2
+        run: exit 1
       - name: Reject private output and inspect report before upload
         id: report-guard
         if: always()
