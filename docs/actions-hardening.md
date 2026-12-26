@@ -41,6 +41,7 @@ Untested deletion examples for the owner: `gh api -X DELETE "$R/actions/artifact
 - `main`: PR required, `check` required with strict updates, admins included, force-pushes and deletions disabled, conversations must be resolved, stale approvals are dismissed, zero required approvals. With one account, the owner records an exact-head approval in a PR comment and uses the merge guard; this is a process, not an API-enforced approval.
 - `develop`: `check` required without strict updates, admins included, force-pushes and deletions disabled; the API reports no PR review requirement, and conversation resolution is not required.
 - `check` remains the single required CI gate. It runs after `unit` and every browser shard and accepts only successful results; failed, cancelled or skipped dependencies cannot pass it. Each shard checks report files and their decoded embedded ZIP before any failed-run artifact upload. An unreadable or rejected report fails the shard and blocks its upload.
+- Browser reports retain commit metadata but omit source diffs (`captureGitInfo: { commit: true, diff: false }`). Source diffs are already on the PR and can contain legitimate guard-test literals; omitting them avoids copying those literals into artifacts without allowing them through the scan.
 - Read/verify: `gh api "$R/branches/main/protection"` and `gh api "$R/branches/develop/protection"`.
 
 ## Security features
