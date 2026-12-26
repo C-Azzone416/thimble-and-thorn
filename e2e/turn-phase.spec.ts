@@ -37,11 +37,13 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
     if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
-    // The second click hit the disabled End turn: playback is still active after 150 ms of frames.
-    await expect.poll(async () => page.evaluate(() => {
-      const frames = (window as unknown as { __frames: { playing: boolean; at: number }[] }).__frames.filter(frame => frame.playing);
-      return frames.length > 1 ? frames[frames.length - 1].at - frames[0].at : 0;
-    })).toBeGreaterThanOrEqual(150);
+    // The second click hit the disabled End turn: playback remains active for another 150 ms.
+    const checkpoint = await page.evaluate(() => performance.now());
+    await expect.poll(async () => page.evaluate((start) => {
+      const frames = (window as unknown as { __frames: { playing: boolean; at: number }[] }).__frames;
+      const latest = frames[frames.length - 1];
+      return latest?.playing ? latest.at - start : 0;
+    }, checkpoint)).toBeGreaterThanOrEqual(150);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/, { timeout: 30_000 });
     const frames = await page.evaluate(() => (window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] }).__frames);
