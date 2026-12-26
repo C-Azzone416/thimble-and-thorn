@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allyAttack, cannotPlayReason, endTurn, foeIntents, isHome, moveAlly, playCard, startFight, useBurdock } from '../fight';
+import { KEYWORD_HELP } from '../keywords';
 import type { CardInstance, FightState } from '../types';
 
 let n = 0;
@@ -346,6 +347,18 @@ describe('Burrow', () => {
     expect(cannotPlayReason(empty, 0, { allyUid: host.uid, layer: 'roots' })).toMatch(/row/);
     expect(cannotPlayReason(s, 0, { allyUid: host.burrowed!.uid })).toBeTruthy();
     expect(cannotPlayReason(s, 2, { allyUid: host.burrowed!.uid })).toBeTruthy();
+  });
+
+  it('can go under an ally in any row and still deals its on-play damage, as the glossary and card say', () => {
+    let s = { ...fightWithHand(['tansy', 'delve']), acorns: 20 };
+    s = playCard(s, 0);
+    const host = s.allies[0];
+    expect(host.layer).toBe('canopy');
+    const before = s.foes.map(f => [f.layer, f.health]);
+    s = playCard(s, 0, { allyUid: host.uid });
+    expect(s.allies[0].burrowed?.card.defId).toBe('delve');
+    expect(s.foes.map(f => [f.layer, f.health])).toEqual(before.map(([layer, health]) => [layer, layer === 'floor' ? Number(health) - 1 : health]));
+    expect(KEYWORD_HELP.burrow).toContain('under an ally in any row');
   });
 
   it('does not strike, get hit, count for Den, or receive a row heal', () => {
