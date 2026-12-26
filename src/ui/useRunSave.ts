@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadRun, type RunState } from '../game/run';
 
 interface Checkpoint {
@@ -28,9 +28,9 @@ function readNotice({ raw, run }: Checkpoint) {
 
 // Invariant: only the tab still owning the observed revision may advance or clear it.
 // The caller holds the slot lock across both the comparison and the mutation.
-export function commitCheckpoint(key: string, previous: Checkpoint, run: RunState): Checkpoint | null {
+export function commitCheckpoint(key: string, previous: Checkpoint, run: RunState | null): Checkpoint | null {
   if (localStorage.getItem(key) !== previous.raw) return null;
-  if (run.screen.type === 'victory' || run.screen.type === 'defeat') {
+  if (!run || run.screen.type === 'victory' || run.screen.type === 'defeat') {
     localStorage.removeItem(key);
     return { raw: null, run: null };
   }
@@ -45,9 +45,33 @@ function openSession(point: Checkpoint) {
   return { point, stale: false, pending: null as RunState | null };
 }
 
-export function useRunSave(key: string, debug: boolean, debugStart: () => RunState | null) {
-  const [initial] = useState(() => readCheckpoint(key));
-  const session = useRef(openSession(initial));
+// The boundary and game share one slot for this root, even if the game unmounts.
+export function openSaveSlot() {
+  const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
+  const debug = new URLSearchParams(search).get('start') === 'wildwood';
+  const key = debug ? 'thimble-and-thorn/debug-wildwood' : 'thimble-and-thorn/run';
+  const session = { current: openSession(readCheckpoint(key)) };
+
+  async function clearOwnedSave() {
+    const owner = session.current;
+    if (owner.stale) return;
+    try {
+      // Queue behind earlier saves. Compare the last successful write inside the lock.
+      await window.navigator.locks.request(key, () => {
+        if (owner !== session.current || owner.stale || typeof owner.point.raw !== 'string') return;
+        commitCheckpoint(key, owner.point, null);
+      });
+    } finally {
+      owner.stale = true;
+    }
+  }
+  return { key, search, debug, session, clearOwnedSave };
+}
+
+export type SaveSlot = ReturnType<typeof openSaveSlot>;
+
+export function useRunSave({ key, debug, session }: SaveSlot, debugStart: () => RunState | null) {
+  const [initial] = useState(() => session.current.point);
   const [notice, setNotice] = useState(() => readNotice(initial));
   const [run, setRun] = useState<RunState | null>(() => debug ? initial.run ?? (initial.raw != null ? null : debugStart()) : null);
   const [paused, setPaused] = useState<RunState | null>(null);
@@ -95,7 +119,7 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
       // If mutual exclusion isn't available, keep playing in memory.
       void window.navigator.locks.request(key, commit).catch(failed);
     } catch { failed(); }
-  }, [key, run]);
+  }, [key, run, session]);
 
   useEffect(() => {
     if (run || notice !== conflict) return;
@@ -104,7 +128,7 @@ export function useRunSave(key: string, debug: boolean, debugStart: () => RunSta
     setPaused(null);
     setSaved(latest.run);
     setNotice(readNotice(latest) ?? (latest.run ? 'Continue to load the latest saved run.' : 'The saved run has ended in another tab.'));
-  }, [key, run, notice]);
+  }, [key, run, notice, session]);
 
   const resume = () => {
     const latest = readCheckpoint(key);
