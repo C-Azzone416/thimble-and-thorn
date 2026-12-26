@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, inflateRawSync } from 'node:zlib';
 import { publicMarkers } from './feedback-sdk.mjs';
+import { reportTextScanner } from './report-text.mjs';
 
 const MAX_ENCODED = 64 * 1024 * 1024;
 const MAX_HTML = MAX_ENCODED + 8 * 1024 * 1024; // Payload plus reporter UI headroom.
@@ -68,26 +69,19 @@ function checkScreenshot(data) {
   invalid();
 }
 
-function scanPayload(name, data) {
+function scanPayload(name, data, inspect) {
   if (/\.png$/i.test(name)) {
     scan(data.toString('utf8'));
     checkScreenshot(data);
     return;
   }
   if (!/\.(json|md|txt)$/i.test(name)) invalid();
-  const text = utf8.decode(data);
-  scan(text);
-  if (text.includes('\0') || text.startsWith('PK\x03\x04')) invalid();
-  if (/\.json$/i.test(name)) {
-    const parsed = JSON.parse(text);
-    scan(JSON.stringify(parsed)); // Also inspect escaped Unicode and slashes.
-    return parsed;
-  }
+  return inspect(utf8.decode(data), /\.json$/i.test(name));
 }
 
 // Playwright embeds a flat ZIP of JSON files in its HTML template. Inspect in
 // memory, never extract paths. Unknown ZIP features fail closed, not unscanned.
-function scanArchive(zip) {
+function scanArchive(zip, inspect) {
   const bytes = (at, size) => {
     if (at < 0 || size < 0 || at + size > zip.length) invalid();
     return zip.subarray(at, at + size);
@@ -129,7 +123,7 @@ function scanArchive(zip) {
     if (result.buffer.length !== size || result.engine.bytesWritten !== packed || crc32(result.buffer) !== crc) invalid();
     expanded += size;
     local = dataAt + packed;
-    const parsed = scanPayload(name, result.buffer);
+    const parsed = scanPayload(name, result.buffer, inspect);
     if (name === 'report.json') {
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) invalid();
       hasReport = true;
@@ -138,7 +132,7 @@ function scanArchive(zip) {
   if (cursor !== end || local !== central || !hasReport) invalid();
 }
 
-function scanEmbeddedReport(html) {
+function scanEmbeddedReport(html, inspect) {
   const opening = '<template id="playwrightReportBase64">';
   const start = html.indexOf(opening);
   if (start === -1 || html.indexOf(opening, start + opening.length) !== -1) invalid();
@@ -148,7 +142,7 @@ function scanEmbeddedReport(html) {
   if (!match || match[1].length > MAX_ENCODED || match[1].length % 4) invalid();
   const zip = Buffer.from(match[1], 'base64');
   if (zip.toString('base64') !== match[1]) invalid();
-  scanArchive(zip);
+  scanArchive(zip, inspect);
 }
 
 export function checkFeedbackReport(cwd = process.cwd()) {
@@ -165,8 +159,9 @@ export function checkFeedbackReport(cwd = process.cwd()) {
     if (!lstatSync(index).isFile()) invalid();
     const html = utf8.decode(readFileSync(index));
     scan(html);
-    scanEmbeddedReport(html);
-    for (const path of files) scanPayload(path, readFileSync(path));
+    const inspect = reportTextScanner(scan, invalid);
+    scanEmbeddedReport(html, inspect);
+    for (const path of files) scanPayload(path, readFileSync(path), inspect);
   } catch (error) {
     if (error instanceof MarkerError) throw error;
     invalid(); // Do not expose file names, parser excerpts or attachment contents in CI.
