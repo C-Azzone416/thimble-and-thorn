@@ -105,6 +105,16 @@ export function allyKeywords(ally: Ally): Keyword[] {
   return [...new Set([...own, ...fromGear])];
 }
 
+/** Remove gear bonuses from a cloned ally. The snatch event carries the change in current health. */
+export function removeGear(ally: Ally) {
+  if (!ally.gear) return;
+  const def = effectiveDef(ally.gear);
+  ally.gear = null;
+  ally.maxHealth -= def.gear?.health ?? 0;
+  ally.guard = 0;
+  return def;
+}
+
 export function allyAttack(state: FightState, ally: Ally): number {
   const def = effectiveDef(ally.card);
   let attack = ally.baseAttack + ally.bonusAttack;
@@ -555,13 +565,10 @@ function foesStrike(state: FightState) {
       if (ally.health <= 0) {
         knockOut(state, ally);
       } else if (def.traits.includes('snatch') && ally.gear) {
-        const gearDef = effectiveDef(ally.gear);
         state.discard.push(ally.gear);
-        ally.gear = null;
+        const gearDef = removeGear(ally)!;
         const previousHealth = ally.health;
-        ally.maxHealth -= gearDef.gear?.health ?? 0;
         ally.health = Math.max(1, Math.min(ally.health, ally.maxHealth));
-        ally.guard = 0;
         event(state, 'snatch', foe.uid, ally.uid, `${def.name} snatches the ${gearDef.name}.`, ally.health - previousHealth);
         for (const hoarder of state.foes.filter((f) => enemyDef(f.defId).traits.includes('hoard'))) {
           hoarder.attack += 1;

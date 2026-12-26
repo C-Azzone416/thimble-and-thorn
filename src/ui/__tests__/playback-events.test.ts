@@ -32,8 +32,8 @@ it('applies guard, gear loss, hoarding and growth on their own frames', () => {
   expect(hob(guard.prior).guard).toBe(1);
   expect(hob(guard.current)).toMatchObject({ guard: 0, health: 7, gear: { defId: 'thimbleHelm' } });
   const snatch = at('snatch', 'ally-hob');
-  expect(hob(snatch.prior).gear?.defId).toBe('thimbleHelm');
-  expect(hob(snatch.current)).toMatchObject({ gear: null, health: 4 });
+  expect(hob(snatch.prior)).toMatchObject({ gear: { defId: 'thimbleHelm' }, maxHealth: 7, guard: 0 });
+  expect(hob(snatch.current)).toMatchObject({ gear: null, health: 4, maxHealth: 4, guard: 0 });
   const hoard = at('hoard', 'foe-glint');
   expect([glint(hoard.prior).attack, glint(hoard.current).attack]).toEqual([3, 4]);
   const growth = at('growth', 'foe-bindweed');
@@ -46,6 +46,20 @@ it('applies guard, gear loss, hoarding and growth on their own frames', () => {
   expect(last.foes).toEqual(after.foes);
   expect(last.burdock.health).toBe(after.burdock.health);
   expect(hob(before)).toMatchObject({ health: 7, guard: 1, gear: { defId: 'thimbleHelm' } });
+});
+
+it('losing an upgraded helmet reduces the cap without healing a wounded ally', () => {
+  const before = busyTurnRun().fight!;
+  const hob = before.allies.find(a => a.uid === 'ally-hob')!;
+  hob.gear!.upgraded = true;
+  hob.maxHealth = 8;
+  hob.health = 3;
+  const snatch = timeline(before).at('snatch', hob.uid);
+  expect(snatch.event.amount).toBe(0);
+  expect(snatch.current.allies.find(a => a.uid === hob.uid)).toMatchObject({
+    gear: null, health: 3, maxHealth: 4, guard: 0,
+  });
+  expect(hob).toMatchObject({ gear: { upgraded: true }, health: 3, maxHealth: 8, guard: 1 });
 });
 
 it('keeps departing tokens for their cue and removes only those tokens on the next step', () => {
