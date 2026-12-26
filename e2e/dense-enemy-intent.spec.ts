@@ -40,13 +40,29 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
         await expect(token).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(info).toContainText(expected.detail);
-        await info.focus();
-        await expect(info).toBeFocused();
+        await expect(info.locator('.foe-intent-detail')).toHaveText(`Next: ${expected.detail}${/[.!?]$/.test(expected.detail) ? '' : '.'}`);
         const detailOnFocusOrSelect = (await info.textContent())?.includes(expected.detail) ?? false;
-        const selectedInfo = await info.evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
+        const selectedInfo = await info.evaluate(el => {
+          const hint = el.querySelector('.foe-hint');
+          const range = document.createRange();
+          if (hint) range.selectNodeContents(hint);
+          const hintRect = hint ? range.getBoundingClientRect() : null;
+          const box = el.getBoundingClientRect();
+          return { scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY, hintVisible: hintRect ? hintRect.top >= box.top && hintRect.bottom <= box.bottom : null };
+        });
         if (selectedInfo.scrollHeight > selectedInfo.clientHeight) {
+          await expect(info).toHaveAttribute('tabindex', '0');
+          await expect(info).toHaveAttribute('role', 'region');
+          await expect(info).toHaveAttribute('aria-label', 'Selected enemy details');
+          for (let i = 0; i < 120 && !(await info.evaluate(el => document.activeElement === el)); i++) {
+            await page.keyboard.press('Tab');
+          }
+          await expect(info).toBeFocused();
           await page.keyboard.press('End');
           await expect.poll(() => info.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+        } else {
+          await expect(info).not.toHaveAttribute('tabindex', '0');
+          await expect(info).not.toHaveAttribute('role', 'region');
         }
         results.push({ foe: foe.defId, uid: foe.uid, ...geometry, expectedDetail: expected.detail, detailOnFocusOrSelect, selectedInfo });
       }
