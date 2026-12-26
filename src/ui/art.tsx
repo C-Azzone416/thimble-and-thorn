@@ -1,18 +1,66 @@
+import ash from '../art/ash.svg';
+import buttonShield from '../art/buttonShield.svg';
+import woolCloak from '../art/woolCloak.svg';
+import latchHammer from '../art/latchHammer.svg';
+import bottlecapBuckler from '../art/bottlecapBuckler.svg';
+import hazelSling from '../art/hazelSling.svg';
+import thrownAcorn from '../art/thrownAcorn.svg';
+import forage from '../art/forage.svg';
+import rallyCall from '../art/rallyCall.svg';
+import brambleSnare from '../art/brambleSnare.svg';
+import hedgeMend from '../art/hedgeMend.svg';
+import gust from '../art/gust.svg';
+import bindweed from '../art/bindweed.svg';
+import bracken from '../art/bracken.svg';
 import burdock from '../art/burdock.svg';
+import clover from '../art/clover.svg';
+import delve from '../art/delve.svg';
 import dewfall from '../art/dewfall.svg';
+import fennick from '../art/fennick.svg';
+import glint from '../art/glint.svg';
+import hob from '../art/hob.svg';
+import hush from '../art/hush.svg';
+import pebble from '../art/pebble.svg';
 import pinLance from '../art/pinLance.svg';
 import sloe from '../art/sloe.svg';
+import sorrel from '../art/sorrel.svg';
 import tansy from '../art/tansy.svg';
 import thimbleHelm from '../art/thimbleHelm.svg';
+import thistledown from '../art/thistledown.svg';
+import wick from '../art/wick.svg';
+import moss from '../art/moss.svg';
+import fern from '../art/fern.svg';
+import quill from '../art/quill.svg';
+import rowan from '../art/rowan.svg';
+import windfall from '../art/windfall.svg';
+import weasel from '../art/weasel.svg';
+import shieldback from '../art/shieldback.svg';
+import puffcap from '../art/puffcap.svg';
+import stalk from '../art/stalk.svg';
+import motherMorel from '../art/motherMorel.svg';
 import type { CardDef, Layer } from '../game/types';
 
-// Painted placeholders exist for six cards. Everything else gets a quiet layered
-// placeholder so the frame still reads; real paintings replace these later.
+// Painted art is keyed by card id (or a card's `art` key). Everything else gets a
+// quiet layered placeholder so the frame still reads; real paintings replace these later.
 
-const ART: Record<string, string> = { burdock, dewfall, pinLance, sloe, tansy, thimbleHelm };
+const ART: Record<string, string> = {
+  ash, bracken, burdock, clover, delve, dewfall,
+  fennick, hob, hush, pebble, pinLance, sloe,
+  sorrel, tansy, thimbleHelm, thistledown, wick,
+  buttonShield, woolCloak, latchHammer, bottlecapBuckler, hazelSling,
+  thrownAcorn, forage, rallyCall, brambleSnare, hedgeMend, gust,
+  moss, fern, quill, rowan, windfall,
+};
+
+// Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
+const ENEMY_ART: Record<string, string> = { bindweed, glint, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {
   return key ? (ART[key] ?? null) : null;
+}
+
+export function enemyArtUrl(defId: string): string | null {
+  return ENEMY_ART[defId] ?? null;
 }
 
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
@@ -25,7 +73,7 @@ const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
 };
 
 export function CardArt({ def }: { def: CardDef }) {
-  const url = artUrl(def.art);
+  const url = artUrl(def.art ?? def.id);
   if (url) return <img src={url} alt="" draggable={false} />;
   const key = def.kind === 'creature' ? def.layer! : def.kind;
   const [top, mid, low] = SKIES[key];

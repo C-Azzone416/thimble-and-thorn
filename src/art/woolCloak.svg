@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 3: Wool Cloak (hung on a twig peg, yarn ball below). Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): yarn red #b5483a (hem stripe and yarn ball)
+  Species markings (this piece only): oat wool #b08a5c to #7d5a3a
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gWool" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b08a5c"/><stop offset="1" stop-color="#7d5a3a"/></linearGradient><linearGradient id="gTan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4a06c"/><stop offset="1" stop-color="#94704a"/></linearGradient><linearGradient id="gRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c4574a"/><stop offset="1" stop-color="#8e3a30"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#aab88a"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M0 0H26C20 40 28 90 22 150H0Z" fill="#738a55" opacity=".35"/><path d="M200 0H176C182 40 172 90 178 150H200Z" fill="#738a55" opacity=".35"/><path d="M0 134C40 126 90 132 130 128C160 126 185 130 200 126V150H0Z" fill="#738a55" opacity=".6"/><ellipse cx="100" cy="142" rx="54" ry="4" fill="#4e3b2a" opacity=".3"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M66 24L134 24" fill="none" stroke="#4e3b2a" stroke-width="7.8"/><path d="M66 24L134 24" fill="none" stroke="#c4a06c" stroke-width="5"/>
+<path d="M100 28C86 30 76 40 72 54C64 80 56 108 50 126C70 134 130 134 150 126C144 108 136 80 128 54C124 40 114 30 100 28Z" fill="url(#gWool)"/>
+<path d="M84 38C86 28 114 28 116 38C112 50 88 50 84 38Z" fill="url(#gTan)"/><ellipse cx="100" cy="42" rx="11" ry="6.5" fill="#4e3b2a" stroke="none"/>
+<path d="M90 56C88 82 84 104 80 124M110 56C112 82 116 104 120 124" fill="none" stroke="#4e3b2a" opacity=".35"/>
+<path d="M52 117C74 123 126 123 148 117L150 126C128 134 72 134 50 126Z" fill="url(#gRed)"/><path d="M51 121.5C74 128 126 128 149 121.5" fill="none" stroke="#f1e5c6" stroke-width="1"/>
+<path d="M92 56C96 60 104 60 108 56" fill="none" stroke-width="1.2"/><circle cx="100" cy="60" r="4.2" fill="url(#gSand)"/>
+<circle cx="164" cy="132" r="9" fill="url(#gRed)"/><path d="M157 130C162 126 168 128 171 133M156 134C162 131 169 133 171 136M160 125C164 124 168 126 170 128" fill="none" stroke="#f1e5c6" stroke-width="1"/><path d="M155 137C146 142 138 138 130 140" fill="none" stroke="#b5483a" stroke-width="2"/></g>
+</svg>

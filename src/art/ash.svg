@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 2: Ash the shrew. Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): ember orange #cf7a2e (scarf and sword grip)
+  Species markings (this piece only): slate fur #66615a to #3d3a36, pink nose #d99a94
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gClay" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#94704a"/><stop offset="1" stop-color="#4e3b2a"/></linearGradient><linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#b0a894"/></linearGradient><linearGradient id="gSlate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66615a"/><stop offset="1" stop-color="#3d3a36"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#c4a06c"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><path d="M0 0H24C20 50 26 100 22 150H0Z" fill="#94704a" opacity=".35"/><path d="M200 0H178C182 50 174 100 178 150H200Z" fill="#94704a" opacity=".35"/><path d="M0 134C40 124 90 130 130 126C160 124 185 128 200 124V150H0Z" fill="#94704a" opacity=".5"/><path d="M20 140C28 130 40 128 50 132C44 140 32 144 20 140Z" fill="#738a55" opacity=".7"/><path d="M150 144C160 134 176 132 186 138C178 146 162 148 150 144Z" fill="#738a55" opacity=".7"/><ellipse cx="100" cy="143" rx="28" ry="4" fill="#4e3b2a" opacity=".35"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M113 134C122 138 130 134 134 128L129 126C127 130 122 132 113 129Z" fill="url(#gSlate)"/>
+<path d="M88 138H98V145H87Z" fill="url(#gSlate)"/><path d="M102 138H112V145H102Z" fill="url(#gSlate)"/>
+<path d="M84 74C80 96 82 116 86 138H114C118 116 120 96 116 74C108 68 92 68 84 74Z" fill="url(#gSlate)"/><path d="M94 78C92 98 94 118 96 134H104C106 118 108 98 106 78Z" fill="url(#gStone)" stroke="none"/><path d="M84 114H116V120H84Z" fill="url(#gClay)"/>
+<path d="M85 78C77 86 74 96 74 106L81 108C82 100 85 94 91 88Z" fill="url(#gSlate)"/><circle cx="77.5" cy="109" r="4.2" fill="#d99a94"/>
+<path d="M115 78C121 84 126 90 128 98L122 102C120 96 117 92 111 88Z" fill="url(#gSlate)"/><circle cx="125" cy="101" r="4.2" fill="#d99a94"/>
+<path d="M123 100L126 36L129 100Z" fill="url(#gStone)"/><path d="M120 98H132V104H120Z" fill="#cf7a2e"/><ellipse cx="126" cy="106" rx="5" ry="2.4" fill="url(#gStone)"/>
+<path d="M91 56L109 56L111 76L89 76Z" fill="url(#gSlate)"/><path d="M88 70C94 78 106 78 112 70L112 78C106 84 94 84 88 78Z" fill="#cf7a2e"/>
+<circle cx="116" cy="38" r="4.2" fill="url(#gSlate)"/><circle cx="108" cy="33" r="3.6" fill="url(#gSlate)"/><path d="M96 32C112 30 119 40 118 50C117 58 108 62 98 62C90 62 78 62 62 64C74 54 82 42 96 32Z" fill="url(#gSlate)"/><path d="M62 64C58 66 56 68 55 71L66 66Z" fill="#d99a94"/><circle cx="57" cy="67.5" r="2.6" fill="#d99a94"/><circle cx="92" cy="49" r="1.9" fill="#f1e5c6" stroke="none"/><circle cx="92.2" cy="49.2" r="1" fill="#3d3a36" stroke="none"/></g>
+</svg>

@@ -27,6 +27,7 @@ export type CardKind = 'creature' | 'gear' | 'trick';
 
 /** Keywords that live on creatures (printed or granted by gear). */
 export type Keyword =
+  | 'burrow'
   | 'den' // +1 attack for each other ally in its row
   | 'scurry' // once per turn, may move to a neighbouring row
   | 'prickly' // deals 1 damage back to whatever strikes it
@@ -38,12 +39,13 @@ export type TrickEffect =
   | { type: 'healAlly'; amount: number; dawnRow?: boolean }
   | { type: 'damageEnemy'; amount: number }
   | { type: 'damageRow'; amount: number; layer: Layer }
+  | { type: 'damageCrowdedRears'; amount: number }
   | { type: 'draw'; amount: number }
   | { type: 'rallyRow'; amount: number }
   | { type: 'snare' }
   | { type: 'mendBurdock'; amount: number };
 
-export type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] };
+export type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number };
 
 export interface CardDef {
   id: string;
@@ -57,6 +59,7 @@ export interface CardDef {
   /** start = only in the starting deck; common/uncommon = can be drafted. */
   rarity: 'start' | 'common' | 'uncommon';
   art?: string;
+  area?: 'wildwood';
   // creatures
   /** Home layer: the creature can stand in any layer, but gets +1 attack here. */
   layer?: Layer;
@@ -78,7 +81,7 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard';
+export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow';
 
 export interface EnemyDef {
   id: string;
@@ -89,14 +92,17 @@ export interface EnemyDef {
   traits: EnemyTrait[];
   text: string;
   boss?: boolean;
+  neverStrikes?: boolean;
 }
 
 export interface Encounter {
   id: string;
   name: string;
-  enemies: { defId: string; layer: Layer }[];
+  enemies: { defId: string; layer: Layer; slot?: 0 | 1 | 2 }[];
   hazelnuts: number;
   boss?: boolean;
+  rewardPool?: string[];
+  rewardLabel?: string;
 }
 
 export interface Ally {
@@ -110,6 +116,7 @@ export interface Ally {
   maxHealth: number;
   guard: number;
   gear: CardInstance | null;
+  burrowed?: { uid: string; card: CardInstance } | null;
   /** Fight-long bonus from tricks like Rally Call. */
   bonusAttack: number;
   movedThisTurn: boolean;
@@ -119,6 +126,8 @@ export interface Foe {
   uid: string;
   defId: string;
   layer: Layer;
+  /** Initial spot, when an encounter specifies positions. Older fights may omit it. */
+  slot?: number;
   attack: number;
   health: number;
   maxHealth: number;
@@ -126,6 +135,17 @@ export interface Foe {
 }
 
 export type FightStatus = 'player' | 'won' | 'lost';
+
+export interface TurnEvent {
+  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow';
+  source: string | null;
+  target: string | null;
+  /** Signed health change, including overkill and health lost when gear is removed. */
+  amount?: number;
+  /** Value displayed for the event, when one exists. */
+  shown?: number;
+  text: string;
+}
 
 export interface FightState {
   rng: number;
@@ -145,4 +165,5 @@ export interface FightState {
   nextUid: number;
   status: FightStatus;
   log: string[];
+  lastTurnEvents?: TurnEvent[];
 }

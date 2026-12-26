@@ -1,0 +1,223 @@
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, linkSync, realpathSync, renameSync, existsSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build } from 'vite';
+import { digest, feedbackSdkPlugin, PIN_ENV, pinnedSource, publicMarkers, readPin, scanPublicOutput, SDK_ENV, verifyDirectory } from '../feedback-sdk.mjs';
+import { checkFeedbackReport } from '../check-feedback-report.mjs';
+import { isolatedGitEnv } from '../git-environment.mjs';
+
+const directories = [];
+afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
+function fixture() {
+  const directory = mkdtempSync(join(realpathSync(tmpdir()), 'synthetic-feedback-')); directories.push(directory);
+  const root = join(directory, 'package'), app = join(directory, 'app'); mkdirSync(root); mkdirSync(app);
+  // Deliberately synthetic, not a copy or substitute implementation of the private SDK.
+  const files = { 'package.json': JSON.stringify({ name: 'synthetic-only', version: '0.0.0' }),
+    'access.mjs': 'throw new Error("SYNTHETIC MUST NOT EXECUTE"); export const createPlaytestAccess = () => {}; export const supportedPlaytestOrigin = () => false;',
+    'outbox.mjs': 'export const createDurableFeedback = () => {};',
+    'export.mjs': 'export const prepareLocalFeedback = () => {};' };
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(root, name), text);
+  const pin = { package: 'synthetic-only', version: '0.0.0', tag: 'synthetic', commit: '0'.repeat(40),
+    entries: { playtestAccess: 'access.mjs', durableFeedback: 'outbox.mjs', localExport: 'export.mjs' },
+    files: Object.fromEntries(Object.entries(files).map(([name, text]) => [name, digest(text)])) };
+  const manifest = join(directory, 'pin.json'); writeFileSync(manifest, JSON.stringify(pin));
+  writeFileSync(join(app, 'entry.js'), 'import { sdk } from "virtual:thimble-feedback-sdk"; console.log(sdk);');
+  const plugin = () => feedbackSdkPlugin({ env: { [SDK_ENV]: root }, manifest, cwd: app });
+  return { root, app, pin, manifest, plugin };
+}
+test('no pin is committed; an SDK selection needs an absolute out-of-tree pin', () => {
+  assert.equal(existsSync(new URL('../feedback-pin.json', import.meta.url)), false);
+  const { root, app, manifest } = fixture();
+  assert.throws(() => readPin(), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => readPin('pin.json'), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root }, cwd: app }), /THIMBLE_FEEDBACK_PIN/);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: 'relative.json' }, cwd: app }), /THIMBLE_FEEDBACK_PIN/);
+  const inside = join(app, 'pin.json'); writeFileSync(inside, readFileSync(manifest));
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: inside }, cwd: app }), /outside the worktree/);
+  assert.equal(feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: manifest }, cwd: app }).config().build.outDir, 'dist-private');
+});
+test('pin aliases, case variants, links and other work trees cannot smuggle an in-tree pin', () => {
+  const { root, app, manifest } = fixture();
+  const plugin = pin => () => feedbackSdkPlugin({ env: { [SDK_ENV]: root, [PIN_ENV]: pin }, cwd: app });
+  const inside = join(app, 'pin.json'); writeFileSync(inside, readFileSync(manifest));
+  const alias = join(app, '..', 'alias'); symlinkSync(app, alias);
+  assert.throws(plugin(join(alias, 'pin.json')), /links/);
+  assert.throws(plugin(`${app}/../app/pin.json`), /traversal/);
+  // Case-insensitive volumes canonicalize the variant back into the tree; case-sensitive ones lack the path.
+  assert.throws(plugin(inside.replace(/\/app\/pin\.json$/, '/APP/pin.json')), /outside the worktree|ENOENT/);
+  const outsideLink = join(app, '..', 'linked-pin.json'); symlinkSync(inside, outsideLink);
+  assert.throws(plugin(outsideLink), /links/);
+  const other = join(app, '..', 'other-repo'); mkdirSync(other);
+  execFileSync('git', ['init', '--quiet'], { cwd: other, env: isolatedGitEnv() });
+  const inOther = join(other, 'pin.json'); writeFileSync(inOther, readFileSync(manifest));
+  assert.throws(plugin(inOther), /git work tree/);
+  const hardLinked = join(app, '..', 'hard-pin.json'); linkSync(inside, hardLinked);
+  assert.throws(plugin(hardLinked), /hard-linked/);
+  assert.equal(plugin(manifest)().config().build.outDir, 'dist-private');
+});
+test('unset SDK exports null and missing/empty/relative selections throw', () => {
+  const plugin = feedbackSdkPlugin({ env: {} });
+  assert.equal(plugin.config().define.__PRIVATE_FEEDBACK__, 'false');
+  assert.equal(plugin.load('\0virtual:thimble-feedback-sdk'), 'export const sdk = null;');
+  for (const directory of ['', 'relative', '/does-not-exist-synthetic-feedback']) {
+    assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: directory } }));
+  }
+});
+test('synthetic pin passes without executing modules; one byte invalidates build creation', async () => {
+  const fixtureData = fixture(); const { root, pin, plugin } = fixtureData;
+  const verified = plugin();
+  assert.equal(verifyDirectory(root, pin), root); assert.equal(verified.config().build.outDir, 'dist-private');
+  await build({ configFile: false, root: fixtureData.app, logLevel: 'silent', plugins: [plugin()],
+    build: { write: false, rollupOptions: { input: join(fixtureData.app, 'entry.js') } } });
+  writeFileSync(join(root, 'access.mjs'), 'X');
+  assert.throws(plugin, /integrity/);
+  await assert.rejects(async () => build({ configFile: false, root: fixtureData.app, plugins: [plugin()] }), /integrity/);
+  assert.throws(() => pinnedSource(root, pin, join(root, 'access.mjs')), /integrity/);
+  assert.throws(() => verified.load(join(root, 'access.mjs')), /integrity/);
+});
+test('links, traversal, package identity and unpinned imports fail closed', () => {
+  const { root, app, pin, manifest, plugin } = fixture();
+  assert.throws(() => verifyDirectory(root, { ...pin, package: 'wrong' }), /identity/);
+  assert.throws(() => pinnedSource(root, pin, join(root, 'unknown.mjs')), /Unpinned/);
+  assert.throws(() => plugin().resolveId('../escape.mjs', join(root, 'access.mjs')), /Unpinned/);
+  assert.throws(() => plugin().resolveId('https://synthetic.invalid/a.js', join(root, 'access.mjs')), /Unpinned/);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: root }, manifest, cwd: root }), /outside/);
+  const link = join(app, 'linked'); symlinkSync(root, link);
+  assert.throws(() => verifyDirectory(link, pin), /links/);
+  rmSync(join(root, 'access.mjs')); symlinkSync(join(root, 'outbox.mjs'), join(root, 'access.mjs'));
+  assert.throws(() => verifyDirectory(root, pin), /links/);
+  for (const path of ['../escape', '/absolute', 'a/../escape', 'a\\escape']) {
+    writeFileSync(manifest, JSON.stringify({ ...pin, files: { ...pin.files, [path]: '0'.repeat(64) } }));
+    assert.throws(() => readPin(manifest), /Invalid/);
+  }
+});
+test('post-generate guard checks JS, HTML, binary assets and maps', () => {
+  const guard = feedbackSdkPlugin({ env: {} }).generateBundle.handler;
+  const context = { error(message) { throw new Error(message); } };
+  assert.deepEqual(publicMarkers('normal public game output'), []);
+  for (const source of ['THIMBLE_FEEDBACK_PIN', 'createPlaytestAccess', '/v1/reports', 'example.azurewebsites.net']) {
+    for (const asset of [{ type: 'asset', source }, { type: 'asset', source: Buffer.from(source) },
+      { type: 'chunk', code: source }, { type: 'chunk', code: 'safe', map: { sourcesContent: [source] } }]) {
+      assert.throws(() => guard.call(context, {}, { item: { ...asset, fileName: 'synthetic' } }), /Private SDK marker/);
+    }
+  }
+});
+test('disk scan catches copied assets outside Rollup output', () => {
+  const { app } = fixture();
+  const output = join(app, 'output'); mkdirSync(output);
+  writeFileSync(join(output, 'copied.txt'), 'ordinary public asset'); scanPublicOutput(output);
+  writeFileSync(join(output, 'copied.txt'), 'createDurableFeedback');
+  assert.throws(() => scanPublicOutput(output), /Private SDK marker/);
+});
+
+function replacePinned(fixtureData, suffix) {
+  const path = join(fixtureData.root, 'access.mjs');
+  const source = readFileSync(path, 'utf8') + '\n' + suffix;
+  writeFileSync(path, source);
+  fixtureData.pin.files['access.mjs'] = digest(source);
+  writeFileSync(fixtureData.manifest, JSON.stringify(fixtureData.pin));
+}
+function bundle(fixtureData) {
+  return build({ configFile: false, root: fixtureData.app, logLevel: 'silent', plugins: [fixtureData.plugin()],
+    build: { write: false, rollupOptions: { input: join(fixtureData.app, 'entry.js') } } });
+}
+test('pinned URL assets, workers, globs and env cannot bypass the closure', async () => {
+  for (const source of [
+    'console.log(new URL("./unpinned.txt", import.meta.url));',
+    'new Worker(new URL("./worker.mjs", import.meta.url), {type:"module"});',
+    'new SharedWorker("./worker.mjs");',
+    'console.log(import.meta.glob("./*"));',
+    'console.log(import.meta.env.MODE);',
+    'console.log(import /* comment */ . meta ["url"]);',
+  ]) {
+    const data = fixture();
+    writeFileSync(join(data.root, 'unpinned.txt'), 'SYNTHETIC UNPINNED ASSET');
+    writeFileSync(join(data.root, 'worker.mjs'), 'postMessage("SYNTHETIC WORKER");');
+    replacePinned(data, source);
+    await assert.rejects(() => bundle(data), /import.meta and worker APIs are forbidden/);
+  }
+});
+test('private worker sub-builds outside the package are also forbidden', async () => {
+  const data = fixture();
+  writeFileSync(join(data.app, 'worker.js'), 'postMessage("SYNTHETIC WORKER");');
+  writeFileSync(join(data.app, 'entry.js'), 'new Worker(new URL("./worker.js", import.meta.url), {type:"module"});');
+  await assert.rejects(() => bundle(data), /Workers are forbidden/);
+});
+test('private output guard verifies all package module and asset origins', () => {
+  const data = fixture(), plugin = data.plugin();
+  const guard = plugin.generateBundle.handler;
+  const context = { error(message) { throw new Error(message); } };
+  guard.call(context, {}, { chunk: { type: 'chunk', moduleIds: [join(data.root, 'access.mjs')] } });
+  for (const item of [{ type: 'chunk', moduleIds: [join(data.root, 'unpinned.mjs')] },
+    { type: 'asset', originalFileNames: [join(data.root, 'unpinned.txt')] }]) {
+    assert.throws(() => guard.call(context, {}, { item }), /Unpinned/);
+  }
+});
+test('case-variant package inside the checkout is rejected', t => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  const variant = inside.toUpperCase();
+  if (!existsSync(variant)) { t.skip('Case-sensitive filesystem; APFS variant exercised on macOS'); return; }
+  assert.equal(realpathSync.native(variant), realpathSync.native(inside));
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: variant }, manifest: data.manifest, cwd: data.app }), /outside/);
+});
+test('a main-checkout sibling of a nested worktree and any Git worktree are rejected', () => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  const nested = join(data.app, '.clubhouse', 'agents', 'synthetic'); mkdirSync(nested, { recursive: true });
+  execFileSync('git', ['init', '--quiet', data.app], { env: isolatedGitEnv() });
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: nested }), /every git work tree/);
+  // The .git ancestor check also refuses nonfunctional worktree marker files.
+  rmSync(join(data.app, '.git'), { recursive: true }); writeFileSync(join(data.app, '.git'), 'SYNTHETIC NONFUNCTIONAL MARKER');
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: nested }), /every git work tree/);
+});
+test('package roots that contain cwd are rejected', () => {
+  const data = fixture(), nested = join(data.root, 'app'); mkdirSync(nested);
+  assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: data.root }, manifest: data.manifest, cwd: nested }), /ancestors/);
+});
+test('Git overrides cannot redirect the production isolation check', () => {
+  const data = fixture(), inside = join(data.app, 'sdk'); renameSync(data.root, inside);
+  execFileSync('git', ['init', '--quiet', data.app], { env: isolatedGitEnv() });
+  const unrelated = join(data.app, 'unrelated'); mkdirSync(unrelated);
+  execFileSync('git', ['init', '--quiet', unrelated], { env: isolatedGitEnv() });
+  const overrides = { GIT_DIR: join(unrelated, '.git'), GIT_WORK_TREE: unrelated,
+    GIT_INDEX_FILE: join(unrelated, 'index'), GIT_COMMON_DIR: join(unrelated, '.git'),
+    GIT_CONFIG_COUNT: '0', GIT_CEILING_DIRECTORIES: data.app };
+  const previous = Object.fromEntries(Object.keys(overrides).map(name => [name, process.env[name]]));
+  try {
+    Object.assign(process.env, overrides);
+    assert.equal(Object.keys(isolatedGitEnv()).some(name => name.startsWith('GIT_')), false);
+    assert.throws(() => feedbackSdkPlugin({ env: { [SDK_ENV]: inside }, manifest: data.manifest, cwd: unrelated }), /every git work tree/);
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+  }
+});
+test('missing Git makes production directory isolation fail closed', () => {
+  const data = fixture(), previous = process.env.PATH;
+  try {
+    process.env.PATH = data.app;
+    assert.throws(data.plugin, /Git could not verify/);
+  } finally {
+    if (previous === undefined) delete process.env.PATH; else process.env.PATH = previous;
+  }
+});
+test('Playwright refuses private selections before starting any preview or reporter', () => {
+  const result = spawnSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list'],
+    { cwd: process.cwd(), encoding: 'utf8', env: { ...process.env, [SDK_ENV]: '' } });
+  assert.equal(result.error, undefined); assert.notEqual(result.status, 0);
+  assert.match(result.stderr + result.stdout, /Private feedback builds cannot run through Playwright/);
+});
+test('upload guard rejects private output and SDK markers in reports', () => {
+  const { app } = fixture();
+  checkFeedbackReport(app);
+  const report = join(app, 'playwright-report'); mkdirSync(report);
+  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>'); checkFeedbackReport(app);
+  writeFileSync(join(report, 'index.html'), '<p>prepareLocalFeedback</p>');
+  assert.throws(() => checkFeedbackReport(app), /Private SDK marker/);
+  writeFileSync(join(report, 'index.html'), '<p>Synthetic public report</p>');
+  mkdirSync(join(app, 'dist-private'));
+  assert.throws(() => checkFeedbackReport(app), /report upload is forbidden/);
+});

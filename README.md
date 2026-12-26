@@ -1,74 +1,43 @@
 # Thimble & Thorn
 
-A woodland roguelike deckbuilder. Burdock the badger leads a small band from the hedge at a field's edge into the old forest, arming small creatures with things people dropped.
+Thimble & Thorn is a woodland roguelike deckbuilder for desktop browsers. Lead Burdock the badger and a band of creatures through **The Hedge** and **The Wildwood**, facing Glint and Mother Morel along the way.
 
-This is the first playable slice: **The Hedge**, one area with three fights, one other stop and a boss.
+## How to play
 
-## Play it locally
+Choose a path through fights, lost and found stops, rests and traders. Fights reward cards and hazelnuts; use hazelnuts at traders, or rest to heal or improve a card. Defeat Glint to continue into the Wildwood.
+
+Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. You can enter a seed on the title screen to replay a run.
+
+The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
+
+The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
+
+## Run locally
+
+Use Node 22.13 or later within the 22.x series; CI uses Node 22. The test runner requires at least Node 22.12 in that series. Clone the repository, install dependencies and start the development server:
 
 ```bash
-npm install
-npm run dev        # http://localhost:5173
-npm test           # rules tests, a bot that plays 120 runs, and screen smoke tests
-npm run build      # production build in dist/
-npm run build:preview  # one self-contained HTML page in dist-single/
+git clone https://github.com/C-Azzone416/thimble-and-thorn.git
+cd thimble-and-thorn
+npm ci
+npm run dev
 ```
 
-Add a seed on the title screen (or leave it blank) to replay the same run.
+Open the address printed by the development server in a desktop browser. Other commands:
 
-## How a fight works
-
-- **Rows are forest layers:** canopy, understory, forest floor and roots, painted as one scene behind the board. Each row has three spots on each side: front, middle and back.
-- **Placing creatures:** you choose the row and the spot. A creature can stand in any layer, but gets +1 attack in its home layer (printed on the card). Put tough creatures at the front and small ones behind them.
-- **Burdock is your life total.** He sits in his den below the board. An enemy with no creature in front of it strikes Burdock.
-- **Acorns** pay for cards. You get 3 a turn and draw 5 cards.
-- **End turn:** your creatures strike first, row by row, hitting the front enemy in their row (or the nearest row that has one); Volley creatures hit the enemy at the back instead. Then each enemy strikes the creature at the front of its row, or Burdock if the row is empty.
-- **Gear** goes on one creature. If the creature is knocked out, its gear goes back to your discard pile.
-- **Hedge-keeper:** once per fight Burdock can give a creature +2 health.
-
-### Keywords
-
-| Keyword | Meaning |
-| --- | --- |
-| Den | +1 attack for each other creature in its row |
-| Scurry | Once per turn, may move to a neighbouring row |
-| Prickly | Deals 1 damage back to whatever strikes it |
-| Thick skin | Takes 1 less damage from each hit |
-| Pierce | Extra damage carries on to the next enemy in the row |
-| Volley | Shoots past the enemy front and strikes the enemy at the back of the row |
-| Dawn/Day/Dusk/Night-wake | A bonus that only applies at stops of that time of day |
-
-**Hazelnuts** are run money, earned in fights and spent at the trader.
-
-## The Hedge
-
-- Map: Fight → Fight (pick one of two) → Lost and found / Rest / Trader (two offered) → Fight (pick one of two) → Boss. Every path has three fights.
-- Enemies: Bindweed (grows each turn), Magpies (snatch gear), Barn rats.
-- Boss: **Glint**, the magpie captain. Calls a magpie every third turn and grows bolder each time a magpie snatches gear.
-- Starting deck (10): Tansy (wren), Sloe (stoat), Fennick ×2 (dormouse), Pebble (toad), Hob (hedgehog), Pin Lance, Thimble Helm, Dewfall, Thrown Acorn.
-
-## Code layout
-
-```
-src/game/   rules engine, plain TypeScript, no DOM
-  rng.ts      seeded random numbers (every shuffle and map roll)
-  cards.ts    all player cards and rest-stop upgrades
-  enemies.ts  enemies and encounters
-  fight.ts    fight rules: play, scurry, Burdock's ability, end turn
-  run.ts      the map, rewards, rest, trader
-  bot.ts      a greedy test player used to check runs finish and to watch balance
-src/ui/     React screens
-src/art/    painted placeholder art for six cards
+```bash
+npm run build        # build into dist/
+npm run build:single # build a single HTML file into dist-single/
+npm run preview      # preview the production build (run npm run build first)
+npm test             # run unit tests
+npm run test:fit     # run browser tests
+npm run typecheck    # check TypeScript
 ```
 
-All rules functions take a state and return a new one, so they are easy to test and to save. The run autosaves to the browser's local storage.
+Run `npm run hooks:install` to install the pre-push check described in the development process. Browser tests require Chromium; install it with `npx playwright install chromium`.
 
-## Art
+## Contributing
 
-Six cards have code-drawn painted placeholders (Burdock, Tansy, Sloe, Pin Lance, Thimble Helm, Dewfall). Everything else shows a layered placeholder marked "painting to come". The target look is painted storybook realism: upright animal folk in cloaks and armour with weapons made from found human things, not cartoon.
+For every non-release change, branch from `develop` and open a pull request against `develop`. Releases go through a release branch to `main`. See [the development process](docs/process.md) for checks and review, and [Actions hardening](docs/actions-hardening.md) for the current repository protections.
 
-Everything here is original: names, keywords, currency, card frame and characters.
-
-## Later
-
-Desktop and Steam builds are planned through Tauri once the web version settles.
+To report a security issue privately, open the repository's **Security and quality** tab and select **Report a vulnerability**.

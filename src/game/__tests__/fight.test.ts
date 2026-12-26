@@ -94,6 +94,80 @@ describe('playing cards', () => {
 });
 
 describe('ending the turn', () => {
+  it('accepts an old save without turn events and replaces events on each turn', () => {
+    const old = JSON.parse(JSON.stringify(fightWithHand([]))) as FightState;
+    delete old.lastTurnEvents;
+    const first = endTurn(old);
+    expect(first.lastTurnEvents?.length).toBeGreaterThan(0);
+    const second = endTurn(first);
+    expect(second.lastTurnEvents).toBeDefined();
+    expect(old.lastTurnEvents).toBeUndefined();
+  });
+
+  it('records guard, prickles, strikes and growth with their original log text', () => {
+    let s = { ...fightWithHand(['hob', 'thimbleHelm']), acorns: 10 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    const before = s;
+    s = endTurn(s);
+    for (const kind of ['strike', 'guard', 'prickly', 'growth', 'turn']) {
+      expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+    }
+    expect(s.lastTurnEvents!.find(e => e.kind === 'growth')?.text).toBe('Bindweed grows.');
+    expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
+  });
+
+  it('records snare, knockout and Burdock falling', () => {
+    let s = playCard(fightWithHand(['fennick'], 'barnRats'), 0, { layer: 'floor' });
+    s.foes[0].snared = true;
+    s.allies[0].health = 1;
+    s.burdock.health = 1;
+    s = endTurn(s);
+    for (const kind of ['snare', 'knockout', 'fall']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
+  it('records enemies driven off and the clear outcome', () => {
+    let s = playCard(fightWithHand(['sloe'], 'creep'), 0);
+    s.foes = [s.foes[0]];
+    s.foes[0].health = 1;
+    s = endTurn(s);
+    for (const kind of ['drivenOff', 'clear']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
+  it('records the new front foe only when a front is driven off and a foe remains', () => {
+    let s = playCard(fightWithHand(['sloe'], 'creep'), 0);
+    const front = { ...s.foes[0], uid: 'front', layer: 'understory' as const, health: 1 };
+    const back = { ...front, uid: 'back', health: 20, maxHealth: 20 };
+    s.foes = [front, back];
+    const before = s;
+    s = endTurn(s);
+    const advance = s.lastTurnEvents!.find(e => e.kind === 'advance');
+    expect(advance).toEqual({ kind: 'advance', source: 'back', target: 'back', text: 'Bindweed steps up to the front of the understory.' });
+    expect(s.lastTurnEvents!.findIndex(e => e.kind === 'drivenOff')).toBeLessThan(s.lastTurnEvents!.indexOf(advance!));
+    expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
+
+    const emptyRow = endTurn({ ...before, foes: [front] });
+    expect(emptyRow.lastTurnEvents!.some(e => e.kind === 'advance')).toBe(false);
+  });
+
+  it('does not advance the front when a back foe is removed', () => {
+    let s = playCard(fightWithHand(['tansy'], 'creep'), 0);
+    const front = { ...s.foes[0], uid: 'front', layer: 'canopy' as const, health: 20, maxHealth: 20 };
+    s.foes = [front, { ...front, uid: 'back', health: 1 }];
+    s = endTurn(s);
+    expect(s.lastTurnEvents!.some(e => e.kind === 'advance')).toBe(false);
+  });
+
+  it('records gear snatched, hoarding and a summon', () => {
+    let s = { ...fightWithHand(['tansy', 'thimbleHelm'], 'glintsHoard'), acorns: 10, enemyTurns: 2 };
+    s = playCard(s, 0);
+    s = playCard(s, 0, { allyUid: s.allies[0].uid });
+    s.allies[0].guard = 0;
+    s.allies[0].health = 20;
+    s = endTurn(s);
+    for (const kind of ['snatch', 'hoard', 'summon']) expect(s.lastTurnEvents?.some(e => e.kind === kind)).toBe(true);
+  });
+
   it('creatures strike their own row first', () => {
     let s = fightWithHand(['sloe']);
     s = playCard(s, 0);
@@ -252,3 +326,83 @@ describe('placing creatures', () => {
   });
 });
 
+describe('Burrow', () => {
+  function tucked(host = 'hob', encounter = 'creep', time: FightState['time'] = 'day') {
+    let s = { ...fightWithHand([host, 'delve', 'delve', 'dewfall', 'pinLance'], encounter, time), acorns: 20 };
+    s = playCard(s, 0);
+    const uid = s.allies[0].uid;
+    s = playCard(s, 0, { allyUid: uid });
+    return s;
+  }
+
+  it('tucks under an ally and rejects occupied, wrong-row and nested hosts', () => {
+    const s = tucked();
+    const host = s.allies[0];
+    expect(host.burrowed?.card.defId).toBe('delve');
+    expect(s.allies).toHaveLength(1);
+    expect(cannotPlayReason(s, 0, { allyUid: host.uid })).toMatch(/already/);
+    const empty = structuredClone(s);
+    delete empty.allies[0].burrowed;
+    expect(cannotPlayReason(empty, 0, { allyUid: host.uid, layer: 'roots' })).toMatch(/row/);
+    expect(cannotPlayReason(s, 0, { allyUid: host.burrowed!.uid })).toBeTruthy();
+    expect(cannotPlayReason(s, 2, { allyUid: host.burrowed!.uid })).toBeTruthy();
+  });
+
+  it('does not strike, get hit, count for Den, or receive a row heal', () => {
+    let s = tucked('sloe', 'creep', 'dawn');
+    const host = s.allies[0];
+    const hidden = host.burrowed!;
+    host.health = 1;
+    expect(allyAttack(s, host)).toBe(4);
+    s = playCard(s, 1, { allyUid: host.uid });
+    expect(s.allies[0].health).toBe(3);
+    expect(s.allies[0].burrowed).toEqual(hidden);
+    s = endTurn(s);
+    expect(s.lastTurnEvents!.some(e => e.source === hidden.uid)).toBe(false);
+    expect(s.lastTurnEvents!.some(e => e.target === hidden.uid)).toBe(false);
+  });
+
+  it('emerges on knockout and can be hit by a later foe', () => {
+    let s = tucked('tansy', 'magpieRaid');
+    const host = s.allies[0];
+    const hidden = host.burrowed!;
+    host.health = 1;
+    host.baseAttack = 0;
+    s.foes.forEach(f => { f.health = 20; f.attack = 1; });
+    s = endTurn(s);
+    const emerged = s.allies.find(a => a.uid === hidden.uid)!;
+    expect(emerged).toMatchObject({ layer: host.layer, slot: host.slot, movedThisTurn: false, health: 4 });
+    expect(s.lastTurnEvents!.find(e => e.kind === 'emerge')).toMatchObject({ source: host.uid, target: hidden.uid, amount: 5 });
+    expect(s.lastTurnEvents!.some(e => e.kind === 'strike' && e.target === hidden.uid)).toBe(true);
+    expect(s.lastTurnEvents!.some(e => e.kind === 'strike' && e.source === hidden.uid)).toBe(false);
+  });
+
+  it('moves with a Scurry host', () => {
+    let s = tucked('tansy');
+    const uid = s.allies[0].uid;
+    s = moveAlly(s, uid, 'understory', 2);
+    expect(s.allies[0].burrowed).toEqual({ uid: s.allies[0].burrowed!.uid, card: s.allies[0].burrowed!.card });
+  });
+
+  it('applies home and wake bonuses after emergence', () => {
+    let s = tucked('hob', 'creep', 'dusk');
+    const host = s.allies[0];
+    const hidden = host.burrowed!;
+    hidden.card.defId = 'sloe';
+    host.layer = 'understory';
+    host.health = 1;
+    host.baseAttack = 0;
+    s.foes.forEach(f => { f.health = 30; f.attack = 2; });
+    s = endTurn(s);
+    const emerged = s.allies.find(a => a.uid === hidden.uid)!;
+    expect(allyAttack(s, emerged)).toBe(6);
+    expect(emerged.movedThisTurn).toBe(false);
+  });
+
+  it('accepts an old save with no burrowed field', () => {
+    let s = playCard(fightWithHand(['hob']), 0);
+    delete s.allies[0].burrowed;
+    s = endTurn(JSON.parse(JSON.stringify(s)));
+    expect(s.allies[0].card.defId).toBe('hob');
+  });
+});

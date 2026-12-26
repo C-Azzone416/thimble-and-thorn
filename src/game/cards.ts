@@ -94,8 +94,8 @@ add({
 });
 add({
   id: 'delve', name: 'Delve', kind: 'creature', cost: 3, species: 'Mole', rarity: 'uncommon',
-  layer: 'roots', attack: 2, health: 5, onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'floor'] },
-  text: 'When played, deal 1 damage to each enemy in the roots and on the forest floor.',
+  layer: 'roots', attack: 2, health: 5, keywords: ['burrow'], onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'floor'] },
+  text: 'Burrow. When played, deal 1 damage to each enemy in the roots and on the forest floor.',
   flavor: 'The ground shifts, and something gives way.',
 });
 add({
@@ -181,12 +181,18 @@ add({
   flavor: 'The wind is on our side today.',
 });
 
+add({ id: 'moss', name: 'Moss', kind: 'creature', cost: 1, species: 'Woodlouse', rarity: 'common', area: 'wildwood', layer: 'roots', attack: 1, health: 4, keywords: ['thickSkin'], text: 'Thick skin.' });
+add({ id: 'fern', name: 'Fern', kind: 'creature', cost: 0, species: 'Wood mouse', rarity: 'common', area: 'wildwood', layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], text: 'Scurry.' });
+add({ id: 'quill', name: 'Quill', kind: 'creature', cost: 2, species: 'Song thrush', rarity: 'uncommon', area: 'wildwood', layer: 'canopy', attack: 2, health: 2, keywords: ['volley'], onPlay: { type: 'damageRear', amount: 1 }, text: 'Volley. When played, deal 1 damage to the rear-most enemy in its row.' });
+add({ id: 'rowan', name: 'Rowan', kind: 'creature', cost: 3, species: 'Pine marten', rarity: 'uncommon', area: 'wildwood', layer: 'floor', attack: 3, health: 4, keywords: ['pierce'], text: 'Pierce.' });
+add({ id: 'windfall', name: 'Windfall', kind: 'trick', cost: 1, species: 'Trick', rarity: 'uncommon', area: 'wildwood', trick: { type: 'damageCrowdedRears', amount: 2 }, text: 'Deal 2 damage to the rear-most enemy of each row that has 2 or more enemies.' });
+
 export const STARTING_DECK: string[] = [
   'tansy', 'sloe', 'fennick', 'fennick', 'pebble', 'hob', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn',
 ];
 
 export function draftableCards(): CardDef[] {
-  return Object.values(CARDS).filter((c) => c.rarity !== 'start');
+  return Object.values(CARDS).filter((c) => c.rarity !== 'start' && c.area !== 'wildwood');
 }
 
 export function cardDef(id: string): CardDef {

@@ -12,6 +12,7 @@ import {
   type Keyword,
   type Layer,
   type TimeOfDay,
+  type TurnEvent,
 } from './types';
 
 // The fight rules. Every action takes a state and returns a new one; nothing is mutated in place.
@@ -22,6 +23,7 @@ export const BURDOCK_BOOST = 2;
 const LOG_LIMIT = 40;
 export const SLOT_NAMES = ['front', 'middle', 'back'];
 export const CAPTAIN_CALL_EVERY = 3;
+export const REGROW_EVERY = 3;
 /** Attack bonus for a creature standing in its home layer. */
 export const HOME_BONUS = 1;
 
@@ -31,6 +33,7 @@ export interface FightSetup {
   time: TimeOfDay;
   burdockHealth: number;
   burdockMax: number;
+  maxAcorns?: number;
   seed: number;
 }
 
@@ -50,6 +53,11 @@ function clone(state: FightState): FightState {
 function log(state: FightState, line: string) {
   state.log.push(line);
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
+}
+
+function event(state: FightState, kind: TurnEvent['kind'], source: string | null, target: string | null, text: string, amount?: number, shown?: number) {
+  state.lastTurnEvents!.push({ kind, source, target, text, ...(amount === undefined ? {} : { amount }), ...(shown === undefined ? {} : { shown }) });
+  if (text) log(state, text);
 }
 
 function uid(state: FightState, prefix: string): string {
@@ -87,7 +95,8 @@ export function frontAlly(state: FightState, layer: Layer): Ally | undefined {
 }
 
 export function foesIn(state: FightState, layer: Layer): Foe[] {
-  return state.foes.filter((f) => f.layer === layer);
+  const row = state.foes.filter((f) => f.layer === layer);
+  return row.every(f => f.slot !== undefined) ? row.sort((a, b) => a.slot! - b.slot!) : row;
 }
 
 export function allyKeywords(ally: Ally): Keyword[] {
@@ -117,6 +126,17 @@ export function damageToAlly(ally: Ally, raw: number): number {
   return allyKeywords(ally).includes('thickSkin') ? Math.max(0, raw - 1) : raw;
 }
 
+function damageFoe(state: FightState, foe: Foe, raw: number, _source: string, recording = false): number {
+  const braced = enemyDef(foe.defId).traits.includes('braced');
+  const damage = Math.max(0, raw - (braced ? 1 : 0));
+  if (braced) {
+    const text = `${enemyDef(foe.defId).name} braces against the hit.`;
+    if (recording) event(state, 'braced', foe.uid, foe.uid, text); else log(state, text);
+  }
+  foe.health -= damage;
+  return damage;
+}
+
 function nearestFoeLayer(state: FightState, from: Layer): Layer | null {
   const start = LAYERS.indexOf(from);
   for (let distance = 0; distance < LAYERS.length; distance++) {
@@ -128,22 +148,44 @@ function nearestFoeLayer(state: FightState, from: Layer): Layer | null {
   return null;
 }
 
-function removeDeadFoes(state: FightState) {
+function removeDeadFoes(state: FightState, recording = false) {
+  // A row advances exactly when its former front is removed and a survivor remains.
+  const fronts = LAYERS.map(layer => ({ layer, front: foesIn(state, layer)[0] }));
   for (const foe of state.foes.filter((f) => f.health <= 0)) {
-    log(state, `${enemyDef(foe.defId).name} is driven off.`);
+    const text = `${enemyDef(foe.defId).name} is driven off.`;
+    if (recording) event(state, 'drivenOff', foe.uid, foe.uid, text); else log(state, text);
   }
   state.foes = state.foes.filter((f) => f.health > 0);
+  for (const { layer, front } of fronts) {
+    const next = foesIn(state, layer)[0];
+    if (front && front.health <= 0 && next) {
+      const text = `${enemyDef(next.defId).name} steps up to the front of the ${LAYER_NAMES[layer].toLowerCase()}.`;
+      if (recording) event(state, 'advance', next.uid, next.uid, text); else log(state, text);
+    }
+  }
   if (state.foes.length === 0 && state.status === 'player') {
     state.status = 'won';
-    log(state, 'The way is clear.');
+    if (recording) event(state, 'clear', null, null, 'The way is clear.'); else log(state, 'The way is clear.');
   }
+}
+
+/** Reconstruct a fresh creature from its card when played or emerging. */
+export function createAlly(uid: string, card: CardInstance, layer: Layer, slot: number): Ally {
+  const def = effectiveDef(card);
+  return { uid, card, layer, slot, baseAttack: def.attack ?? 0, health: def.health ?? 1,
+    maxHealth: def.health ?? 1, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false };
 }
 
 function knockOut(state: FightState, ally: Ally) {
   state.allies = state.allies.filter((a) => a.uid !== ally.uid);
   state.discard.push(ally.card);
   if (ally.gear) state.discard.push(ally.gear);
-  log(state, `${effectiveDef(ally.card).name} is knocked out.`);
+  event(state, 'knockout', null, ally.uid, `${effectiveDef(ally.card).name} is knocked out.`);
+  if (ally.burrowed) {
+    const emerged = createAlly(ally.burrowed.uid, ally.burrowed.card, ally.layer, ally.slot);
+    state.allies.push(emerged);
+    event(state, 'emerge', ally.uid, emerged.uid, `${effectiveDef(emerged.card).name} digs out of the ${LAYER_NAMES[ally.layer].toLowerCase()}.`, emerged.health);
+  }
 }
 
 function healAlly(ally: Ally, amount: number) {
@@ -161,8 +203,8 @@ export function startFight(setup: FightSetup): FightState {
     encounterId: encounter.id,
     time: setup.time,
     turn: 1,
-    acorns: ACORNS_PER_TURN,
-    maxAcorns: ACORNS_PER_TURN,
+    acorns: setup.maxAcorns ?? ACORNS_PER_TURN,
+    maxAcorns: setup.maxAcorns ?? ACORNS_PER_TURN,
     handSize: HAND_SIZE,
     drawPile: rng.shuffle(setup.deck),
     hand: [],
@@ -176,7 +218,34 @@ export function startFight(setup: FightSetup): FightState {
     log: [],
   };
   state.rng = rng.state;
-  for (const e of encounter.enemies) addFoe(state, e.defId, e.layer);
+  // Reserve explicit spots before filling the remaining spots front-first.
+  const occupied = new Map<Layer, Set<number>>();
+  for (const e of encounter.enemies) {
+    if (e.slot === undefined) continue;
+    const slots = occupied.get(e.layer) ?? new Set<number>();
+    if (e.slot < 0 || e.slot >= ROW_SLOTS || slots.has(e.slot)) throw new Error('Invalid or duplicate enemy slot.');
+    slots.add(e.slot);
+    occupied.set(e.layer, slots);
+  }
+  const positioned = encounter.enemies.some(e => e.slot !== undefined);
+  for (const e of encounter.enemies) {
+    addFoe(state, e.defId, e.layer);
+    if (positioned) {
+      const slots = occupied.get(e.layer) ?? new Set<number>();
+      const slot = e.slot ?? Array.from({ length: ROW_SLOTS }, (_, i) => i).find(i => !slots.has(i));
+      if (slot === undefined) throw new Error('Enemy row is full.');
+      slots.add(slot);
+      occupied.set(e.layer, slots);
+      state.foes[state.foes.length - 1].slot = slot;
+    }
+  }
+  if (positioned) {
+    for (const layer of LAYERS) {
+      const row = state.foes.filter(f => f.layer === layer).sort((a, b) => a.slot! - b.slot!);
+      let index = 0;
+      state.foes = state.foes.map(f => f.layer === layer ? row[index++] : f);
+    }
+  }
   log(state, `${encounter.name}. ${encounter.enemies.length} foes stand in the way.`);
   drawCards(state, state.handSize);
   return state;
@@ -221,6 +290,14 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
   const def = effectiveDef(card);
   if (def.cost > state.acorns) return 'Not enough acorns.';
   if (def.kind === 'creature') {
+    if (target.allyUid !== undefined) {
+      if (!def.keywords?.includes('burrow')) return 'This creature cannot burrow.';
+      const host = state.allies.find(a => a.uid === target.allyUid);
+      if (!host) return 'Choose one of your creatures.';
+      if (host.burrowed) return 'That creature already has a burrowed ally.';
+      if (target.layer !== undefined && target.layer !== host.layer) return 'Choose a host in that row.';
+      return null;
+    }
     const layer = target.layer ?? def.layer!;
     const open = openSlots(state, layer);
     if (open.length === 0) return `The ${LAYER_NAMES[layer].toLowerCase()} row is full.`;
@@ -246,25 +323,20 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
   state.acorns -= def.cost;
 
   if (def.kind === 'creature') {
-    const layer = target.layer ?? def.layer!;
-    const slot = target.slot ?? openSlots(state, layer)[0];
-    state.allies.push({
-      uid: uid(state, 'a'),
-      card,
-      layer,
-      slot,
-      baseAttack: def.attack ?? 0,
-      health: def.health ?? 1,
-      maxHealth: def.health ?? 1,
-      guard: 0,
-      gear: null,
-      bonusAttack: 0,
-      movedThisTurn: false,
-    });
-    log(state, `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
+    const host = target.allyUid !== undefined ? state.allies.find(a => a.uid === target.allyUid)! : undefined;
+    const layer = host?.layer ?? target.layer ?? def.layer!;
+    const slot = host?.slot ?? target.slot ?? openSlots(state, layer)[0];
+    const ally = createAlly(uid(state, 'a'), card, layer, slot);
+    if (host) host.burrowed = { uid: ally.uid, card }; else state.allies.push(ally);
+    log(state, host ? `${def.name} burrows beneath ${effectiveDef(host.card).name}.` : `${def.name} takes the ${SLOT_NAMES[slot]} of the ${LAYER_NAMES[layer].toLowerCase()}${layer === def.layer ? ', at home' : ''}.`);
     if (def.onPlay?.type === 'draw') drawCards(state, def.onPlay.amount);
     if (def.onPlay?.type === 'damageLayers') {
-      for (const foe of state.foes) if (def.onPlay.layers.includes(foe.layer)) foe.health -= def.onPlay.amount;
+      for (const foe of state.foes) if (def.onPlay.layers.includes(foe.layer)) damageFoe(state, foe, def.onPlay.amount, ally.uid);
+      removeDeadFoes(state);
+    }
+    if (def.onPlay?.type === 'damageRear') {
+      const rear = foesIn(state, layer).at(-1);
+      if (rear) damageFoe(state, rear, def.onPlay.amount, ally.uid);
       removeDeadFoes(state);
     }
     return state;
@@ -293,17 +365,25 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     }
     case 'damageEnemy': {
       const foe = state.foes.find((f) => f.uid === target.foeUid)!;
-      foe.health -= trick.amount;
-      log(state, `${def.name} hits ${enemyDef(foe.defId).name} for ${trick.amount}.`);
+      const damage = damageFoe(state, foe, trick.amount, card.uid);
+      log(state, `${def.name} hits ${enemyDef(foe.defId).name} for ${damage}.`);
       removeDeadFoes(state);
       break;
     }
     case 'damageRow': {
-      for (const foe of foesIn(state, trick.layer)) foe.health -= trick.amount;
+      for (const foe of foesIn(state, trick.layer)) damageFoe(state, foe, trick.amount, card.uid);
       log(state, `${def.name} sweeps the ${LAYER_NAMES[trick.layer].toLowerCase()}.`);
       removeDeadFoes(state);
       break;
     }
+    case 'damageCrowdedRears':
+      for (const layer of LAYERS) {
+        const row = foesIn(state, layer);
+        if (row.length >= 2) damageFoe(state, row[row.length - 1], trick.amount, card.uid);
+      }
+      log(state, `${def.name} sweeps the crowded rows.`);
+      removeDeadFoes(state);
+      break;
     case 'draw':
       drawCards(state, trick.amount);
       log(state, `${def.name}: drew ${trick.amount}.`);
@@ -371,17 +451,35 @@ export interface Intent {
   target: string | null;
   targetName: string;
   damage: number;
+  kind?: 'spores';
 }
 
-/** What each enemy will do if the turn ended right now. */
+/** Current targets, before strikes or knockouts can change the front creature. */
 export function foeIntents(state: FightState): Intent[] {
-  return state.foes.map((foe) => {
-    if (foe.snared) return { foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 };
+  return state.foes.flatMap((foe): Intent[] => {
+    const def = enemyDef(foe.defId);
+    if (def.traits.includes('regrow')) {
+      const idle: Intent = { foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 };
+      if ((state.enemyTurns + 1) % REGROW_EVERY !== 0) return [idle];
+      // A prior knockout can change a spore target; this forecast uses the current front.
+      return [idle, ...LAYERS.flatMap(layer => {
+        const ally = frontAlly(state, layer);
+        return ally ? [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' as const }] : [];
+      })];
+    }
+    if (def.traits.includes('spores')) {
+      const ally = frontAlly(state, foe.layer);
+      return ally
+        ? [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, 1), kind: 'spores' }]
+        : [{ foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: 1, kind: 'spores' }];
+    }
+    if (def.neverStrikes) return [{ foeUid: foe.uid, target: null, targetName: 'Never strikes', damage: 0 }];
+    if (foe.snared) return [{ foeUid: foe.uid, target: null, targetName: 'Snared', damage: 0 }];
     const ally = frontAlly(state, foe.layer);
     if (ally) {
-      return { foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, foe.attack) };
+      return [{ foeUid: foe.uid, target: ally.uid, targetName: effectiveDef(ally.card).name, damage: damageToAlly(ally, foe.attack) }];
     }
-    return { foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: foe.attack };
+    return [{ foeUid: foe.uid, target: 'burdock', targetName: 'Burdock', damage: foe.attack }];
   });
 }
 
@@ -400,13 +498,14 @@ function alliesStrike(state: FightState) {
       let remaining = attack;
       const pierce = kws.includes('pierce');
       for (const foe of row) {
-        const dealt = Math.min(remaining, Math.max(foe.health, 0));
-        foe.health -= remaining;
-        remaining -= dealt;
-        log(state, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : attack}.`);
+        const healthBefore = Math.max(foe.health, 0);
+        const damage = damageFoe(state, foe, remaining, ally.uid, true);
+        const dealt = Math.min(damage, healthBefore);
+        event(state, 'strike', ally.uid, foe.uid, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : damage}.`, -damage, pierce ? dealt : damage);
+        remaining = Math.max(0, damage - dealt);
         if (!pierce || remaining <= 0 || foe.health > 0) break;
       }
-      removeDeadFoes(state);
+      removeDeadFoes(state, true);
     }
   }
 }
@@ -419,32 +518,34 @@ function foesStrike(state: FightState) {
       const def = enemyDef(foe.defId);
       if (foe.snared) {
         foe.snared = false;
-        log(state, `${def.name} struggles in the snare.`);
+        event(state, 'snare', foe.uid, foe.uid, `${def.name} struggles in the snare.`);
         continue;
       }
+      if (def.neverStrikes) continue;
       const ally = frontAlly(state, foe.layer);
       if (!ally) {
         state.burdock.health -= foe.attack;
-        log(state, `${def.name} reaches Burdock for ${foe.attack}.`);
+        event(state, 'strike', foe.uid, 'burdock', `${def.name} reaches Burdock for ${foe.attack}.`, -foe.attack, foe.attack);
         if (state.burdock.health <= 0) {
+          const correction = -state.burdock.health;
           state.burdock.health = 0;
           state.status = 'lost';
-          log(state, 'Burdock falls.');
+          event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
         }
         continue;
       }
       const name = effectiveDef(ally.card).name;
       if (ally.guard > 0) {
         ally.guard -= 1;
-        log(state, `${name}'s guard turns aside ${def.name}.`);
+        event(state, 'guard', foe.uid, ally.uid, `${name}'s guard turns aside ${def.name}.`);
       } else {
         const dmg = damageToAlly(ally, foe.attack);
         ally.health -= dmg;
-        log(state, `${def.name} strikes ${name} for ${dmg}.`);
+        event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.`, -dmg, dmg);
       }
       if (allyKeywords(ally).includes('prickly')) {
-        foe.health -= 1;
-        log(state, `${def.name} gets a faceful of prickles.`);
+        const damage = damageFoe(state, foe, 1, ally.uid, true);
+        if (damage > 0) event(state, 'prickly', ally.uid, foe.uid, `${def.name} gets a faceful of prickles.`, -damage);
       }
       if (ally.health <= 0) {
         knockOut(state, ally);
@@ -452,17 +553,41 @@ function foesStrike(state: FightState) {
         const gearDef = effectiveDef(ally.gear);
         state.discard.push(ally.gear);
         ally.gear = null;
+        const previousHealth = ally.health;
         ally.maxHealth -= gearDef.gear?.health ?? 0;
         ally.health = Math.max(1, Math.min(ally.health, ally.maxHealth));
         ally.guard = 0;
-        log(state, `${def.name} snatches the ${gearDef.name}.`);
+        event(state, 'snatch', foe.uid, ally.uid, `${def.name} snatches the ${gearDef.name}.`, ally.health - previousHealth);
         for (const hoarder of state.foes.filter((f) => enemyDef(f.defId).traits.includes('hoard'))) {
           hoarder.attack += 1;
-          log(state, `${enemyDef(hoarder.defId).name} grows bolder.`);
+          event(state, 'hoard', hoarder.uid, hoarder.uid, `${enemyDef(hoarder.defId).name} grows bolder.`);
         }
       }
-      removeDeadFoes(state);
+      removeDeadFoes(state, true);
     }
+  }
+}
+
+function releaseSpores(state: FightState, foe: Foe, layer: Layer, hitBurdock: boolean) {
+  const ally = frontAlly(state, layer);
+  if (!ally && !hitBurdock) return;
+  if (!ally) {
+    state.burdock.health -= 1;
+    event(state, 'spores', foe.uid, 'burdock', `${enemyDef(foe.defId).name}'s spores reach Burdock for 1.`, -1, 1);
+    if (state.burdock.health <= 0) {
+      const correction = -state.burdock.health;
+      state.burdock.health = 0;
+      state.status = 'lost';
+      event(state, 'fall', foe.uid, 'burdock', 'Burdock falls.', correction);
+    }
+  } else if (ally.guard > 0) {
+    ally.guard--;
+    event(state, 'guard', foe.uid, ally.uid, `${effectiveDef(ally.card).name}'s guard turns aside the spores.`);
+  } else {
+    const damage = damageToAlly(ally, 1);
+    ally.health -= damage;
+    event(state, 'spores', foe.uid, ally.uid, `${enemyDef(foe.defId).name}'s spores hit ${effectiveDef(ally.card).name} for ${damage}.`, -damage, damage);
+    if (ally.health <= 0) knockOut(state, ally);
   }
 }
 
@@ -472,6 +597,28 @@ function enemyUpkeep(state: FightState) {
     if (def.traits.includes('creeping')) {
       foe.maxHealth += 1;
       foe.health += 1;
+      event(state, 'growth', foe.uid, foe.uid, `${def.name} grows.`, 1, 1);
+    }
+  }
+  for (const foe of [...state.foes]) {
+    const def = enemyDef(foe.defId);
+    if (def.traits.includes('spores')) releaseSpores(state, foe, foe.layer, true);
+    if (state.status !== 'player') return;
+    if (def.traits.includes('regrow') && state.enemyTurns % REGROW_EVERY === 0) {
+      const row = foesIn(state, foe.layer);
+      const inFront = row.slice(0, row.indexOf(foe));
+      const frontOccupied = row.some(f => f.slot === 0 || (f.slot === undefined && row.indexOf(f) === 0 && f !== foe));
+      if (!inFront.some(f => f.defId === 'stalk') && !frontOccupied && row.length < ROW_SLOTS) {
+        addFoe(state, 'stalk', foe.layer);
+        const stalk = state.foes.pop()!;
+        stalk.slot = 0;
+        state.foes.splice(state.foes.indexOf(row[0]), 0, stalk);
+        event(state, 'regrow', foe.uid, stalk.uid, `${def.name} grows a Stalk.`, stalk.health);
+      }
+      for (const layer of LAYERS) {
+        releaseSpores(state, foe, layer, false);
+        if (state.status !== 'player') return;
+      }
     }
   }
   const captain = state.foes.find((f) => enemyDef(f.defId).traits.includes('captain'));
@@ -481,7 +628,8 @@ function enemyUpkeep(state: FightState) {
       .sort((a, b) => b.room - a.room);
     if (open.length > 0) {
       addFoe(state, 'magpie', open[0].layer);
-      log(state, `${enemyDef(captain.defId).name} calls a magpie to the ${LAYER_NAMES[open[0].layer].toLowerCase()}.`);
+      const summoned = state.foes[state.foes.length - 1];
+      event(state, 'summon', captain.uid, summoned.uid, `${enemyDef(captain.defId).name} calls a magpie to the ${LAYER_NAMES[open[0].layer].toLowerCase()}.`, summoned.health);
     }
   }
 }
@@ -489,6 +637,7 @@ function enemyUpkeep(state: FightState) {
 export function endTurn(prev: FightState): FightState {
   if (prev.status !== 'player') return prev;
   const state = clone(prev);
+  state.lastTurnEvents = [];
   state.discard.push(...state.hand);
   state.hand = [];
 
@@ -499,12 +648,13 @@ export function endTurn(prev: FightState): FightState {
   foesStrike(state);
   if (state.status !== 'player') return state;
   enemyUpkeep(state);
+  if (state.status !== 'player') return state;
 
   for (const ally of state.allies) ally.movedThisTurn = false;
   state.turn += 1;
   state.acorns = state.maxAcorns;
   drawCards(state, state.handSize);
-  log(state, `Turn ${state.turn}.`);
+  event(state, 'turn', null, null, `Turn ${state.turn}.`);
   return state;
 }
 

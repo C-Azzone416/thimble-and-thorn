@@ -1,0 +1,33 @@
+import type { Keyword } from './types';
+
+export const KEYWORD_NAMES: Record<Keyword, string> = {
+  burrow: 'Burrow',
+  den: 'Den',
+  scurry: 'Scurry',
+  prickly: 'Prickly',
+  thickSkin: 'Thick skin',
+  pierce: 'Pierce',
+  volley: 'Volley',
+};
+
+export const KEYWORD_HELP: Record<Keyword, string> = {
+  burrow: 'Can be played tucked under an ally in its row, and comes out when that ally is knocked out.',
+  den: '+1 attack for each other creature in its row.',
+  scurry: 'Once per turn, may move to a neighbouring row.',
+  prickly: 'Deals 1 damage back to whatever strikes it.',
+  thickSkin: 'Takes 1 less damage from each hit.',
+  pierce: 'Extra damage carries on to the next enemy in the row.',
+  volley: 'Shoots past the enemy front and strikes the enemy at the back of the row.',
+};
+
+export const WAKE_HELP = 'Gains the listed attack bonus when the fight is at this time of day.';
+
+export const ENEMY_TRAIT_HELP = {
+  snatch: "when it strikes a creature that survives, it knocks that creature's gear into your discard pile.",
+  hoard: '+1 attack each time a magpie snatches gear.',
+  creeping: 'Grows +1 health after each enemy turn.',
+  captain: 'Every third turn, calls a magpie into the row with the most room.',
+  braced: 'Takes 1 less damage from each hit, to a minimum of 0.',
+  spores: 'Never strikes. After each enemy turn, deals 1 damage to the front creature in its row, or Burdock if the row is empty.',
+  regrow: 'Never strikes. Every third enemy turn, grows a Stalk in front if none stands there, then deals 1 damage to the front creature of each occupied row.',
+};

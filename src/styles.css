@@ -97,6 +97,7 @@ p { margin: 0; }
 
 /* ---------- run bar ---------- */
 .app { max-width: 1180px; margin: 0 auto; }
+.save-warning { flex-basis: 100%; color: var(--amber); line-height: 1.3; margin: 0; }
 .run-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding-block: 12px; border-bottom: 1px solid var(--rule); margin-bottom: 16px;
@@ -115,31 +116,99 @@ p { margin: 0; }
 .map-screen { display: grid; gap: 18px; }
 .map-intro { display: grid; gap: 6px; max-width: 66ch; }
 .map-intro h2 { font-size: clamp(2rem, 5vw, 2.8rem); color: var(--parchment); }
+.map-frame-wrap { position: relative; min-width: 0; }
+.map-frame-wrap::before, .map-frame-wrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 32px; z-index: 1; pointer-events: none; opacity: 0; }
+.map-frame-wrap::before { left: 0; background: linear-gradient(to right, var(--night), transparent); }
+.map-frame-wrap::after { right: 0; background: linear-gradient(to left, var(--night), transparent); }
+.map-frame-wrap.has-left::before, .map-frame-wrap.has-right::after { opacity: 1; }
 .map-frame { overflow-x: auto; border-radius: 18px; }
 .map-svg { display: block; width: 100%; min-width: 640px; height: auto; }
-.map-ground { fill: #1c261f; stroke: var(--rule); }
-.map-path { stroke: #4a5a4f; stroke-width: 2; stroke-dasharray: 5 7; }
-.map-path.taken { stroke: var(--amber); stroke-dasharray: none; stroke-width: 3; }
-.map-path.open { stroke: var(--amber); opacity: .7; }
-.map-node .node-disc { fill: var(--moss-2); stroke: #5a6b5f; stroke-width: 2; }
-.map-node { color: var(--muted); }
-.map-node .node-label { fill: var(--muted); font-family: var(--body); font-size: 12.5px; }
-.map-node .node-time { color: #7d8778; }
-.map-node.visited .node-disc { fill: #3a2f1c; stroke: var(--amber); }
-.map-node.visited { color: var(--amber); }
-.map-node.passed { opacity: .35; }
-.map-node.can { cursor: pointer; color: var(--parchment); }
-.map-node.can .node-disc { stroke: var(--amber); stroke-width: 2.5; animation: breathe 2.4s ease-in-out infinite; }
-.map-node.can .node-label { fill: var(--parchment); }
-.map-node.can:hover .node-disc, .map-node.can:focus-visible .node-disc { fill: #3a2f1c; }
-.map-node.can:focus-visible { outline: none; }
-.map-node.k-boss .node-disc { stroke-width: 3; }
-.map-node .node-time.t-dawn, .time-badge.t-dawn { color: #f2c27a; }
-.map-node .node-time.t-day, .time-badge.t-day { color: #f4e3a1; }
-.map-node .node-time.t-dusk, .time-badge.t-dusk { color: #e39a62; }
-.map-node .node-time.t-night, .time-badge.t-night { color: #a9b8e0; }
+.map-ground { fill: #4b5f3d; }
+.map-border { fill: none; stroke: #4e3b2a; stroke-width: 3; }
+/* Trails: a worn earth bed with a centre line; taken trails are solid, open ones gold. */
+.map-path { fill: none; stroke-linecap: round; }
+.map-path .trail-bed { stroke: #94704a; stroke-width: 9; opacity: .45; }
+.map-path .trail-line { stroke: #dfc896; stroke-width: 1.6; stroke-dasharray: 2 6; opacity: .7; }
+.map-path.taken .trail-bed { stroke: #c4a06c; opacity: .9; }
+.map-path.taken .trail-line { stroke: #f1e5c6; stroke-dasharray: none; stroke-width: 2.4; opacity: 1; }
+.map-path.open .trail-bed { stroke: #c4a06c; opacity: .75; }
+.map-path.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+/* Wetland lanes (Wildwood). Lane shows as texture only; state (open gold, visited cream) stays on the colour channel. Tokens: --plank, --rail. */
+.map-svg { --plank: #a98457; --rail: #2a1e15; }
+.map-path.lane-boardwalk { stroke-linecap: butt; }
+.map-path.lane-boardwalk .trail-bed { stroke: var(--rail); stroke-width: 15; opacity: .85; }
+.map-path.lane-boardwalk .trail-line { stroke: var(--plank); stroke-width: 11; stroke-dasharray: 4 3; opacity: .95; }
+.map-path.lane-boardwalk .trail-rail { stroke: #5a4430; stroke-width: 1.6; opacity: .9; }
+.map-path.lane-boardwalk.taken .trail-bed { stroke: #4e3b2a; opacity: 1; }
+.map-path.lane-boardwalk.taken .trail-line { stroke: #e3c88f; stroke-width: 11; stroke-dasharray: 4 3; opacity: 1; }
+.map-path.lane-boardwalk.open .trail-bed { stroke: var(--rail); opacity: .95; }
+.map-path.lane-boardwalk.open .trail-line { stroke: var(--amber); stroke-width: 11; stroke-dasharray: 4 3; opacity: 1; }
+.map-path.lane-reed .trail-bed { stroke: #0a1a1c; stroke-width: 9; opacity: .55; }
+.map-path.lane-reed .trail-line { stroke: #9db08a; stroke-width: 2; stroke-dasharray: 7 4; opacity: .85; }
+.map-path.lane-reed.taken .trail-bed { stroke: #2f4a3a; opacity: .9; }
+.map-path.lane-reed.taken .trail-line { stroke: #f1e5c6; stroke-width: 2.6; stroke-dasharray: none; opacity: 1; }
+.map-path.lane-reed.open .trail-bed { stroke: #2f4a3a; opacity: .85; }
+.map-path.lane-reed.open .trail-line { stroke: var(--amber); stroke-width: 3; stroke-dasharray: 6 6; opacity: 1; }
+.map-path.lane-reed .reed-tufts path { stroke: #4a6a40; stroke-width: 1.5; fill: none; stroke-linecap: round; opacity: .9; }
+.map-path.lane-reed .reed-head { fill: #5a3f2a; stroke: none; }
+.map-path.lane-cross .trail-bed { stroke: #0a1a1c; stroke-width: 6; opacity: .35; }
+.map-path.lane-cross .trail-line { stroke: #8d9585; stroke-width: 7; stroke-dasharray: 0 12; stroke-linecap: round; opacity: .8; }
+.map-path.lane-cross.taken .trail-line { stroke: #e9e3cc; opacity: 1; }
+.map-path.lane-cross.open .trail-line { stroke: var(--amber); stroke-width: 8; opacity: 1; }
+.lane-labels text { fill: #c9d6b8; font-family: var(--body); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .8; paint-order: stroke; stroke: #0b1612; stroke-width: 3px; }
+/* Wildwood risky label: a dark plate keeps route dots from running through the text. */
+.map-node .node-plate { fill: #0b1612; fill-opacity: .86; }
+/* Skipped: the plate itself dims (a greyer, dimmer fill), still opaque enough to hide route dots. */
+.map-node.skipped .node-plate { fill: #232a24; fill-opacity: .86; }
+.map-node .node-sub { fill: #f4d27a; font-family: var(--body); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 3.5px; stroke-linejoin: round; }
+.map-node .risky-badge circle { fill: #e0a84e; stroke: #4e3b2a; stroke-width: 1.6; }
+.map-node .risky-badge path { fill: #4e3b2a; }
+.map-key .swatch.risky { background: #e0a84e; border-radius: 50%; }
+.map-key .key-risky { color: var(--parchment); }
+.key-risky .swatch { vertical-align: middle; }
+/* Stops: parchment medallions tinted by their own time of day. */
+.map-node .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
+.map-node.t-dawn .node-disc { fill: #fbe6c4; }
+.map-node.t-day .node-disc { fill: #f8edc6; }
+.map-node.t-dusk .node-disc { fill: #dba58f; }
+.map-node.t-night .node-disc { fill: #c2cbe4; }
+.map-node .node-icon { color: #4e3b2a; }
+.map-node .node-label { fill: #f1e5c6; font-family: var(--body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: #1e2618; stroke-width: 4px; stroke-linejoin: round; }
+.map-node .pouch-caption { fill: #ffd68c; font-size: 12px; }
+.map-node .node-time { paint-order: stroke; }
+.map-node .node-time .time-icon { filter: drop-shadow(0 0 1.5px #1e2618) drop-shadow(0 0 1px #1e2618); }
 .map-node .time-icon { width: 16px; height: 16px; overflow: visible; }
 .map-node .stop-icon { width: 20px; height: 20px; overflow: visible; }
+.map-node.t-dawn .node-time, .time-badge.t-dawn { color: #f2c27a; }
+.map-node.t-day .node-time, .time-badge.t-day { color: #f4e3a1; }
+.map-node.t-dusk .node-time, .time-badge.t-dusk { color: #e39a62; }
+.map-node.t-night .node-time, .time-badge.t-night { color: #a9b8e0; }
+/* Not yet reachable: dashed rim. Skipped: faded. Visited: tan disc with a check. */
+.map-node.locked .node-disc { stroke-dasharray: 4 3; stroke-width: 1.6; }
+.map-node.locked .node-icon { opacity: .75; }
+.map-node.passed:not(.skipped) { opacity: .45; }
+.map-node.passed .node-disc { fill: #b9b3a2; }
+.map-node.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+/* Wildwood skipped stops: fainter than a visited stop, no tick, dashed rim, struck-through name. */
+.map-node.skipped .node-disc, .map-node.skipped .node-icon, .map-node.skipped .node-time, .map-node.skipped .visited-mark { opacity: .5; }
+.map-node.skipped .node-disc { stroke-dasharray: 3 3; }
+.map-node.skipped .node-label, .map-node.skipped .node-sub { opacity: .75; }
+.map-node .skip-strike { stroke: #f1e5c6; stroke-opacity: .4; stroke-width: 1; }
+.map-key .swatch.skipped { background: #b9b3a2; border-style: dashed; opacity: .5; }
+.map-node.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
+.map-node .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
+.map-node .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Open: a solid gold ring (shape, not brightness), a gentle pulse and a pointer. */
+.map-node.can { cursor: pointer; }
+.map-node .avail-ring { fill: none; stroke: var(--amber); stroke-width: 4; }
+.map-node .avail-pulse { fill: none; stroke: var(--amber); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: map-pulse 2.4s ease-out infinite; }
+.map-node.can .node-disc { stroke: #4e3b2a; stroke-width: 2.5; }
+.map-node.can .node-label { fill: #ffe7b0; }
+.map-node.can:hover .avail-ring, .map-node.can:focus-visible .avail-ring { stroke: #f1e5c6; stroke-width: 5; }
+.map-node.can:focus-visible { outline: none; }
+.map-node.k-boss .node-disc { stroke-width: 3; }
+@keyframes map-pulse { 0% { transform: scale(1); opacity: .9; } 80%, 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .map-node .avail-pulse { display: none; } }
 .map-hint { color: var(--muted); }
 @keyframes breathe { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
 
@@ -211,6 +280,7 @@ p { margin: 0; }
 }
 .tok:hover { transform: translateY(-1px); }
 .tok-name { font-family: var(--display); font-size: 1.02rem; }
+.burrow-badge { color: #fff2d7; background: #5a4334; border-radius: 4px; padding: 1px 4px; width: fit-content; font-size: .68rem; font-weight: 700; }
 .tok-sub { color: inherit; opacity: .75; }
 .tok-sub .gear { color: #8a5a10; font-weight: 700; opacity: 1; }
 .tok-kw { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -231,7 +301,13 @@ p { margin: 0; }
 .intent { font-size: .72rem; color: #f0c9a8; }
 .intent.at-burdock { color: #ffb38a; font-weight: 700; }
 .tok.is-selected { outline: 3px solid var(--amber); outline-offset: 1px; }
-.tok.is-target { animation: spot-pulse 1.4s ease-in-out infinite; }
+.tok.is-target { outline: 4px solid #ffd36b; outline-offset: -4px; box-shadow: 0 0 0 4px rgba(255,211,107,.55), 0 0 18px 6px rgba(255,211,107,.6); animation: spot-pulse 1.4s ease-in-out infinite; z-index: 1; }
+.tok.is-invalid { filter: saturate(.5) brightness(.8); }
+.tok.is-rejected { outline: 4px solid #ff665f; outline-offset: -4px; box-shadow: 0 0 0 4px rgba(255,102,95,.5); animation: reject-shake .35s ease-in-out; filter: none; }
+@keyframes reject-shake { 0%, 100% { translate: 0; } 20% { translate: -6px; } 40% { translate: 6px; } 60% { translate: -4px; } 80% { translate: 3px; } }
+@media (prefers-reduced-motion: reduce) { .tok.is-rejected { animation: none; } }
+.foe-hint { color: #ffd36b; }
+.card-inspect .foe-hint { margin-top: 6px; color: #7a3b00; }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 2px var(--amber); } 50% { box-shadow: 0 0 0 5px rgba(224,168,78,.35); } }
 
 .den {
@@ -258,10 +334,12 @@ p { margin: 0; }
   background: linear-gradient(180deg, rgba(20,27,23,0) 0%, var(--night) 22%);
 }
 .piles { display: grid; gap: 4px; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.hand { display: flex; gap: 8px; overflow-x: auto; padding: 14px 4px 6px; min-width: 0; scroll-snap-type: x proximity; }
+.hand { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 14px 4px 6px; min-width: 0; scroll-snap-type: x proximity; }
 .hand .card { flex: 0 0 auto; scroll-snap-align: start; }
 .empty-hand { color: var(--muted); align-self: center; }
 .end-turn { padding: 14px 22px; font-size: 1.05rem; }
+.phone-turn-bar { display: contents; }
+.phone-den { display: none; }
 @media (max-width: 640px) {
   .hand-bar { grid-template-columns: 1fr auto; }
   .hand { grid-column: 1 / -1; grid-row: 1; }
@@ -284,7 +362,8 @@ p { margin: 0; }
 }
 button.card { cursor: pointer; }
 button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
-.card.is-selected { transform: translateY(-12px); box-shadow: 0 0 0 3px var(--amber), 0 10px 24px rgba(0,0,0,.45); }
+button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: translateY(-2px) scale(1.05); outline: 4px solid #ffd36b; outline-offset: -4px; box-shadow: 0 0 0 3px rgba(255,211,107,.6), 0 10px 22px rgba(0,0,0,.6); z-index: 2; filter: brightness(1.06); }
+.hand:has(.card.is-selected) .card:not(.is-selected) { opacity: .7; }
 .card.is-disabled { filter: saturate(.4) brightness(.75); }
 .card.is-upgraded { box-shadow: 0 0 0 2px #c9a24a, 0 6px 16px rgba(0,0,0,.35); }
 .card-hand { width: 138px; }
@@ -296,7 +375,7 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .card .acorn { position: absolute; left: 1px; top: 0; width: 26px; height: 29px; z-index: 1; }
 .card .acorn text { font-family: var(--display); font-size: 17px; fill: #2a1c0e; }
 .card .name {
-  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px;
   font-family: var(--display); font-size: .92rem; line-height: 1.05; padding: 5px 6px 3px 28px; min-height: 30px;
 }
 .card .name small {
@@ -323,10 +402,14 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .card-large .text { font-size: .8rem; }
 .card-large .species { font-size: .66rem; }
 .card-large .stat { font-size: 1.05rem; }
-.card-note {
-  position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); white-space: nowrap;
-  background: var(--amber); color: #23180a; border-radius: 999px; padding: 2px 10px; font-size: .8rem; font-weight: 700;
+.card-action {
+  position: absolute; left: 50%; top: calc(100% + 5px); transform: translateX(-50%); white-space: nowrap;
+  background: var(--amber); color: #23180a; border: 1px solid var(--amber-deep); border-radius: 999px;
+  padding: 2px 10px; min-width: 50%; min-height: 44px; font-size: clamp(13px, .8vw, 22px); font-weight: 700; cursor: pointer;
 }
+.card-action[aria-disabled="true"] { cursor: default; }
+.card-action:hover:not([aria-disabled="true"]) { background: #ffd36b; }
+.card-action:focus-visible { outline: 3px solid var(--parchment); outline-offset: 2px; }
 .c-canopy { --frame: #3e5a4a; --tint: #e6ecdd; --band: #4f735e; }
 .c-understory { --frame: #3c4d2a; --tint: #e5e8d2; --band: #56703a; }
 .c-floor { --frame: #5a4026; --tint: #efe5cf; --band: #7a5a34; }
@@ -339,7 +422,15 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 .stop h2 { font-size: clamp(1.8rem, 4.5vw, 2.6rem); color: var(--parchment); }
 .stop-lede { max-width: 62ch; font-size: 1.08rem; }
 .stop-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.offer { display: flex; flex-wrap: wrap; gap: 22px 18px; padding-block: 8px 14px; }
+.offer { display: flex; flex-wrap: wrap; gap: 22px 18px; padding-top: 8px; }
+.offer .card { aspect-ratio: auto; margin-bottom: 54px; }
+.offer .card .inner { min-height: auto; }
+.offer .card .text { position: relative; overflow: visible; }
+.offer button.card-keyword { border: 0; padding: 0; background: none; }
+.offer button.card-keyword:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.offer .card-keyword [role="tooltip"] { bottom: 100%; left: 0; right: 0; width: auto; }
+.pouch-offer .name { padding-left: 7px; }
+.pouch-status { display: block; margin-top: 8px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; width: 100%; }
 .deck-grid .card { width: 100%; }
 .end h2 { font-size: clamp(2.2rem, 6vw, 3.4rem); }
@@ -348,6 +439,10 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
   position: fixed; inset: 0; background: rgba(8,12,10,.78); display: grid; place-items: start center; overflow-y: auto; z-index: 20;
   padding: calc(24px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
 }
+/* Deck already sizes its cards to the viewport. Undo the fight's extra board zoom. */
+dialog.overlay { zoom: calc(1 / var(--ui-scale, 1)); width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
+dialog.overlay::backdrop { background: transparent; }
+dialog.log-full::backdrop { background: rgba(8,12,10,.65); }
 .overlay-panel { width: min(1000px, 100%); background: var(--moss); border: 1px solid var(--rule); border-radius: 16px; padding: 16px; display: grid; gap: 14px; }
 .overlay-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .overlay-head h2 { color: var(--parchment); font-size: 1.5rem; }
@@ -362,3 +457,901 @@ button.card:hover:not(.is-disabled) { transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { .slot.is-open { animation: none; } }
 @keyframes target { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,168,78,0); } 50% { box-shadow: 0 0 0 3px rgba(224,168,78,.45); } }
 @keyframes breathe { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
+
+/* Combat playback */
+.tok, .den, .tok-stats .hp, .den-hp { position: relative; }
+.hand-bar.is-playing { background: var(--night); }
+.hand-bar.is-playing .hand { opacity: .45; filter: saturate(.55); pointer-events: none; transition: opacity .15s; }
+.turn-phase { display: grid; gap: 2px; justify-items: center; text-align: center; align-self: center; padding: 3px 10px; border-radius: 999px; font-size: .8rem; line-height: 1.2; border: 1px solid transparent; }
+.turn-phase small { font-size: .68rem; font-weight: 400; }
+.turn-phase.is-player { color: #1d2a12; background: #cde7a0; border-color: #e8f6c8; }
+.turn-phase.is-enemies { color: var(--parchment); background: #5a2a22; border-color: #c4564a; }
+.hand-bar.is-playing .end-turn:disabled { opacity: .6; background: #4a4d47; border-color: #5d6159; color: #a7a89f; box-shadow: none; filter: grayscale(1); cursor: not-allowed; }
+.unspent-hint { font-size: .7rem; color: var(--muted); line-height: 1.2; }
+.shield-tag { position: absolute; z-index: 1; left: 50%; top: -8px; translate: -50% 0; padding: 0 5px; border-radius: 999px; font-size: .62rem; line-height: 1.35; font-weight: 700; color: #1d2a12; background: #cde7a0; border: 1px solid #e8f6c8; pointer-events: auto; }
+.fast-forward { padding: 6px 12px; font-size: .8rem; white-space: nowrap; }
+@media (min-width: 641px) { .piles { min-width: 108px; } }
+.playback-number { font-variant-numeric: lining-nums; color: #ff665f; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; }
+.playback-number.is-heal { color: #86ef8c; text-shadow: 0 2px 3px #123c20, 0 0 6px #123c20; }
+.playback-attacker { outline: 4px solid #ffe79a; outline-offset: 2px; box-shadow: 0 0 0 7px rgba(43, 33, 22, .85), 0 0 18px 8px #e7a94d; z-index: 3; }
+/* Prickly: the prickly ally hurt the striker. Dashed, so it doesn't read as its own swing. */
+.playback-attacker.is-return { outline: 4px dashed #ffe79a; box-shadow: 0 0 10px 2px #e7a94d; }
+/* Not colour alone: a ⚔ chip on the attacker's portrait edge (✹ for Prickly), clear of the stat pills. */
+.attacker-badge { position: absolute; z-index: 6; top: 38%; right: 4px; translate: 0 -50%; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffe79a; background: #2b2116; color: #ffe79a; font: 700 12px/1 system-ui, sans-serif; font-variant-emoji: text; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); pointer-events: none; }
+/* No portrait (Barn rat): the chip sits at the card's horizontal centre, in the empty band between the name and the stat pills, which hug the left and right edges. */
+.inspect-slot > .tok:not(:has(> .tok-art)) ~ .attacker-badge { left: 50%; right: auto; translate: -50% -50%; }
+/* Who was hit: a quiet red outline and a short inner flash. No movement. */
+.playback-target { outline: 2px solid #ff7a6e; outline-offset: 1px; box-shadow: inset 0 0 0 2px rgba(231, 92, 57, .55); z-index: 2; animation: impact 260ms ease-out; }
+.playback-depart { animation: depart 260ms ease-in both; }
+.playback-fallen { filter: grayscale(.85); outline: 2px solid #ff7a6e; outline-offset: 1px; }
+/* The cue sits over the target's upper portrait, clear of its name, the "i" and the HP pill. */
+.playback-cue { position: absolute; z-index: 5; left: 0; right: 0; top: 18%; width: max-content; max-width: calc(100% - 4px); margin-inline: auto; padding: .02em .45em; border: 2px solid #ff7a6e; border-radius: 999px; background: rgba(36, 14, 10, .92); box-shadow: 0 1px 4px rgba(0, 0, 0, .7); color: #fff4e0; text-shadow: none; font-size: 1.05rem; line-height: 1.2; font-weight: 900; text-align: center; white-space: nowrap; pointer-events: none; animation: cue-in 160ms ease-out both; }
+/* Chips: a cream digit or word on a dark pill, the thin border says what kind. */
+.playback-cue.playback-number { bottom: auto; color: #fff4e0; text-shadow: none; font-size: clamp(1.05rem, 9cqw, 1.6rem); }
+.playback-cue.is-heal { border-color: #86ef8c; background: rgba(14, 40, 22, .92); }
+/* State chips centre in the card's portrait area (or the whole card without a portrait) and wrap to two lines rather than clip. */
+.playback-guarded, .playback-ko { top: 50%; translate: 0 -50%; white-space: normal; overflow-wrap: anywhere; max-width: calc(100% - 6px); padding: .08em .4em; border-radius: 10px; font-size: clamp(.6rem, 4.6cqw, .92rem); line-height: 1.12; font-weight: 800; letter-spacing: .01em; }
+.playback-guarded { border-color: #9ccbe6; background: rgba(16, 30, 42, .94); }
+.playback-ko { border-color: #ffe79a; }
+.board .inspect-slot > .tok > .playback-cue { grid-area: art; }
+/* No portrait (Barn rat): centred in the empty band between the name and the attack/HP pills. */
+.board .inspect-slot > .tok:not(:has(> .tok-art)) > .playback-cue { grid-area: auto; top: 26%; font-size: clamp(.95rem, 7cqw, 1.3rem); }
+.board .inspect-slot > .tok:not(:has(> .tok-art)) > :is(.playback-guarded, .playback-ko) { top: 58%; font-size: clamp(.7rem, 5.4cqw, 1rem); }
+/* Burdock's number sits on the den portrait. The wrapper is the portrait's own size. */
+.den-portrait-wrap { position: relative; display: inline-flex; flex: none; }
+.den-portrait-wrap > .den-cue { left: 50%; right: auto; top: 50%; translate: -50% -50%; max-width: none; margin: 0; padding: 0 .28em; border-width: 1.5px; font-size: 1rem; line-height: 1.15; }
+.den-portrait-wrap > .den-cue.playback-ko { font-size: .66rem; padding: .05em .22em; border-radius: 8px; }
+@media (max-width: 480px) { .board .tok > .playback-cue { left: auto; right: 3px; top: auto; bottom: 24px; margin: 0; font-size: 1rem; } }
+.playback-log, .current-event { color: #ffe5a1; font-weight: bold; }
+/* Reduced motion: the turn in short, in the info line (fixed height, so nothing moves). */
+.turn-summary { display: block; color: var(--text); font-size: .9em; line-height: 1.35; }
+.turn-summary > .summary-more { margin-right: .5em; }
+.turn-summary > b { color: var(--parchment); margin-right: .4em; }
+.turn-summary > span { display: inline-block; white-space: nowrap; margin-right: .9em; }
+.turn-summary > span.is-latest { color: #ffe5a1; font-weight: 700; }
+@keyframes impact { from { box-shadow: inset 0 0 0 2px rgba(231, 92, 57, .55), inset 0 0 18px 4px rgba(255, 104, 69, .7); } }
+@keyframes cue-in { from { opacity: .3; } }
+@keyframes depart { to { filter: grayscale(1); opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .playback-number, .playback-cue, .playback-target, .playback-depart { animation: none; } .playback-depart { filter: grayscale(1); opacity: .45; } }
+.hand-bar.is-playing { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; padding: 10px max(16px, calc((100vw - 1180px) / 2)); }
+
+/* Fit the whole fight grid on a phone; details remain available by tapping a token. */
+@media (max-width: 480px) {
+  .end-turn-hint { display: none; }
+  .board { min-width: 0; padding: 5px; }
+  .board-grid { gap: 2px; grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)); }
+  .board-heads { padding: 0 3px; }
+  .board-rows { padding: 3px; grid-template-rows: repeat(4, minmax(76px, auto)); }
+  .spot-head { font-size: .52rem; letter-spacing: 0; overflow: hidden; color: #d1d7c8; }
+  .spot-head.front { color: #f2c87e; }
+  .den .btn:disabled { opacity: 1; color: #c5cbbd; border-color: #718077; }
+  .rowlbl .plaque { padding: 2px; transform: none; writing-mode: vertical-rl; }
+  .rowlbl:nth-child(odd) .plaque { transform: none; }
+  .plaque b { font-size: .65rem; letter-spacing: 0; }
+  .plaque small { display: none; }
+  .slot, .tok { min-height: 76px; border-radius: 5px; }
+  .slot.is-open { font-size: .58rem; overflow-wrap: anywhere; }
+  .home-tag { font-size: .55rem; }
+  .tok { min-width: 0; padding: 3px 2px 24px; }
+  .tok-name { font-size: .64rem; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tok-sub, .tok-kw { display: none; }
+  .burrow-badge { max-width: 100%; font-size: .6rem; padding: 1px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok-stats { left: 2px; right: 2px; bottom: 3px; }
+  .tok-stats span { min-width: 0; padding: 0 3px; font-size: .75rem; }
+  .tok-stats .hp { position: static; }
+  .hand-bar, .hand-bar.is-playing { position: static; padding-block: 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .phone-turn-bar { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--night); border-top: 1px solid #6b5a3a; }
+  .phone-den { display: block; color: var(--parchment); font-size: .85rem; font-weight: 700; }
+  .hand { gap: 3px; overflow: visible; padding: 14px 0 6px; }
+  .hand .card { flex: 1 1 0; width: 0; min-width: 0; aspect-ratio: auto; min-height: 150px; padding: 3px; border-radius: 6px; }
+  .hand .card .inner { border-radius: 4px; }
+  .hand .card .acorn { width: 17px; height: 19px; }
+  .hand .card .name { display: block; padding: 3px 2px 2px 18px; font-size: .65rem; min-height: 0; overflow-wrap: anywhere; }
+  .hand .card .name small { display: block; font-size: 0; padding: 0 2px; white-space: nowrap; overflow: hidden; }
+  .hand .card .name small::after { content: attr(data-short); font-size: 10px; letter-spacing: 0; }
+  .hand .card .art, .hand .card .species { display: none; }
+  .hand .card .text { font-size: 11px; line-height: 1.1; padding: 3px; overflow-wrap: anywhere; }
+  .hand .card .stats { padding: 0 2px 2px; }
+  .hand .card .stat { font-size: .65rem; min-width: 0; padding: 0 4px; }
+  .deck-grid .card { aspect-ratio: auto; }
+  .deck-grid .card .inner { min-height: auto; }
+  .deck-grid .card .name { flex-wrap: wrap; }
+  .deck-grid .card .name small { max-width: 100%; }
+  .deck-grid .card .text { overflow: visible; }
+  .phone-den-number { color: #ffaaa0; }
+
+  .info-line:has(.fight-help) { display: none; }
+  .map-svg { min-width: 840px; }
+}
+
+/* The fight shares the viewport between its board and controls. */
+body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+.app:has(.fight) { --ui-scale: clamp(1, min(calc(100vw / 1280px), calc(100dvh / 720px)), 2); zoom: var(--ui-scale); height: calc(100dvh / var(--ui-scale)); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.app:has(.fight) .run-bar { margin-bottom: 4px; padding-block: 4px; }
+.stage:has(.fight) { min-height: 0; }
+.fight { height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 4px; padding-bottom: 4px; }
+.fight-head { gap: 2px 12px; }
+.board-wrap { min-height: 0; overflow: hidden; }
+.board { height: 100%; min-height: 0; padding: 6px; gap: 4px; }
+.board-rows { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.slot, .tok { min-height: 0; }
+.tok { zoom: calc(1 / var(--ui-scale)); overflow: hidden; padding: 2px 3px; gap: 0; container-type: size; grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.tok-content, .tok-stats { zoom: min(1.2, var(--ui-scale)); }
+.tok-content { display: grid; align-content: start; gap: 1px; min-width: 0; min-height: 0; overflow: hidden; }
+.tok-heading { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.tok-heading .tok-name { flex: 0 1 auto; }
+.tok-heading .burrow-badge { flex: 0 0 auto; }
+.tok-name, .tok-sub, .intent, .burrow-badge { display: block; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tok-name { font-size: clamp(.85rem, 7cqw, 2rem); line-height: 1.35; }
+.tok-sub { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; }
+.intent { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; }
+.burrow-badge { line-height: 1.4; }
+.tok-kw span { font-size: clamp(.69rem, 5.7cqw, 1.6rem); line-height: 1.4; padding: 0 3px; }
+.tok-kw { flex-wrap: nowrap; overflow: hidden; }
+.tok-kw .home { order: -1; }
+.tok-stats { position: static; gap: 3px; }
+.tok-stats span { font-size: clamp(.8rem, 6.6cqw, 1.9rem); line-height: 1.4; padding: 0 5px; }
+/* Query unscaled token dimensions, so larger rendered tokens never lose tiers. */
+.tok-sub .gear::before { content: '⚔ '; }
+@container (max-height: 115px) { .tok-sub:not(:has(.gear)) { display: none; } }
+@container (max-height: 95px) { .tok-kw span:not(.home) { display: none; } }
+@container (max-height: 80px) { .tok-sub { display: none; } }
+
+@container (max-height: 90px) { .burrow-name { display: none; } }
+@container (max-width: 100px) { .burrow-name { display: none; } }
+@container (max-height: 58px) {
+  .tok-content { gap: 1px; }
+  .tok-name { font-size: .68rem; line-height: 1.25; }
+  .intent { font-size: .58rem; line-height: 1.25; }
+  .tok-kw .home { display: none; }
+  .burrow-badge { font-size: .6rem; line-height: 1.25; padding: 0 2px; }
+  .tok-stats span { font-size: .65rem; line-height: 1.25; }
+}
+.den { flex: 0 0 auto; margin-top: 0; padding: 4px 8px; }
+.den-portrait { width: 38px; height: 38px; }
+.info-line { min-height: 0; height: 2em; overflow: auto; }
+.hand-bar, .hand-bar.is-playing { position: static; height: 154px; padding: 2px 0; background: none; }
+.hand { padding: 2px 4px; }
+.hand .card { width: 138px; height: 150px; aspect-ratio: auto; }
+.hand .card .art { flex: 0 0 28px; min-height: 0; aspect-ratio: auto; }
+.hand .card .species { display: none; }
+.hand .card .text { flex: 0 0 auto; font-size: 11px; white-space: normal; overflow: visible; }
+.log { height: 1.6em; overflow: auto; }
+@media (min-width: 481px) and (max-height: 800px) {
+  .hand-bar, .hand-bar.is-playing { height: 129px; }
+  .hand .card { height: 125px; }
+  .hand .card .art { flex-basis: 20px; }
+}
+@media (max-height: 680px) {
+  .hand-bar, .hand-bar.is-playing { height: 94px; }
+  .hand .card { height: 90px; }
+  .hand .card .art { display: none; }
+  .hand .card .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 480px) {
+  .tok { padding: 2px; }
+  .tok-name { font-size: .64rem; }
+  .tok-stats { left: 2px; right: 2px; bottom: 3px; }
+  .app:has(.fight) .run-bar { gap: 3px 6px; }
+  .app:has(.fight) .wordmark { font-size: 1.1rem; }
+  .app:has(.fight) .stat-pill, .app:has(.fight) .run-bar .btn { font-size: .75rem; padding: 2px 7px; }
+  .app:has(.fight) .seed { font-size: .7rem; }
+  .fight-title h2 { font-size: 1.15rem; }
+  .fight-head .eyebrow { font-size: .75rem; }
+  .den { gap: 4px 8px; }
+  .den-body { flex-basis: 130px; }
+  .den-portrait { width: 30px; height: 30px; }
+  .den-line { gap: 2px 6px; font-size: .8rem; }
+  .den-line b { font-size: .9rem; }
+  .den .btn.small { font-size: .75rem; padding: 2px 8px; }
+  .fight { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .info-line:has(.fight-help) { display: block; visibility: hidden; }
+  .hand-bar, .hand-bar.is-playing { height: calc(clamp(80px, 12vh, 100px) + 34px); padding: 2px 0; }
+  .hand .card { width: 0; min-height: 0; height: clamp(80px, 12vh, 100px); }
+  .hand .card .art { display: none; }
+  .hand .card .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
+
+/* Card keyword explanations */
+.card:has(.card-keyword:hover), .card:has(.card-keyword:focus) { z-index: 20; }
+.card:has(.card-keyword:hover) .inner, .card:has(.card-keyword:focus) .inner,
+.card:has(.card-keyword:hover) .text, .card:has(.card-keyword:focus) .text { overflow: visible; }
+.card-keyword { text-decoration: underline dotted; cursor: help; }
+.card-keyword [role="tooltip"] { display: none; position: absolute; z-index: 30; width: 200px; padding: 8px; background: #30291f; color: #fff8e8; border-radius: 4px; font-size: 12px; line-height: 1.3; text-align: left; }
+.card-keyword:hover [role="tooltip"], .card-keyword:focus [role="tooltip"] { display: block; }
+/* Keep keyboard focus when a pointer temporarily inspects a different rule. */
+.offer:has(.card-keyword:hover) .card-keyword:focus:not(:hover) [role="tooltip"] { display: none; }
+
+/* Fight rule explanations */
+.keeper-help { display: flex; align-items: center; gap: 8px; font-size: .72rem; }
+.keeper-help > span { max-width: 240px; }
+.end-turn-hint { align-self: center; max-width: 210px; font-size: .72rem; line-height: 1.2; }
+@media (min-width: 641px) {
+  .hand-bar { grid-template-columns: auto minmax(0, 1fr) 170px auto; grid-template-rows: minmax(0, 1fr); }
+  .phone-turn-bar { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .log { position: relative; align-self: stretch; height: auto; min-height: 0; max-height: 100%; overflow: hidden; }
+  .log ol { position: absolute; top: 1.8em; bottom: 0; left: 0; right: 0; margin: 0; overflow-y: auto; }
+  .info-line { height: 4em; overflow: auto; }
+  .info-line .detail { display: inline; font-size: .8em; }
+  .hand .card { flex: 1 1 0; min-width: 0; max-width: 138px; }
+}
+@media (min-width: 641px) and (max-width: 1500px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+
+}
+
+/* Advancing enemies during combat playback */
+.playback-advance { animation: enemy-advance 700ms ease-out; }
+@keyframes enemy-advance { 25%, 60% { box-shadow: inset 0 0 0 3px #ffe79a, 0 0 16px 4px #e7a94d; } }
+@media (prefers-reduced-motion: reduce) { .playback-advance { animation: none; } }
+/* Map legend (screen clarity). */
+.map-key { position: relative; margin-top: 14px; padding: 12px 14px 8px; border: 1px solid rgba(241, 229, 198, .22); border-radius: 12px; background: rgba(0, 0, 0, .14); color: var(--muted); font-size: 0.85rem; display: grid; gap: 6px; }
+.map-key h3, .map-key h4 { margin: 0; font-family: var(--body); font-size: .72em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.map-key h3 { position: absolute; top: -.7em; left: 12px; padding: 0 6px; background: var(--night); color: var(--parchment); line-height: 1.4; }
+.map-key-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; }
+.map-key-side { display: grid; gap: 8px; align-content: start; }
+.map-key-group { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 4px 8px; align-items: center; }
+.map-key-group ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.map-key-group li { display: inline-flex; align-items: center; gap: 5px; }
+.map-key-stops { align-content: start; }
+.map-key-note { grid-column: 2; margin: 0; font-size: .92em; }
+.map-key-note:empty { display: none; }
+.map-key .t-dawn { color: #f2c27a; }
+.map-key .t-day { color: #f4e3a1; }
+.map-key .t-dusk { color: #e39a62; }
+.map-key .t-night { color: #a9b8e0; }
+.map-key .stop-icon, .map-key .time-icon { width: 18px; height: 18px; }
+@media (max-width: 1100px) { .map-key-cols { grid-template-columns: 1fr; } }
+.map-key .swatch { display: inline-block; width: 1em; height: 1em; border-radius: 50%; background: #efe5cf; border: 2px solid #4e3b2a; }
+.map-key .swatch.avail { box-shadow: 0 0 0 3px var(--amber); }
+.map-key .swatch.visited { background: #c4a06c; }
+.map-key .swatch.locked { border-style: dashed; }
+
+/* Stop screen clarity. */
+.unaffordable-offer { opacity: .5; }
+
+/* Deck and rest improvement cards: keep labels and rules fully visible. */
+.deck-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.deck-grid .card { aspect-ratio: auto; }
+.deck-grid .card .inner { min-height: auto; }
+.deck-grid .card .name { flex-wrap: wrap; }
+.deck-grid .card .name small { max-width: 100%; }
+.deck-grid .card .text { flex: 0 0 auto; overflow: visible; }
+
+/* Desktop scaling for stop screens and the deck overlay. */
+@media (min-width: 1000px) {
+  .app:has(.stop) {
+    max-width: min(94vw, 1900px);
+  }
+  .stop {
+    width: 100%;
+    gap: clamp(10px, 1.1vh, 24px);
+    padding-block: 8px 24px;
+    font-size: clamp(16px, 1vw, 24px);
+  }
+  .stop h2 { font-size: clamp(2.1rem, 2.5vw, 4rem); }
+  .stop-lede { font-size: clamp(17px, 1vw, 24px); }
+  .stop .eyebrow { font-size: clamp(15px, .9vw, 22px); }
+  .stop .btn { font-size: inherit; }
+  .stop .offer:not(.deck-grid) { width: 100%; gap: clamp(16px, 1.4vw, 32px); }
+  .stop .offer:not(.deck-grid) .card { width: clamp(190px, 13vw, 350px); }
+  .stop .offer .card .art { height: clamp(75px, 15vh, 260px); aspect-ratio: auto; flex: none; }
+  .stop .offer .card .text, .overlay-panel .card .text { font-size: clamp(13px, .78vw, 20px); }
+  .stop .offer .card .name, .overlay-panel .card .name { font-size: clamp(16px, 1vw, 25px); }
+  .stop .offer .card .species, .overlay-panel .card .species { font-size: clamp(11px, .65vw, 16px); }
+  .stop .offer .card .text i { font-size: inherit; }
+  .stop .deck-grid, .overlay-panel .deck-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(180px, 12vw, 320px), 1fr)); gap: clamp(14px, 1vw, 28px); }
+  .overlay-panel { width: min(90vw, 1900px); padding: clamp(16px, 1vw, 30px); }
+  .overlay-head h2 { font-size: clamp(24px, 1.5vw, 40px); }
+}
+
+/* Desktop map and title scaling. */
+@media (min-width: 1000px) {
+  .app:has(.map-screen) { max-width: min(94vw, 2600px); }
+  .map-screen { gap: clamp(12px, 1vw, 28px); }
+  .map-intro { max-width: 75ch; font-size: clamp(16px, 1vw, 24px); }
+  .map-intro h2 { font-size: clamp(2.4rem, 2.8vw, 4.5rem); }
+  .map-intro .eyebrow, .map-hint, .map-key { font-size: clamp(15px, .9vw, 22px); }
+  .title { max-width: min(94vw, 2400px); gap: clamp(30px, 3vw, 80px); }
+  .title-copy { font-size: clamp(16px, 1vw, 24px); }
+  .title .lede { font-size: clamp(18px, 1.15vw, 28px); }
+  .title .eyebrow, .title .fine, .title .seed-field { font-size: clamp(15px, .85vw, 21px); }
+  .title h1 { font-size: clamp(4.5rem, 5vw, 8.5rem); }
+  .title-burdock { width: min(100%, 32vw, 700px); }
+  .title-fan .card { width: clamp(150px, 9vw, 240px); }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .title { padding-block: 12px; gap: 24px; }
+  .title-copy { gap: 8px; }
+  .title h1 { font-size: 3.8rem; }
+  .title .lede { font-size: 1rem; }
+  .title .how { gap: 1px; font-size: .9rem; line-height: 1.2; }
+  .title-burdock { width: min(100%, 300px); }
+  .title-fan .card { width: 105px; }
+}
+/* Advance playback caption */
+
+/* Desktop non-fight header and trader prices. */
+@media (min-width: 1920px) {
+  .app:has(.stop, .map-screen) .wordmark { font-size: clamp(1.4rem, 1.35vw, 2.6rem); }
+  .app:has(.stop, .map-screen) .stat-pill,
+  .app:has(.stop, .map-screen) .run-bar .btn,
+  .app:has(.stop, .map-screen) .seed { font-size: clamp(1rem, .8vw, 1.5rem); }
+  .app:has(.stop, .map-screen) .run-bar { gap: clamp(12px, 1vw, 24px); padding-block: clamp(12px, .8vw, 24px); }
+}
+@media (min-width: 1000px) {
+  .stop .offer .card-action { min-height: 30px; }
+  .stop .offer .card { margin-bottom: clamp(40px, 2.5vw, 75px); }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .app:has(.stop) .stage { min-height: calc(100vh - 110px); display: flex; align-items: center; }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .stop .offer .card .art { height: 65px; }
+  .stop:not(.trader):has(.offer) { gap: 7px; padding-top: 0; }
+  .stop:not(.trader) .offer { padding-top: 0; }
+}
+
+@media (min-width: 641px) and (max-height: 680px) {
+  .info-line { height: 3em; overflow: hidden; }
+  .info-line:has(.detail-actions button) .detail { display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: 0; }
+  .detail-actions { flex: none; display: flex; gap: 4px; }
+  .info-line:has(.detail-actions button) .detail-copy { display: block; min-width: 0; min-height: 0; flex: 1; overflow: auto; }
+}
+
+/* Keep the gear and keyword badges on one line when token text grows. */
+.tok.ally .tok-content { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+.tok.ally .tok-heading { grid-column: 1; grid-row: 1; }
+.tok.ally .tok-sub { grid-column: 2; grid-row: 1; }
+.tok.ally .tok-kw { grid-column: 1 / -1; grid-row: 2; }
+
+/* Clarity: preserve played-card slots and align combat log entries. */
+.hand-placeholder { display: contents; }
+.hand-placeholder .card { visibility: hidden; }
+.log ol { scroll-snap-type: y mandatory; overscroll-behavior: contain; list-style-position: outside; }
+.log li { scroll-snap-align: end; scroll-snap-stop: always; }
+.foe .tok-content { display: flex; flex-wrap: wrap; align-content: start; align-items: center; gap: 2px 5px; }
+.foe .tok-name { flex: 0 0 auto; }
+.foe .tok-sub { display: none; }
+.foe .tok-kw { display: flex; order: 1; flex: 1 0 100%; flex-wrap: wrap; gap: 2px 4px; overflow: visible; }
+.foe .tok-kw span { display: inline-flex; align-items: center; font-size: clamp(.7rem, 5.7cqw, 1.6rem); line-height: 1.25; padding: 1px 4px; }
+.foe .intent { flex: 1 1 0; }
+/* Large desktop layouts use the height available beneath the run bar. */
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .app:has(.stop) .stage { align-items: flex-start; }
+  .stop { padding-top: 3vh; align-content: start; gap: 2vh; font-size: clamp(26px, 1.2vw, 38px); }
+  .stop h2 { font-size: clamp(4rem, 3vw, 5.5rem); }
+  .stop-lede { font-size: clamp(26px, 1.2vw, 38px); }
+  .stop .eyebrow { font-size: clamp(22px, 1vw, 30px); }
+  .stop .offer:not(.deck-grid) .card { width: clamp(350px, 16vw, 470px); }
+  .stop .offer .card .art { height: 21vh; }
+  .stop .offer .card .name { font-size: clamp(26px, 1.2vw, 36px); }
+  .stop .offer .card .text { font-size: clamp(21px, .9vw, 28px); }
+  .stop .offer .card .species { font-size: clamp(17px, .7vw, 22px); }
+  .stop .btn { padding: 18px 28px; }
+  .map-screen { width: 100%; }
+}
+
+/* Keep long layer names legible within the hand at every desktop size. */
+@media (min-width: 1501px) {
+  .hand .card .name small { font-size: 0; }
+  .hand .card .name small::after { content: attr(data-short); font-size: .55rem; }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .hand-bar, .hand-bar.is-playing { height: 160px; }
+  .hand .card { height: 156px; max-width: 158px; }
+  .hand .card .art { flex-basis: 34px; }
+}
+/* Compact trait chips leave room for intent on short desktop screens. */
+@media (max-height: 650px) {
+  .foe .tok-kw span { font-size: .55rem; line-height: 1; padding: 0 3px; }
+}
+/* Keep title sample keyword help reachable while the fan is hovered. */
+.title-fan .card { transition: none; }
+.title-fan .card:hover, .title-fan .card:focus-within { z-index: 20; }
+.title-fan .card .text i { pointer-events: none; }
+
+/* help panel (#49) */
+.help-backdrop { position: fixed; inset: 0; z-index: 100; background: #000a; display: grid; place-items: center; }
+.help-panel { background: var(--night); color: #fff; width: min(850px, 94vw); max-height: 94vh; overflow: hidden; display: flex; flex-direction: column; padding: 20px; border: 2px solid #aa8954; border-radius: 12px; }
+.help-panel header { display: flex; justify-content: space-between; align-items: center; }
+.help-content { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+.help-turn-hint { flex: none; padding: 10px 0; border-bottom: 1px solid #aa8954; font-size: 1rem; }
+.help-turn-hint p { margin: 4px 0 0; }
+.help-pouch { margin: 10px 0 16px; }
+.help-scroll { overflow-y: auto; min-height: 0; }
+.help-scroll-cue { flex: none; text-align: center; font-size: .8rem; color: #e2caa6; background: linear-gradient(transparent, #30291f); padding: 4px; }
+.help-example { display: flex; align-items: center; gap: 12px; }
+.help-example .card { flex: 0 0 150px; height: 220px; }
+.help-panel dl { margin: 0; }
+.help-panel dl div { margin-bottom: 8px; }
+.help-panel dt { font-weight: bold; text-transform: capitalize; }
+.help-panel dd { margin-left: 0; }
+@media (max-width: 767px) { .help-button { display: none; } }
+@media (min-width: 768px) {
+  .phone-turn-bar { display: grid; grid-template-columns: auto auto; align-content: center; }
+  .phone-turn-bar .end-turn-hint, .phone-turn-bar .phone-den, .phone-turn-bar .unspent-hint { grid-column: 1 / -1; text-align: center; }
+}
+.help-backdrop { zoom: calc(1 / var(--ui-scale, 1)); }
+
+/* route map (#52): size the illustrated map so stops, legend and hint fit the desktop viewport. */
+@media (min-width: 1000px) {
+  .map-screen { width: min(100%, calc((100vh - 330px) * 1000 / 320)); }
+  .map-svg { min-width: 0; }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .map-screen { gap: 8px; width: min(100%, calc((100vh - 255px) * 1000 / 320)); }
+  .map-intro { gap: 2px; max-width: none; }
+  .map-intro h2 { font-size: 2rem; line-height: 1.1; }
+  .map-intro p { margin: 0; }
+  .map-key { margin-top: 0; padding: 6px 12px; gap: 3px; }
+  .map-key-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .map-hint { margin: 0; }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .map-screen { width: 100%; }
+}
+
+/* Keep room for legible risk and rest details outside the illustrated map on short laptops. */
+@media (min-width: 1000px) and (max-height: 800px) {
+  .map-screen.wetland-map { width: min(100%, calc((100vh - 290px) * 1000 / 360)); gap: 8px; }
+  .wetland-map .map-intro { max-width: none; grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
+  .wetland-map .map-intro h2 { font-size: 2rem; line-height: 1.1; }
+  .wetland-map .map-key { margin-top: 6px; padding: 8px 12px 6px; font-size: 14px; gap: 4px; }
+  .wetland-map .map-key-cols { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .wetland-map .map-key-side { gap: 4px; }
+  .wetland-map .map-key-group { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
+  .wetland-map .map-key-group ul { column-gap: 10px; }
+  .view-map-panel:has(.wetland-map) { gap: 4px; padding: 8px; }
+  .view-map-panel .map-screen.wetland-map { margin-inline: auto; }
+  .view-map-panel .wetland-map .map-frame-wrap { width: 100%; }
+}
+
+/* hp clarity (#50/#51) */
+.hpbar { position: relative; }
+.hpbar .hp-ghost { position: absolute; top: 0; background: repeating-linear-gradient(135deg, #f4c56c 0 4px, #9a432b 4px 8px); }
+.health-carry { font-size: .75rem; color: var(--parchment); }
+@media (max-width: 700px) { .health-carry, .hpbar .hp-ghost { display: none; } }
+
+@media (min-width: 701px) {
+  .app:has(.fight) .run-burdock { display: none; }
+  .fight-head .den { flex: 1 1 470px; min-width: 0; max-width: 620px; flex-wrap: nowrap; }
+  .fight-head .den-body { gap: 2px; }
+  .fight-head .den-line { gap: 2px 8px; }
+  .fight-head .den-portrait { width: 30px; height: 30px; }
+  .fight-head .health-carry { line-height: 1.1; }
+}
+
+@media (min-width: 701px) {
+  .fight-head .den { max-width: none; gap: 6px; }
+  .fight-head .den-body { flex: 1 1 250px; }
+  .fight-head .den-line, .fight-head .health-carry { white-space: nowrap; }
+  .fight-head .den-line { flex-wrap: nowrap; }
+  .fight-head .keeper-help > span { max-width: 115px; line-height: 1.1; }
+  .fight-head .keeper-help .btn { white-space: nowrap; }
+}
+/* Keep ally keyword chips within their lane at intermediate sizes. */
+.tok.ally .tok-kw { gap: 1px; }
+.tok.ally .tok-kw span { font-size: clamp(.58rem, 4.8cqw, 1.4rem); letter-spacing: 0; padding-inline: 2px; }
+
+@media (min-width: 701px) {
+  .fight-head .den-body:not(:has(.health-carry))::after { content: ""; height: .825rem; }
+}
+/* mini cards (#57) */
+.tok .mini-card-portrait {
+  position: absolute;
+  inset: 27% 2% 3% auto;
+  width: 64%;
+  height: 70%;
+  object-fit: contain;
+  opacity: 1;
+  pointer-events: none;
+}
+.tok .tok-content { position: relative; }
+@container (max-height: 58px) {
+  .tok.ally .tok-sub, .tok.ally .tok-kw { display: none; }
+}
+.inspect-slot { position: relative; min-width: 0; min-height: 0; }
+.inspect-slot > .tok { width: 100%; height: 100%; }
+.inspect-pin { position: absolute; z-index: 2; right: 3px; top: 3px; width: 18px; height: 18px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: #efe5cf; color: #231d15; font: bold 12px Georgia, serif; cursor: pointer; }
+.inspect-slot .tok-content { padding-right: 20px; }
+.card-inspect { position: fixed; z-index: 1000; width: 240px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; padding: 10px; border: 1px solid #9a7a4c; border-radius: 10px; color: #231d15; background: #efe5cf; box-shadow: 0 5px 20px #0009; }
+.card-inspect { pointer-events: none; }
+/* A hover preview waits a beat, so passing the pointer across the board doesn't flash it over the lanes. */
+.card-inspect:not(.is-pinned) { animation: inspect-wait .45s steps(1, end) backwards; }
+@keyframes inspect-wait { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card-inspect:not(.is-pinned) { animation: none; } }
+.card-inspect.is-pinned { pointer-events: auto; }
+.card-inspect .card { margin: 0 auto; }
+.inspect-close { display: block; margin: 0 0 5px auto; cursor: pointer; }
+.inspect-details { font-size: 13px; line-height: 1.25; }
+.inspect-details p { margin: 5px 0; }
+.inspect-enemy-card { display: flex; flex-direction: column; min-height: 230px; padding: 12px; border: 5px solid #5a3528; border-radius: 10px; background: #e9e2cf; }
+.inspect-enemy-card img { width: 100%; height: 130px; object-fit: contain; }
+.card-inspect .card { aspect-ratio: auto; }
+.card-inspect .card .inner { flex: none; }
+.card-inspect .card .art { flex: none; height: 100px; aspect-ratio: auto; }
+.card-inspect .card .text { flex: none; overflow: visible; }
+
+.card-inspect .card .stats { opacity: .5; }
+
+/* Keep the portrait beside the status chips and the text on solid strips. */
+.tok .tok-kw { max-width: 34%; }
+.tok.ally .tok-heading, .tok.ally .tok-sub, .tok.ally .tok-kw { background: var(--parchment); }
+.tok.foe .tok-name, .tok.foe .intent, .tok.foe .tok-kw { background: #3a2620; }
+.tok.foe.boss .tok-name, .tok.foe.boss .intent, .tok.foe.boss .tok-kw { background: #2a1d2c; }
+.tok.foe .tok-kw { flex: 0 0 100%; max-width: none; background: transparent; }
+.tok.foe .tok-kw span { max-width: 40%; background: #3a2620; }
+.tok.foe.boss .tok-kw span { background: #2a1d2c; }
+.tok .tok-kw span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+.tok.ally .tok-kw { max-width: 70%; background: transparent; }
+.tok.ally .tok-kw span { background: var(--parchment); }
+.tok.ally .tok-kw span:not(:first-child) { display: none; }
+.tok.ally .tok-kw .tok-more { display: inline-flex; flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 0 2px; font-size: clamp(.58rem, 4.8cqw, 1.4rem); line-height: 1.4; opacity: .8; }
+.tok.ally .tok-kw span:first-child { min-width: 0; flex-shrink: 1; }
+.tok-stats { z-index: 1; justify-content: flex-start; }
+.tok-stats .hp { margin-left: auto; }
+.tok-stats .home-attack { font-family: var(--body); font-variant-numeric: lining-nums tabular-nums; min-width: 0; font-size: .75rem; font-weight: 700; padding: 0; color: #e0a526; text-shadow: -1px -1px 0 #35220f, 1px -1px 0 #35220f, -1px 1px 0 #35220f, 1px 1px 0 #35220f; background: transparent; border: 0; }
+@container (max-height: 95px) { .tok.ally .tok-kw span:first-child { display: inline; } }
+.tok.foe .tok-kw span { font-size: clamp(.69rem, 4cqw, 1.3rem); letter-spacing: 0; padding: 1px 3px; }
+@media (min-width: 2560px) {
+  .tok.foe .tok-kw span { font-size: clamp(1rem, 6cqw, 1.5rem); max-width: 50%; }
+}
+
+/* Playtest gate (#67) */
+/* Hand cards show cost, name, art, text and stats; the art takes whatever height the text leaves. */
+@media (min-width: 641px) {
+  .hand .card { padding: 4px; }
+  .hand .card .acorn { width: 26px; height: 29px; }
+  .hand .card .acorn text { font-size: 26px; font-weight: 700; }
+  .hand .card .name { min-height: 26px; padding: 3px 5px 2px 28px; font-size: .85rem; line-height: 1; }
+  .hand .card .art { display: block; flex: 1 1 0; min-height: 40px; margin: 0 5px; }
+  .hand .card .text { flex: 0 0 auto; font-size: 10.5px; line-height: 1.15; padding: 2px 5px; }
+  .hand .card .stats { flex: none; padding: 0 4px 3px; }
+  .hand .card .stat { font-size: .78rem; line-height: 1.25; min-width: 20px; padding: 0 6px; }
+}
+@media (min-width: 641px) and (max-height: 800px) {
+  .hand-bar, .hand-bar.is-playing { height: 132px; }
+  .hand .card { height: 128px; }
+  .hand .card .art { min-height: 16px; }
+}
+@media (min-width: 641px) and (max-height: 680px) {
+  .hand-bar, .hand-bar.is-playing { height: 94px; }
+  .hand .card { height: 90px; }
+  .hand .card .art { min-height: 12px; }
+  .hand .card .name { min-height: 22px; font-size: .8rem; }
+}
+/* Help opens above any unit preview and scales with the fight UI. */
+.help-backdrop { z-index: 1100; }
+.help-panel { zoom: var(--ui-scale, 1); width: min(850px, calc(94vw / var(--ui-scale, 1))); max-height: calc(94vh / var(--ui-scale, 1)); }
+/* Narrow enemy tokens show their first trait and a count; the full list stays in the preview. */
+.tok.foe .tok-kw { flex-wrap: nowrap; }
+.tok.foe .tok-kw .tok-more { display: none; flex: none; border: 1px solid currentColor; border-radius: 999px; padding: 1px 3px; font-size: clamp(.69rem, 4cqw, 1.3rem); line-height: 1.25; opacity: .8; }
+@container (max-width: 220px) {
+  .tok.foe .tok-kw span:not(:first-child) { display: none; }
+  .tok.foe .tok-kw .tok-more { display: inline-flex; }
+}
+/* Ally HOME chips read as solid labels; large mini cards drop the species and centre the portrait. */
+.tok.ally .tok-kw .home { color: #fff8e8; background: #8a5a12; border-color: #8a5a12; opacity: 1; font-weight: 700; }
+@media (min-width: 1920px) {
+  .tok.ally .tok-sub:not(:has(.gear)) { display: none; }
+  .tok.ally .mini-card-portrait { inset: 26% 0 3% 0; width: 100%; height: 71%; object-position: center; }
+  .tok.ally .tok-kw { background: none; } .tok.ally .tok-kw span { background: var(--parchment); }
+}
+
+.tok-kw .tok-more { white-space: nowrap; font-weight: normal; }
+.tok-more i { font-style: normal; }
+.tok-more-short { display: none; }
+@container (max-width: 220px) { .tok-more-full { display: none; } .tok-more-short { display: inline; } }
+
+/* gear slot */
+.tok.ally .gear-slot { font-family: var(--body); font-variant-numeric: lining-nums tabular-nums; grid-column: 1 / -1; grid-row: 3; justify-self: start; white-space: nowrap; border: 1px solid #765f45; border-radius: 3px; padding: 0 3px; color: #655744; background: var(--parchment); font-size: clamp(.55rem, 4.4cqw, 1.2rem); line-height: 1.15; }
+.tok.ally .tok-stats { margin-top: 3px; }
+.tok.ally .gear-slot.occupied { color: #fff8e8; background: #76501d; border-color: #76501d; font-weight: 700; }
+
+/* Mini-card inner spacing */
+@media (min-width: 700px) {
+  .tok { padding: 3px 5px 5px; }
+}
+
+/* victory */
+@media (min-width: 1024px) {
+  .end .victory-title { font-size: clamp(2.6rem, 5vw, 9rem); }
+  .end .victory-support { margin-top: -8px; font-size: clamp(1.2rem, 1.4vw, 2.6rem); }
+  .end:has(.victory-title) > p:nth-of-type(3) { font-size: clamp(1rem, .9vw, 1.5rem); }
+}
+
+/* snatch cue */
+.gear-slot.snatch-cue { outline: 2px solid #a12727; outline-offset: -2px; font-weight: 700; }
+
+.gear-icon { width: 1.4em; height: 1.4em; flex: 0 0 auto; color: #392719; }
+.gear-icon .gear-sword { stroke: var(--parchment); }
+
+@container (max-height: 58px) { .tok-stats .home-attack { font-size: .6rem; } }
+
+/* card layout */
+/* Played mini cards: name row, then a keyword row, then a text column (keywords, snatch cue, stats)
+   beside the portrait column. Enemies put their intent on a full-width line below.
+   Attack and HP never sit over the drawn portrait; the "i" is small but keeps a 24px hit area. */
+@media (min-width: 481px) {
+  .board .inspect-slot > .tok {
+    --cz: min(1.2, var(--ui-scale, 1));
+    display: grid; overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "head head" "kw art" "cue art" "stats art";
+    gap: 2px 6px; align-content: stretch; align-items: start;
+    padding: 3px 5px 4px 8px;
+  }
+  .board .inspect-slot > .tok.foe {
+    /* The portrait takes every row but the full-width intent line, and bleeds into the
+       top/right padding, so enemy art is at least as large as before. The intent stays one
+       full-width line: "Strikes Thistledown · 12" is wider than the text column at 1280. */
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "head art" "kw art" "stats art" "cue cue";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 55%);
+    padding-left: 6px;
+  }
+  .board .inspect-slot > .tok.foe > .tok-heading { margin-right: 0; }
+  .board .inspect-slot > .tok.foe > .tok-art { margin: -2px -5px 0 0; }
+  .board .inspect-slot > .tok.foe:not(:has(> .tok-art)) > .tok-heading { margin-right: 22px; }
+  .board .inspect-slot > .tok > :is(.tok-heading, .tok-kw, .snatch-cue, .intent, .tok-stats) { zoom: var(--cz); min-width: 0; }
+
+  .board .inspect-slot > .tok > .tok-heading { grid-area: head; display: flex; align-items: center; gap: 3px; margin-right: 22px; background: none; }
+  .board .inspect-slot > .tok .tok-name { flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none; }
+  /* Long enemy names (Mother Morel) step down a size so the whole name shows beside the portrait. */
+  .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: clamp(.6rem, 4.2cqw, 1.2rem); letter-spacing: -.01em; }
+
+  /* fb3: one line of readable keyword names; blank (no outline) when there are none. */
+  .board .inspect-slot > .tok > .tok-kw {
+    grid-area: kw; position: relative; display: flex; flex-wrap: nowrap; align-items: baseline; column-gap: 0;
+    max-width: none; min-height: 1.3em; overflow: hidden; background: none; order: 0;
+    font-size: clamp(.66rem, 4.8cqw, 1.25rem); line-height: 1.3;
+  }
+  .board .inspect-slot > .tok .tok-kw > .kw {
+    flex: none; display: inline-block; max-width: none; overflow: visible; min-width: 0;
+    font-size: inherit; line-height: inherit; text-transform: none; letter-spacing: 0;
+    border: 0; border-radius: 0; padding: 0; background: none; opacity: .88; font-weight: 600;
+  }
+  .board .inspect-slot > .tok .tok-kw > .kw + .kw::before { content: '·'; padding: 0 .3em; opacity: .7; font-weight: 400; }
+  .board .inspect-slot > .tok .tok-kw > .kw.guard { color: #2e5a74; opacity: 1; }
+  .board .inspect-slot > .tok .tok-kw > .kw.is-folded { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+  .board .inspect-slot > .tok .tok-kw > .tok-more {
+    display: inline-block; flex: none; margin-left: .35em; border: 0; padding: 0; background: none;
+    font-size: inherit; line-height: inherit; font-weight: 700; opacity: .75; white-space: nowrap;
+  }
+  /* Same margin as the shown count, so its measured outer width is the displayed one. */
+  .board .inspect-slot > .tok .tok-kw > .tok-more-measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+
+  .board .inspect-slot > .tok > .snatch-cue { grid-area: cue; justify-self: start; align-self: start; max-width: 100%; }
+  .board .inspect-slot > .tok > .intent { grid-area: cue; align-self: end; max-width: 100%; background: none; font-size: clamp(.68rem, 4.9cqw, 1.25rem); line-height: 1.3; }
+
+  /* fb5: the portrait has its own column; contain keeps the drawn art inside it. */
+  .board .inspect-slot > .tok > .tok-art { grid-area: art; position: relative; min-width: 0; min-height: 0; align-self: stretch; }
+  .board .inspect-slot > .tok .mini-card-portrait {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; object-position: center bottom;
+  }
+  .board .inspect-slot > .tok > .tok-stats {
+    grid-area: stats; position: static; align-self: end; display: flex; align-items: center; gap: 3px;
+    margin: 0; z-index: 1;
+  }
+  .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { min-width: 1.6em; padding: 0 5px; font-size: clamp(.76rem, 5.6cqw, 1.45rem); line-height: 1.3; }
+  .board .inspect-slot > .tok .tok-stats > .hp { margin-left: auto; }
+
+  /* fb4: a quiet "i" ring inside a 24px hit area. */
+  .board .inspect-slot > .inspect-pin {
+    top: 0; right: 0; width: 24px; height: 24px; display: grid; place-items: center;
+    border: 0; border-radius: 6px; background: none; color: inherit; padding: 0;
+  }
+  .board .inspect-slot > .inspect-pin .inspect-pin-glyph {
+    display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 50%;
+    font: italic 700 8.5px/1 Georgia, serif; background: var(--pin-bg); color: var(--pin-ink);
+  }
+  /* A soft backing disc keeps the small ring readable over parchment or portrait art. */
+  .board .inspect-slot:has(> .tok.ally) > .inspect-pin { --pin-ink: rgba(43, 30, 16, .82); --pin-bg: rgba(244, 236, 218, .72); }
+  .board .inspect-slot:has(> .tok.foe) > .inspect-pin { --pin-ink: rgba(250, 236, 224, .92); --pin-bg: rgba(38, 22, 18, .62); }
+  .board .inspect-slot:has(> .tok.ally) > .inspect-pin:is(:hover, :focus-visible) { --pin-ink: #231d15; --pin-bg: #f4ecda; }
+  .board .inspect-slot:has(> .tok.foe) > .inspect-pin:is(:hover, :focus-visible) { --pin-ink: #fff4ea; --pin-bg: #261612; }
+  .board .inspect-slot > .inspect-pin:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+
+  /* No portrait (e.g. Barn rat): the text column takes the width. */
+  .board .inspect-slot > .tok:not(:has(> .tok-art)) { grid-template-columns: minmax(0, 1fr) 0; column-gap: 0; }
+
+  /* Short cards (1280x720, 1536x864): tighter lines, and the damage/heal number rises beside
+     the HP pill instead of past the card's top edge. Type otherwise scales with card width. */
+  @container (max-height: 80px) {
+    .board .inspect-slot > .tok .tok-name { line-height: 1.2; }
+    .board .inspect-slot > .tok > :is(.tok-kw, .intent) { line-height: 1.25; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { line-height: 1.25; padding: 0 4px; }
+    .board .inspect-slot > .tok > .snatch-cue { font-size: .6rem; }
+  }
+  @container (max-height: 80px) and (min-width: 170px) {
+    .board .inspect-slot > .tok .tok-name { font-size: .78rem; }
+    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .62rem; }
+    .board .inspect-slot > .tok > .tok-kw { font-size: .62rem; }
+    .board .inspect-slot > .tok > .intent { font-size: .64rem; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .7rem; }
+  }
+  @container (max-height: 66px) {
+    .board .inspect-slot > .tok .tok-name { font-size: .76rem; line-height: 1.25; }
+    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .6rem; }
+    .board .inspect-slot > .tok > .tok-kw { font-size: .6rem; line-height: 1.25; }
+    .board .inspect-slot > .tok > .intent { font-size: .62rem; line-height: 1.25; }
+    .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; line-height: 1.15; }
+    .board .inspect-slot > .tok .tok-stats > .home-attack { font-size: .6rem; }
+    .board .inspect-slot > .tok .burrow-badge { font-size: .56rem; line-height: 1.2; padding-block: 0; }
+    .board .inspect-slot > .tok .gear-icon { width: 1.25em; height: 1.25em; }
+  }
+}
+/* The shortest boards (1280x600) give the card body every pixel. */
+@media (min-width: 481px) and (max-height: 660px) {
+  .board .inspect-slot > .tok, .board .inspect-slot > .tok.foe { padding-block: 2px; row-gap: 0; }
+}
+
+.view-map-button { position: fixed; right: 24px; bottom: 24px; }
+.view-map-panel { max-height: 95vh; overflow: auto; }
+.view-map-panel .map-screen { gap: 8px; }
+.view-map-panel .map-frame-wrap { width: 90%; justify-self: center; }
+/* Title sample names are short; keep them on one line so the keyword line is not pushed under the stats (#122 wrap vs #123). */
+.title-fan .card .name { flex-wrap: nowrap; }
+/* Short windows: the unspent-acorns hint takes the caption's line instead of adding a row. */
+@media (min-width: 641px) and (max-height: 680px) {
+  .end-turn-hint:has(+ .unspent-hint) { display: none; }
+}
+
+/* Knockout cue and readable combat log (#81) */
+.ko-note { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; color: #fbe9d6; background: #7a2f22; border: 1px solid #c4564a; }
+.ko-note b { color: inherit; }
+.log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
+.log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
+.key-count { color: #ffd98a; font-weight: 400; }
+.log-expand { position: absolute; right: 4px; top: 0; z-index: 1; padding: 0 6px; font-size: .72rem; line-height: 1.4; }
+@media (max-width: 640px) { .log-expand { position: static; } }
+/* Keep the log's larger type, but bound its scroll area in scaled fight coordinates. */
+.log-full { position: fixed; inset: 0; margin: auto; width: min(760px, calc(100vw / var(--ui-scale, 1) - 48px)); max-height: calc(100dvh / var(--ui-scale, 1) - 48px); display: flex; flex-direction: column; padding: 12px 16px; border-radius: 10px; border: 1px solid #9a7a4c; background: #1b241d; color: var(--parchment); box-shadow: 0 10px 40px #000a; }
+.log-full-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.log-full-body { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-height: 0; overflow: auto; font-size: .9rem; }
+.log-full h3 { margin: 0 0 4px; font-size: .95rem; }
+.log-full ol { margin: 0; padding-left: 1.4em; display: grid; gap: 2px; }
+.log-full p { margin: 0; color: var(--muted); }
+
+/* ---------- screens polish: title rules, result summary, victory leaves, trader ---------- */
+.title { grid-template-areas: "copy art" "rules rules"; }
+.title-copy { grid-area: copy; }
+.title-art { grid-area: art; }
+.title-rules { grid-area: rules; display: grid; gap: 8px; min-width: 0; }
+.title-rules .how { max-width: none; }
+@media (min-width: 1000px) {
+  .title { min-height: calc(100vh - 32px); align-content: center; row-gap: clamp(8px, 2vh, 40px); padding-block: clamp(8px, 3vh, 48px); }
+  .title-burdock { width: min(100%, 32vw, 700px, calc(30vh * 4 / 3)); }
+  .title-fan { margin-top: clamp(-80px, -5vh, -40px); }
+  .title-fan .card { width: min(clamp(150px, 9vw, 240px), 17vh); }
+  .title-rules .how { display: block; column-count: 3; column-gap: clamp(20px, 2vw, 56px); padding-left: 0; list-style: none; font-size: clamp(.85rem, .8vw, 1.3rem); line-height: 1.3; }
+  .title-rules .how li { padding-left: 1em; position: relative; break-inside: avoid; margin-bottom: 6px; }
+  .title-rules .how li::before { content: "•"; position: absolute; left: 0; color: var(--amber); }
+  .title-rules .fine { margin: 0; }
+}
+@media (min-width: 1000px) and (max-height: 700px) {
+  .title-rules { gap: 2px; }
+  .title-rules .how { font-size: .8rem; line-height: 1.2; }
+  .title-rules .how li { margin-bottom: 2px; }
+  .title-rules .fine { font-size: .75rem; }
+  .title h1 { font-size: 3.2rem; }
+  .title .lede { font-size: .92rem; }
+}
+@media (max-width: 999px) {
+  .title-rules { grid-area: auto; }
+  .title { grid-template-areas: none; }
+}
+
+.run-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.run-summary li { display: grid; gap: 2px; padding: 8px 16px; background: var(--moss); border: 1px solid var(--rule); border-radius: 10px; }
+.run-summary span { font-size: .75em; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.run-summary b { color: var(--parchment); font-family: var(--display, inherit); font-size: 1.25em; }
+.run-summary .route b { font-size: 1em; font-weight: 600; }
+@media (min-width: 1000px) {
+  .end .run-summary { font-size: clamp(16px, 1vw, 30px); }
+}
+
+.stop.end { position: relative; }
+.stop.end > :not(.leaf-fall) { position: relative; z-index: 1; }
+.leaf-fall { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.leaf-fall i {
+  position: absolute; top: -8vh; left: calc(var(--i) * 7.3% + 1%); width: clamp(14px, 1vw, 34px); height: clamp(22px, 1.6vw, 54px);
+  background: linear-gradient(135deg, #d9a441, #b5651d); border-radius: 0 100% 0 100%; opacity: .85;
+  animation: leaf-drift calc(9s + var(--i) * .7s) linear calc(var(--i) * -1.1s) infinite;
+}
+.leaf-fall i:nth-child(3n) { background: linear-gradient(135deg, #8aae4a, #4f7a2e); width: clamp(12px, .85vw, 29px); height: clamp(18px, 1.3vw, 44px); }
+.leaf-fall i:nth-child(3n+1) { background: linear-gradient(135deg, #c8742c, #8f3d1a); }
+@keyframes leaf-drift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(5vw, 55vh, 0) rotate(220deg); }
+  100% { transform: translate3d(-3vw, 112vh, 0) rotate(440deg); }
+}
+@media (prefers-reduced-motion: reduce) { .leaf-fall { display: none; } }
+
+.trader-note { font-size: .9em; color: var(--muted); }
+@media (min-width: 1000px) {
+  .stop.trader .offer:not(.deck-grid) { justify-content: center; }
+  .stop.trader .stop-actions { justify-content: center; width: 100%; }
+  .stop.trader { padding-bottom: 8px; }
+}
+@media (min-width: 1000px) {
+  .app:has(.stop.trader) { max-width: min(94vw, 2800px); }
+}
+@media (min-width: 2560px) and (min-height: 1000px) {
+  .app:has(.stop) .stage { min-height: 0; }
+}
+
+/* Offer cards in a row share the tallest card's height. */
+.offer:not(.deck-grid) { align-items: stretch; }
+.offer:not(.deck-grid) > div { display: flex; }
+.offer:not(.deck-grid) > div > .card { height: auto; }
+
+/* Clarity pass 2: popover placement, acorn legibility, keyword overflow (#84, #85, #86) */
+.inspect-title { display: none; }
+/* Short windows: no card picture, a wide two-column text block that fits the board's empty cells. */
+.card-inspect.is-compact { width: 540px; padding: 8px 10px; }
+.card-inspect.is-compact > .card, .card-inspect.is-compact > .inspect-enemy-card { display: none; }
+.card-inspect.is-compact .inspect-title { display: block; column-span: all; }
+.card-inspect.is-compact .inspect-details { font-size: 12px; columns: 2; column-gap: 14px; }
+.card-inspect.is-compact .inspect-details p { margin: 2px 0 4px; break-inside: avoid; }
+.card-inspect.is-compact .inspect-close { margin: 0 0 4px auto; }
+.card-inspect .snatch-note { color: #7a1f1f; }
+.tok-more { cursor: help; }
+.acorn-pool { font-size: 1.1rem; color: var(--parchment); }
+.acorn-pool b { font-size: 1.9rem; line-height: 1; color: #ffd36b; margin-left: 6px; }
+.acorn-pool .pip { width: 15px; height: 19px; }
+.card .acorn text { font-family: Arial, Helvetica, sans-serif; font-weight: 800; font-size: 20px; fill: #1d1308; }
+.hand .card .acorn text { font-family: Arial, Helvetica, sans-serif; font-weight: 800; }
+.card .acorn.is-unaffordable path:nth-of-type(4) { fill: #c0392b; stroke: #fff3e0; stroke-width: 2; }
+.card .acorn.is-unaffordable text { fill: #fff; }
+
+/* ---------- map and fight polish ---------- */
+/* Time of day: dawn rose-gold, day yellow, dusk violet (never red/orange: that reads as danger), night blue. */
+.map-node.t-dawn .node-disc { fill: #f7cdb8; }
+.map-node.t-dusk .node-disc { fill: #cdb8e0; }
+.map-node.t-dawn .node-time, .time-badge.t-dawn, .map-key .t-dawn { color: #f0a58c; }
+.map-node.t-dusk .node-time, .time-badge.t-dusk, .map-key .t-dusk { color: #c59bec; }
+.map-node.t-night .node-time, .time-badge.t-night, .map-key .t-night { color: #8ea6ee; }
+.map-node.t-day .node-time, .time-badge.t-day, .map-key .t-day { color: #f7e27a; }
+
+/* The key's glyphs reuse the node disc rules, so they can't drift from the map. */
+/* Key glyph styles mirror the node rules above (same selectors with .key-glyph). */
+.key-glyph .node-disc { fill: #efe5cf; stroke: #4e3b2a; stroke-width: 2; }
+.key-glyph.locked .node-disc { stroke-dasharray: 4 3; stroke-width: 1.6; }
+.key-glyph.passed .node-disc { fill: #b9b3a2; }
+.key-glyph.visited .node-disc { fill: #c4a06c; stroke: #4e3b2a; stroke-width: 2.4; }
+.key-glyph.skipped .node-disc, .key-glyph.skipped .visited-mark { opacity: .5; }
+.key-glyph.skipped .node-disc { stroke-dasharray: 3 3; }
+.key-glyph.here .node-disc { stroke: #f1e5c6; stroke-width: 3; }
+.key-glyph .visited-mark circle { fill: #4e3b2a; stroke: #f1e5c6; stroke-width: 1.4; }
+.key-glyph .visited-mark path { fill: none; stroke: #f1e5c6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.key-glyph .avail-ring { fill: none; stroke: var(--amber); stroke-width: 4; }
+.key-glyph.can .node-disc { stroke: #4e3b2a; stroke-width: 2.5; }
+.key-glyph.can:hover .avail-ring, .key-glyph.can:focus-visible .avail-ring { stroke: #f1e5c6; stroke-width: 5; }
+.key-glyph.k-boss .node-disc { stroke-width: 3; }
+.map-key .key-node { width: 28px; height: 28px; flex: none; overflow: visible; }
+.map-key .key-node .avail-ring { stroke-width: 5; }
+.map-key li { gap: 6px; }
+
+/* Centre the map column: when its width is capped by the window height the leftover space is split, not left as a one-sided gutter. */
+@media (min-width: 1000px) {
+  .map-screen { margin-inline: auto; }
+  .view-map-panel .map-screen { margin-inline: 0; }
+}
+
+/* Wide screens: the key is three even columns instead of a loose band. */
+@media (min-width: 1800px) {
+  .map-key-cols { grid-template-columns: 1.5fr 1fr 1fr; gap: 8px clamp(28px, 3vw, 80px); }
+  .map-key-side { display: contents; }
+  .map-key-group { grid-template-columns: 1fr; gap: 6px; align-content: start; }
+  .map-key-note { grid-column: 1; }
+}
+
+/* Wake chips: the time of day they wake at; lit when it is that time now. */
+.tok-kw .wake { color: #b9a47a; }
+.tok-kw .wake.is-active { color: var(--amber); opacity: 1; font-weight: 700; }

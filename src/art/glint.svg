@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
+<!-- PLACEHOLDER art, pass 1: Glint the magpie captain. Replace with the real painting when it arrives.
+  Shared palette: cream #f1e5c6 | sand #dfc896 | tan #c4a06c | clay #94704a | bark #4e3b2a | sage #aab88a | moss #738a55 | fern #4b5f3d | stone #b0a894
+  Accent (this card only): blue-green sheen #2e7f8e
+  Species markings (this piece only): black plumage slate #66615a to charcoal #3d3a36, cream belly and shoulder patch
+  Light: one soft key from the upper left. Outline: bark, 1.4 wide. No filters, no noise. -->
+<defs><linearGradient id="gCream" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#dfc896"/></linearGradient><linearGradient id="gSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfc896"/><stop offset="1" stop-color="#c4a06c"/></linearGradient><linearGradient id="gStone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e5c6"/><stop offset="1" stop-color="#b0a894"/></linearGradient><linearGradient id="gMag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#66615a"/><stop offset="1" stop-color="#3d3a36"/></linearGradient><linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#aab88a"/><stop offset="1" stop-color="#738a55"/></linearGradient></defs>
+<g id="bg"><rect width="200" height="150" fill="url(#bgGrad)"/><g fill="#4b5f3d" opacity=".45"><circle cx="8" cy="108" r="22"/><circle cx="40" cy="118" r="18"/><circle cx="168" cy="106" r="26"/><circle cx="196" cy="120" r="20"/></g>
+<path d="M30 150C50 134 80 130 100 132C130 130 160 136 175 150Z" fill="#94704a" opacity=".6"/></g>
+<g id="subject" stroke="#4e3b2a" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M106 102C126 114 150 130 182 146L172 150C140 148 114 132 96 118Z" fill="url(#gMag)"/><path d="M116 110C136 122 156 134 176 146L170 148C150 140 128 128 112 116Z" fill="#2e7f8e" stroke="none" opacity=".9"/>
+<path d="M95 124H100V140H95Z" fill="#3d3a36"/><path d="M107 124H112V140H107Z" fill="#3d3a36"/>
+<path d="M82 62C66 82 66 112 88 128C106 134 124 126 128 108C132 88 124 66 108 58Z" fill="url(#gMag)"/>
+<path d="M74 98C70 116 78 129 96 132C110 132 118 122 120 108C106 112 88 108 74 98Z" fill="url(#gCream)" stroke="none"/>
+<path d="M110 66C130 82 134 110 120 130C106 118 100 92 104 70Z" fill="url(#gMag)"/><path d="M116 82C125 96 125 110 118 124C114 110 112 94 112 84Z" fill="#2e7f8e" stroke="none" opacity=".9"/>
+<path d="M92 72C104 68 114 74 118 86C108 88 98 84 92 72Z" fill="url(#gCream)"/>
+<circle cx="98" cy="50" r="17" fill="url(#gMag)"/>
+<path d="M83 46L62 52L83 58Z" fill="#3d3a36"/>
+<circle cx="92" cy="46" r="3" fill="#f1e5c6" stroke="none"/><circle cx="91.7" cy="46.2" r="1.4" fill="#3d3a36" stroke="none"/>
+<path d="M82 66C92 74 106 74 116 66L114 78C104 86 92 86 84 78Z" fill="url(#gStone)"/><path d="M84 73L90 77L94 72L100 78L106 72L110 77L114 72" fill="none" stroke="#f1e5c6"/>
+<g transform="rotate(-8 100 28)"><path d="M90 34L92 20Q98 14 106 20L108 34Z" fill="url(#gSand)"/><circle cx="96" cy="24" r="1.4" fill="#4e3b2a" opacity=".5" stroke="none"/><circle cx="102" cy="24" r="1.4" fill="#4e3b2a" opacity=".5" stroke="none"/><circle cx="99" cy="29" r="1.4" fill="#4e3b2a" opacity=".5" stroke="none"/></g>
+<ellipse cx="66" cy="140" rx="8" ry="3.6" fill="url(#gSand)"/><ellipse cx="142" cy="142" rx="8" ry="3.6" fill="url(#gSand)"/><ellipse cx="84" cy="136" rx="6" ry="2.7" fill="url(#gSand)"/></g>
+</svg>

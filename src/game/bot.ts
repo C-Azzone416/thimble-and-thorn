@@ -1,7 +1,33 @@
-import { effectiveDef } from './cards';
-import { allyAttack, cannotPlayReason, foeIntents, foesIn, openSlots, targetKindFor, type Target } from './fight';
-import { chooseNode, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type RunState } from './run';
+import { CARDS, effectiveDef } from './cards';
+import { ENCOUNTERS } from './enemies';
+import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
+import { Rng } from './rng';
+import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
+
+export interface BotStrategy {
+  volley?: 'normal' | 'never';
+  pouch?: 'take' | 'never';
+  route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
+}
+
+function routeChoice(choices: MapNode[], policy: BotStrategy['route'], rng: Rng): MapNode {
+  if (policy === 'random') return rng.pick(choices);
+  if (policy === 'sunken-only') return choices.find(node => node.encounterId === 'sunkenHollow') ?? choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
+  if (policy === 'safe') return choices.find(node => ['rest', 'lostFound', 'trader'].includes(node.kind)) ?? choices[0];
+  if (policy === 'risky') {
+    return [...choices].sort((a, b) => {
+      const fight = Number(b.kind === 'fight') - Number(a.kind === 'fight');
+      return fight || (ENCOUNTERS[b.encounterId ?? '']?.hazelnuts ?? 0) - (ENCOUNTERS[a.encounterId ?? '']?.hazelnuts ?? 0);
+    })[0];
+  }
+  return choices[0];
+}
+
+function isVolley(defId: string): boolean {
+  const def = CARDS[defId];
+  return !!def && (def.keywords?.includes('volley') || def.gear?.keywords?.includes('volley')) === true;
+}
 
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
 // It is not smart, so a human should do better than its win rate.
@@ -12,6 +38,15 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   const kind = targetKindFor(card);
   if (kind === 'none') return {};
   if (kind === 'slot') {
+    if (def.keywords?.includes('burrow')) {
+      const intents = foeIntents(fight);
+      const hosts = LAYERS.flatMap(layer => { const ally = frontAlly(fight, layer); return ally && !ally.burrowed ? [ally] : []; });
+      hosts.sort((a, b) => {
+        const threat = (uid: string) => intents.filter(i => i.target === uid).reduce((sum, i) => sum + i.damage, 0);
+        return threat(b.uid) - threat(a.uid);
+      });
+      if (hosts[0]) return { allyUid: hosts[0].uid };
+    }
     // Home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
     const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
@@ -43,47 +78,75 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
-export function botTurn(run: RunState): RunState {
+// Expose the decision so browser journeys can replay it without guessing from hand or board changes.
+type ActionObserver = (before: FightState, after: FightState, action: FightAction) => void;
+
+export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: FightState) => void, onAction?: ActionObserver, strategy: BotStrategy = {}): RunState {
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
     if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
-      run = fightAction(run, { type: 'burdock', allyUid: fight.allies[0].uid });
+      const action: FightAction = { type: 'burdock', allyUid: fight.allies[0].uid };
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
       continue;
     }
     // creatures first, then everything else, most expensive first
     const order = fight.hand
-      .map((card, i) => ({ i, def: effectiveDef(card) }))
+      .map((card, i) => ({ i, def: effectiveDef(card), defId: card.defId }))
+      .filter(({ defId }) => strategy.volley !== 'never' || !isVolley(defId))
       .sort((a, b) => (a.def.kind === 'creature' ? -10 : 0) - (b.def.kind === 'creature' ? -10 : 0) || b.def.cost - a.def.cost);
     let played = false;
     for (const { i } of order) {
       const target = bestTarget(fight, i);
       if (!target) continue;
       if (cannotPlayReason(fight, i, target)) continue;
-      run = fightAction(run, { type: 'play', handIndex: i, target });
+      const action: FightAction = { type: 'play', handIndex: i, target };
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
       played = true;
       break;
     }
-    if (!played) return fightAction(run, { type: 'endTurn' });
+    if (!played) {
+      const action: FightAction = { type: 'endTurn' };
+      const result = fightAction(run, action);
+      onEndTurn?.(fight, result.fight!);
+      onAction?.(fight, result.fight!, action);
+      return result;
+    }
   }
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000): RunState {
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
   let run = start;
+  // Route draws are independent of the game's RNG and deterministic for this seed.
+  const routeRng = new Rng(start.seed ^ 0x726f7574);
   for (let step = 0; step < maxSteps; step++) {
+    const before = run;
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
-    if (s.type === 'map') run = chooseNode(run, nextChoices(run)[0].id);
-    else if (s.type === 'fight') run = botTurn(run);
-    else if (s.type === 'reward' || s.type === 'lostFound') run = takeCard(run, s.choices[0]);
+    if (s.type === 'transition') {
+      if (areas === 'hedge') return run;
+      run = enterWildwood(run);
+    }
+    else if (s.type === 'map') run = chooseNode(run, routeChoice(nextChoices(run), strategy.route, routeRng).id);
+    else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction, strategy);
+    else if (s.type === 'reward' || s.type === 'lostFound') {
+      const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
+      const choice = pouch ? POUCH_OFFER : s.choices.find(id =>
+        (id !== POUCH_OFFER || strategy.pouch !== 'never') && (strategy.volley !== 'never' || !isVolley(id)));
+      run = takeCard(run, choice ?? null);
+    }
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
       run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
     } else if (s.type === 'trader') {
-      const idx = s.stock.findIndex((it) => !it.sold && it.price <= run.hazelnuts);
+      const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (strategy.volley !== 'never' || !isVolley(it.defId)));
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
+    onStep?.(before, run);
   }
   return run;
 }
