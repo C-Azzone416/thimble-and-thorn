@@ -1,6 +1,6 @@
 import { act, create } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
-import { chooseNode, newRun, type RunState } from '../../game/run';
+import { chooseNode, newRun, newWildwoodRun, type RunState } from '../../game/run';
 import { openSaveSlot, useRunSave } from '../useRunSave';
 
 const saved = JSON.stringify(newRun(42));
@@ -17,7 +17,7 @@ afterEach(() => {
 
 // Hold each Web Lock until the test grants or rejects it. A queued callback
 // must never borrow another session's checkpoint or clear a newer warning.
-function mount(raw: string | null, unreadable = false) {
+function mount(raw: string | null, unreadable = false, search = '') {
   vi.useFakeTimers();
   const disk = { raw };
   const read = vi.fn(() => disk.raw);
@@ -32,13 +32,14 @@ function mount(raw: string | null, unreadable = false) {
       reject() { reject(new Error('unavailable')); },
     });
   }));
-  vi.stubGlobal('window', { navigator: { locks: { request } } });
+  vi.stubGlobal('window', { location: { search }, navigator: { locks: { request } } });
   const slot = openSaveSlot();
+  const debugStart = vi.fn(() => newWildwoodRun(7));
   let game!: ReturnType<typeof useRunSave>;
-  function Game() { game = useRunSave(slot, () => null); return null; }
+  function Game() { game = useRunSave(slot, debugStart); return null; }
   act(() => { view = create(<Game />); });
   return {
-    get game() { return game; }, disk, slot, read, write, remove, request,
+    get game() { return game; }, disk, slot, read, write, remove, request, debugStart,
     show: (run: RunState) => act(() => { game.setRun(run); }),
     menu: () => act(() => game.menu()),
     resume: () => act(() => game.resume()),
@@ -49,6 +50,30 @@ function mount(raw: string | null, unreadable = false) {
     },
   };
 }
+
+it('does not auto-start over a damaged Wildwood save', () => {
+  const s = mount('broken', false, '?start=wildwood');
+  expect(s.game.notice).toBe(damaged);
+  expect(s.game.run).toBeNull();
+  expect(s.debugStart).not.toHaveBeenCalled();
+  expect(s.request).not.toHaveBeenCalled();
+  expect(s.disk.raw).toBe('broken');
+});
+
+it.each(['victory', 'defeat'] as const)('cannot resume a finished %s if requesting the lock throws', () => {
+  const s = mount(saved);
+  s.request.mockImplementationOnce(denied);
+  s.show({ ...newRun(42), screen: { type } });
+  expect(s.game.notice).toBe('Could not clear the save. Reloading may restore the previous checkpoint.');
+  expect(vi.getTimerCount()).toBe(0);
+  s.menu();
+  s.read.mockImplementationOnce(denied);
+  s.resume();
+  expect(s.game.notice).toBe(blocked);
+  expect(s.game.run).toBeNull();
+  expect(s.game.resumeLocal).toBeNull();
+  expect(s.disk.raw).toBe(saved);
+});
 
 it('warns at 300ms, resumes an unsaved first run locally and clears the notice only after saving', async () => {
   const s = mount(null);
@@ -87,6 +112,7 @@ it.each(['grant', 'reject'] as const)('keeps the latest pending action after the
   expect(s.game.run).toBe(later);
   expect(s.request).toHaveBeenCalledTimes(2);
   await s.settle();
+  expect(vi.getTimerCount()).toBe(0);
   expect(s.game.notice).toBeNull();
   expect(JSON.parse(s.disk.raw!).seed).toBe(9);
 });
