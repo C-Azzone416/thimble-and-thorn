@@ -756,6 +756,7 @@ body:has(.fight) { height: 100dvh; overflow: hidden; padding-bottom: 0; }
 
 @media (min-width: 641px) and (max-height: 680px) {
   .info-line { height: 3em; overflow: hidden; }
+  .info-line:has(.foe-intent-detail) { overflow-y: auto; }
   .info-line:has(.detail-actions button) .detail { display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: 0; }
   .detail-actions { flex: none; display: flex; gap: 4px; }
   .info-line:has(.detail-actions button) .detail-copy { display: block; min-width: 0; min-height: 0; flex: 1; overflow: auto; }

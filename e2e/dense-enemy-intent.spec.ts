@@ -12,7 +12,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
       const fight = startFight({ deck: [], encounterId: encounter, time: 'day', burdockHealth: 24, burdockMax: 24, seed: 21 });
       fight.enemyTurns = encounter === 'morelsRing' ? 2 : 0;
       fight.allies = (['canopy', 'understory', 'floor', 'roots'] as Layer[]).map((layer, i) =>
-        createAlyForRow(layer, i));
+        createAllyForRow(layer, i));
       run.fight = fight;
       const forecast = forecastTurn(fight);
       await loadRunWithFonts(page, run);
@@ -31,12 +31,22 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
           return { text: el.textContent, title: el.getAttribute('title'), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth, scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, ellipsis: css.textOverflow, clippedByToken: rect.left < own.left || rect.right > own.right || rect.top < own.top || rect.bottom > own.bottom, overlap };
         });
         await intent.hover();
+        await token.click();
+        const info = page.locator('.info-line');
+        await expect(info).toContainText(expected.detail);
+        await token.click();
         await token.focus();
         await expect(token).toBeFocused();
         await page.keyboard.press('Enter');
-        const info = page.locator('.info-line');
-        const detailOnFocusOrSelect = await page.locator('.card-inspect, .info-line').evaluateAll((els, text) => els.some(el => el.textContent?.includes(text)), expected.detail);
-        const selectedInfo = await info.evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+        await expect(info).toContainText(expected.detail);
+        await info.focus();
+        await expect(info).toBeFocused();
+        const detailOnFocusOrSelect = (await info.textContent())?.includes(expected.detail) ?? false;
+        const selectedInfo = await info.evaluate(el => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight, overflowY: getComputedStyle(el).overflowY }));
+        if (selectedInfo.scrollHeight > selectedInfo.clientHeight) {
+          await page.keyboard.press('End');
+          await expect.poll(() => info.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+        }
         results.push({ foe: foe.defId, uid: foe.uid, ...geometry, expectedDetail: expected.detail, detailOnFocusOrSelect, selectedInfo });
       }
       console.log(`DENSE_INTENT ${width}x${height} ${encounter} ${JSON.stringify(results)}`);
@@ -45,11 +55,12 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
         expect(result.overlap).toBe(false);
         const truncated = result.scrollWidth > result.clientWidth || result.scrollHeight > result.clientHeight || result.clippedByToken;
         if (truncated || result.expectedDetail !== result.text) expect(result.detailOnFocusOrSelect, JSON.stringify(result)).toBe(true);
+        expect(['auto', 'scroll']).toContain(result.selectedInfo.overflowY);
       }
     });
   }
 }
 
-function createAlyForRow(layer: Layer, index: number) {
+function createAllyForRow(layer: Layer, index: number) {
   return createAlly(`ally-${index}`, card('moss', `card-${index}`), layer, 0);
 }
