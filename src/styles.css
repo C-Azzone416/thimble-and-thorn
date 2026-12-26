@@ -1197,7 +1197,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
 }
 @media (max-width: 999px) {
   .title-copy, .title-art, .title-rules { grid-area: auto; }
-  .title { grid-template-areas: none; }
+  .title { grid-template-areas: none; grid-template-columns: 1fr; }
+  .title-art { order: 0; }
 }
 
 .run-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
