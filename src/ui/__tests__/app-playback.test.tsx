@@ -12,7 +12,7 @@ const screen = () => view.root.findByType(FightScreen).props;
 function click(label: string) {
   const button = view.root.findAllByType('button').find(b => (b.props['aria-label'] ?? b.props.children) === label)!;
   expect(button.props.disabled).not.toBe(true);
-  act(() => { button.props.onClick(); });
+  act(() => { button.props.onClick({ currentTarget: { focus: vi.fn() } }); });
 }
 
 function resume(run = chooseNode(newRun(21), 'c0r0')) {
