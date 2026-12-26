@@ -91,7 +91,8 @@ async function measure(card: Locator) {
       clipped: innerStyle.overflowY !== 'visible' && outside(box, innerBox) };
     });
     const blocked = Object.values(rules.blocked).reduce((sum, count) => sum + count, 0);
-    return { cardWidth: width, cardHeight: height, nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
+    return { cardWidth: width, cardHeight: height, pageX: scrollX, pageY: scrollY, cardX: cardBox.x, cardY: cardBox.y,
+    hovered: root.matches(':hover'), focused: root.matches(':focus-within'), nativeTitle: !!root.getAttribute('title'), text: { clientHeight: text.clientHeight, scrollHeight: text.scrollHeight,
       clientWidth: text.clientWidth, scrollWidth: text.scrollWidth, overflow: textStyle.overflowY, box: textBox },
     rules, flavor, badges, tooltips: [...root.querySelectorAll('[role="tooltip"]')].filter(el => getComputedStyle(el).display !== 'none').length,
     readable: rules.characters > 0 && rules.clipped === 0 && rules.behindBadges === 0 && rules.offViewport === 0 && blocked === 0 &&
@@ -107,6 +108,18 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.title-art img')].every(img => img.complete));
     const cards = page.locator('.title-fan .card');
     await expect(cards).toHaveCount(3);
+    if (width >= 1280 && height >= 720) {
+      await leaveFan(page);
+      // Capture all three before the first interaction can change page scrolling
+      // or the fractional crop origin of a later element screenshot.
+      for (const card of await cards.all()) {
+        await card.scrollIntoViewIfNeeded();
+        await settle(page);
+        const image = await card.screenshot();
+        console.log('TITLE_FAN_PRISTINE_REST_IMAGE', JSON.stringify({ width, height,
+          name: await card.locator('.name > span').innerText(), sha256: createHash('sha256').update(image).digest('hex') }));
+      }
+    }
     for (const card of await cards.all()) {
       const name = await card.locator('.name > span').innerText();
       const pointer: Awaited<ReturnType<typeof measure>>[] = [], keyboard: typeof pointer = [];
@@ -130,6 +143,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
       await card.locator('.name').hover();
       pointer.push(await record('card-hover'));
       const keywords = card.locator('.card-keyword');
+      let unreachable = 0;
       for (let i = 0; i < await keywords.count(); i++) {
         await leaveFan(page);
         try {
@@ -139,8 +153,10 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
           await settle(page);
           await card.scrollIntoViewIfNeeded();
           await keywords.nth(i).hover({ timeout: 1500 });
+          await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
           pointer.push(await record(`keyword-hover:${i}`));
         } catch {
+          unreachable++;
           console.log('TITLE_FAN_UNREACHABLE', JSON.stringify({ width, height, name, state: `keyword-hover:${i}` }));
         }
         await leaveFan(page);
@@ -150,10 +166,12 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900], [1920, 108
         }
         await expect(keywords.nth(i)).toBeFocused();
         await card.scrollIntoViewIfNeeded();
+        await expect(keywords.nth(i).getByRole('tooltip')).toBeVisible();
         keyboard.push(await record(`keyword-focus:${i}`));
       }
       expect.soft(pointer.some(state => state.readable), `${name}: pointer full rules view`).toBe(true);
       expect.soft(keyboard.some(state => state.readable), `${name}: keyboard full rules view`).toBe(true);
+      expect.soft(unreachable, `${name}: all pointer keyword targets reachable`).toBe(0);
       if (!pointer.some(state => state.readable) || !keyboard.some(state => state.readable)) {
         await testInfo.attach(`${name}-focused`, { body: await card.screenshot(), contentType: 'image/png' });
       }
