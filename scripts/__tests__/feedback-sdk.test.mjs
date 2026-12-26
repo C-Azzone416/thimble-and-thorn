@@ -278,8 +278,31 @@ test('accept summary-only attachments, inline bodies, normal output and nested p
     ],
     steps: [{ attachments: [0, 1] }], hash: 'bad9a04cda54', message: '[chromium] ordinary data: example',
   }));
-  writeFileSync(join(data, 'log.md'), '[chromium] output\n' + base64Text('a%20b') + '\n50% done');
+  writeFileSync(join(data, 'log.md'), '[chromium] output\n[details](' + base64Text('a%20b') + ')\n50% done');
   checkFeedbackReport(app);
+});
+
+test('reject overwritten JSON members, including escaped names, without confusing sibling objects', () => {
+  const { app, index, data } = publicReport();
+  const file = join(data, 'example.json');
+  const siblings = [{ note: 'key: "value": \\: 1' }, { note: { note: 'ok' } }];
+  writeFileSync(file, JSON.stringify(siblings));
+  writeFileSync(index, embeddedJson({ attachments: [network(JSON.stringify(siblings))] }));
+  checkFeedbackReport(app);
+  for (const duplicate of [
+    '{"key":"%70repareLocalFeedback","key":"ok"}',
+    '{"outer":[{"key":{"nested":true},"\\u006bey":"ok"}]}',
+    '{"\\u0061":false,"a":true}',
+  ]) {
+    writeFileSync(index, reportHtml());
+    writeFileSync(file, duplicate);
+    assert.throws(() => checkFeedbackReport(app), malformed);
+    writeFileSync(file, '{}');
+    for (const value of [network(duplicate), { stdout: duplicate }]) {
+      writeFileSync(index, embeddedJson({ attachments: [value] }));
+      assert.throws(() => checkFeedbackReport(app), malformed);
+    }
+  }
 });
 
 test('inspect nested JSON keys, values, inline data and percent-encoded output', () => {

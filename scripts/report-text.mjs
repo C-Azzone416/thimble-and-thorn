@@ -3,7 +3,7 @@
 const MAX_LAYERS = 4;
 const jsonType = type => /^(?:application|text)\/(?:[\w.-]+\+)?json$/i.test(type);
 const textType = type => /^text\/[\w.+-]+$/i.test(type);
-const dataUrls = /\bdata:(?=[,;]|[\w.+-]+\/)[^\s"'<>]*/gi;
+const dataUrls = /\bdata:(?=[,;]|[\w.+-]+\/)[^\s"'<>)]*/gi;
 
 export function reportTextScanner(scan, invalid) {
   const utf8 = new TextDecoder('utf-8', { fatal: true });
@@ -15,39 +15,48 @@ export function reportTextScanner(scan, invalid) {
 
   // Bound the structure before JSON.parse allocates arrays or objects. Skip
   // punctuation inside quoted strings, which include stdout and stack traces.
-  function parse(text, required) {
-    let quoted = false, nesting = 0;
+  function parse(text, required, depth) {
+    let quoted = false, nesting = 0, members = 0;
     for (let i = 0; i < text.length; i++) {
       const c = text[i];
       if (quoted && c === '\\') { i++; continue; }
       if (c === '"') quoted = !quoted;
       if (quoted) continue;
+      if (c === ':') members++;
       if (c === '[' || c === '{') {
         if (++nesting > 128) invalid();
       } else if (c === ']' || c === '}') nesting--;
       if ((c === '[' || c === '{' || c === ',') && --nodes < 0) invalid();
     }
-    try { return JSON.parse(text); }
-    catch { if (required) invalid(); } // A line of ordinary output can resemble JSON.
+    let parsed;
+    try { parsed = JSON.parse(text); }
+    catch { if (required) invalid(); return; } // Ordinary output can resemble JSON.
+    // Valid JSON has one unquoted colon per member. If parsing discarded a
+    // duplicate key (even an escaped spelling), the tree has fewer members.
+    if (inspectValue(parsed, depth) !== members) invalid();
+    return parsed;
   }
 
   function inspectValue(value, depth) {
-    if (typeof value === 'string') return inspect(value, false, depth);
-    if (!value || typeof value !== 'object') return;
+    if (typeof value === 'string') inspect(value, false, depth);
+    if (!value || typeof value !== 'object') return 0;
+    let members = 0;
     if (Array.isArray(value)) {
-      for (const entry of value) inspectValue(entry, depth);
-      return;
+      for (const entry of value) members += inspectValue(entry, depth);
+      return members;
     }
     const inline = Object.hasOwn(value, 'contentType') && Object.hasOwn(value, 'body');
     for (const key of Object.keys(value)) {
+      members++;
       inspect(key, false, depth);
       if (inline && key === 'body') {
         if (typeof value.contentType !== 'string') invalid();
         const type = value.contentType.split(';', 1)[0].trim();
         if (typeof value.body !== 'string' || !(textType(type) || jsonType(type))) invalid();
         inspect(value.body, jsonType(type) || /\.json$/i.test(value.name ?? ''), depth);
-      } else inspectValue(value[key], depth);
+      } else members += inspectValue(value[key], depth);
     }
+    return members;
   }
 
   function inspectData(url, depth) {
@@ -87,11 +96,7 @@ export function reportTextScanner(scan, invalid) {
     const trimmed = text.trim();
     if (required || (/^[\[{"]/.test(trimmed) && /[\]}"]$/.test(trimmed))) {
       charge(text, depth + 1);
-      const parsed = parse(text, required);
-      if (parsed !== undefined) {
-        inspectValue(parsed, depth + 1);
-        return;
-      }
+      if (parse(text, required, depth + 1) !== undefined) return;
     }
     let start = 0;
     for (const match of text.matchAll(dataUrls)) {
@@ -105,9 +110,8 @@ export function reportTextScanner(scan, invalid) {
   return (text, json) => {
     if (!json) return inspect(text, false, 0);
     scan(text);
-    const parsed = parse(text, true);
+    const parsed = parse(text, true, 0);
     scan(JSON.stringify(parsed));
-    inspectValue(parsed, 0);
     return parsed;
   };
 }
