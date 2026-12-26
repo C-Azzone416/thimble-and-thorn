@@ -1,16 +1,15 @@
-import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
+import { test, expect } from '@playwright/test';
+import type { RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
+import { card, firstFight, loadRunWithFonts as load } from './support';
 
 // Playtest gate (#67): whole hand cards, Help above previews, boss chips clear of stats.
-const key = 'thimble-and-thorn/run';
 const shots = process.env.GATE_SCREENSHOT_DIR;
 
 function glintBoard(): RunState {
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   const fight = run.fight!;
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   // The longest creature text (Delve), a gear badge, a two-line name and tricks.
   fight.hand = ['delve', 'thimbleHelm', 'hush', 'rallyCall', 'thrownAcorn'].map((id, i) => card(id, `hand-${i}`));
   const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['sloe', 'understory', 1], ['pebble', 'roots', 0]];
@@ -21,14 +20,6 @@ function glintBoard(): RunState {
     { uid: 'rat', defId: 'barnRat', layer: 'floor', attack: 3, health: 3, maxHealth: 3, snared: false },
   ];
   return run;
-}
-
-async function load(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
 }
 
 const artFloor: Record<string, number> = { '1920x1080': 60, '2956x1644': 80 };

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { enemyDef } from '../src/game/enemies';
 import { chooseNode, newRun, nextChoices } from '../src/game/run';
 import type { Foe, Layer } from '../src/game/types';
+import { setRunAndReload } from './support';
 
-const key = 'thimble-and-thorn/run';
 const shots = process.env.WILDWOOD_SHOTS === '1';
 
 function wildwoodBoard() {
@@ -22,8 +22,7 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
   test(`${width}x${height}: Wildwood traits and intents are readable`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run: wildwoodBoard() });
-    await page.reload();
+    await setRunAndReload(page, wildwoodBoard());
     await page.getByRole('button', { name: 'Continue run' }).click();
     await page.evaluate(() => document.fonts.ready);
 

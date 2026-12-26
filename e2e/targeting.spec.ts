@@ -1,20 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { firstFight, loadRunWithFonts } from './support';
 
-const key = 'thimble-and-thorn/run';
 const SIZES = [[1280, 720], [2956, 1644]] as const;
 
 async function start(page: Page, width: number, height: number, foe = 'bindweed') {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'pinLance', 'thrownAcorn'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.acorns = 3;
   run.fight!.foes[0].defId = foe;
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 for (const [width, height] of SIZES) {

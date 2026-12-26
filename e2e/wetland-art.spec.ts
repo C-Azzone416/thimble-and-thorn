@@ -1,17 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { newRun } from '../src/game/run';
+import { resetWildwood } from './wildwood-support';
+import { setRunAndReload } from './support';
 
 const shots = process.env.WETLAND_SHOTS === '1';
 const dir = 'captures/wetland';
 const sizes = [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }];
-const debugKey = 'thimble-and-thorn/debug-wildwood';
 
 for (const size of sizes) {
   test(`Wildwood map uses the wetland background at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto('/?start=wildwood&seed=7');
-    await page.evaluate((key) => localStorage.removeItem(key), debugKey);
-    await page.reload();
+    await resetWildwood(page);
     await expect(page.locator('.map-svg image')).toHaveAttribute('href', /map-wildwood/);
     await page.evaluate(() => document.fonts.ready);
     if (shots) await page.screenshot({ path: `${dir}/wildwood-map-${size.width}x${size.height}.png` });
@@ -24,8 +23,7 @@ for (const size of sizes) {
   test(`Hedge map keeps the woodland background at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto('/');
-    await page.evaluate((value) => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(value)), newRun(21));
-    await page.reload();
+    await setRunAndReload(page, newRun(21));
     await page.getByRole('button', { name: 'Continue run' }).click();
     await expect(page.locator('.map-svg image')).toHaveAttribute('href', /map-woodland/);
     await page.evaluate(() => document.fonts.ready);
@@ -35,9 +33,7 @@ for (const size of sizes) {
 
 test('Wildwood map fits at 1280x600 and shows lanes, labels and the risky stop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
-  await page.goto('/?start=wildwood&seed=7');
-  await page.evaluate((key) => localStorage.removeItem(key), debugKey);
-  await page.reload();
+  await resetWildwood(page);
   await expect(page.locator('.map-svg')).toHaveAttribute('viewBox', '0 0 1000 360');
   await expect(page.locator('.map-path.lane-boardwalk').first()).toBeAttached();
   await expect(page.locator('.map-path.lane-reed').first()).toBeAttached();
