@@ -21,7 +21,7 @@ import {
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
-import { openSaveSlot, useRunSave, type SaveSlot } from './ui/useRunSave';
+import { openSaveSlot, useRunSave, wildwoodStartRequested, type SaveSlot } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
@@ -33,9 +33,8 @@ import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopSc
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
 export function debugStart(search: string): RunState | null {
-  const params = new URLSearchParams(search);
-  if (params.get('start') !== 'wildwood') return null;
-  const seed = params.get('seed');
+  if (!wildwoodStartRequested(search)) return null;
+  const seed = new URLSearchParams(search).get('seed');
   return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
 }
 

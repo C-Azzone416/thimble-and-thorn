@@ -30,11 +30,14 @@ Open the address printed by the development server in a desktop browser. Other c
 ```bash
 npm run build        # build into dist/
 npm run build:single # build a single HTML file into dist-single/
+npm run build:e2e    # build for browser tests into dist-e2e/ (not for players)
 npm run preview      # preview the production build (run npm run build first)
 npm test             # run unit tests
 npm run test:fit     # run browser tests
 npm run typecheck    # check app, tests and tool configurations
 ```
+
+For testing, `?start=wildwood` (optionally `&seed=7`) starts a run in the Wildwood with its own save slot. It works only in the development server and the browser-test build; the public builds ignore it.
 
 Run `npm run hooks:install` to install the pre-push check described in the development process. Browser tests require Chromium; install it with `npx playwright install chromium`.
 
