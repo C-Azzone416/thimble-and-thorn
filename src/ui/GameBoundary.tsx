@@ -10,7 +10,7 @@ export class GameBoundary extends Component<{ children: ReactNode }, { failed: b
     if (!this.state.failed) return this.props.children;
     return <main className="app"><section className="stop">
       <h1>The game could not be displayed.</h1>
-      <p role="alert">An unexpected error interrupted the game; you can start fresh or reload.</p>
+      <p role="alert">An unexpected error interrupted the game. Starting a new run will replace the saved run in this browser.</p>
       <div className="stop-actions">
         <button className="btn primary" onClick={() => {
           try {

@@ -13,6 +13,7 @@ it.each(['', '?start=wildwood'])('logs renders and recovers only the active save
   act(() => { view = create(<GameBoundary><Broken /></GameBoundary>); });
   expect(error).toHaveBeenCalledWith('The game could not be displayed.', expect.any(Error), expect.anything());
   expect(JSON.stringify(view.toJSON())).toContain('unexpected error');
+  expect(JSON.stringify(view.toJSON())).toContain('Starting a new run will replace the saved run in this browser.');
   const buttons = view.root.findAllByType('button');
   act(() => buttons[1].props.onClick()); expect(reload).toHaveBeenCalledOnce();
   act(() => buttons[0].props.onClick());

@@ -46,10 +46,11 @@ function fight(v: unknown): boolean {
       (e.source === null || uid(e.source)) && (e.target === null || uid(e.target)) &&
       optional(e.amount, n => integer(n, -Number.MAX_SAFE_INTEGER)) && optional(e.shown, n => integer(n, -Number.MAX_SAFE_INTEGER))))) return false;
   if (!distinct([...v.allies, ...v.foes].map(a => a.uid))) return false;
+  // Carried 8104a91 fights can have shared ally spots or four allies in a row;
+  // later real builds preserve them. Keep per-ally checks, not modern row limits.
   for (const layer of LAYERS) {
-    const allies = v.allies.filter(a => a.layer === layer), foes = v.foes.filter(a => a.layer === layer);
-    if (allies.length > 3 || foes.length > 3 || !distinct(allies.map((a, i) => String(a.slot ?? i))) ||
-        !distinct(foes.filter(f => f.slot !== undefined).map(f => String(f.slot)))) return false;
+    const foes = v.foes.filter(f => f.layer === layer);
+    if (foes.length > 3 || !distinct(foes.filter(f => f.slot !== undefined).map(f => String(f.slot)))) return false;
   }
   return v.status !== 'player' || (v.foes.length > 0 && v.burdock.health > 0);
 }
