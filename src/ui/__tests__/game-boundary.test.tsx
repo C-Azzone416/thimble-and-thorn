@@ -59,7 +59,7 @@ it.each(['', '?start=wildwood'])('recovers only the original slot, after an expl
 
 it.each(['before failure', 'after failure', 'already cleared', 'unreadable at launch', 'empty at launch',
   'no owner', 'no locks', 'lock threw', 'lock denied', 'read denied', 'remove denied'])('preserves storage on %s', async scenario => {
-  const { data, location, request, getItem, removeItem } = setup();
+  const { data, location, request, getItem, removeItem, error } = setup();
   const denied = () => { throw new Error('denied'); };
   if (scenario === 'unreadable at launch') getItem.mockImplementationOnce(denied);
   if (scenario === 'empty at launch') data.delete(normal);
@@ -74,7 +74,10 @@ it.each(['before failure', 'after failure', 'already cleared', 'unreadable at la
   if (scenario === 'read denied') getItem.mockImplementationOnce(denied);
   if (scenario === 'remove denied') removeItem.mockImplementationOnce(denied);
   const expected = new Map(data);
+  error.mockClear();
   await act(() => start.props.onClick());
+  const failed = ['no locks', 'lock threw', 'lock denied', 'read denied', 'remove denied'].includes(scenario);
+  expect(error.mock.calls).toEqual(failed ? [['Could not clear the saved run.']] : []);
   expect(location.assign.mock.calls).toEqual([['/game/']]);
   expect(data).toEqual(expected);
   expect(removeItem).toHaveBeenCalledTimes(scenario === 'remove denied' ? 1 : 0);
