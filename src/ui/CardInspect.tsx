@@ -75,7 +75,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
     window.addEventListener('scroll', place, true);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [inspect]);
-  const snatch = ally ? fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid) : undefined;
+  const snatch = ally && fight.status === 'player' ? fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid) : undefined;
   const compact = typeof window !== 'undefined' && window.innerHeight < 800;
   const enemy = foe ? enemyDef(foe.defId) : undefined;
   if (!ally && !foe) return null;

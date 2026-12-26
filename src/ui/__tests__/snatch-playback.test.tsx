@@ -41,6 +41,17 @@ for (const reduced of [false, true]) {
         expect(cue(html, 'hob')).toContain('Pin Lance into your deck');
         if (index > second) expect(cue(html, 'pebble')).toContain('Thimble Helm into your deck');
       }
+      for (const status of ['won', 'lost'] as const) {
+        const finished = { ...after, status };
+        const finalFrame = playbackFrame({ before, after: finished, index: events.length, reduced });
+        expect(finalFrame.status).toBe('player');
+        const playbackHtml = renderToStaticMarkup(<FightScreen fight={finalFrame} locked event={events.at(-1)} reducedMotion={reduced} onAction={() => {}} />);
+        expect(cue(playbackHtml, 'hob')).toContain('Pin Lance into your deck');
+        expect(cue(playbackHtml, 'pebble')).toContain('Thimble Helm into your deck');
+        const html = renderToStaticMarkup(<FightScreen fight={finished} locked skipLabel="Continue" onAction={() => {}} />);
+        expect(html).not.toContain('Snatched → deck');
+        expect(html).not.toContain('Draw it to re-equip.');
+      }
     });
   });
 }
