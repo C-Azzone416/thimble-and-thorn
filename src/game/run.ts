@@ -106,6 +106,7 @@ export interface RunState {
   fight: FightState | null;
   nextCardUid: number;
   fightsWon: number;
+  /** For tests only: never shown, and not written to saves. Older saves may still carry it. */
   log?: string[];
 }
 
