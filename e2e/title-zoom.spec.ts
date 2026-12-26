@@ -20,7 +20,7 @@ test('640x360: Continue accepts a pointer click with a saved run', async ({ page
   await expect(page.locator('.map-screen')).toBeVisible();
 });
 
-for (const [width, height] of [[640, 360], [960, 540], [1280, 720]]) {
+for (const [width, height] of [[640, 360], [960, 540], [1280, 600], [1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440]]) {
   test(`${width}x${height}: title button centres receive pointer events`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     for (const saved of [false, true]) {
