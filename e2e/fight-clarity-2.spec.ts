@@ -1,21 +1,16 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { chooseNode } from '../src/game/run';
+import { SIZES, card, firstFight, loadRunWithFonts, morelAndStalk } from './support';
 
-const key = 'thimble-and-thorn/run';
-const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
 const shots = process.env.CLARITY_SHOTS ? 'captures/fight-clarity-2' : '';
 
 type FightOf = NonNullable<ReturnType<typeof chooseNode>['fight']>;
 
 async function start(page: Page, width: number, height: number, setup: (fight: FightOf) => void) {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   setup(run.fight!);
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 // Let React update the preview and its placement after moving directly between units.
@@ -25,7 +20,6 @@ const settleHover = (page: Page) => page.evaluate(() => new Promise<void>(resolv
 
 /** Six allies and six foes; Tansy carries Pin Lance and a guard, so her keywords overflow her token. */
 const fullBoard = (fight: FightOf) => {
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   const ally = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health: number, base: number) =>
     ({ uid, card: card(defId, `c-${uid}`), layer, slot, health, maxHealth: health, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: base, burrowed: null });
   const allies = [ally('a0', 'tansy', 'canopy', 2, 2, 2), ally('a1', 'fennick', 'canopy', 1, 2, 1), ally('a2', 'sloe', 'understory', 2, 3, 3), ally('a3', 'hob', 'floor', 2, 4, 2), ally('a4', 'pebble', 'roots', 2, 6, 1), ally('a5', 'wick', 'roots', 1, 2, 2)];
@@ -85,8 +79,7 @@ for (const [width, height] of SIZES) {
     await start(page, width, height, fight => {
       const base = fight.foes[0];
       fight.foes = [
-        { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'understory', slot: 0, attack: 0, health: 5, maxHealth: 5 },
-        { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'understory', slot: 2, attack: 0, health: 18, maxHealth: 18 },
+        ...morelAndStalk(base, 0, 2),
         { ...base, uid: 'rat-1', defId: 'barnRat', layer: 'floor', slot: 0, attack: 2, health: 4, maxHealth: 4 },
       ];
     });

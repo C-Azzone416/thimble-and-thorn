@@ -1,13 +1,10 @@
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
+import { loadRunWithFonts } from './support';
 
 async function load(page: Page, run: RunState) {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/');
-  await page.evaluate(run => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(run)), run);
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 test('full health explains rest and offers improvement', async ({ page }, testInfo) => {

@@ -1,28 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { newRun } from '../src/game/run';
 import type { Ally, FightState } from '../src/game/types';
+import { openWildwoodMap } from './wildwood-support';
+import { SIZES, loadRunWithFonts, setRunAndReload } from './support';
 
-const WILD_KEY = 'thimble-and-thorn/debug-wildwood';
-const RUN_KEY = 'thimble-and-thorn/run';
-const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
 const shots = process.env.POLISH_SHOTS ? 'captures/map-fight-polish' : '';
 
 async function wildwood(page: Page, width: number, height: number, ids = ['c0r0', 'c1r1']) {
-  await page.setViewportSize({ width, height });
-  await page.goto('/?start=wildwood&seed=7');
-  await page.evaluate((key) => localStorage.removeItem(key), WILD_KEY);
-  await page.reload();
-  await page.waitForFunction(key => !!localStorage.getItem(key), WILD_KEY);
-  await page.evaluate(({ key, ids }) => {
-    const run = JSON.parse(localStorage.getItem(key)!);
-    run.path = ids;
-    localStorage.setItem(key, JSON.stringify(run));
-  }, { key: WILD_KEY, ids });
-  await page.reload();
-  const cont = page.getByRole('button', { name: 'Continue run' });
-  if (await cont.count()) await cont.click();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator('.map-screen')).toBeVisible();
+  await openWildwoodMap(page, width, height, ids);
 }
 
 async function hedge(page: Page, width: number, height: number) {
@@ -30,8 +15,7 @@ async function hedge(page: Page, width: number, height: number) {
   await page.goto('/');
   const run = newRun(21);
   run.path = [run.map[0].id];
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: RUN_KEY, run });
-  await page.reload();
+  await setRunAndReload(page, run);
   const cont = page.getByRole('button', { name: 'Continue run' });
   if (await cont.count()) await cont.click();
   await page.evaluate(() => document.fonts.ready);
@@ -126,17 +110,12 @@ for (const [width, height] of SIZES) {
   });
 }
 
-const FIGHT_KEY = 'thimble-and-thorn/run';
 async function fight(page: Page, width: number, height: number, setup: (f: FightState) => void) {
   const { chooseNode, nextChoices } = await import('../src/game/run');
   await page.setViewportSize({ width, height });
   const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
   setup(run.fight!);
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key: FIGHT_KEY, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 for (const [width, height] of SIZES) {

@@ -5,17 +5,16 @@ import { createAlly } from '../src/game/fight';
 import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
+import { card, loadRunWithFonts as load } from './support';
 
 // v1 is desktop only (docs/decisions.md)
 const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
-const key = 'thimble-and-thorn/run';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 function fixture(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
   const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
@@ -50,14 +49,6 @@ async function tokenContentsFit(page: Page) {
     });
   }));
   expect(errors).toEqual([]);
-}
-
-async function load(page: Page, run: StoredRun) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
 }
 
 async function noHorizontalOverflow(page: Page) {
