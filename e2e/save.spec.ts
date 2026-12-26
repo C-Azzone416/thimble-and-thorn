@@ -174,3 +174,15 @@ for (const changed of [true, false]) {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
+
+test('a damaged card is declined and a fresh run still starts', async ({ page }) => {
+  const run = chooseNode(newRun(42), 'c0r0');
+  run.fight!.hand[0].defId = 'unknown-card';
+  await load(page, run);
+  await expect(page.getByRole('alert')).toContainText('cannot be resumed');
+  await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  expect(await raw(page)).toBe(JSON.stringify(run));
+  await page.getByRole('button', { name: 'Begin a run' }).click();
+  await expect(page.locator('.map-screen')).toBeVisible();
+  await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
+});
