@@ -161,6 +161,8 @@ test('the hint is gone after a real first win, also after reload', async ({ page
   await expect(page.locator('.end-turn')).toBeVisible();
   await expect(hint).toHaveCount(0);
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).fightsWon, saveKey)).toBe(1);
+  // The map save already has fightsWon 1, so also wait for this fight's autosave before reloading.
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).screen.type, saveKey)).toBe('fight');
 
   await page.reload();
   await page.getByRole('button', { name: 'Continue run' }).click();
