@@ -45,6 +45,7 @@ for (const height of [600, 720]) {
       for (let index = second + 1; index <= events.length; index++) {
         await page.clock.runFor(stepDelay({ before: fight, after, index, reduced }));
       }
+      await expect(page.getByRole('button', { name: 'End turn' })).toBeEnabled();
       await expect(hobCue).toBeVisible();
       await expect(pebbleCue).toBeVisible();
       expect(await board.boundingBox()).toEqual(before);
