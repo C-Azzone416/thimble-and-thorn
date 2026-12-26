@@ -9,37 +9,10 @@ import { TIME_NAMES, type FightState } from '../game/types';
 import { enemyArtUrl } from './art';
 import { CardView } from './CardView';
 import { CloseButton } from './CloseButton';
+import { bestPlacement } from './inspect-placement';
 
 export type InspectUnit = { side: 'ally' | 'foe'; uid: string };
 export interface InspectState { unit: InspectUnit; anchor: HTMLElement; pinned: boolean }
-
-type Rect = { left: number; top: number; right: number; bottom: number };
-
-const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-
-/**
- * The top-left for a width x height panel that overlaps the least. Covering the anchor costs most, then the header, info line
- * and hand, then other units; distance to the anchor breaks ties.
- */
-function bestPlacement(width: number, height: number, vw: number, vh: number, gap: number, units: Rect[], chrome: Rect[], anchor: Rect): { left: number; top: number } {
-  const ax = (anchor.left + anchor.right) / 2, ay = (anchor.top + anchor.bottom) / 2;
-  const maxLeft = Math.max(gap, vw - width - gap), maxTop = Math.max(gap, vh - height - gap);
-  const step = 12;
-  let best = { left: gap, top: gap, score: Infinity };
-  const consider = (left: number, top: number) => {
-    const rect = { left, top, right: left + width, bottom: top + height };
-    let score = 0;
-    // Other units may be covered if there is no room; the header, info line and hand much less so.
-    for (const o of units) score += overlap(rect, o);
-    for (const o of chrome) score += overlap(rect, o) * 20;
-    score += overlap(rect, anchor) * 100;
-    score = score * 1000 + Math.hypot(left + width / 2 - ax, top + height / 2 - ay);
-    if (score < best.score) best = { left, top, score };
-  };
-  for (let top = gap; top <= maxTop; top += step) for (let left = gap; left <= maxLeft; left += step) consider(left, top);
-  consider(maxLeft, maxTop);
-  return { left: best.left, top: best.top };
-}
 
 export function CardInspect({ inspect, fight, close }: { inspect: InspectState; fight: FightState; close: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
