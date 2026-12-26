@@ -65,6 +65,9 @@ jobs:
       - if: steps.pw-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/3
+      - name: Repeat reviewed browser specs
+        if: matrix.shard == 1
+        run: npx playwright test e2e/clarity.spec.ts e2e/fight-clarity-2.spec.ts e2e/targeting.spec.ts e2e/turn-phase.spec.ts --repeat-each=20 --workers=2
       - name: Reject private output and inspect report before upload
         id: report-guard
         if: always()
