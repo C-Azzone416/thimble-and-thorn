@@ -35,12 +35,12 @@ function fight(v: unknown): boolean {
       !list(v.log, text) || !['hand', 'drawPile', 'discard'].every(k => list(v[k], c => card(c)))) return false;
   const slot = (s: unknown) => integer(s, 0, 2);
   if (!list(v.allies, a => object(a) && uid(a.uid) && card(a.card, 'creature') && member(LAYERS, a.layer) &&
-      optional(a.slot, slot) && counters(a, ['baseAttack', 'maxHealth', 'guard', 'bonusAttack']) &&
+      optional(a.slot, slot) && counters(a, ['baseAttack', 'guard', 'bonusAttack']) && integer(a.maxHealth, 1) &&
       integer(a.health, -Number.MAX_SAFE_INTEGER) && bool(a.movedThisTurn) &&
       (a.gear === null || card(a.gear, 'gear')) &&
       (a.burrowed == null || (object(a.burrowed) && uid(a.burrowed.uid) && card(a.burrowed.card, 'creature'))))) return false;
   if (!list(v.foes, f => object(f) && uid(f.uid) && known(ENEMIES, f.defId) && member(LAYERS, f.layer) &&
-      optional(f.slot, slot) && counters(f, ['attack', 'maxHealth']) && integer(f.health, -Number.MAX_SAFE_INTEGER) && bool(f.snared))) return false;
+      optional(f.slot, slot) && counters(f, ['attack']) && integer(f.maxHealth, 1) && integer(f.health, -Number.MAX_SAFE_INTEGER) && bool(f.snared))) return false;
   // Dead units referenced in events need not still be on the board.
   if (!optional(v.lastTurnEvents, es => list(es, e => object(e) && member(events, e.kind) && text(e.text) &&
       (e.source === null || uid(e.source)) && (e.target === null || uid(e.target)) &&

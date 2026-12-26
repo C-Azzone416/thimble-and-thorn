@@ -74,6 +74,7 @@ it.each([
   ['deck.0.defId', 'missing'], ['deck.0.defId', 'constructor'], ['area', 'unknown'],
   ['map.0.id', 'unknown'], ['map.0.time', 'tomorrow'], ['map.0.encounterId', 'missing'],
   ['path', ['missing']], ['fight.encounterId', 'missing'], ['fight.foes.0.defId', 'missing'],
+  ['fight.burdock.maxHealth', 0], ['fight.foes.0.maxHealth', 0],
   ['fight.acorns', 1e9], ['fight.turn', 0], ['fight.hand.0.upgraded', 1],
 ])('declines %s = %j', (path, value) => {
   const save = chooseNode(newRun(42), 'c0r0') as any;
