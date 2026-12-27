@@ -69,6 +69,30 @@ describe('splitKeywords', () => {
 });
 
 describe('keyword row', () => {
+  it('refits after fonts load even when the row never resizes, and stops on unmount', () => {
+    const fonts = new EventTarget();
+    const measure = vi.fn(() => [rect(60), rect(60)]);
+    const row = { ...rect(100), ownerDocument: { fonts }, querySelectorAll: measure, querySelector: () => null };
+    let view!: ReactTestRenderer;
+    act(() => {
+      view = create(<KeywordRow keywords={[{ label: 'Scurry' }, { label: 'Volley' }]} />, {
+        createNodeMock: () => row,
+      });
+    });
+    expect(visible(view)).toEqual(['Scurry']);
+    measure.mockReturnValue([rect(40), rect(50)]);
+    act(() => { fonts.dispatchEvent(new Event('loadingdone')); });
+    expect(visible(view)).toEqual(['Scurry', 'Volley']);
+    expect(more(view)).toEqual([]);
+    measure.mockReturnValue([rect(45), rect(56)]);
+    act(() => { fonts.dispatchEvent(new Event('loadingdone')); });
+    expect(visible(view)).toEqual(['Scurry']);
+    act(() => view.unmount());
+    measure.mockClear();
+    fonts.dispatchEvent(new Event('loadingdone'));
+    expect(measure).not.toHaveBeenCalled();
+  });
+
   it('stays an empty row with no chips or count when there are no keywords', () => {
     const view = create(<MiniCard {...base} />);
     const row = view.root.findByProps({ className: 'tok-kw' });
