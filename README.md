@@ -10,7 +10,7 @@ Play creatures into forest-layer rows, equip them with gear and use tricks. Acor
 
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
-A damaged save is declined with a notice, and you can start a fresh run.
+If you have a run you can resume, **Start a new run** asks before replacing it. Press Escape or choose **Cancel** to keep your progress. A damaged save is declined with a notice, and you can start a fresh run.
 
 The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
 

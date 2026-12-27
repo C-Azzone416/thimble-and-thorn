@@ -43,6 +43,20 @@ afterEach(() => {
 });
 
 describe('App playback lifecycle', () => {
+  it('keeps the fight and its exact save when starting over is cancelled', () => {
+    resume();
+    const before = screen().fight;
+    const checkpoint = localStorage.getItem('thimble-and-thorn/run');
+    click('Menu');
+    click('Start a new run');
+    expect(view.root.findByType('dialog')).toBeDefined();
+    click('Cancel');
+    expect(view.root.findAllByType('dialog')).toHaveLength(0);
+    expect(localStorage.getItem('thimble-and-thorn/run')).toBe(checkpoint);
+    click('Continue run');
+    expect(screen().fight).toEqual(before);
+  });
+
   it('finishes playback after the final timed step', () => {
     resume();
     const before = screen().fight;
@@ -102,6 +116,8 @@ describe('App playback lifecycle', () => {
         expect(view.root.findAllByType(FightScreen)).toHaveLength(0);
         expect(view.root.findByType(RewardScreen).props.screen.type).toBe('reward');
       } else {
+        expect(view.root.findByType('dialog')).toBeDefined();
+        click('Replace run');
         act(() => { view.root.findByProps({ 'data-node': 'c0r0' }).props.onClick(); });
         expect(screen().fight).toEqual(chooseNode(newRun(42), 'c0r0').fight);
         expect(screen().locked).toBe(false);
