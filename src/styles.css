@@ -84,6 +84,15 @@ p { margin: 0; }
 .title-fan .card:nth-child(2) { transform: translateY(-6px); z-index: 1; margin-inline: -18px; }
 .title-fan .card:nth-child(3) { transform: rotate(8deg) translateY(10px); }
 
+/* Between the stacked and full-width layouts, size the fan to the art column.
+   The middle card's negative margins leave room for the outer cards to tilt. */
+@media (820px < width < 960px) {
+  .title-art { grid-template-columns: minmax(0, 1fr); }
+  .title-fan { width: 100%; }
+  .title-fan .card { width: calc(100% / 3); }
+  .title-fan .card:last-child .card-keyword [role="tooltip"] { left: auto; right: 0; transform: none; }
+}
+
 @media (max-width: 820px) {
   .title { grid-template-columns: 1fr; padding-block: 28px; min-height: 0; }
   .title-fan .card { width: 118px; }
