@@ -1071,9 +1071,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
     padding: 3px 5px 4px 8px;
   }
   .board .inspect-slot > .tok.foe {
-    /* The portrait takes every row but the full-width intent line, and bleeds into the
-       top/right padding, so enemy art is at least as large as before. The intent stays one
-       full-width line: "Strikes Thistledown · 12" is wider than the text column at 1280. */
+    /* The portrait bleeds into the top/right padding. The intent gets the full
+       width below it: "Strikes Thistledown · 12" is wider than the text column at 1280. */
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "head art" "kw art" "stats art" "cue cue";
     /* Leave the text column enough room for the name and both stat pills. */
@@ -1161,7 +1160,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
     .board .inspect-slot > .tok > .intent { font-size: .64rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .7rem; }
   }
-  @container (max-height: 4.125rem) {
+  /* Narrow cards also need the compact type when the intent takes two lines. */
+  @container (max-height: 4.125rem) or (max-width: 7.25rem) {
     .board .inspect-slot > .tok .tok-name { font-size: .76rem; line-height: 1.25; }
     .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .6rem; }
     .board .inspect-slot > .tok > .tok-kw { font-size: .6rem; line-height: 1.25; }
@@ -1189,6 +1189,14 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .board-heads { line-height: 1.1; row-gap: 2px; }
   .board-rows { min-height: calc(4 * (3.25rem + 8px) + 32px); }
   .board .inspect-slot > .tok, .board .inspect-slot > .tok.foe { padding-block: 2px; row-gap: 0; }
+}
+
+/* Reserve a second line for wider fonts on narrow boards. Keep the same
+   row height when the target changes or the intent clears during playback. */
+@container fight (width <= 58rem) {
+  .board-rows { min-height: calc(4 * (4.125rem + 8px) + 32px); }
+  .board .inspect-slot > .tok.foe { padding-block: 2px; row-gap: 0; }
+  .board .inspect-slot > .tok.foe > .intent { white-space: normal; text-wrap: balance; }
 }
 
 .view-map-button { position: fixed; right: 24px; bottom: 24px; }

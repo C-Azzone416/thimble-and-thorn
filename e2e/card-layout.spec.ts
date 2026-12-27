@@ -183,6 +183,28 @@ for (const [width, height] of [[853, 480], [960, 540], [1280, 600], [1280, 720]]
   });
 }
 
+test('853x480: a wide fallback font wraps enemy intent clear of the stats', async ({ page }) => {
+  await page.setViewportSize({ width: 853, height: 480 });
+  await load(page, firstFight(21));
+  // Force a wider face even on systems where the default fits on one line.
+  await page.addStyleTag({ content: '.board .intent { font-family: monospace; }' });
+  const board = page.locator('.board-rows');
+  const intents = board.locator('.intent');
+  await expect(intents).toHaveText(['Strikes Burdock · 2', 'Strikes Burdock · 2']);
+  for (const root of [16, 20]) {
+    await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, root);
+    await board.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await expect(board).toBeInViewport({ ratio: 1 });
+    const lines = await intents.evaluateAll(labels => labels.map(label => {
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
+    }));
+    expect(lines, `${root}px root`).toEqual([2, 2]);
+    await expect.poll(() => cardErrors(page)).toEqual([]);
+  }
+});
+
 for (const [width, height] of sizes) {
   test(`${width}x${height}: full-board mini cards fit`, async ({ page }) => {
     await page.setViewportSize({ width, height });
