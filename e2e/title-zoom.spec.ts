@@ -165,7 +165,38 @@ for (const [width, height] of [[640, 360], [960, 540]]) {
   }
 }
 
-for (const width of [821, 853, 920]) {
+for (const width of [821, 853, 920, 959]) {
+  test(`${width}x480: resting sample cards expose all six keyword targets`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 480 });
+    await openTitle(page, false);
+    const fan = page.locator('.title-fan');
+    for (const size of [16, 20]) {
+      await page.mouse.move(0, 0);
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, size);
+      await fan.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(fan.locator('.card:is(:hover, :focus-within)')).toHaveCount(0);
+      // A keyword clipped by the rules box still has a DOM rectangle. Check
+      // that its lettering receives pointer hits before entering the fan.
+      const targets = await fan.locator('.card-keyword').evaluateAll(words => words.map(word => {
+        const range = document.createRange();
+        range.selectNodeContents(word.firstChild!);
+        const rect = range.getBoundingClientRect();
+        const reachable = [.25, .5, .75].every(y =>
+          word.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * y)));
+        return reachable ? range.toString() : null;
+      }));
+      expect(targets, `${size}px root`).toEqual(['Scurry', 'Volley', 'Dawn-wake', 'Den', 'Dusk-wake', 'Pierce']);
+      for (const card of await fan.locator('.card').all()) {
+        await card.hover();
+        for (const word of await card.locator('.card-keyword').all()) {
+          await word.hover();
+          await expect(word.getByRole('tooltip')).toBeVisible();
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
+      }
+    }
+  });
+
   test(`${width}x480: desktop zoom keeps two title columns without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height: 480 });
     for (const saved of [false, true]) {

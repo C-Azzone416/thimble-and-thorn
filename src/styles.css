@@ -89,7 +89,14 @@ p { margin: 0; }
 @media (820px < width < 960px) {
   .title-art { grid-template-columns: minmax(0, 1fr); }
   .title-fan { width: 100%; }
-  .title-fan .card { width: calc(100% / 3); }
+  /* Reserve the rules before sharing the remaining height with the art.
+     Only the expanded view needs the italic flavour text. */
+  .title-fan .card { width: calc(100% / 3); min-height: 12.5rem; }
+  .title-fan .card:nth-child(2) { margin-inline: -10px; }
+  .title-fan .card:not(:hover, :focus-within) .art { flex: 1; }
+  .title-fan .card:not(:hover, :focus-within) .text { flex: none; }
+  .title-fan .card:not(:hover, :focus-within) .text i { display: none; }
+  .title-fan .card .card-keyword { display: inline-block; }
   .title-fan .card:last-child .card-keyword [role="tooltip"] { left: auto; right: 0; transform: none; }
 }
 
