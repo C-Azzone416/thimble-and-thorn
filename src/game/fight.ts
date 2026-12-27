@@ -507,12 +507,21 @@ function alliesStrike(state: FightState) {
       if (attack <= 0) continue;
       let remaining = attack;
       const pierce = kws.includes('pierce');
-      for (const foe of row) {
+      for (const [index, foe] of row.entries()) {
         const healthBefore = Math.max(foe.health, 0);
         const damage = damageFoe(state, foe, remaining, true);
         const dealt = Math.min(damage, healthBefore);
-        event(state, 'strike', ally.uid, foe.uid, `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${pierce ? dealt : damage}.`, -damage, pierce ? dealt : damage);
         remaining = Math.max(0, damage - dealt);
+        // Explain only the excess after mitigation, in the same order as the strikes (including Volley).
+        const shown = pierce ? dealt : damage;
+        let text = `${effectiveDef(ally.card).name} strikes ${enemyDef(foe.defId).name} for ${shown}.`;
+        if (pierce && remaining > 0) {
+          const next = row[index + 1];
+          text += next
+            ? ` Pierce carries ${remaining} damage to ${enemyDef(next.defId).name}.`
+            : ` No enemy left in this row for Pierce. ${remaining} damage unused.`;
+        }
+        event(state, 'strike', ally.uid, foe.uid, text, -damage, shown);
         if (!pierce || remaining <= 0 || foe.health > 0) break;
       }
       removeDeadFoes(state, true);
