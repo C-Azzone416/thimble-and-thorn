@@ -64,6 +64,36 @@ test('log shows whole wrapped entries with their numbers', async ({ page }) => {
   }
 });
 
+for (const [width, height] of [[960, 540], [1280, 600], [1920, 1080]]) {
+  test(`${width}x${height}: Log and its event count leave the first line clear`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const count of [0, 12]) {
+      const run = firstFight(21);
+      run.fight!.log = ['Creeping bindweed. 2 foes stand in the way.', ...Array(count).fill('Bindweed grows.')];
+      await loadRunWithFonts(page, run);
+      const expand = page.locator('.log-expand');
+      if (count) await expect(expand).toContainText(`★${count}`);
+      for (const size of [16, 20]) {
+        await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, size);
+        const first = page.locator('.log li').first();
+        await first.evaluate(el => el.scrollIntoView({ block: 'start' }));
+        await expect(first).toBeVisible();
+        await expect.poll(() => first.evaluate(el => {
+          const log = el.closest('.log')!;
+          const button = log.querySelector('.log-expand')!.getBoundingClientRect();
+          const pane = el.parentElement!.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const line = range.getClientRects()[0];
+          const hit = document.elementFromPoint(line.right - 1, (line.top + line.bottom) / 2);
+          return button.bottom <= pane.top && line.top >= pane.top - 1 && el.contains(hit);
+        })).toBe(true);
+        await expand.click({ trial: true });
+      }
+    }
+  });
+}
+
 test('an enlarged combat log entry is readable from its first line to its last', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   const run = firstFight(21);
