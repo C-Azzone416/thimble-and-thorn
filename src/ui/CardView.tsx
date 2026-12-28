@@ -54,16 +54,18 @@ type Props = {
   unaffordable?: boolean;
   /** Extra line about this offer, such as why it cannot be bought. Read out with its button. */
   note?: string;
+  /** A trader's use-on-purchase offer: no acorn cost, card type or card rules text, only the note. */
+  instant?: boolean;
 } & ({ onClick?: () => void; action?: never } | { onClick?: never; action: OfferAction });
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note, instant }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
-  const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
+  const tag = instant ? 'Instant heal' : def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
-      className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}`}
+      className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}${instant ? ' is-instant' : ''}`}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!selected : undefined}
@@ -71,17 +73,17 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
       title={action ? undefined : `${def.name}: ${def.text}`}
     >
       <span className="inner">
-        <Acorn value={def.cost} unaffordable={unaffordable} />
+        {!instant && <Acorn value={def.cost} unaffordable={unaffordable} />}
         <span className="name">
           <span>{def.name}</span>
-          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : tag}>{tag}</small>
+          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : instant ? 'Heal' : tag}>{tag}</small>
         </span>
         <span className="art">
           <CardArt def={def} />
         </span>
-        <span className="species">{def.species}</span>
+        <span className="species">{instant ? 'Used when bought' : def.species}</span>
         <span className="text">
-          {def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
+          {!instant && def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
             const keyword = Object.entries(KEYWORD_NAMES).find(([, name]) => name.toLowerCase() === part.toLowerCase());
             const help = keyword ? KEYWORD_HELP[keyword[0] as keyof typeof KEYWORD_HELP] : /^(dawn|day|dusk|night)-wake$/i.test(part) ? WAKE_HELP : undefined;
             if (!help) return part;

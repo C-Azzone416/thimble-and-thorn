@@ -24,6 +24,14 @@ it('says Hedge Mend heals at once, and can be bought when Burdock is hurt', () =
   expect(onBuy).toHaveBeenCalledWith(0);
 });
 
+it('reads as an instant heal, not a card with an acorn cost', () => {
+  const { view } = show(newRun(3));
+  const text = JSON.stringify(view.toJSON());
+  expect(text).toContain('Instant heal');
+  expect(text).not.toContain('Trick');
+  expect(text).not.toContain('Costs 1 acorns');
+});
+
 it('gives the reason on the button when Burdock is at full health', () => {
   const { buy, note, onBuy } = show(newRun(3));
   expect(note).toContain('Burdock is at full health.');

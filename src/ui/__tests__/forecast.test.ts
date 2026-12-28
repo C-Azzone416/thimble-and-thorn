@@ -40,7 +40,7 @@ describe('End turn forecast', () => {
     const result = forecastTurn(run.fight);
     expect(run).toEqual(saved);
     expect(result.damage).toBe(2);
-    expect(result.intents.get(foeUid)?.text).toBe('Driven off first');
+    expect(result.intents.get(foeUid)?.text).toBe('Beaten before it attacks');
     expect(fightAction(run, { type: 'endTurn' }).fight!.burdock.health).toBe(run.burdock.health - result.damage);
 
     // Leave only the wounded Bindweed and confirm victory healing stays outside the forecast.

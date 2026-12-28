@@ -96,6 +96,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
               <div className={item.price > run.hazelnuts && !item.sold ? "unaffordable-offer" : undefined} key={`${item.defId}-${i}`}><CardView
                 card={tempCard(item.defId)}
                 size="large"
+                instant
                 disabled={item.sold || fullHealth || item.price > run.hazelnuts}
                 note={item.sold ? 'Used.' : `Heals ${HEDGE_MEND_HEAL} at once. Not added to your deck.${fullHealth ? ' Burdock is at full health.' : ''}`}
                 action={{ verb: 'Buy', price: item.price, status: item.sold ? 'Sold' : undefined, onCommit: () => onBuy(i) }}
