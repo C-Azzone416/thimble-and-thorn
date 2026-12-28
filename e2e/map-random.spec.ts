@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { generateMap, type MapArea } from '../src/game/mapgen';
+import { generateMap, stopBoxes, type MapArea } from '../src/game/mapgen';
 import { Rng } from '../src/game/rng';
 import { newRun, newWildwoodRun } from '../src/game/run';
 import { plantRun, SIZES } from './support';
@@ -31,13 +31,30 @@ const collisions = (page: Page) => page.evaluate(() => {
   return found;
 });
 
+/** Each stop's drawn name and plate, in map units. */
+const widths = (page: Page) => page.evaluate(() => {
+  const scale = document.querySelector('.map-svg')!.getBoundingClientRect().width / 1000;
+  return [...document.querySelectorAll('.map-node')].map(node => ({
+    id: node.getAttribute('data-node'),
+    name: node.querySelector('.node-label')!.getBoundingClientRect().width / scale,
+    plate: (node.querySelector('.node-plate')?.getBoundingClientRect().width ?? 0) / scale,
+  }));
+});
+
 for (const area of areas) {
   test(`${area}: stops on 30 random maps do not collide`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 720 });
     const found: string[] = [];
     for (let seed = 1; seed <= 30; seed++) {
-      await show(page, run(area, seed));
+      const saved = run(area, seed);
+      await show(page, saved);
+      // The generator spaces stops using estimated widths: what is drawn must fit inside them.
+      for (const drawn of await widths(page)) {
+        const boxes = stopBoxes(area, saved.map.find(n => n.id === drawn.id) as Required<typeof saved.map[number]>, false);
+        const wide = (box: number[] | undefined) => box ? box[2] - box[0] : 0;
+        if (drawn.name > wide(boxes[1]) + 1 || drawn.plate > wide(boxes[3]) + 1) found.push(`seed ${seed}: ${drawn.id} wider than planned`);
+      }
       found.push(...(await collisions(page)).map(c => `seed ${seed}: ${c}`));
       await page.evaluate(() => localStorage.clear());
     }

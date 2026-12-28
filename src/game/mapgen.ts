@@ -213,6 +213,6 @@ function attempt(area: MapArea, rng: Rng, needTrader: boolean): MapNode[] | null
  */
 export function generateMap(area: MapArea, rng: Rng, needTrader = false): MapNode[] {
   const own = new Rng(rng.int(2 ** 31));
-  // The fallback is a fixed seed the tests cover; no seed tried so far has needed it.
+  // If every try fails, start over from a fixed seed. No seed tried has needed this, so no test runs it.
   return attempt(area, own, needTrader) ?? attempt(area, new Rng(1), needTrader)!;
 }
