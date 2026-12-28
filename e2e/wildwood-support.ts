@@ -1,10 +1,13 @@
 import { expect, type Page } from '@playwright/test';
-import { DEBUG_SAVE_KEY } from './support';
+import { oldWildwoodRun } from '../src/game/__tests__/oldMaps';
+import { DEBUG_SAVE_KEY, setRunAndReload } from './support';
 
 export async function resetWildwood(page: Page) {
   await page.goto('/?start=wildwood&seed=7');
-  await page.evaluate((key) => localStorage.removeItem(key), DEBUG_SAVE_KEY);
-  await page.reload();
+  // These specs cover the fixed layout that saved runs keep; random maps are covered in map-random.
+  await setRunAndReload(page, oldWildwoodRun(7), DEBUG_SAVE_KEY);
+  const cont = page.getByRole('button', { name: 'Continue run' });
+  if (await cont.count()) await cont.click();
 }
 
 export async function openWildwoodMap(page: Page, width: number, height: number, ids: readonly string[]) {

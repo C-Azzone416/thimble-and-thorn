@@ -1,12 +1,13 @@
 import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
+import { generateMap } from './mapgen';
 import { Rng } from './rng';
 import { validateAndRestoreSlots } from './save-validation';
-import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
-// - The Hedge's RNG call order is unchanged.
+// - Each area's map takes exactly one draw from the run's RNG.
 // - The same seed produces the same two-area run, including after save and load.
 // - Deck, health and hazelnuts carry over between areas.
 
@@ -121,51 +122,17 @@ export interface RunState {
 
 // ---------- map ----------
 
-/**
- * One entry per column. `encounterPool` is a combat fork: the run seed samples two distinct
- * fights from it, so the branches never repeat and replay the same for a given seed.
- */
-type AreaColumn = { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean };
-type PlanNode = { id: string; col: number; lane: NonNullable<MapNode['lane']>; kind: StopKind; encounter?: string; pool?: [string, number]; fixedTime?: TimeOfDay; next: string[] };
-type LinkedPlan = { nodes: PlanNode[]; pools: Record<string, string[]> };
-
-const HEDGE_PLAN: AreaColumn[] = [
-  { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
-  { encounterPool: ['magpieRaid', 'barnRats', 'scatteredThieves'] },
-  { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
-  { encounterPool: ['tangleThief', 'chokedHollow', 'brambleScreen'] },
-  { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
-];
-
 export const AREAS = {
   hedge: {
-    name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
+    name: 'The Hedge', rewardPool: draftableCards,
     boardBackground: 'forest-tiers', place: 'hedge', bossName: 'Glint', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
     name: 'The Wildwood',
-    plan: {
-      pools: { encounters: ['sporeRing', 'beetleWall', 'weaselRun'] },
-      nodes: [
-        { id: 'c0r0', col: 0, lane: 'water', kind: 'fight', encounter: 'mossyHollow', fixedTime: 'dawn', next: ['c1r0', 'c1r1'] },
-        { id: 'c1r0', col: 1, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 0], next: ['c2r0'] },
-        { id: 'c1r1', col: 1, lane: 'reed', kind: 'fight', pool: ['encounters', 1], next: ['c2r1'] },
-        { id: 'c2r0', col: 2, lane: 'boardwalk', kind: 'trader', next: ['c3r0', 'c3r1'] },
-        { id: 'c2r1', col: 2, lane: 'reed', kind: 'lostFound', next: ['c3r1', 'c3r2'] },
-        { id: 'c3r0', col: 3, lane: 'boardwalk', kind: 'rest', next: ['c4r0', 'c4r1'] },
-        { id: 'c3r1', col: 3, lane: 'water', kind: 'fight', encounter: 'sunkenHollow', next: ['c4r0', 'c4r1'] },
-        { id: 'c3r2', col: 3, lane: 'reed', kind: 'rest', next: ['c4r0', 'c4r1'] },
-        { id: 'c4r0', col: 4, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 2], next: ['c5r0'] },
-        { id: 'c4r1', col: 4, lane: 'reed', kind: 'lostFound', next: ['c5r0'] },
-        { id: 'c5r0', col: 5, lane: 'water', kind: 'boss', encounter: 'morelsRing', fixedTime: 'night', next: [] },
-      ],
-    } as LinkedPlan,
     rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood', bossName: 'Mother Morel',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
 };
-
-type AreaId = keyof typeof AREAS;
 
 export function areaFor(run: RunState) {
   return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
@@ -178,41 +145,6 @@ export function pricesFor(run: RunState) {
 function rewardPoolFor(run: RunState) {
   const pool = areaFor(run).rewardPool;
   return typeof pool === 'function' ? pool() : pool.filter(id => CARDS[id]).map(id => CARDS[id]);
-}
-
-export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
-  const plan = AREAS[area].plan;
-  if (!Array.isArray(plan)) {
-    const pools = Object.fromEntries(Object.entries(plan.pools).map(([key, pool]) => [key, rng.shuffle(pool)]));
-    return plan.nodes.map(node => ({
-      id: node.id, col: node.col, lane: node.lane, kind: node.kind,
-      time: node.fixedTime ?? rng.pick(TIMES),
-      ...(node.encounter || node.pool ? { encounterId: node.encounter ?? pools[node.pool![0]][node.pool![1]] } : {}),
-      next: [...node.next],
-    }));
-  }
-  const nodes: MapNode[] = [];
-  plan.forEach((col, colIdx) => {
-    let entries: { kind: StopKind; encounterId?: string }[];
-    if (col.encounterPool) {
-      // sample() already returns its picks in random order.
-      entries = rng.sample(col.encounterPool, 2).map((encounterId) => ({ kind: 'fight', encounterId }));
-    } else {
-      entries = col.kinds!.map((kind, i) => ({ kind, encounterId: col.encounters?.[i] }));
-      if (col.pickTwo) entries = rng.sample(entries, 2);
-      else if (entries.length > 1) entries = rng.shuffle(entries);
-    }
-    entries.forEach((entry, row) => {
-      nodes.push({
-        id: `c${colIdx}r${row}`,
-        col: colIdx,
-        kind: entry.kind,
-        time: col.fixedTime ?? rng.pick(TIMES),
-        encounterId: entry.encounterId,
-      });
-    });
-  });
-  return nodes;
 }
 
 export function currentCol(run: RunState): number {
@@ -252,7 +184,7 @@ export function newRun(seed: number): RunState {
     nextCardUid: 0,
     fightsWon: 0,
   };
-  run.map = buildAreaMap('hedge', rng);
+  run.map = generateMap('hedge', rng);
   run.rng = rng.state;
   run.deck = STARTING_DECK.map((id) => makeCard(run, id));
   return run;
@@ -263,7 +195,8 @@ export function newWildwoodRun(seed: number): RunState {
   run.startArea = 'wildwood';
   run.area = AREAS.wildwood.name;
   const rng = new Rng(seed);
-  run.map = buildAreaMap('wildwood', rng);
+  // This run skips the Hedge, so its one sure trader has to be here.
+  run.map = generateMap('wildwood', rng, true);
   run.rng = rng.state;
   run.hazelnuts = 20;
   for (const id of ['wick', 'hush', 'clover', 'rallyCall', 'hazelSling']) run.deck.push(makeCard(run, id));
@@ -397,7 +330,9 @@ export function enterWildwood(prev: RunState): RunState {
   const healed = wildwoodHealAmount(run);
   run.burdock.health += healed;
   (run.log ??= []).push(`Burdock rests before the deep woods: +${healed} health`);
-  run.map = withRng(run, rng => buildAreaMap('wildwood', rng));
+  // A run has at least one trader it can reach: ask the Wildwood for one if the Hedge had none.
+  const needTrader = !run.map.some(n => n.kind === 'trader');
+  run.map = withRng(run, rng => generateMap('wildwood', rng, needTrader));
   run.path = [];
   run.fight = null;
   run.screen = { type: 'map' };

@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { endTurn, playCard } from '../src/game/fight';
 import type { FightState, Layer } from '../src/game/types';
-import { chooseNode, fightAction, newRun, type RunState } from '../src/game/run';
+import { chooseNode, fightAction, type RunState } from '../src/game/run';
 import { turnSummary } from '../src/ui/playback';
 import { firstFight, loadRunWithFonts, SAVE_KEY as saveKey } from './support';
+import { oldRun } from '../src/game/__tests__/oldMaps';
 
 const HINT = 'Enemies are in the understory and forest floor rows.';
 
@@ -24,7 +25,7 @@ const measure = (page: Page) => page.locator('.info-line').evaluate(el => {
 
 for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
   test(`first fight names the enemy rows while placing at ${width}x${height}`, async ({ page }) => {
-    const run = chooseNode(newRun(21), 'c0r0');
+    const run = chooseNode(oldRun(21), 'c0r0');
     const fight = run.fight!;
     const pool = fight.hand.concat(fight.drawPile);
     const tansy = pool.find(card => card.defId === 'tansy')!;
@@ -47,7 +48,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
 
 // Two creatures on one health each, so ending the turn knocks both out for real.
 function twoAboutToFall() {
-  const run = chooseNode(newRun(21), 'c0r0');
+  const run = chooseNode(oldRun(21), 'c0r0');
   const pool = run.fight!.hand.concat(run.fight!.drawPile);
   const take = (id: string) => pool.splice(pool.findIndex(card => card.defId === id), 1)[0];
   let fight: FightState = { ...run.fight!, hand: [take('tansy'), take('fennick')], drawPile: [], discard: [], acorns: 9 };
@@ -143,7 +144,7 @@ test('a busy recap keeps its newest entries in view below the hint and knockouts
 });
 
 test('the hint is gone after a real first win, also after reload', async ({ page }) => {
-  const run = chooseNode(newRun(21), 'c0r0');
+  const run = chooseNode(oldRun(21), 'c0r0');
   const fight = run.fight!;
   const pool = fight.hand.concat(fight.drawPile);
   const acorn = pool.find(card => card.defId === 'thrownAcorn')!;

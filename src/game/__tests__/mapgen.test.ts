@@ -85,6 +85,16 @@ describe.each(areas)('random %s maps', area => {
     });
   });
 
+  it('keeps every time icon nearer its own stop than any other', () => {
+    holds(map => {
+      const spots = timeSpots(area, map as Parameters<typeof timeSpots>[1])!;
+      return map.every(n => {
+        const [dx, dy] = spots.get(n.id)!;
+        return map.every(o => o === n || Math.hypot(n.x! + dx - o.x!, n.y! + dy - o.y!) >= Math.hypot(dx, dy));
+      });
+    });
+  });
+
   it.runIf(area === 'wildwood')('stays varied: stops three deep, several routes, and Sunken hollow often', () => {
     const share = (rule: (map: MapNode[]) => boolean) => all.filter(rule).length / SEEDS;
     expect(share(map => map.some(n => map.filter(m => m.col === n.col).length === 3))).toBeGreaterThan(0.55);
@@ -98,7 +108,7 @@ describe.each(areas)('random %s maps', area => {
     b.state = 5;
     b.int(2 ** 31);
     expect(a.state).toBe(b.state);
-    expect(new Set(all.map(map => map.map(n => `${n.id}>${n.next}`).join())).size).toBeGreaterThan(SEEDS / 3);
+    expect(new Set(all.map(map => map.map(n => `${n.id}${n.lane}>${n.next}`).join())).size).toBeGreaterThan(SEEDS / 3);
   });
 
   it('leaves traders and rests to chance, unless a trader is asked for', () => {

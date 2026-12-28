@@ -134,7 +134,7 @@ describe('End turn forecast', () => {
     });
   });
 
-  it.each([[150, 4], [31, 4], [186, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
+  it.each([[44, 4], [65, 4], [240, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
     const run = botRun(newRun(seed), 2000, (before, after) => {
       const snapshot = structuredClone(before);
       const { damage, lethal, intents } = forecastTurn(before);
