@@ -30,6 +30,7 @@ import { MapScreen } from './ui/MapScreen';
 import { Modal } from './ui/Modal';
 import { ViewMapOverlay } from './ui/ViewMapOverlay';
 import { RunSummary } from './ui/RunSummary';
+import { FallingLeaves } from './ui/FallingLeaves';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
@@ -275,7 +276,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   const area = areaFor(run);
   return (
     <section className={`stop end${won ? ' is-victory' : ''}`}>
-      {won && <div className="leaf-fall" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>}
+      {won && <FallingLeaves />}
       <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
       <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
       {won && <p className="victory-support">{area.victoryText}</p>}
