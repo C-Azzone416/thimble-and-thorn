@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
 import { create } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
-import { generateMap, sideStopName } from '../../game/mapgen';
+import { generateMap, lineHits, sideStopName, stopBoxes, TIME_HALF, widen, type Box } from '../../game/mapgen';
 import { Rng } from '../../game/rng';
 import { REST_HEAL, newRun, newWildwoodRun, nextChoices } from '../../game/run';
 import { TIME_NAMES, TIMES } from '../../game/types';
@@ -170,6 +170,25 @@ describe.each(['hedge', 'wildwood'] as const)('random %s map', area => {
     expect(out.includes('wetland-map')).toBe(area === 'wildwood');
     expect(out).toMatch(/\d(–\d)? fights/);
     for (const node of run.map) if (node.kind !== 'fight' && node.kind !== 'boss') expect(out).toContain(`>${sideStopName(area, node.kind, node.lane)}</text>`);
+  });
+
+  it('draws every time icon clear of route lines and reward plates', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const map = generateMap(area, new Rng(seed));
+      const tree = create(<MapScreen run={{ ...base(), map }} onChoose={noop} />).root;
+      const byId = new Map(map.map(n => [n.id, n as Required<typeof n>]));
+      const plates = map.flatMap(n => stopBoxes(area, n as Required<typeof n>).slice(2));
+      for (const node of map) {
+        // Read back where the screen put the icon.
+        const [icon] = tree.find(el => el.props['data-node'] === node.id && typeof el.type === 'string').findAll(el => el.props.className === 'node-time');
+        const [left, top] = /translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(String(icon.props.transform))!.slice(1).map(Number);
+        const size = TIME_HALF[area] * 2;
+        const box: Box = [node.x! + left, node.y! + top, node.x! + left + size, node.y! + top + size];
+        const crossed = map.some(a => a.next!.some(id => lineHits(area, byId.get(a.id)!, byId.get(id)!, widen(box))));
+        const covered = plates.some(([l, t, r, b]) => box[0] < r && l < box[2] && box[1] < b && t < box[3]);
+        expect({ seed, id: node.id, crossed, covered }).toEqual({ seed, id: node.id, crossed: false, covered: false });
+      }
+    }
   });
 
   it('strikes out what a choice closes off, and tells a screen reader where each open stop leads', () => {
