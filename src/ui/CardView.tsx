@@ -29,7 +29,7 @@ interface OfferAction {
   onCommit: () => void;
 }
 
-export function CardAction({ name, verb, price, status, disabled, onCommit }: OfferAction & { name: string; disabled?: boolean }) {
+export function CardAction({ name, verb, price, status, disabled, describedBy, onCommit }: OfferAction & { name: string; disabled?: boolean; describedBy?: string }) {
   const cost = price === undefined ? '' : price === 0 ? 'Free' : `${price} hazelnuts`;
   return (
     <button
@@ -37,6 +37,7 @@ export function CardAction({ name, verb, price, status, disabled, onCommit }: Of
       className="card-note card-action"
       aria-label={`${status ?? verb} ${name}${!status && cost ? ` · ${cost}` : ''}`}
       aria-disabled={disabled || !!status}
+      aria-describedby={describedBy}
       onClick={() => { if (!disabled && !status) onCommit(); }}
     >
       {status ?? (cost ? `${verb} · ${cost}` : verb)}
@@ -51,9 +52,11 @@ type Props = {
   disabled?: boolean;
   /** The card costs more acorns than are left: its cost is marked. */
   unaffordable?: boolean;
+  /** Extra line about this offer, such as why it cannot be bought. Read out with its button. */
+  note?: string;
 } & ({ onClick?: () => void; action?: never } | { onClick?: never; action: OfferAction });
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
   const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
@@ -91,6 +94,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
               </button>
             ) : <abbr key={index} tabIndex={0} aria-describedby={id} className="card-keyword">{part}{tooltip}</abbr>;
           })}
+          {note && <b className="offer-note" id={`${helpId}-note`}>{note}</b>}
           {def.flavor && size === 'large' && <i>{def.flavor}</i>}
         </span>
         {def.kind === 'creature' && (
@@ -106,7 +110,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
           </span>
         )}
       </span>
-      {action && <CardAction {...action} name={def.name} disabled={disabled} />}
+      {action && <CardAction {...action} name={def.name} disabled={disabled} describedBy={note ? `${helpId}-note` : undefined} />}
     </Tag>
   );
 }
