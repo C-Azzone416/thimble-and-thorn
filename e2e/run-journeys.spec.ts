@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { botTurn } from '../src/game/bot';
 import { openSlots } from '../src/game/fight';
 import {
-  HEDGE_MEND, POUCH_OFFER, STOP_NAMES, WILDWOOD_STOP_NAMES, buy, chooseNode, enterWildwood, fightAction, leaveStop,
+  HEDGE_MEND, POUCH_OFFER, STOP_NAMES, buy, chooseNode, enterWildwood, fightAction, leaveStop,
   newRun, nextChoices, pricesFor, removeCard, restHeal, restUpgrade, takeCard, type FightAction, type RunState,
 } from '../src/game/run';
 import { LAYERS } from '../src/game/types';
@@ -135,7 +135,7 @@ async function visit(page: Page, run: RunState, stop: string, variant: boolean) 
   const available = page.locator('.map-node.can[role=button]');
   expect(choices.length).toBeGreaterThan(0);
   await expect(available).toHaveCount(choices.length);
-  const index = choices.findIndex(n => (n.encounterId ?? (run.area === 'The Wildwood' ? WILDWOOD_STOP_NAMES[n.id] : n.kind)) === stop);
+  const index = choices.findIndex(n => n.id === stop);
   expect(index, `Reachable stop: ${stop}`).toBeGreaterThanOrEqual(0);
   await available.nth(index).click();
   run = chooseNode(run, choices[index].id);
@@ -160,7 +160,7 @@ async function visit(page: Page, run: RunState, stop: string, variant: boolean) 
     if (run.area === 'The Hedge') {
       await button(page, 'Improve a card').click();
       await commitOffer(page, 0);
-      return restUpgrade(run, run.deck[0].uid);
+      return restUpgrade(run, run.deck.find(c => !c.upgraded)!.uid);
     }
     await page.locator('.stop-actions .primary').click();
     return restHeal(run);
@@ -174,32 +174,31 @@ async function visit(page: Page, run: RunState, stop: string, variant: boolean) 
   return run;
 }
 
-test('seed 1 reduced motion leaves the opener recap behind at Scattered thieves', async ({ page }) => {
+test('seed 1 reduced motion leaves the opener recap behind at the next fight', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const map = await visit(page, await begin(page, 1), 'creep', true);
+  const map = await visit(page, await begin(page, 1), 'c0r0', true);
   await checkpoint(page, map);
-  await visit(page, map, 'scatteredThieves', true);
+  await visit(page, map, 'c1r1', true);
 });
 
 // Pinned routes and totals make this independent of future route-selection changes in the bot.
-// Seeds are chosen for the outcome they reach; re-search them when prices or rewards change.
-const boardwalk = ['creep', 'barnRats', 'rest', 'brambleScreen', 'glintsHoard', 'mossyHollow',
-  'sporeRing', 'Boardwalk trader', 'Dry platform', 'Root salvage', 'morelsRing'];
+// Maps come from the seed, so a route is a list of stop ids; the Wildwood's ids follow the boss's.
+// Seeds are chosen for the outcome they reach; re-search them when maps, prices or rewards change.
+const route = (ids: string) => ids.split(' ');
+const removal = route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0');
 const journeys = [
-  { seed: 6, stops: ['creep', 'scatteredThieves', 'lostFound', 'tangleThief', 'glintsHoard',
-    'mossyHollow', 'sporeRing', 'Reed salvage', 'Reed hollow', 'Root salvage', 'morelsRing'], totals: [7, 17, 58] },
-  { seed: 81, stops: boardwalk, totals: [7, 18, 18] },
-  { seed: 57, stops: ['creep', 'magpieRaid', 'trader', 'brambleScreen', 'glintsHoard', 'mossyHollow',
-    'weaselRun', 'Reed salvage', 'sunkenHollow', 'sporeRing', 'morelsRing'], totals: [9, 18, 66] },
-  { seed: 3, stops: ['creep', 'barnRats', 'rest', 'chokedHollow', 'glintsHoard'], totals: [3, 13, 36], defeat: true },
-  { seed: 95, stops: ['creep', 'magpieRaid', 'rest', 'tangleThief', 'glintsHoard', 'mossyHollow', 'sporeRing'],
-    totals: [5, 14, 46], defeat: true },
-  { seed: 81, stops: boardwalk, totals: [7, 15, 13], variant: true },
+  { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r1 c2r1 c3r2 c4r1 c5r0'), totals: [8, 17, 33] },
+  { seed: 2, stops: removal, totals: [8, 17, 28] },
+  // Through Sunken hollow.
+  { seed: 2, stops: route('c0r0 c1r0 c2r1 c3r1 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0'), totals: [7, 19, 42] },
+  { seed: 7, stops: route('c0r0 c1r1 c2r0 c3r0 c4r0'), totals: [3, 13, 36], defeat: 'Glint' },
+  { seed: 3, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r1 c3r1'), totals: [6, 16, 56], defeat: 'Spore ring' },
+  { seed: 2, stops: removal, totals: [8, 15, 25], variant: true },
 ];
 
-for (const { seed, stops, totals, defeat, variant = false } of journeys) {
-  test(`seed ${seed} from title to ${defeat ? 'defeat' : 'victory'}${variant ? ' with reduced motion, skipped reward and removal' : ''}`, async ({ page }) => {
+for (const [i, { seed, stops, totals, defeat, variant = false }] of journeys.entries()) {
+  test(`journey ${i + 1}: seed ${seed} from title to ${defeat ? 'defeat' : 'victory'}${variant ? ' with reduced motion, skipped reward and removal' : ''}`, async ({ page }) => {
     test.setTimeout(90_000);
     if (variant) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -211,7 +210,7 @@ for (const { seed, stops, totals, defeat, variant = false } of journeys) {
     expect(run.screen.type).toBe(defeat ? 'defeat' : 'victory');
     expect([run.fightsWon, run.deck.length, run.hazelnuts]).toEqual(totals);
     await expect(page.locator('.stop.end h2')).toHaveText(defeat ? 'Burdock falls' : 'The Wildwood is safe!');
-    if (defeat) await expect(page.locator('.stop.end .stop-lede')).toContainText(seed === 95 ? 'Puffcap' : 'Glint');
+    if (defeat) await expect(page.locator('.stop.end .stop-lede')).toContainText(defeat);
     await summary(page, run);
     await button(page, 'View deck').click();
     await expect(page.getByRole('dialog', { name: 'Your deck' }).locator('h2')).toContainText(`${run.deck.length} cards`);

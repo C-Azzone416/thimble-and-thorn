@@ -11,7 +11,7 @@ import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
 import { RunSummary } from '../RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
-import { oldHedgeRun, oldWildwoodRun } from '../../game/__tests__/oldMaps';
+import { oldRun, oldWildwoodRun } from '../../game/__tests__/oldMaps';
 
 const noop = () => {};
 
@@ -170,7 +170,7 @@ describe('screens render without errors', () => {
   });
 
   it('keeps the Hedge map free of Wildwood additions', () => {
-    const html = renderToString(<MapScreen run={oldHedgeRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
+    const html = renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(html).toContain('viewBox="0 0 1000 320"');
     expect(html).toContain('<title>Creeping bindweed · Dawn</title>');
     expect(html).toContain('aria-label="Creeping bindweed, Dawn, go here"');
@@ -203,7 +203,7 @@ describe('screens render without errors', () => {
   });
 
   it('names the current area on the map and fight headers', () => {
-    const hedge = oldHedgeRun(21);
+    const hedge = oldRun(21);
     const hedgeMap = renderToString(<MapScreen run={hedge} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(hedgeMap).toContain('Choose one path through the hedge: 3 fights stand between Burdock and Glint. At each fork, the other stops are skipped.');
     expect(hedgeMap).toContain('aria-label="Map of The Hedge"');

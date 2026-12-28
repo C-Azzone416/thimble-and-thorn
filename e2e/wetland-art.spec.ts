@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { newRun } from '../src/game/run';
 import { resetWildwood } from './wildwood-support';
 import { setRunAndReload } from './support';
+import { oldRun } from '../src/game/__tests__/oldMaps';
 
 const shots = process.env.WETLAND_SHOTS === '1';
 const dir = 'captures/wetland';
@@ -23,7 +23,7 @@ for (const size of sizes) {
   test(`Hedge map keeps the woodland background at ${size.width}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto('/');
-    await setRunAndReload(page, newRun(21));
+    await setRunAndReload(page, oldRun(21));
     await page.getByRole('button', { name: 'Continue run' }).click();
     await expect(page.locator('.map-svg image')).toHaveAttribute('href', /map-woodland/);
     await page.evaluate(() => document.fonts.ready);

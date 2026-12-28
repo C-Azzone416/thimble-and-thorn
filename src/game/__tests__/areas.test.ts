@@ -7,14 +7,15 @@ import { Rng } from '../rng';
 import { CARDS, STARTING_DECK } from '../cards';
 import { botRun } from '../bot';
 import { generateMap } from '../mapgen';
+import { oldRun } from './oldMaps';
 import { balanceStats } from '../balance';
 import { AREAS, chooseNode, enterWildwood, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
 
 describe('area maps', () => {
   it('keeps the stored map of a run saved before random maps', () => {
-    for (const { seed, map } of fixture) {
-      const saved = { ...newRun(seed), map };
-      const run = loadRun(JSON.stringify(saved))!;
+    for (const { seed, map, rng } of fixture) {
+      expect(oldRun(seed).rng).toBe(rng);
+      const run = loadRun(JSON.stringify(oldRun(seed)))!;
       expect(JSON.parse(JSON.stringify(run.map))).toEqual(map);
       expect(nextChoices(run).map(n => n.id)).toEqual(['c0r0']);
     }

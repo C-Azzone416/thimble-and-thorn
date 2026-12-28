@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseNode, newRun, newWildwoodRun, nextChoices, type RunState } from '../src/game/run';
+import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { loadRunWithFonts, SAVE_KEY as saveKey } from './support';
+import { oldWildwoodRun } from '../src/game/__tests__/oldMaps';
 
 const saved = (page: Page) => page.evaluate(key => localStorage.getItem(key), saveKey);
 
@@ -84,7 +85,7 @@ for (const height of [600, 720]) {
   }
 
   test(`${height}px: Deck shields a trader purchase`, async ({ page }) => {
-    const run = newWildwoodRun(3);
+    const run = oldWildwoodRun(3);
     run.path = ['c0r0', 'c1r0'];
     run.fightsWon = 2;
     run.hazelnuts = 58;

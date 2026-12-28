@@ -138,7 +138,7 @@ describe('a run through The Hedge', () => {
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
     // Seeded maps and stock rolls decide what each run meets, so this pins the measured outcome.
-    expect(stats.wins).toBe(89);
+    expect(stats.wins).toBe(83);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);

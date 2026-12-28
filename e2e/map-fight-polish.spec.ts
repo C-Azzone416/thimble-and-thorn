@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { newRun } from '../src/game/run';
 import type { Ally, FightState } from '../src/game/types';
 import { openWildwoodMap } from './wildwood-support';
 import { SIZES, loadRunWithFonts, setRunAndReload } from './support';
+import { oldRun } from '../src/game/__tests__/oldMaps';
 
 const shots = process.env.POLISH_SHOTS ? 'captures/map-fight-polish' : '';
 
@@ -13,7 +13,7 @@ async function wildwood(page: Page, width: number, height: number, ids = ['c0r0'
 async function hedge(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.goto('/');
-  const run = newRun(21);
+  const run = oldRun(21);
   run.path = [run.map[0].id];
   await setRunAndReload(page, run);
   const cont = page.getByRole('button', { name: 'Continue run' });
@@ -113,7 +113,7 @@ for (const [width, height] of SIZES) {
 async function fight(page: Page, width: number, height: number, setup: (f: FightState) => void) {
   const { chooseNode, nextChoices } = await import('../src/game/run');
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = chooseNode(oldRun(21), nextChoices(oldRun(21))[0].id);
   setup(run.fight!);
   await loadRunWithFonts(page, run);
 }
