@@ -205,6 +205,21 @@ test('853x480: a wide fallback font wraps enemy intent clear of the stats', asyn
   }
 });
 
+for (const [width, height] of [[853, 480], [960, 540], [1280, 600]]) {
+  test(`${width}x${height}: the longest forecast label is not cut off, with large text too`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, firstFight(21));
+    const intents = page.locator('.board-rows .tok.foe .intent');
+    await expect(intents).toHaveCount(2);
+    for (const root of [16, 20]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, root);
+      await intents.evaluateAll(labels => labels.forEach(label => { label.textContent = 'Beaten before it attacks'; }));
+      await expect.poll(() => cardErrors(page), `${root}px root`).toEqual([]);
+      expect(await intents.evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth + 1).length)).toBe(0);
+    }
+  });
+}
+
 for (const [width, height] of sizes) {
   test(`${width}x${height}: full-board mini cards fit`, async ({ page }) => {
     await page.setViewportSize({ width, height });
