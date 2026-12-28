@@ -75,8 +75,10 @@ describe('Hedge Mend', () => {
   it('is never a card reward, in either area', () => {
     for (const start of [newRun, newWildwoodRun]) for (let seed = 1; seed <= 200; seed++) {
       let run = chooseNode(start(seed), 'c0r0');
-      run.fight!.foes = [];
-      run = fightAction(run, { type: 'endTurn' });
+      const fight = run.fight!;
+      fight.foes = [{ ...fight.foes[0], health: 1 }];
+      fight.hand = [{ uid: 'test-acorn', defId: 'thrownAcorn', upgraded: false }];
+      run = fightAction(run, { type: 'play', handIndex: 0, target: { foeUid: fight.foes[0].uid } });
       if (run.screen.type !== 'reward') throw new Error('Expected a reward');
       expect(run.screen.choices).not.toContain(HEDGE_MEND);
     }
