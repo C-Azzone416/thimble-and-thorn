@@ -59,7 +59,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
       const fern = cards.nth(index);
       await inspect(fern, 'Scurry');
       await expectSave(page, run);
-      await activate(fern.getByRole('button', { name: /^Buy Fern · 6 hazelnuts$/ }));
+      await activate(fern.getByRole('button', { name: /^Buy Fern · 20 hazelnuts$/ }));
       const bought = buy(run, index);
       await expect(fern.getByRole('button', { name: 'Sold Fern' })).toBeDisabled();
       await expectSave(page, bought);
@@ -75,7 +75,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
         await expect(removal.getByRole('tooltip')).toHaveText(KEYWORD_HELP.volley);
       }
       await expectSave(page, bought);
-      await activate(removal.getByRole('button', { name: /^Remove Tansy.*8 hazelnuts$/ }));
+      await activate(removal.getByRole('button', { name: /^Remove Tansy.*25 hazelnuts$/ }));
       await expect(page.getByRole('button', { name: 'Card already removed' })).toBeDisabled();
       await expectSave(page, removeCard(bought, run.deck[tansy].uid));
     });
