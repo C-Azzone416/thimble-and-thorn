@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { botTurn } from '../src/game/bot';
 import { openSlots } from '../src/game/fight';
 import {
-  POUCH_OFFER, STOP_NAMES, WILDWOOD_STOP_NAMES, buy, chooseNode, enterWildwood, fightAction, leaveStop,
-  newRun, nextChoices, removeCard, restHeal, restUpgrade, takeCard, type FightAction, type RunState,
+  HEDGE_MEND, POUCH_OFFER, STOP_NAMES, WILDWOOD_STOP_NAMES, buy, chooseNode, enterWildwood, fightAction, leaveStop,
+  newRun, nextChoices, pricesFor, removeCard, restHeal, restUpgrade, takeCard, type FightAction, type RunState,
 } from '../src/game/run';
 import { LAYERS } from '../src/game/types';
 import { SAVE_KEY as key } from './support';
@@ -57,12 +57,13 @@ async function viewMap(page: Page) {
 async function shop(page: Page, run: RunState, thinDeck: boolean) {
   if (run.screen.type !== 'trader') throw new Error('Trader expected');
   await viewMap(page);
-  // Buy the pouch first, then affordable cards in display order.
+  // Buy the pouch first, then affordable cards in display order, keeping back enough to remove a card.
   const offers = run.screen.stock.map((item, i) => ({ item, i }));
   offers.sort((a, b) => Number(b.item.kind === 'pouch') - Number(a.item.kind === 'pouch'));
   let bought = 0;
   for (const { item, i } of offers) {
-    if (item.price > run.hazelnuts) continue;
+    if (item.price > run.hazelnuts - (thinDeck ? pricesFor(run).remove : 0)) continue;
+    if (item.kind === 'card' && item.defId === HEDGE_MEND && run.burdock.health >= run.burdock.maxHealth) continue;
     await commitOffer(page, i);
     run = buy(run, i);
     if (++bought === 1) await resume(page, run);
@@ -182,18 +183,19 @@ test('seed 1 reduced motion leaves the opener recap behind at Scattered thieves'
 });
 
 // Pinned routes and totals make this independent of future route-selection changes in the bot.
+// Seeds are chosen for the outcome they reach; re-search them when prices or rewards change.
 const boardwalk = ['creep', 'barnRats', 'rest', 'brambleScreen', 'glintsHoard', 'mossyHollow',
   'sporeRing', 'Boardwalk trader', 'Dry platform', 'Root salvage', 'morelsRing'];
 const journeys = [
-  { seed: 1, stops: ['creep', 'scatteredThieves', 'lostFound', 'tangleThief', 'glintsHoard',
+  { seed: 6, stops: ['creep', 'scatteredThieves', 'lostFound', 'tangleThief', 'glintsHoard',
     'mossyHollow', 'sporeRing', 'Reed salvage', 'Reed hollow', 'Root salvage', 'morelsRing'], totals: [7, 17, 58] },
-  { seed: 3, stops: boardwalk, totals: [7, 20, 10] },
-  { seed: 17, stops: ['creep', 'magpieRaid', 'trader', 'brambleScreen', 'glintsHoard', 'mossyHollow',
+  { seed: 81, stops: boardwalk, totals: [7, 18, 18] },
+  { seed: 57, stops: ['creep', 'magpieRaid', 'trader', 'brambleScreen', 'glintsHoard', 'mossyHollow',
     'weaselRun', 'Reed salvage', 'sunkenHollow', 'sporeRing', 'morelsRing'], totals: [9, 18, 66] },
-  { seed: 2, stops: ['creep', 'barnRats', 'rest', 'chokedHollow', 'glintsHoard'], totals: [3, 13, 36], defeat: true },
-  { seed: 947, stops: ['creep', 'magpieRaid', 'rest', 'tangleThief', 'glintsHoard', 'mossyHollow', 'sporeRing'],
+  { seed: 3, stops: ['creep', 'barnRats', 'rest', 'chokedHollow', 'glintsHoard'], totals: [3, 13, 36], defeat: true },
+  { seed: 95, stops: ['creep', 'magpieRaid', 'rest', 'tangleThief', 'glintsHoard', 'mossyHollow', 'sporeRing'],
     totals: [5, 14, 46], defeat: true },
-  { seed: 3, stops: boardwalk, totals: [7, 18, 2], variant: true },
+  { seed: 81, stops: boardwalk, totals: [7, 15, 13], variant: true },
 ];
 
 for (const { seed, stops, totals, defeat, variant = false } of journeys) {
@@ -209,7 +211,7 @@ for (const { seed, stops, totals, defeat, variant = false } of journeys) {
     expect(run.screen.type).toBe(defeat ? 'defeat' : 'victory');
     expect([run.fightsWon, run.deck.length, run.hazelnuts]).toEqual(totals);
     await expect(page.locator('.stop.end h2')).toHaveText(defeat ? 'Burdock falls' : 'The Wildwood is safe!');
-    if (defeat) await expect(page.locator('.stop.end .stop-lede')).toContainText(seed === 947 ? 'Puffcap' : 'Glint');
+    if (defeat) await expect(page.locator('.stop.end .stop-lede')).toContainText(seed === 95 ? 'Puffcap' : 'Glint');
     await summary(page, run);
     await button(page, 'View deck').click();
     await expect(page.getByRole('dialog', { name: 'Your deck' }).locator('h2')).toContainText(`${run.deck.length} cards`);

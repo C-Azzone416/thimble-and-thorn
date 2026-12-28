@@ -7,10 +7,10 @@ import { loadRun } from './support';
 // Capture the original report's boardwalk trader before the bot buys anything.
 function boardwalkTrader(): RunState {
   let trader: RunState | undefined;
-  botRun(newRun(3), 2000, undefined, (_, after) => {
+  botRun(newRun(27), 2000, undefined, (_, after) => {
     if (!trader && after.area === 'The Wildwood' && after.screen.type === 'trader') trader = after;
   }, undefined, 'both', { route: 'random', pouch: 'take' });
-  if (!trader) throw new Error('Seed 3 did not reach the Wildwood trader');
+  if (!trader) throw new Error('Seed 27 did not reach the Wildwood trader');
   return trader;
 }
 
