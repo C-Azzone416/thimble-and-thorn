@@ -31,6 +31,21 @@ const collisions = (page: Page) => page.evaluate(() => {
   return found;
 });
 
+/** Drawn route lines that run into a drawn time icon or risky plate. */
+const covered = (page: Page) => page.evaluate(() => {
+  const marks = [...document.querySelectorAll('.map-node .node-time, .map-node .node-plate')]
+    .map(el => ({ id: `${el.closest('.map-node')!.getAttribute('data-node')} ${el.getAttribute('class')}`, box: el.getBoundingClientRect() }));
+  const found = new Set<string>();
+  for (const line of document.querySelectorAll<SVGPathElement>('.map-path .trail-line')) {
+    const matrix = line.getScreenCTM()!, length = line.getTotalLength();
+    for (let at = 0; at <= length; at += 3) {
+      const { x, y } = line.getPointAtLength(at).matrixTransform(matrix);
+      for (const { id, box } of marks) if (x > box.left && x < box.right && y > box.top && y < box.bottom) found.add(id);
+    }
+  }
+  return [...found];
+});
+
 /** Each stop's drawn name and plate, in map units. */
 const widths = (page: Page) => page.evaluate(() => {
   const scale = document.querySelector('.map-svg')!.getBoundingClientRect().width / 1000;
@@ -56,6 +71,7 @@ for (const area of areas) {
         if (drawn.name > wide(boxes[1]) + 1 || drawn.plate > wide(boxes[3]) + 1) found.push(`seed ${seed}: ${drawn.id} wider than planned`);
       }
       found.push(...(await collisions(page)).map(c => `seed ${seed}: ${c}`));
+      found.push(...(await covered(page)).map(c => `seed ${seed}: route over ${c}`));
       await page.evaluate(() => localStorage.clear());
     }
     expect(found).toEqual([]);
@@ -72,6 +88,7 @@ for (const area of areas) {
       await page.evaluate(() => localStorage.clear());
       await show(page, run(area, 992900417));
       expect(await collisions(page)).toEqual([]);
+      expect(await covered(page)).toEqual([]);
       expect(await overflow(page)).toBeLessThanOrEqual(today);
       if (shots) await page.screenshot({ path: `${shots}/${area}-seed992900417-${width}x${height}.png` });
     });

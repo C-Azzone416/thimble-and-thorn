@@ -78,8 +78,9 @@ function laneClass(a: MapNode, b: MapNode): LaneStyle {
 const TIME_BIG = 24; // Wildwood time-of-day icons, in map units (the Hedge keeps its 18)
 // Wildwood icons sit where no label or route line goes: above top and middle stops, left of the crowded middle stop (route lines
 // fan out above and below it), and below the label for the reed lane (its upper side holds the middle lane's reward label).
+// A reed stop with its own reward plate has no room below, so its icon goes above.
 function timeTransform(node: MapNode, r: number, can: boolean, crowded: boolean): string {
-  const [x, y] = crowded ? [-r - 14 - TIME_BIG, -TIME_BIG / 2] : node.lane === 'reed' ? [-TIME_BIG / 2, r + (can ? 30 : 24)] : [-TIME_BIG / 2, -r - (can ? 12 : 7) - TIME_BIG];
+  const [x, y] = crowded ? [-r - 14 - TIME_BIG, -TIME_BIG / 2] : node.lane === 'reed' && !riskLines(node) ? [-TIME_BIG / 2, r + (can ? 30 : 24)] : [-TIME_BIG / 2, -r - (can ? 12 : 7) - TIME_BIG];
   return `translate(${x} ${y}) scale(${TIME_BIG / 16})`;
 }
 const REST_NOTE = `restore up to ${REST_HEAL} health or improve a card`;

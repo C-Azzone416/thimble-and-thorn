@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS } from '../enemies';
-import { boxesOverlap, FIGHTS, generateMap, lineHits, MAP_SIZE, stopBoxes, type MapArea } from '../mapgen';
+import { boxesOverlap, FIGHTS, generateMap, lineHits, MAP_SIZE, stopBoxes, widen, type MapArea } from '../mapgen';
 import { Rng } from '../rng';
 import { loadRun, newRun, type MapNode } from '../run';
 
@@ -70,6 +70,18 @@ describe.each(areas)('random %s maps', area => {
       }));
       return inside && apart && clear;
     });
+  });
+
+  it('keeps every route line clear of every time icon and risky plate', () => {
+    holds(map => {
+      const boxes = map.flatMap(n => stopBoxes(area, n as Required<MapNode>, area === 'wildwood' && n.lane === 'water' && map.filter(m => m.col === n.col).length === 3).slice(2));
+      return map.every(a => a.next!.every(id => boxes.every(box =>
+        !lineHits(area, a as Required<MapNode>, map.find(n => n.id === id) as Required<MapNode>, widen(box)))));
+    });
+  });
+
+  it.runIf(area === 'wildwood')('still offers Sunken hollow on many maps', () => {
+    expect(all.filter(map => map.some(n => n.encounterId === 'sunkenHollow')).length).toBeGreaterThan(SEEDS / 3);
   });
 
   it('gives the same map for the same seed, takes one draw, and varies across seeds', () => {

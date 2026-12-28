@@ -21,6 +21,7 @@ const ODDS = { hedge: { fight: 0.6, sunken: 0 }, wildwood: { fight: 0.5, sunken:
 /** Fights a route may hold after the opener, and what at least one route of every map stays within. */
 export const FIGHTS = { min: 1, max: 3, easiest: 2 };
 const ATTEMPTS = 5000;
+const LAYOUTS = 8;
 
 const WILD_NAMES: Record<SideKind, string[]> = {
   trader: ['Boardwalk trader', 'Trader', 'Reed trader'],
@@ -98,7 +99,8 @@ function fill(area: MapArea, cols: Draft[][], rng: Rng, needTrader: boolean): bo
     n.encounterId = encounter;
   }
   if (rng.next() < odds.sunken) {
-    const spots = mid.filter(n => n.row === 1 && n.col >= 2);
+    // Its wide plate hangs below it. No route runs under the reed row, so it goes there, right of the lane caption.
+    const spots = mid.filter(n => n.row === 2 && n.col >= 3);
     if (spots.length) Object.assign(rng.pick(spots), { kind: 'fight', encounterId: 'sunkenHollow' });
   }
   if (mid.every(n => n.kind === 'fight')) return false;
@@ -128,7 +130,7 @@ type Placed = Pick<MapNode, 'kind' | 'lane' | 'encounterId'> & { x: number; y: n
 const CAPTIONS: Box[] = [[278, 24, 378, 40], [284, 338, 372, 354]];
 
 /**
- * Generous boxes around what a stop draws: ring, name and time icon, then the risky plate if any.
+ * Generous boxes around what a stop draws: ring, name and time icon (open or not), then the risky plate if any.
  * Keep in step with MapScreen. `crowded` is the middle stop of three in the Wildwood.
  */
 export function stopBoxes(area: MapArea, node: Placed, crowded: boolean): Box[] {
@@ -136,16 +138,21 @@ export function stopBoxes(area: MapArea, node: Placed, crowded: boolean): Box[] 
   const r = kind === 'boss' ? 26 : 21;
   const name = encounterId ? ENCOUNTERS[encounterId].name : sideStopName(area, kind as SideKind, lane);
   const half = (name.length * 8.2 + 8) / 2;
-  const icon: Box = area === 'hedge' ? [x - 10, y - r - 29, x + 10, y - r - 9]
+  const icon: Box = area === 'hedge' ? [x - 10, y - r - 29, x + 10, y - r - 5]
     : crowded ? [x - r - 38, y - 12, x - r - 14, y + 12]
-    : lane === 'reed' ? [x - 12, y + r + 30, x + 12, y + r + 54]
-    : [x - 12, y - r - 36, x + 12, y - r - 12];
+    // The risky plate takes the space below, so that stop's icon goes above wherever it is.
+    : lane === 'reed' && !(encounterId && ENCOUNTERS[encounterId].rewardLabel) ? [x - 12, y + r + 24, x + 12, y + r + 54]
+    : [x - 12, y - r - 36, x + 12, y - r - 7];
   const boxes: Box[] = [[x - r - 7, y - r - 7, x + r + 7, y + r + 7], [x - half, y + r + 11, x + half, y + r + 30], icon];
   if (encounterId && ENCOUNTERS[encounterId].rewardLabel) boxes.push([x - 132, y + 29, x + 132, y + 71]);
   return boxes;
 }
 
 export const boxesOverlap = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+/** Half the drawn width of a route: rails and reed waves reach past the curve itself. */
+export const LINE_HALF = 8;
+export const widen = ([l, t, r, b]: Box): Box => [l - LINE_HALF, t - LINE_HALF, r + LINE_HALF, b + LINE_HALF];
 
 /** Does the drawn line from a to b run through the box? Same curve as MapScreen: cross lanes are straight. */
 export function lineHits(area: MapArea, a: Placed, b: Placed, box: Box): boolean {
@@ -159,7 +166,7 @@ export function lineHits(area: MapArea, a: Placed, b: Placed, box: Box): boolean
   return false;
 }
 
-/** Positions with nothing overlapping and no line through another stop, or null. */
+/** Positions with nothing overlapping and every route line in the clear, or null. */
 function layout(area: MapArea, cols: Draft[][], rng: Rng): Map<Draft, Placed> | null {
   const at = new Map<Draft, Placed>();
   const taken: Box[] = area === 'wildwood' ? [...CAPTIONS] : [];
@@ -184,17 +191,20 @@ function layout(area: MapArea, cols: Draft[][], rng: Rng): Map<Draft, Placed> | 
     if (!spot) return null;
     at.set(n, spot);
   }
-  const crossesStop = nodes.some(a => a.next.some(b => nodes.some(other => other !== a && other !== b &&
-    stopBoxes(area, at.get(other)!, area === 'wildwood' && other.row === 1 && cols[other.col].length === 3)
-      .slice(0, 3).some(box => lineHits(area, at.get(a)!, at.get(b)!, box)))));
-  return crossesStop ? null : at;
+  const drawn = nodes.map(n => ({ n, boxes: stopBoxes(area, at.get(n)!, area === 'wildwood' && n.row === 1 && cols[n.col].length === 3) }));
+  // A line may not run behind another stop's ring or name, nor behind any time icon or risky plate, its own ends' included.
+  const blocked = nodes.some(a => a.next.some(b => drawn.some(({ n, boxes }) => boxes.some((box, i) =>
+    (i >= 2 || (n !== a && n !== b)) && lineHits(area, at.get(a)!, at.get(b)!, i >= 2 ? widen(box) : box)))));
+  return blocked ? null : at;
 }
 
 function attempt(area: MapArea, rng: Rng, needTrader: boolean): MapNode[] | null {
   for (let tries = 0; tries < ATTEMPTS; tries++) {
     const cols = shape(area, rng);
     if (!fill(area, cols, rng, needTrader)) continue;
-    const at = layout(area, cols, rng);
+    // Nudge the same map again before giving it up, so that hard-to-place stops are not rolled away.
+    let at: Map<Draft, Placed> | null = null;
+    for (let nudges = 0; nudges < LAYOUTS && !at; nudges++) at = layout(area, cols, rng);
     if (!at) continue;
     const id = (n: Draft) => `c${n.col}r${n.row}`;
     return cols.flat().map(n => ({
