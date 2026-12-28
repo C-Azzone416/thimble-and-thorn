@@ -1,5 +1,6 @@
 import { CARDS } from './cards';
 import { ENEMIES, ENCOUNTERS } from './enemies';
+import { MAP_SIZE } from './mapgen';
 import { LAYERS, ROW_SLOTS, TIMES } from './types';
 
 // Invariant: a save that loadRun accepts can be continued and played to the end
@@ -21,8 +22,8 @@ const counters = (v: RecordValue, keys: string[], min = 0) => keys.every(k => in
 const card = (v: unknown, kind?: string): boolean => object(v) && uid(v.uid) && known(CARDS, v.defId) &&
   (!kind || CARDS[v.defId].kind === kind) && bool(v.upgraded);
 const distinct = (values: unknown[]) => new Set(values).size === values.length;
-// Union of current linked nodes and the legacy four/five-column maps.
-const nodeIds = 'c0r0 c1r0 c1r1 c2r0 c2r1 c3r0 c3r1 c3r2 c4r0 c4r1 c5r0'.split(' ');
+// Column and row: covers random maps and every earlier fixed shape.
+const nodeIds = [0, 1, 2, 3, 4, 5].flatMap(col => [0, 1, 2].map(row => `c${col}r${row}`));
 const events = ['emerge', 'strike', 'prickly', 'guard', 'snare', 'knockout', 'drivenOff', 'advance', 'clear', 'snatch', 'hoard', 'growth', 'summon', 'fall', 'turn', 'braced', 'spores', 'regrow'];
 
 function fight(v: unknown): boolean {
@@ -73,6 +74,9 @@ export function validateAndRestoreSlots(v: unknown): boolean {
       (!['fight', 'boss'].includes(n.kind) || (known(ENCOUNTERS, n.encounterId) && (n.kind === 'boss') === !!ENCOUNTERS[n.encounterId].boss)) &&
       optional(n.next, ids => list(ids, uid)))) return false;
   if (!v.map.length || !distinct(v.map.map(n => n.id))) return false;
+  // Random maps say where each stop is drawn: all of them or none, inside the map, with links and lanes.
+  if (v.map.some(n => n.x !== undefined || n.y !== undefined) && !v.map.every(n =>
+      integer(n.x, 0, MAP_SIZE.width) && integer(n.y, 0, MAP_SIZE.height) && n.next !== undefined && n.lane !== undefined)) return false;
   const node = (id: unknown) => v.map.find((n: RecordValue) => n.id === id);
   if (!list(v.path, id => uid(id) && !!node(id)) || !distinct(v.path)) return false;
   // All stored links must resolve forward. Legacy maps have no explicit links.
