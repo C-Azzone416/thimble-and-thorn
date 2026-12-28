@@ -1,7 +1,9 @@
 import { renderToString } from 'react-dom/server';
 import { create } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
-import { REST_HEAL, newRun, newWildwoodRun } from '../../game/run';
+import { generateMap, sideStopName } from '../../game/mapgen';
+import { Rng } from '../../game/rng';
+import { REST_HEAL, newRun, newWildwoodRun, nextChoices } from '../../game/run';
 import { TIME_NAMES, TIMES } from '../../game/types';
 import { MapScreen } from '../MapScreen';
 
@@ -150,5 +152,32 @@ describe('map key', () => {
   });
   it('keeps the Hedge copy and drops nothing from its map', () => {
     expect(renderToString(<MapScreen run={newRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
+  });
+});
+
+describe.each(['hedge', 'wildwood'] as const)('random %s map', area => {
+  const base = () => ({ ...(area === 'hedge' ? newRun(3) : newWildwoodRun(3)), map: generateMap(area, new Rng(3)) });
+  const html = (run = base()) => renderToString(<MapScreen run={run} onChoose={noop} />).replaceAll('<!-- -->', '');
+
+  it('draws each stop where the map says, on the open art, with its fight range', () => {
+    const run = base();
+    const out = html(run);
+    for (const node of run.map) expect(out).toContain(`data-node="${node.id}" transform="translate(${node.x} ${node.y})"`);
+    expect(out).toContain('viewBox="0 0 1000 360"');
+    expect(out).toContain(area === 'hedge' ? 'map-woodland-open' : 'map-wildwood-open');
+    expect(out).toContain('tall-map');
+    expect(out.includes('wetland-map')).toBe(area === 'wildwood');
+    expect(out).toMatch(/\d(–\d)? fights/);
+    for (const node of run.map) if (node.kind !== 'fight' && node.kind !== 'boss') expect(out).toContain(`>${sideStopName(area, node.kind, node.lane)}</text>`);
+  });
+
+  it('strikes out what a choice closes off, and tells a screen reader where each open stop leads', () => {
+    const run = base();
+    run.path = [run.map[0].id];
+    expect(html(run)).toContain(', go here, leads to ');
+    const fork = nextChoices(run).length > 1 ? run : { ...run, path: [...run.path, nextChoices(run)[0].id] };
+    fork.path = [...fork.path, nextChoices(fork)[0].id];
+    expect(html(fork)).toContain('skipped');
+    expect(renderToString(<MapScreen run={fork} readOnly onChoose={noop} />)).not.toContain('leads to');
   });
 });
