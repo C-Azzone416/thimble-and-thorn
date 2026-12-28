@@ -166,7 +166,7 @@ type Linked = Placed & { next?: unknown };
 
 /**
  * Where each stop's time icon goes, as an offset from the stop to the icon's centre: the first spot
- * that is clear of every route line, ring, name, plate and other icon. MapScreen draws from this, so
+ * that is clear of every route line, ring, name, plate and other icon, and no nearer another stop than its own. MapScreen draws from this, so
  * it needs only the finished map. Null when some stop has no clear spot.
  */
 export function timeSpots(area: MapArea, map: (Linked & { id: string; next?: string[] })[]): Map<string, [number, number]> | null {
@@ -185,7 +185,8 @@ export function timeSpots(area: MapArea, map: (Linked & { id: string; next?: str
       [-side, -18], [side, -18], [-side, 18], [side, 18], [0, r + 31 + half]];
     const spot = tries.find(([dx, dy]) => {
       const box: Box = [n.x + dx - half, n.y + dy - half, n.x + dx + half, n.y + dy + half];
-      return inside(box) && !taken.some(([other, own]) => own !== n.id && boxesOverlap(box, other)) && !lines.some(([a, b]) => lineHits(area, a, b, widen(box)));
+      const own = Math.hypot(dx, dy);
+      return inside(box) && map.every(o => o === n || Math.hypot(n.x + dx - o.x, n.y + dy - o.y) >= own) && !taken.some(([other, own]) => own !== n.id && boxesOverlap(box, other)) && !lines.some(([a, b]) => lineHits(area, a, b, widen(box)));
     });
     if (!spot) return null;
     spots.set(n.id, spot);
