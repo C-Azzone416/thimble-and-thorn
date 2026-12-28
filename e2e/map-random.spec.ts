@@ -66,9 +66,9 @@ for (const area of areas) {
       await show(page, saved);
       // The generator spaces stops using estimated widths: what is drawn must fit inside them.
       for (const drawn of await widths(page)) {
-        const boxes = stopBoxes(area, saved.map.find(n => n.id === drawn.id) as Required<typeof saved.map[number]>, false);
+        const boxes = stopBoxes(area, saved.map.find(n => n.id === drawn.id) as Required<typeof saved.map[number]>);
         const wide = (box: number[] | undefined) => box ? box[2] - box[0] : 0;
-        if (drawn.name > wide(boxes[1]) + 1 || drawn.plate > wide(boxes[3]) + 1) found.push(`seed ${seed}: ${drawn.id} wider than planned`);
+        if (drawn.name > wide(boxes[1]) + 1 || drawn.plate > wide(boxes[2]) + 1) found.push(`seed ${seed}: ${drawn.id} wider than planned`);
       }
       found.push(...(await collisions(page)).map(c => `seed ${seed}: ${c}`));
       found.push(...(await covered(page)).map(c => `seed ${seed}: route over ${c}`));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTERS } from '../enemies';
-import { boxesOverlap, FIGHTS, generateMap, lineHits, MAP_SIZE, stopBoxes, widen, type MapArea } from '../mapgen';
+import { boxesOverlap, FIGHTS, generateMap, lineHits, MAP_SIZE, stopBoxes, TIME_HALF, timeSpots, widen, type Box, type MapArea } from '../mapgen';
 import { Rng } from '../rng';
 import { loadRun, newRun, type MapNode } from '../run';
 
@@ -59,29 +59,37 @@ describe.each(areas)('random %s maps', area => {
     });
   });
 
-  it('draws every stop inside the map, with nothing overlapping or run through by a line', () => {
+  it('draws every stop inside the map, with nothing overlapping', () => {
     holds(map => {
-      const boxes = map.map(n => stopBoxes(area, n as Required<MapNode>, area === 'wildwood' && n.lane === 'water' && map.filter(m => m.col === n.col).length === 3));
+      const boxes = map.map(n => stopBoxes(area, n as Required<MapNode>));
       const inside = boxes.flat().every(b => b[0] >= 0 && b[1] >= 0 && b[2] <= MAP_SIZE.width && b[3] <= MAP_SIZE.height);
-      const apart = boxes.every((a, i) => boxes.every((b, j) => i >= j || a.every(p => b.every(q => !boxesOverlap(p, q)))));
-      const clear = map.every(a => a.next!.every(id => {
-        const b = map.find(n => n.id === id)!;
-        return map.every((n, i) => n === a || n === b || boxes[i].slice(0, 3).every(box => !lineHits(area, a as Required<MapNode>, b as Required<MapNode>, box)));
-      }));
-      return inside && apart && clear;
+      return inside && boxes.every((a, i) => boxes.every((b, j) => i >= j || a.every(p => b.every(q => !boxesOverlap(p, q)))));
     });
   });
 
-  it('keeps every route line clear of every time icon and risky plate', () => {
+  it('keeps every route line clear of other stops, and of every time icon and risky plate', () => {
     holds(map => {
-      const boxes = map.flatMap(n => stopBoxes(area, n as Required<MapNode>, area === 'wildwood' && n.lane === 'water' && map.filter(m => m.col === n.col).length === 3).slice(2));
-      return map.every(a => a.next!.every(id => boxes.every(box =>
-        !lineHits(area, a as Required<MapNode>, map.find(n => n.id === id) as Required<MapNode>, widen(box)))));
+      const spots = timeSpots(area, map as Parameters<typeof timeSpots>[1]);
+      if (!spots) return false;
+      const half = TIME_HALF[area];
+      const marks = map.flatMap(n => {
+        const [dx, dy] = spots.get(n.id)!;
+        const icon: Box = [n.x! + dx - half, n.y! + dy - half, n.x! + dx + half, n.y! + dy + half];
+        const [ring, name, plate] = stopBoxes(area, n as Required<MapNode>);
+        return [{ box: ring, own: n }, { box: name, own: n }, { box: widen(icon) }, ...(plate ? [{ box: widen(plate) }] : [])];
+      });
+      return map.every(a => a.next!.every(id => {
+        const b = map.find(n => n.id === id)!;
+        return marks.every(({ box, own }) => own === a || own === b || !lineHits(area, a as Required<MapNode>, b as Required<MapNode>, box));
+      }));
     });
   });
 
-  it.runIf(area === 'wildwood')('still offers Sunken hollow on many maps', () => {
-    expect(all.filter(map => map.some(n => n.encounterId === 'sunkenHollow')).length).toBeGreaterThan(SEEDS / 3);
+  it.runIf(area === 'wildwood')('stays varied: stops three deep, several routes, and Sunken hollow often', () => {
+    const share = (rule: (map: MapNode[]) => boolean) => all.filter(rule).length / SEEDS;
+    expect(share(map => map.some(n => map.filter(m => m.col === n.col).length === 3))).toBeGreaterThan(0.55);
+    expect(all.reduce((sum, map) => sum + routes(map).length, 0) / SEEDS).toBeGreaterThan(4.2);
+    expect(share(map => map.some(n => n.encounterId === 'sunkenHollow'))).toBeGreaterThan(1 / 3);
   });
 
   it('gives the same map for the same seed, takes one draw, and varies across seeds', () => {
