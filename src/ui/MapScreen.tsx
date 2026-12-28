@@ -4,7 +4,7 @@ import woodlandOpen from '../art/map-woodland-open.svg';
 import wildwood from '../art/map-wildwood.svg';
 import wildwoodOpen from '../art/map-wildwood-open.svg';
 import { ENCOUNTERS } from '../game/enemies';
-import { MAP_SIZE, sideStopName } from '../game/mapgen';
+import { MAP_SIZE, TIME_HALF, sideStopName, timeSpots } from '../game/mapgen';
 import { AREAS, REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { StopIcon, TimeIcon } from './icons';
@@ -133,6 +133,9 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const wild = area === AREAS.wildwood;
   const open = placed(run.map);
   const geo = geoFor(run.map, wild);
+  // Random maps find each time icon a clear spot; older maps keep their fixed placing.
+  const spotArea = wild ? 'wildwood' : 'hedge';
+  const spots = open ? timeSpots(spotArea, run.map as Parameters<typeof timeSpots>[1]) : null;
   const { W, H } = geo;
   // Only linked maps close stops off and have routes that differ.
   const linked = open || geo.wetland;
@@ -202,6 +205,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const detail = `${risk ? ` · ${risk}` : nuts}`;
             const crowded = geo.wetland && node.lane === 'water' && run.map.filter((n) => n.col === node.col).length === 3;
             const lines = riskLines(node);
+            const spot = spots?.get(node.id), half = TIME_HALF[spotArea];
             // The two open rings on the reed route leave 42 map units for the plate.
             const labelY = lines ? 43 : r + (can ? 25 : 19);
             const plateWidth = lines ? Math.max(label.length * 8, ...lines.map(l => l.length * 6.4)) + 18 : 0;
@@ -223,7 +227,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                 {can && <circle r={r + 6} className="avail-ring" />}
                 <circle r={r} className="node-disc" />
                 <g transform="translate(-12.5 -12.5) scale(1.25)" className="node-icon"><StopIcon kind={node.kind} /></g>
-                <g transform={geo.wetland ? timeTransform(node, r, can, crowded) : `translate(-9 ${-r - (can ? 29 : 23)}) scale(1.125)`} className="node-time">
+                <g transform={spot ? `translate(${spot[0] - half} ${spot[1] - half}) scale(${half / 8})` : geo.wetland ? timeTransform(node, r, can, crowded) : `translate(-9 ${-r - (can ? 29 : 23)}) scale(1.125)`} className="node-time">
                   <TimeIcon time={node.time} />
                 </g>
                 {visited.has(node.id) && (
