@@ -78,6 +78,9 @@ export interface MapNode {
   encounterId?: string;
   next?: string[];
   lane?: 'boardwalk' | 'water' | 'reed';
+  /** Where the stop is drawn, in map units. Absent on maps from before the random maps. */
+  x?: number;
+  y?: number;
 }
 
 type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
