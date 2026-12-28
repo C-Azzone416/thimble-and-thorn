@@ -138,7 +138,7 @@ describe('a run through The Hedge', () => {
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
     // Seeded stock rolls change subsequent run RNG and the measured outcome.
-    expect(stats.wins).toBe(76);
+    expect(stats.wins).toBe(69);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);

@@ -43,6 +43,12 @@ const WILDWOOD_HEAL = 6;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
+/** Trader prices by area. Payouts are the same in both, so only the Wildwood is dearer. */
+const HEDGE_PRICES = { common: 6, gear: 7, uncommon: 9, mend: 12, remove: REMOVE_PRICE, pouch: ACORN_POUCH_PRICE };
+const WILDWOOD_PRICES: typeof HEDGE_PRICES = { common: 20, gear: 24, uncommon: 28, mend: 22, remove: 25, pouch: 35 };
+/** Bought from a trader it heals Burdock at once and never joins the deck. Copies already in a deck still play as cards. */
+export const HEDGE_MEND = 'hedgeMend';
+export const HEDGE_MEND_HEAL = 5;
 export const POUCH_OFFER = '__pouch__';
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
@@ -163,6 +169,10 @@ type AreaId = keyof typeof AREAS;
 
 export function areaFor(run: RunState) {
   return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
+}
+
+export function pricesFor(run: RunState) {
+  return run.area === AREAS.wildwood.name ? WILDWOOD_PRICES : HEDGE_PRICES;
 }
 
 function rewardPoolFor(run: RunState) {
@@ -309,8 +319,8 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
         type: 'trader',
         nodeId: node.id,
         stock: [
-          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(c.id), sold: false })),
-          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: ACORN_POUCH_PRICE, sold: false }] : []),
+          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(run, c.id), sold: false })),
+          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: pricesFor(run).pouch, sold: false }] : []),
         ],
         removed: false,
       };
@@ -320,10 +330,11 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
   return run;
 }
 
-function priceFor(defId: string): number {
-  const def = CARDS[defId];
-  if (def.kind === 'gear') return 7;
-  return def.rarity === 'uncommon' ? 9 : 6;
+function priceFor(run: RunState, defId: string): number {
+  const prices = pricesFor(run), def = CARDS[defId];
+  if (defId === HEDGE_MEND) return prices.mend;
+  if (def.kind === 'gear') return prices.gear;
+  return def.rarity === 'uncommon' ? prices.uncommon : prices.common;
 }
 
 // ---------- fights ----------
@@ -368,7 +379,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       if (encounter.id === 'sunkenHollow') (run.log ??= []).push(`Burdock rests beyond Sunken hollow: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;
       const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
-      const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
+      const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.id !== HEDGE_MEND && c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered, ...(encounter.id === 'sunkenHollow' ? { sunkenHeal: healthRecovered } : {}) };
     }
   }
@@ -434,12 +445,15 @@ export function buy(prev: RunState, index: number): RunState {
   const item = prev.screen.stock[index];
   if (!item || item.sold) throw new Error('Already sold.');
   if (item.kind === 'pouch' && prev.acornPouch) throw new Error('Already have an acorn pouch.');
+  const mend = item.kind === 'card' && item.defId === HEDGE_MEND;
+  if (mend && prev.burdock.health >= prev.burdock.maxHealth) throw new Error('Burdock is already at full health.');
   if (prev.hazelnuts < item.price) throw new Error('Not enough hazelnuts.');
   const run = structuredClone(prev);
   const screen = run.screen as Extract<Screen, { type: 'trader' }>;
   screen.stock[index].sold = true;
   run.hazelnuts -= item.price;
   if (item.kind === 'pouch') run.acornPouch = true;
+  else if (mend) run.burdock.health = Math.min(run.burdock.maxHealth, run.burdock.health + HEDGE_MEND_HEAL);
   else run.deck.push(makeCard(run, item.defId));
   return run;
 }
@@ -447,11 +461,12 @@ export function buy(prev: RunState, index: number): RunState {
 export function removeCard(prev: RunState, cardUid: string): RunState {
   if (prev.screen.type !== 'trader') throw new Error('Not at a trader.');
   if (prev.screen.removed) throw new Error('The trader only takes one card per visit.');
-  if (prev.hazelnuts < REMOVE_PRICE) throw new Error('Not enough hazelnuts.');
+  const price = pricesFor(prev).remove;
+  if (prev.hazelnuts < price) throw new Error('Not enough hazelnuts.');
   if (prev.deck.length <= 5) throw new Error('Your deck is too small to thin.');
   const run = structuredClone(prev);
   run.deck = run.deck.filter((c) => c.uid !== cardUid);
-  run.hazelnuts -= REMOVE_PRICE;
+  run.hazelnuts -= price;
   (run.screen as Extract<Screen, { type: 'trader' }>).removed = true;
   return run;
 }

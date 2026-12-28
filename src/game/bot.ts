@@ -2,7 +2,7 @@ import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
-import { POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
@@ -143,7 +143,9 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
     } else if (s.type === 'trader') {
       const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
-      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (strategy.volley !== 'never' || !isVolley(it.defId)));
+      // Hedge Mend is a heal, not a card: worth buying only when none of it would be wasted.
+      const hurt = run.burdock.maxHealth - run.burdock.health >= HEDGE_MEND_HEAL;
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (it.defId !== HEDGE_MEND || hurt) && (strategy.volley !== 'never' || !isVolley(it.defId)));
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);
