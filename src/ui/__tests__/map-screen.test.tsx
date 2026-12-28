@@ -6,6 +6,7 @@ import { Rng } from '../../game/rng';
 import { REST_HEAL, newRun, newWildwoodRun, nextChoices } from '../../game/run';
 import { TIME_NAMES, TIMES } from '../../game/types';
 import { MapScreen } from '../MapScreen';
+import { oldHedgeRun, oldWildwoodRun } from '../../game/__tests__/oldMaps';
 
 const noop = () => {};
 
@@ -32,7 +33,7 @@ describe('route map', () => {
   });
 
   it('marks open stops with a ring, including at night, and explains rest', () => {
-    const run = newRun(21);
+    const run = oldHedgeRun(21);
     run.path = ['c0r0'];
     for (const node of run.map) if (node.col === 1) node.time = 'night';
     run.map.find(node => node.id === 'c2r0')!.kind = 'rest';
@@ -52,7 +53,7 @@ describe('route map', () => {
   });
 
   describe('Wildwood legibility', () => {
-    const wild = (path: string[]) => { const run = newWildwoodRun(7); run.path = path; return run; };
+    const wild = (path: string[]) => { const run = oldWildwoodRun(7); run.path = path; return run; };
     const stop = (run: ReturnType<typeof wild>, id: string) => create(<MapScreen run={run} onChoose={noop} />).root.find(el => el.props['data-node'] === id && typeof el.type === 'string');
     const texts = (node: ReturnType<typeof stop>) => node.findAll(el => el.type === 'text').map(el => el.children.join(''));
 
@@ -135,7 +136,7 @@ describe('route map', () => {
 
 describe('map key', () => {
   it('shows the Rest note only when the map has a Rest', () => {
-    const run = newRun(21);
+    const run = oldHedgeRun(21);
     for (const node of run.map) if (node.kind === 'rest') node.kind = 'trader';
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
     expect(legend).not.toContain('restore up to');
@@ -145,13 +146,13 @@ describe('map key', () => {
     expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest · restore up to ${REST_HEAL} health or improve a card`);
   });
   it('keeps the Hedge map on its own layout classes', () => {
-    const hedge = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />);
+    const hedge = renderToString(<MapScreen run={oldHedgeRun(21)} onChoose={noop} />);
     expect(hedge).toContain('class="map-screen"');
     expect(hedge).not.toContain('wetland-map');
     expect(hedge).not.toContain('node-plate');
   });
   it('keeps the Hedge copy and drops nothing from its map', () => {
-    expect(renderToString(<MapScreen run={newRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
+    expect(renderToString(<MapScreen run={oldHedgeRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
   });
 });
 

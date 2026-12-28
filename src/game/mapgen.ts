@@ -206,7 +206,8 @@ function attempt(area: MapArea, rng: Rng, needTrader: boolean): MapNode[] | null
     let at: Map<Draft, Placed> | null = null;
     for (let nudges = 0; nudges < LAYOUTS && !at; nudges++) at = layout(area, cols, rng);
     if (!at) continue;
-    const id = (n: Draft) => `c${n.col}r${n.row}`;
+    // The number after r counts stops down a column, so the first and last stop are always r0.
+    const id = (n: Draft) => `c${n.col}r${cols[n.col].indexOf(n)}`;
     return cols.flat().map(n => ({
       id: id(n), col: n.col, lane: LANES[n.row], kind: n.kind,
       time: n.col === 0 ? 'dawn' : n.kind === 'boss' ? 'night' : rng.pick(TIMES),

@@ -6,87 +6,42 @@ import { startFight } from '../fight';
 import { Rng } from '../rng';
 import { CARDS, STARTING_DECK } from '../cards';
 import { botRun } from '../bot';
+import { generateMap } from '../mapgen';
 import { balanceStats } from '../balance';
-import { AREAS, buildAreaMap, chooseNode, enterWildwood, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
+import { AREAS, chooseNode, enterWildwood, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
 
-describe('area plans', () => {
-  it('preserves the captured Hedge maps and RNG state', () => {
-    for (const expected of fixture) {
-      const run = newRun(expected.seed);
-      expect(run.map.every(node => !('next' in node) && !('lane' in node))).toBe(true);
-      expect(JSON.parse(JSON.stringify(run.map))).toEqual(expected.map);
-      expect(run.rng).toBe(expected.rng);
+describe('area maps', () => {
+  it('keeps the stored map of a run saved before random maps', () => {
+    for (const { seed, map } of fixture) {
+      const saved = { ...newRun(seed), map };
+      const run = loadRun(JSON.stringify(saved))!;
+      expect(JSON.parse(JSON.stringify(run.map))).toEqual(map);
+      expect(nextChoices(run).map(n => n.id)).toEqual(['c0r0']);
     }
   });
 
-  it('offers varied pairs of distinct encounters across 100 Wildwood maps', () => {
-    const pairs = new Set<string>();
-    for (let seed = 1; seed <= 100; seed++) {
-      const fork = buildAreaMap('wildwood', new Rng(seed)).filter(n => n.col === 1).map(n => n.encounterId!);
-      expect(fork).toHaveLength(2);
-      expect(new Set(fork).size).toBe(2);
-      pairs.add([...fork].sort().join(','));
+  it('gives a Hedge trader or asks the Wildwood for one, across 300 runs', () => {
+    let without = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const run = newRun(seed);
+      expect(run.map).toEqual(generateMap('hedge', new Rng(seed)));
+      if (run.map.some(n => n.kind === 'trader')) continue;
+      without++;
+      run.screen = { type: 'transition' };
+      expect(enterWildwood(run).map.some(n => n.kind === 'trader')).toBe(true);
     }
-    expect(pairs.size).toBeGreaterThanOrEqual(3);
+    expect(without).toBeGreaterThan(0);
   });
 
-  it('builds the Wildwood plan deterministically', () => {
-    const map = buildAreaMap('wildwood', new Rng(42));
-    expect(map).toEqual(buildAreaMap('wildwood', new Rng(42)));
-    const expectedRng = new Rng(42);
-    const shuffled = expectedRng.shuffle(['sporeRing', 'beetleWall', 'weaselRun']);
-    expect(['c1r0', 'c1r1', 'c4r0'].map(id => map.find(n => n.id === id)!.encounterId)).toEqual(shuffled);
-    const randomTimes = map.filter(n => n.col !== 0 && n.kind !== 'boss').map(n => n.time);
-    expect(randomTimes).toEqual(randomTimes.map(() => expectedRng.pick(['dawn', 'day', 'dusk', 'night'])));
-    expect(map.filter(n => n.col === 0)).toMatchObject([{ encounterId: 'mossyHollow', time: 'dawn' }]);
-    const fork = map.filter(n => n.col === 1).map(n => n.encounterId);
-    expect(new Set(fork).size).toBe(2);
-    expect(fork.every(id => ['sporeRing', 'beetleWall', 'weaselRun'].includes(id!))).toBe(true);
-    expect(map.filter(n => n.col === 2)).toHaveLength(2);
-    expect(map.filter(n => n.col === 5)).toMatchObject([{ encounterId: 'morelsRing', time: 'night', kind: 'boss' }]);
-  });
-
-  it('links all eleven nodes into eight complete routes', () => {
-    const map = buildAreaMap('wildwood', new Rng(7));
-    expect(map).toHaveLength(11);
-    const byId = new Map(map.map(node => [node.id, node]));
-    expect(map.map(({ id, col, lane, kind, next }) => [id, col, lane, kind, next])).toEqual([
-      ['c0r0', 0, 'water', 'fight', ['c1r0', 'c1r1']],
-      ['c1r0', 1, 'boardwalk', 'fight', ['c2r0']],
-      ['c1r1', 1, 'reed', 'fight', ['c2r1']],
-      ['c2r0', 2, 'boardwalk', 'trader', ['c3r0', 'c3r1']],
-      ['c2r1', 2, 'reed', 'lostFound', ['c3r1', 'c3r2']],
-      ['c3r0', 3, 'boardwalk', 'rest', ['c4r0', 'c4r1']],
-      ['c3r1', 3, 'water', 'fight', ['c4r0', 'c4r1']],
-      ['c3r2', 3, 'reed', 'rest', ['c4r0', 'c4r1']],
-      ['c4r0', 4, 'boardwalk', 'fight', ['c5r0']],
-      ['c4r1', 4, 'reed', 'lostFound', ['c5r0']],
-      ['c5r0', 5, 'water', 'boss', []],
-    ]);
-    for (const node of map) for (const id of node.next!) {
-      expect(byId.get(id)?.col).toBe(node.col + 1);
-    }
-    const paths: typeof map[] = [];
-    const walk = (path: typeof map) => {
-      const node = path[path.length - 1];
-      if (!node.next!.length) { paths.push(path); return; }
-      for (const id of node.next!) walk([...path, byId.get(id)!]);
-    };
-    walk([byId.get('c0r0')!]);
-    expect(new Set(paths.flat().map(node => node.id)).size).toBe(map.length);
-    expect(paths).toHaveLength(8);
-    expect(paths.every(path => path.length === 6 && path.at(-1)?.encounterId === 'morelsRing')).toBe(true);
-    expect(paths.map(path => path.filter(node => node.kind === 'fight').length).sort()).toEqual([2, 2, 3, 3, 3, 3, 4, 4]);
-    expect(['c1r0', 'c1r1', 'c4r0'].map(id => byId.get(id)!.encounterId).sort()).toEqual(['beetleWall', 'sporeRing', 'weaselRun']);
-    const run = newWildwoodRun(7);
-    run.path = ['c0r0', 'c1r1', 'c2r1'];
-    expect(nextChoices(run).map(n => n.id)).toEqual(['c3r1', 'c3r2']);
-  });
-
-  it('rejects an unlinked node in the next column', () => {
-    const run = newWildwoodRun(7);
-    run.path = ['c0r0', 'c1r0'];
-    expect(() => chooseNode(run, 'c2r1')).toThrow('That stop is not on the path ahead.');
+  it('rejects an unlinked stop in the next column', () => {
+    const run = [1, 2, 3, 4, 5, 6, 7, 8].map(newWildwoodRun).find(candidate => {
+      const first = candidate.map.find(n => n.id === candidate.map[0].next![0])!;
+      return candidate.map.some(n => n.col === 2 && !first.next!.includes(n.id));
+    })!;
+    const first = run.map.find(n => n.id === run.map[0].next![0])!;
+    run.path = [run.map[0].id, first.id];
+    const unlinked = run.map.find(n => n.col === 2 && !first.next!.includes(n.id))!;
+    expect(() => chooseNode(run, unlinked.id)).toThrow('That stop is not on the path ahead.');
   });
 
   it('uses the Sunken hollow reward pool with the three-acorn limit', () => {
@@ -148,7 +103,7 @@ describe('two-area runs', () => {
     const savedTransition = loadRun(JSON.stringify(transition))!;
     const next = enterWildwood(savedTransition);
     const rng = new Rng(transition.rng);
-    expect(next.map).toEqual(buildAreaMap('wildwood', rng));
+    expect(next.map).toEqual(generateMap('wildwood', rng, !transition.map.some(n => n.kind === 'trader')));
     expect(next.rng).toBe(rng.state);
     expect(next.rng).not.toBe(transition.rng);
     expect(next.deck).toEqual(transition.deck);
@@ -179,7 +134,7 @@ describe('two-area runs', () => {
   it('starts the private Wildwood run with its fixed deck and resources', () => {
     const run = newWildwoodRun(123);
     expect(run).toEqual(newWildwoodRun(123));
-    expect(run.map).toEqual(buildAreaMap('wildwood', new Rng(123)));
+    expect(run.map).toEqual(generateMap('wildwood', new Rng(123), true));
     expect(run.deck.map(c => c.defId)).toEqual([...STARTING_DECK, 'wick', 'hush', 'clover', 'rallyCall', 'hazelSling']);
     expect(run.burdock).toEqual({ health: 24, maxHealth: 24 });
     expect(run.hazelnuts).toBe(20);

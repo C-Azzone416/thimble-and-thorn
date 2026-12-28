@@ -90,7 +90,7 @@ describe.each(areas)('random %s maps', area => {
     b.state = 5;
     b.int(2 ** 31);
     expect(a.state).toBe(b.state);
-    expect(new Set(all.map(map => map.map(n => `${n.id}>${n.next}`).join())).size).toBeGreaterThan(SEEDS / 3);
+    expect(new Set(all.map(map => map.map(n => `${n.id}${n.lane}>${n.next}`).join())).size).toBeGreaterThan(SEEDS / 3);
   });
 
   it('leaves traders and rests to chance, unless a trader is asked for', () => {
