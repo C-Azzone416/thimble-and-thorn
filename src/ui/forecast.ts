@@ -31,7 +31,7 @@ export function forecastTurn(fight: FightState) {
       const action = first.kind === 'guard' ? 'Guard:' : first.kind === 'spores' ? 'Spores:' : 'Strikes';
       text = `${action} ${names.get(first.target) ?? 'ally'} · ${first.shown ?? 0}`;
     } else if (events.some(e => e.kind === 'drivenOff')) {
-      text = 'Beaten before it attacks';
+      text = def.neverStrikes ? 'Beaten first' : 'Beaten before it attacks';
     } else if (events.some(e => e.kind === 'snare')) {
       text = 'Snared';
     } else if (after.status === 'lost') {

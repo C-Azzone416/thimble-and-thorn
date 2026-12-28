@@ -52,6 +52,14 @@ describe('End turn forecast', () => {
     expect(forecastTurn(run.fight).damage).toBe(0);
   });
 
+  it('does not claim a beaten Stalk, which never strikes, would have attacked', () => {
+    let fight = morelTurn(0, true);
+    const stalk = fight.foes.find(foe => foe.defId === 'stalk')!;
+    stalk.health = 1;
+    fight = play(fight, 'fennick', { layer: stalk.layer }); // Tansy's Volley would pass over the Stalk.
+    expect(forecastTurn(fight).intents.get(stalk.uid)?.text).toBe('Beaten first');
+  });
+
   it('retargets after a knockout and caps the loss at remaining HP', () => {
     const fight = barn();
     const result = forecastTurn(fight);
