@@ -1,16 +1,17 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { botRun } from '../src/game/bot';
 import { KEYWORD_HELP } from '../src/game/keywords';
-import { buy, newRun, newWildwoodRun, removeCard, restUpgrade, takeCard, type RunState } from '../src/game/run';
+import { buy, removeCard, restUpgrade, takeCard, type RunState } from '../src/game/run';
 import { loadRun } from './support';
+import { oldRun, oldWildwoodRun } from '../src/game/__tests__/oldMaps';
 
-// Capture the original report's boardwalk trader before the bot buys anything.
+// A Wildwood trader that stocks Fern, captured before the bot buys anything.
 function boardwalkTrader(): RunState {
   let trader: RunState | undefined;
-  botRun(newRun(3), 2000, undefined, (_, after) => {
+  botRun(oldRun(1), 2000, undefined, (_, after) => {
     if (!trader && after.area === 'The Wildwood' && after.screen.type === 'trader') trader = after;
   }, undefined, 'both', { route: 'random', pouch: 'take' });
-  if (!trader) throw new Error('Seed 3 did not reach the Wildwood trader');
+  if (!trader) throw new Error('Seed 1 did not reach the Wildwood trader');
   return trader;
 }
 
@@ -59,7 +60,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
       const fern = cards.nth(index);
       await inspect(fern, 'Scurry');
       await expectSave(page, run);
-      await activate(fern.getByRole('button', { name: /^Buy Fern · 6 hazelnuts$/ }));
+      await activate(fern.getByRole('button', { name: /^Buy Fern · 20 hazelnuts$/ }));
       const bought = buy(run, index);
       await expect(fern.getByRole('button', { name: 'Sold Fern' })).toBeDisabled();
       await expectSave(page, bought);
@@ -75,7 +76,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
         await expect(removal.getByRole('tooltip')).toHaveText(KEYWORD_HELP.volley);
       }
       await expectSave(page, bought);
-      await activate(removal.getByRole('button', { name: /^Remove Tansy.*8 hazelnuts$/ }));
+      await activate(removal.getByRole('button', { name: /^Remove Tansy.*25 hazelnuts$/ }));
       await expect(page.getByRole('button', { name: 'Card already removed' })).toBeDisabled();
       await expectSave(page, removeCard(bought, run.deck[tansy].uid));
     });
@@ -84,7 +85,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
 
 for (const stop of ['reward', 'rest'] as const) {
   test(`a ${stop} preview can be read before committing`, async ({ page }) => {
-    const run = newWildwoodRun(21);
+    const run = oldWildwoodRun(21);
     run.path = stop === 'reward' ? ['c0r0'] : ['c0r0', 'c1r0', 'c2r0', 'c3r0'];
     run.fightsWon = stop === 'reward' ? 1 : 2;
     const nodeId = run.path.at(-1)!;

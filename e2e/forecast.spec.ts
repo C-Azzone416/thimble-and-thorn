@@ -17,7 +17,7 @@ function lastTurn(seed: number) {
   return { ...start, fight, burdock: { ...start.burdock, health: fight.burdock.health } };
 }
 
-for (const [seed, hp, height] of [[150, 4, 720], [534, 4, 720], [947, 1, 600]]) {
+for (const [seed, hp, height] of [[44, 4, 720], [65, 4, 720], [240, 1, 600]]) {
   test(`seed ${seed}: lethal spores are visible before End turn and clear on playback`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });
     await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });

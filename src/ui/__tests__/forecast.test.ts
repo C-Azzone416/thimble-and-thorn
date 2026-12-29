@@ -40,7 +40,7 @@ describe('End turn forecast', () => {
     const result = forecastTurn(run.fight);
     expect(run).toEqual(saved);
     expect(result.damage).toBe(2);
-    expect(result.intents.get(foeUid)?.text).toBe('Driven off first');
+    expect(result.intents.get(foeUid)?.text).toBe('Beaten before it attacks');
     expect(fightAction(run, { type: 'endTurn' }).fight!.burdock.health).toBe(run.burdock.health - result.damage);
 
     // Leave only the wounded Bindweed and confirm victory healing stays outside the forecast.
@@ -50,6 +50,14 @@ describe('End turn forecast', () => {
     expect(win.burdock.health).toBe(21);
     expect(win.fight!.burdock.health).toBe(20);
     expect(forecastTurn(run.fight).damage).toBe(0);
+  });
+
+  it('does not claim a beaten Stalk, which never strikes, would have attacked', () => {
+    let fight = morelTurn(0, true);
+    const stalk = fight.foes.find(foe => foe.defId === 'stalk')!;
+    stalk.health = 1;
+    fight = play(fight, 'fennick', { layer: stalk.layer }); // Tansy's Volley would pass over the Stalk.
+    expect(forecastTurn(fight).intents.get(stalk.uid)?.text).toBe('Beaten first');
   });
 
   it('retargets after a knockout and caps the loss at remaining HP', () => {
@@ -126,7 +134,7 @@ describe('End turn forecast', () => {
     });
   });
 
-  it.each([[150, 4], [534, 4], [947, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
+  it.each([[44, 4], [65, 4], [240, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
     const run = botRun(newRun(seed), 2000, (before, after) => {
       const snapshot = structuredClone(before);
       const { damage, lethal, intents } = forecastTurn(before);

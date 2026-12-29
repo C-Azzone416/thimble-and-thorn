@@ -14,6 +14,43 @@ const fight = (enemy: string): FightState => {
 };
 
 describe('mitigation in combat logs', () => {
+  it('accounts for each point of Pierce after Braced without adding playback steps', () => {
+    const state = fight('weasel');
+    state.allies[0] = createAlly('hob', card('hob'), 'roots', 0);
+    state.allies[0].gear = card('pinLance'); // 4 attack
+    state.foes = [
+      { ...foe('weasel'), health: 1 },
+      { ...foe('shieldback'), slot: 1, health: 1 },
+      { ...foe('bindweed'), slot: 2 },
+    ];
+    const after = endTurn(state);
+    const strikes = after.lastTurnEvents!.filter(e => e.source === 'hob' && e.kind === 'strike');
+    expect(strikes).toMatchObject([
+      { target: 'weasel', amount: -4, shown: 1, text: 'Hob strikes Weasel for 1. Pierce carries 3 damage to Shieldback.' },
+      { target: 'shieldback', amount: -2, shown: 1, text: 'Hob strikes Shieldback for 1. Pierce carries 1 damage to Bindweed.' },
+      { target: 'bindweed', amount: -1, shown: 1, text: 'Hob strikes Bindweed for 1.' },
+    ]);
+    for (const hit of strikes) expect(after.log).toContain(hit.text);
+  });
+
+  it('follows Volley from the back and stops at the last enemy in the row', () => {
+    const state = fight('weasel');
+    state.allies[0] = createAlly('tansy', card('tansy'), 'roots', 0);
+    state.allies[0].gear = card('pinLance');
+    state.foes = [{ ...foe('weasel'), health: 1 }, { ...foe('magpie'), slot: 2, health: 1 },
+      { ...foe('bindweed'), layer: 'floor' }];
+    const after = endTurn(state);
+    expect(after.log).toContain('Tansy strikes Magpie for 1. Pierce carries 3 damage to Weasel.');
+    expect(after.log).toContain('Tansy strikes Weasel for 1. No enemy left in this row for Pierce. 2 damage unused.');
+    expect(after.lastTurnEvents!.filter(e => e.source === 'tansy' && e.kind === 'strike')).toHaveLength(2);
+  });
+
+  it('keeps ordinary overkill unchanged', () => {
+    const state = fight('weasel');
+    state.foes[0].health = 1;
+    expect(endTurn(state).log).toContain('Moss strikes Weasel for 2.');
+  });
+
   it('records Braced and Thick skin where their reductions happen', () => {
     const after = endTurn(fight('shieldback'));
     expect(after.log).toContain('Shieldback braces against the hit. Braced: 1 less damage.');

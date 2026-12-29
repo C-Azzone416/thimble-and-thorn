@@ -21,21 +21,22 @@ import {
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
-import { openSaveSlot, useRunSave, type SaveSlot } from './ui/useRunSave';
+import { openSaveSlot, useRunSave, wildwoodStartRequested, type SaveSlot } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
 import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
+import { Modal } from './ui/Modal';
 import { ViewMapOverlay } from './ui/ViewMapOverlay';
 import { RunSummary } from './ui/RunSummary';
+import { FallingLeaves } from './ui/FallingLeaves';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
 export function debugStart(search: string): RunState | null {
-  const params = new URLSearchParams(search);
-  if (params.get('start') !== 'wildwood') return null;
-  const seed = params.get('seed');
+  if (!wildwoodStartRequested(search)) return null;
+  const seed = new URLSearchParams(search).get('seed');
   return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
 }
 
@@ -184,6 +185,10 @@ export function App({ slot }: { slot?: SaveSlot }) {
 
 function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { saved: RunState | null; notice: string | null; resumeLocal: (() => void) | null; onContinue: () => void; onStart: (seed: number) => void }) {
   const [seedText, setSeedText] = useState('');
+  // Never start over a resumable run (even one only in this tab) until confirmed.
+  const canResume = !!(saved || resumeLocal);
+  const [confirming, setConfirming] = useState(false);
+  const start = () => onStart(seedText.trim() ? seedFromText(seedText) : randomSeed());
   // A parked pointer must not override Tab, or a prior click override hover.
   const [helpSource, setHelpSource] = useState<'pointer' | 'focus'>('pointer');
   const showcase: CardInstance[] = ['tansy', 'sloe', 'pinLance'].map((defId) => ({ uid: `title-${defId}`, defId, upgraded: false }));
@@ -209,10 +214,15 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
           )}
           <button
             type="button"
-            className={saved ? 'btn' : 'btn primary'}
-            onClick={() => onStart(seedText.trim() ? seedFromText(seedText) : randomSeed())}
+            className={canResume ? 'btn' : 'btn primary'}
+            aria-haspopup={canResume ? 'dialog' : undefined}
+            onClick={event => {
+              if (!canResume) return start();
+              event.currentTarget.focus();
+              setConfirming(true);
+            }}
           >
-            {saved ? 'Start a new run' : 'Begin a run'}
+            {canResume ? 'Start a new run' : 'Begin a run'}
           </button>
           <label className="seed-field">
             <span>Seed (optional)</span>
@@ -220,6 +230,18 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
           </label>
           <FeedbackButton scene="title" />
         </div>
+        {confirming && (
+          <Modal className="overlay" label="Replace your current run?" labelledBy="replace-run" onClose={() => setConfirming(false)}>
+            <div className="overlay-panel" style={{ maxWidth: '26rem', alignSelf: 'center' }}>
+              <h2 id="replace-run">Replace your current run?</h2>
+              <p>You’ll lose your progress.</p>
+              <div className="stop-actions">
+                <button type="button" className="btn primary" onClick={() => setConfirming(false)}>Cancel</button>
+                <button type="button" className="btn" onClick={start}>Replace run</button>
+              </div>
+            </div>
+          </Modal>
+        )}
       </div>
       <div className="title-art">
         <img className="title-burdock" src={artUrl('burdock') ?? ''} alt="" />
@@ -254,7 +276,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
   const area = areaFor(run);
   return (
     <section className={`stop end${won ? ' is-victory' : ''}`}>
-      {won && <div className="leaf-fall" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--i': i } as React.CSSProperties} />)}</div>}
+      {won && <FallingLeaves />}
       <span className="eyebrow">{won ? 'Victory' : 'The run is over'}</span>
       <h2 className={won ? "victory-title" : undefined}>{won ? area.victoryTitle : 'Burdock falls'}</h2>
       {won && <p className="victory-support">{area.victoryText}</p>}

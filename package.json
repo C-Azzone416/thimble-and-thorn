@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:single": "tsc -b && vite build --mode single",
+    "build:e2e": "tsc -b && vite build --mode e2e",
     "preview": "vite preview",
     "test": "vitest run --reporter=verbose && npm run test:sdk",
     "test:fit": "playwright test",

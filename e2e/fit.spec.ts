@@ -1,18 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
+import { chooseNode, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
 import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
 import { card, firstFight, loadRunWithFonts as load } from './support';
+import { oldRun } from '../src/game/__tests__/oldMaps';
 
 // v1 is desktop only (docs/decisions.md)
 const sizes = [[1280, 720], [1440, 900], [1536, 864], [1920, 1080], [2560, 1440], [2956, 1644], [3440, 1440], [1280, 600]];
 const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
 
 function fixture(): RunState {
-  const run = newRun(21);
+  const run = oldRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
   fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
@@ -354,7 +355,7 @@ for (const [width, height] of desktopSizes) {
   for (const stop of stops) {
     test(`desktop ${width}x${height}: ${stop.name} and deck`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      const run: StoredRun = newRun(21);
+      const run: StoredRun = oldRun(21);
       run.screen = stop.screen;
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
@@ -415,7 +416,7 @@ const mapOnDevelop: Record<string, { x: number; y: number; width: number; height
 for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
   test(`${width}x${height}: route map stops and legend fit`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const run = newRun(21);
+    const run = oldRun(21);
     const times: Record<string, RunState['map'][number]['time']> = { c1r0: 'night', c1r1: 'dawn', c2r0: 'day', c2r1: 'dusk', c3r0: 'dawn', c3r1: 'dusk' };
     for (const node of run.map) node.time = times[node.id] ?? node.time;
     run.map.find(node => node.id === 'c2r1')!.kind = 'rest';
@@ -857,7 +858,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const trader: StoredRun = newRun(21);
+    const trader: StoredRun = oldRun(21);
     trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
     await load(page, trader);
     await expect(page.locator('.offer .card .name').first()).toBeVisible();
@@ -874,7 +875,7 @@ for (const [width, height] of desktopSizes) {
     expect(await cardNames('.offer'), 'trader stock').toEqual([]);
     expect(await page.locator('.offer .card .name', { hasText: 'Thistledown' }).count()).toBe(1);
 
-    const reward = newRun(21);
+    const reward = oldRun(21);
     reward.screen = { type: 'reward', nodeId: 'c0r0', choices: ['thistledown', 'delve', 'dewfall'], hazelnuts: 6 };
     await load(page, reward);
     expect(await cardNames('.offer'), 'reward choices').toEqual([]);

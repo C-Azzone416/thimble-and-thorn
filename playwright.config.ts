@@ -32,7 +32,10 @@ export default defineConfig({
   use: { baseURL, screenshot: 'only-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `${process.env.FEEDBACK_CHECK_BUILT === '1' ? '' : 'npm run build && '}npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
+    // Tests run against the browser-test build (dist-e2e/). The two public builds are
+    // made too, for public-build.spec.ts. The clean-checkout proof previews its own dist/.
+    command: `${process.env.FEEDBACK_CHECK_BUILT === '1' ? 'npx vite preview'
+      : 'npm run build && npm run build:single && npm run build:e2e && npx vite preview --mode e2e'} --host 127.0.0.1 --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

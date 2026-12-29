@@ -377,7 +377,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         <div className="board" role="group" aria-label="Fight board">
           <div className="board-grid board-heads">
             <div className="side-head" style={{ gridColumn: '2 / span 3' }}>Your band</div>
-            <div className="side-head" style={{ gridColumn: '6 / span 3' }}>Enemies</div>
+            <div className="side-head" style={{ gridColumn: '6 / span 3' }}>Enemies{fight.encounterId === 'morelsRing' && <span className="win-rule">Drive off every one to win, not just Mother Morel.</span>}</div>
             <div className="spot-head" style={{ gridColumn: 2 }}>Back</div>
             <div className="spot-head" style={{ gridColumn: 3 }}>Middle</div>
             <div className="spot-head front" style={{ gridColumn: 4 }}>Front</div>

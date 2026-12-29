@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { chooseNode, nextChoices } from '../src/game/run';
 import type { CardInstance, Foe } from '../src/game/types';
+import { oldRun } from '../src/game/__tests__/oldMaps';
 
 export const SAVE_KEY = 'thimble-and-thorn/run';
 export const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
@@ -33,7 +34,7 @@ export async function loadRunWithFonts(page: Page, run: unknown) {
 }
 
 export function firstFight(seed: number) {
-  return chooseNode(newRun(seed), nextChoices(newRun(seed))[0].id);
+  return chooseNode(oldRun(seed), nextChoices(oldRun(seed))[0].id);
 }
 
 export const card = (defId: string, uid: string): CardInstance => ({ uid, defId, upgraded: false });

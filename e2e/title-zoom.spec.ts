@@ -165,21 +165,61 @@ for (const [width, height] of [[640, 360], [960, 540]]) {
   }
 }
 
-test('853x480: intermediate desktop zoom keeps two title columns', async ({ page }) => {
-  await page.setViewportSize({ width: 853, height: 480 });
-  for (const saved of [false, true]) {
-    await openTitle(page, saved);
-    const geometry = await page.locator('.title').evaluate(el => {
-      const rect = (element: Element) => {
-        const { top, bottom, left, right } = element.getBoundingClientRect();
-        return { top, bottom, left, right, fullyVisible: top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth };
-      };
-      return { scrollY, columns: getComputedStyle(el).gridTemplateColumns.split(' '),
-        heading: rect(el.querySelector('h1')!),
-        buttons: [...el.querySelectorAll('.title-actions button')].map(button => ({ text: button.textContent, ...rect(button) })) };
-    });
-    expect(geometry.columns).toHaveLength(2);
-    expect(geometry.scrollY).toBe(0);
-    console.log('TITLE_WINDOW_GEOMETRY', JSON.stringify({ saved, width: 853, height: 480, ...geometry }));
-  }
-});
+for (const width of [821, 853, 920, 959]) {
+  test(`${width}x480: resting sample cards expose all six keyword targets`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 480 });
+    await openTitle(page, false);
+    const fan = page.locator('.title-fan');
+    for (const size of [16, 20]) {
+      await page.mouse.move(0, 0);
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, size);
+      await fan.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(fan.locator('.card:is(:hover, :focus-within)')).toHaveCount(0);
+      // A keyword clipped by the rules box still has a DOM rectangle. Check
+      // that its lettering receives pointer hits before entering the fan.
+      const targets = await fan.locator('.card-keyword').evaluateAll(words => words.map(word => {
+        const range = document.createRange();
+        range.selectNodeContents(word.firstChild!);
+        const rect = range.getBoundingClientRect();
+        const reachable = [.25, .5, .75].every(y =>
+          word.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * y)));
+        return reachable ? range.toString() : null;
+      }));
+      expect(targets, `${size}px root`).toEqual(['Scurry', 'Volley', 'Dawn-wake', 'Den', 'Dusk-wake', 'Pierce']);
+      for (const card of await fan.locator('.card').all()) {
+        await card.hover();
+        for (const word of await card.locator('.card-keyword').all()) {
+          await word.hover();
+          await expect(word.getByRole('tooltip')).toBeVisible();
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+        }
+      }
+    }
+  });
+
+  test(`${width}x480: desktop zoom keeps two title columns without sideways scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 480 });
+    for (const saved of [false, true]) {
+      await openTitle(page, saved);
+      expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(await page.locator('.title').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' '))).toHaveLength(2);
+      const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      for (const size of [16, 20]) {
+        await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, size);
+        expect(await overflow()).toBe(0);
+        for (const card of await page.locator('.title-fan .card').all()) {
+          const keyword = card.locator('.card-keyword').first();
+          await keyword.focus();
+          await expect(keyword.getByRole('tooltip')).toBeVisible();
+          expect(await overflow()).toBe(0);
+          for (const item of [card, card.locator('.inner'), keyword.getByRole('tooltip')]) {
+            const box = (await item.boundingBox())!;
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(width);
+          }
+          await keyword.blur();
+        }
+      }
+    }
+  });
+}

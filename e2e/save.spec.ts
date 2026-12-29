@@ -10,9 +10,46 @@ const enter = (page: Page) => page.locator('.map-node.can').press('Enter');
 async function start(page: Page, seed: number) {
   await page.goto('/');
   await page.locator('#seed').fill(String(seed));
-  await page.getByRole('button', { name: /Begin a run|Start a new run/ }).click();
+  if (await page.getByRole('button', { name: 'Start a new run' }).isVisible()) {
+    await page.getByRole('button', { name: 'Start a new run' }).click();
+    await page.getByRole('button', { name: 'Replace run' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Begin a run' }).click();
+  }
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
 }
+
+test('only explicit confirmation replaces a saved run, with the chosen seed', async ({ page }) => {
+  await start(page, 21); // No prompt on an empty slot.
+  await enter(page);
+  await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'fight' } });
+  const before = await raw(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('#seed').fill('42');
+  const opener = page.getByRole('button', { name: 'Start a new run' });
+  const dialog = page.getByRole('dialog', { name: 'Replace your current run?' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const replace = dialog.getByRole('button', { name: 'Replace run' });
+  for (const key of ['Escape', 'Enter']) {
+    await opener.press('Enter');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(replace).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page.locator('#seed')).toHaveValue('42');
+    expect(await raw(page)).toBe(before);
+  }
+  await opener.press('Space');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(replace).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => snapshot(page)).toMatchObject({ seed: 42, screen: { type: 'map' } });
+});
 
 for (const changed of [false, true]) {
   test(`crash recovery ${changed ? 'preserves a newer save from another tab' : 'clears this tab’s latest save'}`, async ({ page, context }) => {
@@ -120,6 +157,8 @@ test('denied reads allow in-memory play without replacing an unseen save', async
   await enter(page);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start a new run' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Resume this tab' }).click();
   await expect(page.locator('.fight')).toBeVisible();
   expect(await page.evaluate(k => localStorage[k], key)).toBe(latest);
