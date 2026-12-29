@@ -102,6 +102,21 @@ def render(name, drawing):
             f'<defs>{defs}</defs><rect width="200" height="150" fill="url(#{prefix}bg)"/>{scene}{body}</svg>\n')
 
 
+def output_path(art, name):
+    """The SVG for one drawing: a plain name, inside src/art, never through a link."""
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9]*', name):
+        raise ValueError(f'unsafe drawing name: {name!r}')
+    path = art / f'{name}.svg'
+    if path.is_symlink():
+        raise ValueError(f'refusing to write through a link: {path.name}')
+    return path
+
+
 if __name__ == '__main__':
-    for name, drawing in json.loads((HERE / 'card-layers.json').read_text()).items():
-        (HERE.parent / 'src' / 'art' / f'{name}.svg').write_text(render(name, drawing))
+    art = HERE.parent / 'src' / 'art'
+    if art.resolve() != HERE.resolve().parent / 'src' / 'art':
+        raise ValueError('src/art must be a real folder in this repository')
+    drawings = json.loads((HERE / 'card-layers.json').read_text())
+    # Check every name before writing anything.
+    for path, name in [(output_path(art, name), name) for name in drawings]:
+        path.write_text(render(name, drawings[name]))
