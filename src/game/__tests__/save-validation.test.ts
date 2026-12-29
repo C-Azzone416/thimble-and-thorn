@@ -194,3 +194,18 @@ it('never reuses a card id when a saved counter lags behind the deck', () => {
   expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
   expect(loadRun(JSON.stringify(run))).not.toBeNull();
 });
+
+it('keeps a save loadable when its counters sit at the largest safe number', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = save.hazelnuts = save.fightsWon = Number.MAX_SAFE_INTEGER;
+  let run = loadRun(JSON.stringify(save))!;
+  run = chooseNode(run, nextChoices(run)[0].id);
+  run.fight!.status = 'won';
+  run.screen = { type: 'reward', nodeId: run.path[run.path.length - 1], choices: ['hedgeMend'], hazelnuts: 0 };
+  run.fight = null;
+  run = takeCard(run, 'hedgeMend');
+  run.hazelnuts += 100;
+  run.fightsWon += 1;
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
