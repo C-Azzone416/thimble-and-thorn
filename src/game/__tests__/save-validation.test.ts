@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
-import { chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
+import { buy, chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
 import realWildwood from './wildwood-9953517-save.json';
 
 function withSpots(spots: (number | undefined)[]) {
@@ -207,5 +207,19 @@ it('keeps a save loadable when its counters sit at the largest safe number', () 
   run.hazelnuts += 100;
   run.fightsWon += 1;
   expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
+
+it.each([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER])('buys a card after a saved card counter of %d', (counter) => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = counter;
+  save.hazelnuts = 100;
+  const stop = save.map.find((n: { col: number }) => n.col > 0);
+  save.screen = { type: 'trader', nodeId: stop.id, removed: false, stock: [{ kind: 'card', defId: 'wick', price: 1, sold: false }, { kind: 'card', defId: 'hush', price: 1, sold: false }] };
+  let run = loadRun(JSON.stringify(save))!;
+  run = buy(run, 0);
+  run = buy(loadRun(JSON.stringify(run))!, 1);
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(save.deck.length + 2);
+  for (const c of run.deck) expect(Number.isSafeInteger(Number(c.uid.slice(1)))).toBe(true);
   expect(loadRun(JSON.stringify(run))).not.toBeNull();
 });
