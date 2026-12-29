@@ -162,7 +162,9 @@ export function nextChoices(run: RunState): MapNode[] {
 // ---------- setup ----------
 
 function makeCard(run: RunState, defId: string): CardInstance {
-  run.nextCardUid += 1;
+  // A loaded save's counter can lag behind its deck; never reuse a card id.
+  do run.nextCardUid += 1;
+  while (run.deck.some(c => c.uid === `k${run.nextCardUid}`));
   return { uid: `k${run.nextCardUid}`, defId, upgraded: false };
 }
 

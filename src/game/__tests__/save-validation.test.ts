@@ -174,3 +174,23 @@ it('preserves pouch sentinels, nullable equipment and the established legacy def
     }
   }
 });
+
+it('declines a map that lists the same link twice', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  const stop = save.map.find((n: { next?: string[] }) => n.next?.length);
+  stop.next.push(stop.next[0]);
+  expect(loadRun(JSON.stringify(save))).toBeNull();
+});
+
+it('never reuses a card id when a saved counter lags behind the deck', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = 0;
+  let run = loadRun(JSON.stringify(save))!;
+  run = chooseNode(run, nextChoices(run)[0].id);
+  run.fight!.status = 'won';
+  run.screen = { type: 'reward', nodeId: run.path[run.path.length - 1], choices: ['hedgeMend'], hazelnuts: 0 };
+  run.fight = null;
+  run = takeCard(run, 'hedgeMend');
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
