@@ -16,7 +16,7 @@ The default build exports feedback as a text-only JSON file; it does not send it
 
 ## Run locally
 
-Use Node 22.13 or later within the 22.x series; CI uses Node 22. The test runner requires at least Node 22.12 in that series. Clone the repository, install dependencies and start the development server:
+Use Node 22.13 or later within the 22.x series; CI uses Node 22. The test runner requires at least Node 22.12 in that series. `npm test` also needs `python3` on your path, for the card-art generator tests. Clone the repository, install dependencies and start the development server:
 
 ```bash
 git clone https://github.com/C-Azzone416/thimble-and-thorn.git
