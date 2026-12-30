@@ -25,6 +25,6 @@ describe('first-fight row hint', () => {
   });
 });
 
-it('says Dewfall heals the row in a dawn fight', () => {
+it('says Morning Dew heals the row in a dawn fight', () => {
   expect(cardDef('dewfall').text).toBe('Heal a creature 3. In a dawn fight, heal every creature in its row.');
 });
