@@ -13,7 +13,7 @@ function fullBoard(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  // Every ally spot filled: long names (Thistledown), 0, 1 and several keywords, gear-granted keywords.
+  // Every ally spot filled: long names, 0, 1 and several keywords, gear-granted keywords.
   const placements: [string, Layer, number][] = [
     ['tansy', 'canopy', 0], ['hush', 'canopy', 1], ['wick', 'canopy', 2],
     ['fennick', 'understory', 0], ['thistledown', 'understory', 1], ['sloe', 'understory', 2],

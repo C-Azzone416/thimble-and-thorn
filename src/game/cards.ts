@@ -105,7 +105,7 @@ add({
   flavor: 'You never hear her land.',
 });
 add({
-  id: 'thistledown', name: 'Thistledown', kind: 'creature', cost: 1, species: 'Harvest mouse', rarity: 'common',
+  id: 'thistledown', name: 'Sedge', kind: 'creature', cost: 1, species: 'Harvest mouse', rarity: 'common',
   layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], onPlay: { type: 'draw', amount: 1 },
   text: 'Scurry. When played, draw a card.',
   flavor: 'Climbs a stalk of grass like a ladder.',

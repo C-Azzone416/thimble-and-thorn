@@ -10,7 +10,7 @@ test('trader card names stay whole at 1280x720', async ({ page }, testInfo) => {
   await load(page, run);
   const names = page.locator('.offer .card .name');
   await expect(names).toHaveCount(2);
-  await expect(names.first()).toContainText('Thistledown');
+  await expect(names.first()).toContainText('Sedge');
   expect(await names.evaluateAll(rows => rows.every(row => {
     const card = row.closest('.card')!.getBoundingClientRect();
     const name = row.querySelector(':scope > span:first-child')!;

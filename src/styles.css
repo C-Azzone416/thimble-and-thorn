@@ -1088,7 +1088,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   }
   .board .inspect-slot > .tok.foe {
     /* The portrait bleeds into the top/right padding. The intent gets the full
-       width below it: "Strikes Thistledown · 12" is wider than the text column at 1280. */
+       width below it: "Strikes Sedge · 12" is wider than the text column at 1280. */
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "head art" "kw art" "stats art" "cue cue";
     /* Leave the text column enough room for the name and both stat pills. */
