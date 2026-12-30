@@ -6,13 +6,15 @@ Thimble & Thorn is a woodland roguelike deckbuilder for desktop browsers. Lead B
 
 Choose a path through fights, lost and found stops, rests and traders. Each area's map is drawn from the run's seed, both its shape and its stops, so a map may have no trader or no rest, though every run has at least one trader. A seed now gives different maps from earlier versions; a saved run keeps the map it started with. Fights reward cards and hazelnuts; use hazelnuts at traders, or rest to heal or improve a card. Wildwood traders charge more than those in the Hedge. Buying Hedge Mend heals Burdock 5 at once instead of adding a card to your deck. Defeat Glint to continue into the Wildwood. In a small window or with enlarged text, scroll vertically during a fight to see all four rows and reach your hand.
 
-Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. The log explains damage reduced by Braced or Thick skin and hits blocked by Guard. It also shows how much damage Pierce carries to the next enemy or leaves unused at the end of a row. You can enter a seed on the title screen to replay a run.
+Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. Your first fight names the rows that hold enemies, and selecting an enemy shows its next action. The log explains damage reduced by Braced or Thick skin and hits blocked by Guard. It also shows how much damage Pierce carries to the next enemy or leaves unused at the end of a row. You can enter a seed on the title screen to replay a run, and hover or focus its sample cards to read them.
 
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
-If you have a run you can resume, **Start a new run** asks before replacing it. Press Escape or choose **Cancel** to keep your progress. A damaged save is declined with a notice, and you can start a fresh run.
+If you have a run you can resume, **Start a new run** asks before replacing it. Press Escape or choose **Cancel** to keep your progress. A damaged save is declined with a notice, and you can start a fresh run. If the game cannot be displayed, an error screen lets you reload or start a new run.
 
 The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
+
+See the [0.4.0 release notes](docs/releases/0.4.0.md) for what changed.
 
 ## Run locally
 
