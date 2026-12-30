@@ -223,3 +223,21 @@ it.each([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER])('buys a card aft
   for (const c of run.deck) expect(Number.isSafeInteger(Number(c.uid.slice(1)))).toBe(true);
   expect(loadRun(JSON.stringify(run))).not.toBeNull();
 });
+
+it.each([false, true])('never reuses a unit id across a reload when a saved fight counter is above the cap (burrowed: %s)', (burrowed) => {
+  const save = chooseNode(newRun(42), 'c0r0');
+  const fight = save.fight!;
+  fight.nextUid = Number.MAX_SAFE_INTEGER - 1;
+  fight.acorns = 100;
+  const plain = (n: number) => ({ uid: `play-${n}`, defId: 'hob', upgraded: false });
+  fight.hand = [burrowed ? { ...plain(0), defId: 'delve' } : plain(0), plain(1)];
+  if (burrowed) fight.allies = [createAlly('host', plain(2), 'roots', 0)];
+  let run = loadRun(JSON.stringify(save))!;
+  run = fightAction(run, { type: 'play', handIndex: 0, target: burrowed ? { allyUid: 'host' } : { layer: 'floor', slot: 0 } });
+  run = loadRun(JSON.stringify(run))!;
+  run = fightAction(run, { type: 'play', handIndex: 0, target: { layer: 'floor', slot: 1 } });
+  const ids = [...run.fight!.allies.flatMap(a => a.burrowed ? [a.uid, a.burrowed.uid] : [a.uid]), ...run.fight!.foes.map(f => f.uid)];
+  expect(new Set(ids).size).toBe(fight.foes.length + (burrowed ? 3 : 2));
+  expect(ids).toHaveLength(fight.foes.length + (burrowed ? 3 : 2));
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
