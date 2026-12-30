@@ -18,7 +18,9 @@ it('preserves selection and fight state while showing every keyword', () => {
   const card = () => view.root.findAllByType('button').find(b => b.props.className?.includes('card-hand'))!;
   act(() => card().props.onClick());
   expect(card().props['aria-pressed']).toBe(true);
-  act(() => view.root.findByProps({ 'aria-label': 'Help' }).props.onClick());
+  const focusHelp = vi.fn();
+  act(() => view.root.findByProps({ 'aria-label': 'Help' }).props.onClick({ currentTarget: { focus: focusHelp } }));
+  expect(focusHelp).toHaveBeenCalledOnce();
   const text = JSON.stringify(view.toJSON());
   expect(text).toContain("When it strikes a creature that survives");
   expect(text).toContain('Gold +1 beside attack: this creature is in its home layer (+1 attack, already counted).');

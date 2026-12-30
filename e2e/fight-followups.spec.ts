@@ -1,29 +1,23 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { chooseNode } from '../src/game/run';
+import { SIZES, firstFight, loadRunWithFonts, morelAndStalk } from './support';
 
-const key = 'thimble-and-thorn/run';
-const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
-const shots = process.env.FOLLOWUP_SHOTS ? 'docs/screenshots/fight-followups' : '';
+const shots = process.env.FOLLOWUP_SHOTS ? 'captures/fight-followups' : '';
 
 type Setup = (fight: NonNullable<ReturnType<typeof chooseNode>['fight']>) => void;
 
 async function start(page: Page, width: number, height: number, hand: string[], morel: boolean | 'no-stalk' | 'stalk-behind' = false, setup?: Setup) {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = hand.map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.acorns = 9;
   if (morel) {
     const base = run.fight!.foes[0];
-    const stalk = { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'understory' as const, slot: morel === 'stalk-behind' ? 2 : 0, attack: 0, health: 5, maxHealth: 5 };
-    const boss = { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'understory' as const, slot: morel === 'stalk-behind' ? 0 : 2, attack: 0, health: 18, maxHealth: 18 };
+    const [stalk, boss] = morelAndStalk(base, morel === 'stalk-behind' ? 2 : 0, morel === 'stalk-behind' ? 0 : 2);
     run.fight!.foes = morel === 'no-stalk' ? [boss] : [stalk, boss];
   }
   setup?.(run.fight!);
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 for (const [width, height] of SIZES) {
@@ -71,7 +65,7 @@ for (const [width, height] of SIZES) {
     const panel = page.locator('.card-inspect');
     await expect(panel).toBeVisible();
     expect(await panel.evaluate(el => getComputedStyle(el).animationDuration)).not.toBe('0s');
-    await page.waitForTimeout(600);
+    await expect(panel).toHaveCSS('opacity', '1');
     const box = (await panel.boundingBox())!;
     const info = (await page.locator('.info-line').boundingBox())!;
     const hand = (await page.locator('.hand-bar').boundingBox())!;

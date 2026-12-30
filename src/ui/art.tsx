@@ -52,7 +52,7 @@ const ART: Record<string, string> = {
   moss, fern, quill, rowan, windfall,
 };
 
-// Enemy art is keyed by enemy def id. Nothing renders it yet: fight tokens are text-only.
+// Enemy art is keyed by enemy def id. Fight tokens show it; enemies without an entry have no portrait.
 const ENEMY_ART: Record<string, string> = { bindweed, glint, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {

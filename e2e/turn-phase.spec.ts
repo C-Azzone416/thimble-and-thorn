@@ -1,17 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
-
-const key = 'thimble-and-thorn/run';
-const SIZES = [[1280, 600], [1280, 720], [2956, 1644]] as const;
+import { SIZES, firstFight, loadRun } from './support';
 
 async function start(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'sloe', 'pebble'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
+  await loadRun(page, run);
 }
 
 for (const [width, height] of SIZES) {
@@ -19,14 +13,14 @@ for (const [width, height] of SIZES) {
     await start(page, width, height);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/);
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toHaveCount(0);
-    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `docs/screenshots/turn-phase/your-turn-${width}x${height}.png` });
+    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/your-turn-${width}x${height}.png` });
     // Watch every frame of the playback: the button must be present whenever the hand bar is playing.
     await page.evaluate(() => {
-      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] };
+      const w = window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string; at: number }[] };
       w.__frames = [];
-      const tick = () => {
+      const tick = (at: number) => {
         const bar = document.querySelector('.hand-bar');
-        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '' });
+        w.__frames.push({ playing: !!bar?.classList.contains('is-playing'), ff: !!document.querySelector('.fast-forward'), phase: document.querySelector('.turn-phase')?.textContent ?? '', at });
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -36,9 +30,14 @@ for (const [width, height] of SIZES) {
     await expect(page.getByRole('button', { name: 'Fast-forward' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'End turn' })).toBeDisabled();
     await expect(page.locator('.hand')).toHaveCSS('opacity', '0.45');
-    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `docs/screenshots/turn-phase/enemies-acting-${width}x${height}.png` });
-    // The double click's second click hit the disabled End turn: still playing a moment later.
-    await page.waitForTimeout(150);
+    if (process.env.PHASE_SHOTS) await page.screenshot({ path: `captures/turn-phase/enemies-acting-${width}x${height}.png` });
+    // The second click hit the disabled End turn: playback remains active for another 150 ms.
+    const checkpoint = await page.evaluate(() => performance.now());
+    await expect.poll(async () => page.evaluate((start) => {
+      const frames = (window as unknown as { __frames: { playing: boolean; at: number }[] }).__frames;
+      const latest = frames[frames.length - 1];
+      return latest?.playing ? latest.at - start : 0;
+    }, checkpoint)).toBeGreaterThanOrEqual(150);
     await expect(page.locator('.hand-bar.is-playing')).toHaveCount(1);
     await expect(page.locator('.turn-phase')).toHaveText(/Your turn/, { timeout: 30_000 });
     const frames = await page.evaluate(() => (window as unknown as { __frames: { playing: boolean; ff: boolean; phase: string }[] }).__frames);

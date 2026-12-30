@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { newWildwoodRun } from '../src/game/run';
 import { TIME_NAMES } from '../src/game/types';
+import { oldWildwoodRun } from '../src/game/__tests__/oldMaps';
 
 async function checkDecision(page: Page, time: string) {
   await expect(page.locator('.map-key-note')).toBeVisible();
@@ -36,7 +36,7 @@ async function checkDecision(page: Page, time: string) {
 for (const height of [600, 720]) {
   for (const lane of [0, 1]) {
     test(`Wildwood seed 7, ${lane ? 'reeds' : 'boardwalk'} at 1280×${height} preserves route context`, async ({ page }) => {
-      const run = newWildwoodRun(7);
+      const run = oldWildwoodRun(7);
       run.path = ['c0r0', `c1r${lane}`];
       const time = TIME_NAMES[run.map.find(n => n.id === 'c3r1')!.time];
       const save = () => page.evaluate(() => localStorage.getItem('thimble-and-thorn/debug-wildwood'));
@@ -61,7 +61,7 @@ for (const height of [600, 720]) {
       await expect(page.locator('[data-node="c3r1"].can')).toHaveCount(1);
       await expect(page.locator(`[data-node="c3r${2 * lane}"].can`)).toHaveCount(1);
       await checkDecision(page, time);
-      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `docs/screenshots/wildwood-art/decision-${lane}-1280x${height}.png` });
+      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `captures/wildwood-art/decision-${lane}-1280x${height}.png` });
       await page.addStyleTag({ content: '.map-screen { --body: Arial, sans-serif }' });
       await checkDecision(page, time);
     });

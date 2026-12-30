@@ -57,7 +57,7 @@ add({
 add({
   id: 'dewfall', name: 'Dewfall', kind: 'trick', cost: 0, species: 'Trick', rarity: 'start', art: 'dewfall',
   trick: { type: 'healAlly', amount: 3, dawnRow: true },
-  text: 'Heal a creature 3. At a dawn stop, heal every creature in its row.',
+  text: 'Heal a creature 3. In a dawn fight, heal every creature in its row.',
   flavor: 'The forest wakes up wet, and so does everyone in it.',
 });
 add({

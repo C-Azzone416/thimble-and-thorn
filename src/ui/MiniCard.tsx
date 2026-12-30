@@ -72,14 +72,20 @@ export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
       setFit(current => current === next ? current : next);
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    // A font swap can change every chip's width without resizing the row.
+    const fonts = el.ownerDocument?.fonts;
+    fonts?.addEventListener('loadingdone', measure);
     let frame = 0;
-    const observer = new ResizeObserver(() => {
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     });
-    observer.observe(el);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+    observer?.observe(el);
+    return () => {
+      fonts?.removeEventListener('loadingdone', measure);
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
   }, [signature]);
 
   const { hidden } = splitKeywords(keywords, fit);

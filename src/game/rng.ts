@@ -2,7 +2,7 @@
 // so a run can be replayed exactly from its seed.
 
 /** Mulberry32: small, fast, good enough for a card game. State is one 32-bit int. */
-export function nextRandom(state: number): [value: number, nextState: number] {
+function nextRandom(state: number): [value: number, nextState: number] {
   let t = (state + 0x6d2b79f5) | 0;
   const next = t;
   t = Math.imul(t ^ (t >>> 15), t | 1);

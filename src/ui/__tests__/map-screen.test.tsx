@@ -1,9 +1,12 @@
 import { renderToString } from 'react-dom/server';
 import { create } from 'react-test-renderer';
 import { describe, expect, it } from 'vitest';
-import { REST_HEAL, newRun, newWildwoodRun } from '../../game/run';
+import { generateMap, lineHits, sideStopName, stopBoxes, TIME_HALF, widen, type Box } from '../../game/mapgen';
+import { Rng } from '../../game/rng';
+import { REST_HEAL, newRun, newWildwoodRun, nextChoices } from '../../game/run';
 import { TIME_NAMES, TIMES } from '../../game/types';
 import { MapScreen } from '../MapScreen';
+import { oldRun, oldWildwoodRun } from '../../game/__tests__/oldMaps';
 
 const noop = () => {};
 
@@ -30,7 +33,7 @@ describe('route map', () => {
   });
 
   it('marks open stops with a ring, including at night, and explains rest', () => {
-    const run = newRun(21);
+    const run = oldRun(21);
     run.path = ['c0r0'];
     for (const node of run.map) if (node.col === 1) node.time = 'night';
     run.map.find(node => node.id === 'c2r0')!.kind = 'rest';
@@ -50,7 +53,7 @@ describe('route map', () => {
   });
 
   describe('Wildwood legibility', () => {
-    const wild = (path: string[]) => { const run = newWildwoodRun(7); run.path = path; return run; };
+    const wild = (path: string[]) => { const run = oldWildwoodRun(7); run.path = path; return run; };
     const stop = (run: ReturnType<typeof wild>, id: string) => create(<MapScreen run={run} onChoose={noop} />).root.find(el => el.props['data-node'] === id && typeof el.type === 'string');
     const texts = (node: ReturnType<typeof stop>) => node.findAll(el => el.type === 'text').map(el => el.children.join(''));
 
@@ -133,7 +136,7 @@ describe('route map', () => {
 
 describe('map key', () => {
   it('shows the Rest note only when the map has a Rest', () => {
-    const run = newRun(21);
+    const run = oldRun(21);
     for (const node of run.map) if (node.kind === 'rest') node.kind = 'trader';
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
     expect(legend).not.toContain('restore up to');
@@ -143,12 +146,58 @@ describe('map key', () => {
     expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest · restore up to ${REST_HEAL} health or improve a card`);
   });
   it('keeps the Hedge map on its own layout classes', () => {
-    const hedge = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />);
+    const hedge = renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />);
     expect(hedge).toContain('class="map-screen"');
     expect(hedge).not.toContain('wetland-map');
     expect(hedge).not.toContain('node-plate');
   });
   it('keeps the Hedge copy and drops nothing from its map', () => {
-    expect(renderToString(<MapScreen run={newRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
+    expect(renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />)).toMatch(/3 fights(<!-- -->)? stand between Burdock and Glint/);
+  });
+});
+
+describe.each(['hedge', 'wildwood'] as const)('random %s map', area => {
+  const base = () => ({ ...(area === 'hedge' ? newRun(3) : newWildwoodRun(3)), map: generateMap(area, new Rng(3)) });
+  const html = (run = base()) => renderToString(<MapScreen run={run} onChoose={noop} />).replaceAll('<!-- -->', '');
+
+  it('draws each stop where the map says, on the open art, with its fight range', () => {
+    const run = base();
+    const out = html(run);
+    for (const node of run.map) expect(out).toContain(`data-node="${node.id}" transform="translate(${node.x} ${node.y})"`);
+    expect(out).toContain('viewBox="0 0 1000 360"');
+    expect(out).toContain(area === 'hedge' ? 'map-woodland-open' : 'map-wildwood-open');
+    expect(out).toContain('tall-map');
+    expect(out.includes('wetland-map')).toBe(area === 'wildwood');
+    expect(out).toMatch(/\d(–\d)? fights/);
+    for (const node of run.map) if (node.kind !== 'fight' && node.kind !== 'boss') expect(out).toContain(`>${sideStopName(area, node.kind, node.lane)}</text>`);
+  });
+
+  it('draws every time icon clear of route lines and reward plates', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const map = generateMap(area, new Rng(seed));
+      const tree = create(<MapScreen run={{ ...base(), map }} onChoose={noop} />).root;
+      const byId = new Map(map.map(n => [n.id, n as Required<typeof n>]));
+      const plates = map.flatMap(n => stopBoxes(area, n as Required<typeof n>).slice(2));
+      for (const node of map) {
+        // Read back where the screen put the icon.
+        const [icon] = tree.find(el => el.props['data-node'] === node.id && typeof el.type === 'string').findAll(el => el.props.className === 'node-time');
+        const [left, top] = /translate\((-?[\d.]+) (-?[\d.]+)\)/.exec(String(icon.props.transform))!.slice(1).map(Number);
+        const size = TIME_HALF[area] * 2;
+        const box: Box = [node.x! + left, node.y! + top, node.x! + left + size, node.y! + top + size];
+        const crossed = map.some(a => a.next!.some(id => lineHits(area, byId.get(a.id)!, byId.get(id)!, widen(box))));
+        const covered = plates.some(([l, t, r, b]) => box[0] < r && l < box[2] && box[1] < b && t < box[3]);
+        expect({ seed, id: node.id, crossed, covered }).toEqual({ seed, id: node.id, crossed: false, covered: false });
+      }
+    }
+  });
+
+  it('strikes out what a choice closes off, and tells a screen reader where each open stop leads', () => {
+    const run = base();
+    run.path = [run.map[0].id];
+    expect(html(run)).toContain(', go here, leads to ');
+    const fork = nextChoices(run).length > 1 ? run : { ...run, path: [...run.path, nextChoices(run)[0].id] };
+    fork.path = [...fork.path, nextChoices(fork)[0].id];
+    expect(html(fork)).toContain('skipped');
+    expect(renderToString(<MapScreen run={fork} readOnly onChoose={noop} />)).not.toContain('leads to');
   });
 });

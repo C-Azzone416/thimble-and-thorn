@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { ENCOUNTERS } from '../enemies';
-import { chooseNode, loadRun, newRun, nextChoices, takeCard, fightAction, type MapNode, type RunState } from '../run';
+import { chooseNode, loadRun, newRun, nextChoices, takeCard, fightAction, type RunState } from '../run';
 
-// Replay variety: each combat fork offers two distinct fights drawn by the run seed from its pool.
+// Replay variety: the run seed draws distinct fights from the pool that matches the column.
 
 const EARLY_POOL = ['magpieRaid', 'barnRats', 'scatteredThieves'];
 const LATE_POOL = ['tangleThief', 'chokedHollow', 'brambleScreen'];
-const POOLS: Record<number, string[]> = { 1: EARLY_POOL, 3: LATE_POOL };
 const SEEDS = Array.from({ length: 200 }, (_, i) => i + 1);
-
-const encountersAt = (map: MapNode[], col: number) => map.filter(n => n.col === col).map(n => n.encounterId!);
 
 describe('Hedge replay variety', () => {
   it('defines the new fights from existing enemies, in their bands', () => {
@@ -29,30 +26,20 @@ describe('Hedge replay variety', () => {
     for (const seed of [1, 7, 42, 199]) expect(newRun(seed).map).toStrictEqual(newRun(seed).map);
   });
 
-  it('offers two distinct fights from the matching pool at each combat fork', () => {
+  it('draws the early columns from one pool and the later ones from another, never twice on a map', () => {
     for (const seed of SEEDS) {
       const map = newRun(seed).map;
-      for (const [col, pool] of Object.entries(POOLS)) {
-        const ids = encountersAt(map, Number(col));
-        expect(ids).toHaveLength(2);
-        expect(new Set(ids).size).toBe(2);
-        for (const id of ids) expect(pool).toContain(id);
-      }
+      const fights = map.filter(n => n.kind === 'fight' && n.col > 0);
+      for (const n of fights) expect(n.col <= 2 ? EARLY_POOL : LATE_POOL).toContain(n.encounterId);
+      expect(new Set(fights.map(n => n.encounterId)).size).toBe(fights.length);
+      expect(map[0].encounterId).toBe('creep');
+      expect(map.at(-1)!.encounterId).toBe('glintsHoard');
     }
   });
 
-  it('shows every pool member across seeds 1..200, only at its own column', () => {
-    const seenAt: Record<string, Set<number>> = {};
-    for (const seed of SEEDS) {
-      for (const node of newRun(seed).map) {
-        if (node.encounterId) (seenAt[node.encounterId] ??= new Set()).add(node.col);
-      }
-    }
-    for (const [col, pool] of Object.entries(POOLS)) {
-      for (const id of pool) expect([...(seenAt[id] ?? [])]).toEqual([Number(col)]);
-    }
-    expect([...seenAt.creep]).toEqual([0]);
-    expect([...seenAt.glintsHoard]).toEqual([4]);
+  it('shows every pool member across seeds 1..200', () => {
+    const seen = new Set(SEEDS.flatMap(seed => newRun(seed).map.map(n => n.encounterId)));
+    for (const id of [...EARLY_POOL, ...LATE_POOL]) expect(seen).toContain(id);
   });
 
   it('loads and plays a run saved mid-map with the old fork encounters', () => {

@@ -2,12 +2,12 @@ import { test, expect, type Page } from '@playwright/test';
 import { endTurn } from '../src/game/fight';
 import type { RunState } from '../src/game/run';
 import { busyTurnRun } from '../src/ui/__tests__/busyTurn';
+import { loadRunWithFonts } from './support';
 
 // Combat attribution at laptop size (#91): on a busy seeded turn, the attacker leans toward its
 // true target, the target is outlined, the number stays readable inside the target card clear of
 // its name, "i" and HP pill, and nothing reflows. Reduced motion: no movement, same outlines,
 // plus a turn summary. Skip cancels cleanly.
-const key = 'thimble-and-thorn/run';
 const STEP_MS = 50;
 const READ_MS = 500;
 
@@ -25,11 +25,7 @@ async function load(page: Page, run: RunState) {
   });
   await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
   await page.clock.pauseAt(new Date('2025-01-01T00:00:00Z'));
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.mini-card-portrait')].every(img => img.complete));
   await page.clock.runFor(100);
 }

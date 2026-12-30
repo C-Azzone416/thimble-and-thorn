@@ -3,18 +3,16 @@ import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
+import { card, firstFight, loadRunWithFonts } from './support';
 
 // Played mini cards on a full board: keyword row, info icon, and attack/HP outside the drawn portrait.
-const key = 'thimble-and-thorn/run';
 const sizes = [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]] as const;
-const shots = 'docs/screenshots/card-layout';
-const baseline = `${shots}/board-grid-develop.json`;
+const baseline = 'e2e/fixtures/board-grid-develop.json';
 
 function fullBoard(): RunState {
   const run = newRun(21);
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
-  const card = (defId: string, uid: string) => ({ uid, defId, upgraded: false });
   // Every ally spot filled: long names (Thistledown), 0, 1 and several keywords, gear-granted keywords.
   const placements: [string, Layer, number][] = [
     ['tansy', 'canopy', 0], ['hush', 'canopy', 1], ['wick', 'canopy', 2],
@@ -42,11 +40,7 @@ function fullBoard(): RunState {
 }
 
 async function load(page: Page, run: RunState, fakeClock = false) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.mini-card-portrait')].every(img => img.complete));
   // Two frames: the keyword fit settles after layout.
   if (fakeClock) await page.clock.runFor(100);
@@ -85,21 +79,6 @@ test('record the develop board grid', async ({ page }) => {
     out[`${width}x${height}`] = { ...await gridMetrics(page), portraits: await enemyPortraits(page) };
   }
   writeFileSync(baseline, JSON.stringify(out, null, 1));
-});
-
-test('capture card layout comparisons', async ({ page }) => {
-  test.skip(!['before', 'after'].includes(process.env.CARD_LAYOUT ?? ''), 'Set CARD_LAYOUT to before or after.');
-  for (const [width, height] of [[1280, 720], [2956, 1644]]) {
-    await page.setViewportSize({ width, height });
-    await load(page, fullBoard());
-    const tag = `${process.env.CARD_LAYOUT}-${width}x${height}`;
-    await page.locator('.board').screenshot({ path: `${shots}/${tag}-board.png` });
-    for (const [name, nth] of [['fennick', 0], ['hob', 0], ['fennick-21hp', 1]] as const) {
-      const base = name.split('-')[0];
-      await page.getByRole('button', { name: new RegExp(`^${base[0].toUpperCase()}${base.slice(1)},`) }).nth(nth).locator('..').screenshot({ path: `${shots}/${tag}-${name}.png` });
-    }
-    await page.getByRole('button', { name: /^Glint,/ }).locator('..').screenshot({ path: `${shots}/${tag}-glint.png` });
-  }
 });
 
 // Text, chips and stats inside each played card: clipping, collisions, and the drawn portrait.
@@ -157,6 +136,88 @@ async function cardErrors(page: Page) {
     if (pin.width < 24 || pin.height < 24) errors.push(`${name}: i hit area ${pin.width}x${pin.height}`);
     return errors;
   }));
+}
+
+for (const [width, height] of [[853, 480], [960, 540], [1280, 600], [1280, 720]]) {
+  test(`${width}x${height}: opening combat labels and Inspect stay usable at both text sizes`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, firstFight(21));
+    for (const root of [16, 20]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, root);
+      const board = page.locator('.board-rows');
+      await board.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await expect(board).toBeInViewport({ ratio: 1 });
+      await expect(board.locator('.plaque b')).toHaveText(['Canopy', 'Understory', 'Forest floor', 'Roots']);
+      await expect(board.locator('.plaque small')).toHaveText(['High branches', 'Shrubs and ferns', 'Leaf litter', 'Under the soil']);
+      const collisions = await board.locator('.plaque').evaluateAll(signs => signs.flatMap((sign, i) => {
+        const rect = sign.getBoundingClientRect();
+        const next = signs[i + 1]?.getBoundingClientRect();
+        const slot = sign.parentElement!.nextElementSibling!.getBoundingClientRect();
+        return (next && rect.bottom > next.top) || rect.right > slot.left ? [sign.textContent] : [];
+      }));
+      expect(collisions).toEqual([]);
+      await expect(board.locator('.tok-name')).toHaveText(['Bindweed', 'Bindweed']);
+      await expect(board.locator('.kw:not(.is-folded)')).toHaveText(['Creeping', 'Creeping']);
+      await expect(board.locator('.intent')).toHaveText(['Strikes Burdock · 2', 'Strikes Burdock · 2']);
+      await expect(board.locator('.tok-stats > span')).toHaveText(['2', '6', '2', '6']);
+      await expect.poll(() => cardErrors(page)).toEqual([]);
+      const enemy = board.locator('.tok.foe').first();
+      await enemy.click();
+      await expect(page.locator('.foe-intent-detail')).toContainText('Bindweed reaches Burdock for 2');
+      await page.keyboard.press('Tab');
+      await expect(board.locator('.inspect-pin').first()).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.card-inspect.is-pinned')).toContainText('Now: attack 2 · health 6/6');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.card-inspect.is-pinned')).toHaveCount(0);
+      await enemy.click();
+      await page.mouse.move(0, 0);
+      await page.locator('.end-turn').click({ trial: true });
+      const hint = await page.locator('.fight-help').evaluate(el => {
+        const text = document.createRange();
+        text.selectNodeContents(el);
+        return text.getBoundingClientRect().bottom;
+      });
+      expect((await page.locator('.turn-phase').boundingBox())!.y).toBeGreaterThanOrEqual(hint - 1);
+    }
+  });
+}
+
+test('853x480: a wide fallback font wraps enemy intent clear of the stats', async ({ page }) => {
+  await page.setViewportSize({ width: 853, height: 480 });
+  await load(page, firstFight(21));
+  // Force a wider face even on systems where the default fits on one line.
+  await page.addStyleTag({ content: '.board .intent { font-family: monospace; }' });
+  const board = page.locator('.board-rows');
+  const intents = board.locator('.intent');
+  await expect(intents).toHaveText(['Strikes Burdock · 2', 'Strikes Burdock · 2']);
+  for (const root of [16, 20]) {
+    await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, root);
+    await board.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    await expect(board).toBeInViewport({ ratio: 1 });
+    const lines = await intents.evaluateAll(labels => labels.map(label => {
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(label).lineHeight));
+    }));
+    expect(lines, `${root}px root`).toEqual([2, 2]);
+    await expect.poll(() => cardErrors(page)).toEqual([]);
+  }
+});
+
+for (const [width, height] of [[853, 480], [960, 540], [1280, 600]]) {
+  test(`${width}x${height}: the longest forecast label is not cut off, with large text too`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await load(page, firstFight(21));
+    const intents = page.locator('.board-rows .tok.foe .intent');
+    await expect(intents).toHaveCount(2);
+    for (const root of [16, 20]) {
+      await page.evaluate(size => { document.documentElement.style.fontSize = `${size}px`; }, root);
+      await intents.evaluateAll(labels => labels.forEach(label => { label.textContent = 'Beaten before it attacks'; }));
+      await expect.poll(() => cardErrors(page), `${root}px root`).toEqual([]);
+      expect(await intents.evaluateAll(labels => labels.filter(label => label.scrollWidth > label.clientWidth + 1).length)).toBe(0);
+    }
+  });
 }
 
 for (const [width, height] of sizes) {

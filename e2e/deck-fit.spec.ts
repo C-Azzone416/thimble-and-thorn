@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { newRun } from '../src/game/run';
+import { loadRun } from './support';
 test('deck and improvement cards keep their labels and rules visible', async ({page}) => {
   await page.setViewportSize({width:1440,height:900});
   const rest = {...newRun(21),screen:{type:'rest' as const,nodeId:'c2r0'}};
   const cases = [['deck',rest],['improve',rest]] as const;
   for (const [name, run] of cases) {
-    await page.goto('/'); await page.evaluate(run => localStorage.setItem('thimble-and-thorn/run',JSON.stringify(run)),run); await page.reload(); await page.getByRole('button',{name:'Continue run'}).click();
+    await loadRun(page, run);
     if (name === 'deck') await page.getByRole('button',{name:/Deck/}).click();
     if (name === 'improve') await page.getByRole('button',{name:'Improve a card'}).click();
     if (name === 'deck' || name === 'improve') {

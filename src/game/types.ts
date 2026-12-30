@@ -23,7 +23,7 @@ export const TIME_NAMES: Record<TimeOfDay, string> = {
 /** Spots per side in each row. Spot 0 is the front, nearest the enemies. */
 export const ROW_SLOTS = 3;
 
-export type CardKind = 'creature' | 'gear' | 'trick';
+type CardKind = 'creature' | 'gear' | 'trick';
 
 /** Keywords that live on creatures (printed or granted by gear). */
 export type Keyword =
@@ -35,7 +35,7 @@ export type Keyword =
   | 'pierce' // extra damage carries on to the next enemy in the row
   | 'volley'; // shoots past the enemy front and strikes the enemy at the back of the row
 
-export type TrickEffect =
+type TrickEffect =
   | { type: 'healAlly'; amount: number; dawnRow?: boolean }
   | { type: 'damageEnemy'; amount: number }
   | { type: 'damageRow'; amount: number; layer: Layer }
@@ -45,7 +45,7 @@ export type TrickEffect =
   | { type: 'snare' }
   | { type: 'mendBurdock'; amount: number };
 
-export type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number };
+type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number };
 
 export interface CardDef {
   id: string;
@@ -81,7 +81,7 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow';
+type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow';
 
 export interface EnemyDef {
   id: string;
@@ -134,7 +134,7 @@ export interface Foe {
   snared: boolean;
 }
 
-export type FightStatus = 'player' | 'won' | 'lost';
+type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
   kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow';

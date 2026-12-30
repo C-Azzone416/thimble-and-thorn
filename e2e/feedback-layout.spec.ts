@@ -1,14 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { chooseNode, newRun, nextChoices } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
+import { plantRun } from './support';
 
 test('continuing a saved fight does not land the pointer on a unit; feedback notices preserve HUD geometry', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   const initial = newRun(21), run = chooseNode(initial, nextChoices(initial)[0].id);
   run.fight!.allies = [createAlly('feedback-ash', { uid: 'feedback-card', defId: 'ash', upgraded: false }, 'floor', 2)];
-  await page.goto('/');
-  await page.evaluate(run => localStorage.setItem('thimble-and-thorn/run', JSON.stringify(run)), run);
-  await page.reload();
+  await plantRun(page, run);
   await page.evaluate(() => document.fonts.ready);
   await page.getByRole('button', { name: 'Continue run' }).click();
   await expect(page.locator('.board')).toBeVisible();

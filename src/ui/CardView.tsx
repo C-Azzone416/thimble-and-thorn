@@ -4,7 +4,7 @@ import { KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { LAYER_NAMES, type CardInstance } from '../game/types';
 import { CardArt } from './art';
 
-export function frameClass(card: CardInstance): string {
+function frameClass(card: CardInstance): string {
   const def = effectiveDef(card);
   if (def.kind === 'creature') return `c-${def.layer}`;
   return `c-${def.kind}`;
@@ -29,7 +29,7 @@ interface OfferAction {
   onCommit: () => void;
 }
 
-export function CardAction({ name, verb, price, status, disabled, onCommit }: OfferAction & { name: string; disabled?: boolean }) {
+export function CardAction({ name, verb, price, status, disabled, describedBy, onCommit }: OfferAction & { name: string; disabled?: boolean; describedBy?: string }) {
   const cost = price === undefined ? '' : price === 0 ? 'Free' : `${price} hazelnuts`;
   return (
     <button
@@ -37,6 +37,7 @@ export function CardAction({ name, verb, price, status, disabled, onCommit }: Of
       className="card-note card-action"
       aria-label={`${status ?? verb} ${name}${!status && cost ? ` · ${cost}` : ''}`}
       aria-disabled={disabled || !!status}
+      aria-describedby={describedBy}
       onClick={() => { if (!disabled && !status) onCommit(); }}
     >
       {status ?? (cost ? `${verb} · ${cost}` : verb)}
@@ -51,16 +52,20 @@ type Props = {
   disabled?: boolean;
   /** The card costs more acorns than are left: its cost is marked. */
   unaffordable?: boolean;
+  /** Extra line about this offer, such as why it cannot be bought. Read out with its button. */
+  note?: string;
+  /** A trader's use-on-purchase offer: no acorn cost, card type or card rules text, only the note. */
+  instant?: boolean;
 } & ({ onClick?: () => void; action?: never } | { onClick?: never; action: OfferAction });
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note, instant }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
-  const tag = def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
+  const tag = instant ? 'Instant heal' : def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
-      className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}`}
+      className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}${instant ? ' is-instant' : ''}`}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!selected : undefined}
@@ -68,17 +73,17 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
       title={action ? undefined : `${def.name}: ${def.text}`}
     >
       <span className="inner">
-        <Acorn value={def.cost} unaffordable={unaffordable} />
+        {!instant && <Acorn value={def.cost} unaffordable={unaffordable} />}
         <span className="name">
           <span>{def.name}</span>
-          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : tag}>{tag}</small>
+          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : instant ? 'Heal' : tag}>{tag}</small>
         </span>
         <span className="art">
           <CardArt def={def} />
         </span>
-        <span className="species">{def.species}</span>
+        <span className="species">{instant ? 'Used when bought' : def.species}</span>
         <span className="text">
-          {def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
+          {!instant && def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
             const keyword = Object.entries(KEYWORD_NAMES).find(([, name]) => name.toLowerCase() === part.toLowerCase());
             const help = keyword ? KEYWORD_HELP[keyword[0] as keyof typeof KEYWORD_HELP] : /^(dawn|day|dusk|night)-wake$/i.test(part) ? WAKE_HELP : undefined;
             if (!help) return part;
@@ -91,6 +96,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
               </button>
             ) : <abbr key={index} tabIndex={0} aria-describedby={id} className="card-keyword">{part}{tooltip}</abbr>;
           })}
+          {note && <b className="offer-note" id={`${helpId}-note`}>{note}</b>}
           {def.flavor && size === 'large' && <i>{def.flavor}</i>}
         </span>
         {def.kind === 'creature' && (
@@ -106,7 +112,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
           </span>
         )}
       </span>
-      {action && <CardAction {...action} name={def.name} disabled={disabled} />}
+      {action && <CardAction {...action} name={def.name} disabled={disabled} describedBy={note ? `${helpId}-note` : undefined} />}
     </Tag>
   );
 }

@@ -1,9 +1,11 @@
 node_modules
 dist
 dist-single
+dist-e2e
 *.tsbuildinfo
 .DS_Store
 test-results/
 playwright-report/
 dist-private/
 .feedback-clean/
+captures/

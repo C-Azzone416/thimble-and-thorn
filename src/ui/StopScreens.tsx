@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ACORNS_PER_TURN } from '../game/fight';
-import { POUCH_OFFER, POST_FIGHT_HEAL, REMOVE_PRICE, REST_HEAL, type RunState, type Screen } from '../game/run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, POST_FIGHT_HEAL, REST_HEAL, pricesFor, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardAction, CardView } from './CardView';
+import { CloseButton } from './CloseButton';
 import { Modal } from './Modal';
 
 type Of<T extends Screen['type']> = Extract<Screen, { type: T }>;
@@ -81,6 +82,8 @@ interface TraderProps {
 
 export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderProps) {
   const [removing, setRemoving] = useState(false);
+  const removePrice = pricesFor(run).remove;
+  const fullHealth = run.burdock.health >= run.burdock.maxHealth;
   return (
     <section className="stop trader">
       <span className="eyebrow">Trader</span>
@@ -89,7 +92,16 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
       {!removing ? (
         <>
           <div className="offer">
-            {screen.stock.map((item, i) => item.kind === 'card' ? (
+            {screen.stock.map((item, i) => item.kind === 'card' && item.defId === HEDGE_MEND ? (
+              <div className={item.price > run.hazelnuts && !item.sold ? "unaffordable-offer" : undefined} key={`${item.defId}-${i}`}><CardView
+                card={tempCard(item.defId)}
+                size="large"
+                instant
+                disabled={item.sold || fullHealth || item.price > run.hazelnuts}
+                note={item.sold ? 'Used.' : `Heals ${HEDGE_MEND_HEAL} at once. Not added to your deck.${fullHealth ? ' Burdock is at full health.' : ''}`}
+                action={{ verb: 'Buy', price: item.price, status: item.sold ? 'Sold' : undefined, onCommit: () => onBuy(i) }}
+              /></div>
+            ) : item.kind === 'card' ? (
               <div className={item.price > run.hazelnuts && !item.sold ? "unaffordable-offer" : undefined} key={`${item.defId}-${i}`}><CardView
                 card={tempCard(item.defId)}
                 size="large"
@@ -120,10 +132,10 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
             <button
               type="button"
               className="btn"
-              disabled={screen.removed || run.hazelnuts < REMOVE_PRICE || run.deck.length <= 5}
+              disabled={screen.removed || run.hazelnuts < removePrice || run.deck.length <= 5}
               onClick={() => setRemoving(true)}
             >
-              {screen.removed ? 'Card already removed' : `Remove a card from your deck (🌰 ${REMOVE_PRICE} hazelnuts)`}
+              {screen.removed ? 'Card already removed' : `Remove a card from your deck (🌰 ${removePrice} hazelnuts)`}
             </button>
             <button type="button" className="btn primary" onClick={onLeave}>Move on</button>
           </div>
@@ -134,7 +146,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
           <div className="offer deck-grid">
             {run.deck.map((card) => (
               <CardView key={card.uid} card={card}
-                action={{ verb: 'Remove', price: REMOVE_PRICE, onCommit: () => { onRemove(card.uid); setRemoving(false); } }} />
+                action={{ verb: 'Remove', price: removePrice, onCommit: () => { onRemove(card.uid); setRemoving(false); } }} />
             ))}
           </div>
           <button type="button" className="btn" onClick={() => setRemoving(false)}>Back</button>
@@ -155,7 +167,7 @@ export function DeckOverlay({ deck, onClose }: { deck: CardInstance[]; onClose: 
       <div className="overlay-panel">
         <div className="overlay-head">
           <h2>Your deck · {deck.length} cards</h2>
-          <button type="button" className="btn" onClick={onClose}>Close</button>
+          <CloseButton onClose={onClose} />
         </div>
         <div className="deck-grid">
           {sorted.map((card) => <CardView key={card.uid} card={card} />)}

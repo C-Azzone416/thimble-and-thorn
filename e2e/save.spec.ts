@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chooseNode, newRun, type RunState } from '../src/game/run';
+import { chooseNode, newRun } from '../src/game/run';
+import { plantRun as load, SAVE_KEY as key } from './support';
 
-const key = 'thimble-and-thorn/run';
 const raw = (page: Page) => page.evaluate(k => localStorage.getItem(k), key);
 const snapshot = async (page: Page) => JSON.parse((await raw(page)) ?? 'null');
 const resume = (page: Page) => page.getByRole('button', { name: 'Continue run' }).click();
@@ -10,14 +10,66 @@ const enter = (page: Page) => page.locator('.map-node.can').press('Enter');
 async function start(page: Page, seed: number) {
   await page.goto('/');
   await page.locator('#seed').fill(String(seed));
-  await page.getByRole('button', { name: /Begin a run|Start a new run/ }).click();
+  if (await page.getByRole('button', { name: 'Start a new run' }).isVisible()) {
+    await page.getByRole('button', { name: 'Start a new run' }).click();
+    await page.getByRole('button', { name: 'Replace run' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Begin a run' }).click();
+  }
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
 }
 
-async function load(page: Page, run: RunState) {
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
+test('only explicit confirmation replaces a saved run, with the chosen seed', async ({ page }) => {
+  await start(page, 21); // No prompt on an empty slot.
+  await enter(page);
+  await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'fight' } });
+  const before = await raw(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.locator('#seed').fill('42');
+  const opener = page.getByRole('button', { name: 'Start a new run' });
+  const dialog = page.getByRole('dialog', { name: 'Replace your current run?' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const replace = dialog.getByRole('button', { name: 'Replace run' });
+  for (const key of ['Escape', 'Enter']) {
+    await opener.press('Enter');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(replace).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(page.locator('#seed')).toHaveValue('42');
+    expect(await raw(page)).toBe(before);
+  }
+  await opener.press('Space');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(replace).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => snapshot(page)).toMatchObject({ seed: 42, screen: { type: 'map' } });
+});
+
+for (const changed of [false, true]) {
+  test(`crash recovery ${changed ? 'preserves a newer save from another tab' : 'clears this tab’s latest save'}`, async ({ page, context }) => {
+    await start(page, 42);
+    if (changed) await start(await context.newPage(), 99);
+    const latest = await raw(page);
+    // Fail the next map action inside React's state updater, after the last save.
+    await page.evaluate(() => {
+      window.structuredClone = () => { throw new Error('Simulated map action failure'); };
+    });
+    await enter(page);
+    await expect(page.getByRole('heading', { name: 'The game could not be displayed.' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start a new run' }).click();
+    await expect(page.locator('#seed')).toBeVisible();
+    expect(await raw(page)).toBe(changed ? latest : null);
+    if (changed) {
+      await resume(page);
+      await expect(page.locator('.seed')).toContainText('99');
+    }
+  });
 }
 
 for (const first of ['original', 'resumed']) {
@@ -105,6 +157,8 @@ test('denied reads allow in-memory play without replacing an unseen save', async
   await enter(page);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start a new run' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Resume this tab' }).click();
   await expect(page.locator('.fight')).toBeVisible();
   expect(await page.evaluate(k => localStorage[k], key)).toBe(latest);
@@ -174,3 +228,15 @@ for (const changed of [true, false]) {
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 }
+
+test('a damaged card is declined and a fresh run still starts', async ({ page }) => {
+  const run = chooseNode(newRun(42), 'c0r0');
+  run.fight!.hand[0].defId = 'unknown-card';
+  await load(page, run);
+  await expect(page.getByRole('alert')).toContainText('cannot be resumed');
+  await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+  expect(await raw(page)).toBe(JSON.stringify(run));
+  await page.getByRole('button', { name: 'Begin a run' }).click();
+  await expect(page.locator('.map-screen')).toBeVisible();
+  await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
+});

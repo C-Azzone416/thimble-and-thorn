@@ -1,20 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices } from '../src/game/run';
+import { firstFight, loadRunWithFonts } from './support';
 
-const key = 'thimble-and-thorn/run';
 const SIZES = [[1280, 720], [2956, 1644]] as const;
 
 async function start(page: Page, width: number, height: number, foe = 'bindweed') {
   await page.setViewportSize({ width, height });
-  const run = chooseNode(newRun(21), nextChoices(newRun(21))[0].id);
+  const run = firstFight(21);
   run.fight!.hand = ['tansy', 'pinLance', 'thrownAcorn'].map((defId, i) => ({ uid: `test-${i}`, defId, upgraded: false }));
   run.fight!.acorns = 3;
   run.fight!.foes[0].defId = foe;
-  await page.goto('/');
-  await page.evaluate(({ key, run }) => localStorage.setItem(key, JSON.stringify(run)), { key, run });
-  await page.reload();
-  await page.getByRole('button', { name: 'Continue run' }).click();
-  await page.evaluate(() => document.fonts.ready);
+  await loadRunWithFonts(page, run);
 }
 
 for (const [width, height] of SIZES) {
@@ -24,20 +19,22 @@ for (const [width, height] of SIZES) {
     await page.locator('.slot.is-open').first().click();
     // Trick: enemies highlighted, the creature is not.
     const acorn = page.locator('.hand .card').filter({ hasText: 'Thrown Acorn' });
+    await page.mouse.move(0, 0);
     const rest = await acorn.boundingBox();
     await acorn.click();
+    await page.mouse.move(0, 0);
     await expect(acorn).toHaveClass(/is-selected/);
-    await page.waitForTimeout(250);
+    await expect.poll(async () => (await acorn.boundingBox())?.y ?? Infinity).toBeLessThan(rest!.y - 1);
     const lifted = await acorn.boundingBox();
     expect(lifted!.y).toBeLessThan(rest!.y - 1);
     await expect(page.locator('.tok.foe.is-target').first()).toBeVisible();
     await expect(page.locator('.tok.ally.is-target')).toHaveCount(0);
-    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/trick-targets-${width}x${height}.png` });
+    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/trick-targets-${width}x${height}.png` });
     await page.locator('.tok.ally').first().click();
     await page.mouse.move(5, 5);
     await expect(page.locator('.tok.ally.is-rejected')).toHaveCount(1);
     await expect(page.locator('.info-line')).toContainText('needs an enemy');
-    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/invalid-click-${width}x${height}.png` });
+    if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/invalid-click-${width}x${height}.png` });
     await expect(page.locator('.tok.is-rejected')).toHaveCount(0, { timeout: 3000 });
     // Gear: creatures highlighted, enemies are not.
     await page.locator('.hand .card').filter({ hasText: 'Pin Lance' }).click();
@@ -57,7 +54,7 @@ for (const [width, height] of SIZES) {
       await expect(page.locator('.info-line')).toContainText(hint);
       await page.locator('.tok.foe').first().hover();
       await expect(page.locator('.card-inspect')).toContainText(hint);
-      if (process.env.TARGET_SHOTS) await page.screenshot({ path: `docs/screenshots/targeting/hint-${foe}-${width}x${height}.png` });
+      if (process.env.TARGET_SHOTS) await page.screenshot({ path: `captures/targeting/hint-${foe}-${width}x${height}.png` });
     });
   }
 }

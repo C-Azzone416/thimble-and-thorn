@@ -11,7 +11,7 @@ export const KEYWORD_NAMES: Record<Keyword, string> = {
 };
 
 export const KEYWORD_HELP: Record<Keyword, string> = {
-  burrow: 'Can be played tucked under an ally in its row, and comes out when that ally is knocked out.',
+  burrow: 'Can be played tucked under an ally in any row, and comes out when that ally is knocked out.',
   den: '+1 attack for each other creature in its row.',
   scurry: 'Once per turn, may move to a neighbouring row.',
   prickly: 'Deals 1 damage back to whatever strikes it.',
@@ -21,6 +21,16 @@ export const KEYWORD_HELP: Record<Keyword, string> = {
 };
 
 export const WAKE_HELP = 'Gains the listed attack bonus when the fight is at this time of day.';
+
+export const TRAIT_NAMES: Record<keyof typeof ENEMY_TRAIT_HELP, string> = {
+  snatch: 'Snatch',
+  hoard: 'Hoard',
+  creeping: 'Creeping',
+  captain: 'Captain',
+  braced: 'Braced',
+  spores: 'Spores',
+  regrow: 'Regrow',
+};
 
 export const ENEMY_TRAIT_HELP = {
   snatch: "when it strikes a creature that survives, it knocks that creature's gear into your discard pile.",

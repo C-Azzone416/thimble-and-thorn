@@ -26,11 +26,11 @@ As of 2026-12-22, the repository is public. The values below were read from the 
   - Read/verify inventory: `gh api "$R/environments"`; after creation: `gh api "$R/environments/production"` and `gh api "$R/environments/production/deployment-branch-policies"`.
   - Set (replace `123` with an authorized reviewer user ID): `gh api -X PUT "$R/environments/production" --input - <<<'{"reviewers":[{"type":"User","id":123}],"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'` then `gh api -X POST "$R/environments/production/deployment-branch-policies" -f name=main -f type=branch`. Verify the workflow actually references that environment. Do not create it until a deploy is planned.
 
-## Before any private-to-public change (stop gate)
+## Public history and private-to-public changes (stop gate)
 
-When the repository becomes public, its whole history becomes public: every branch and tag, closed and unmerged pull requests and their `refs/pull/*` refs, PR and issue titles, descriptions and comments, and existing Actions runs, logs and artifacts. Pull request refs remain after branch deletion; the owner cannot delete them. Contact GitHub Support or publish from a clean repository if they must be removed.
+The private-to-public change is done, so its one-time gate is no longer pending. The whole history is public: every branch and tag, pull requests and their `refs/pull/*` refs, PR and issue text, and existing Actions runs, logs and artifacts. Pull request refs remain after branch deletion and the owner cannot delete them; removing them needs GitHub Support or a clean repository.
 
-Before the flip, inventory and review workflow runs, logs and unexpired artifacts and delete anything that must not be public; review all branches, tags and pull request refs; review PR and issue text; run a full-history secret scan; and obtain owner sign-off. Do not flip until every item is clear.
+Before any future private-to-public change, stop: inventory and review workflow runs, logs and unexpired artifacts, and delete anything that must not be public; review all branches, tags, pull request refs and PR and issue text; run a full-history secret scan; and get owner sign-off. Do not change visibility until every item is clear.
 
 Tested inventory reads: `gh api "$R/actions/runs" --jq .total_count`, `gh api "$R/actions/artifacts" --paginate --jq '.artifacts[] | select(.expired|not) | [.id,.name,.expires_at] | @tsv'`, and `git ls-remote origin 'refs/pull/*'`.
 
@@ -40,6 +40,9 @@ Untested deletion examples for the owner: `gh api -X DELETE "$R/actions/artifact
 
 - `main`: PR required, `check` required with strict updates, admins included, force-pushes and deletions disabled, conversations must be resolved, stale approvals are dismissed, zero required approvals. With one account, the owner records an exact-head approval in a PR comment and uses the merge guard; this is a process, not an API-enforced approval.
 - `develop`: `check` required without strict updates, admins included, force-pushes and deletions disabled; the API reports no PR review requirement, and conversation resolution is not required.
+- `check` remains the single required CI gate. It runs after `unit` and every browser shard and accepts only successful results; failed, cancelled or skipped dependencies cannot pass it. Each shard checks report files and their decoded embedded ZIP before any failed-run artifact upload. An unreadable or rejected report fails the shard and blocks its upload.
+- Browser reports retain commit metadata but omit source diffs (`captureGitInfo: { commit: true, diff: false }`). Source diffs are already on the PR and can contain legitimate guard-test literals; omitting them avoids copying those literals into artifacts without allowing them through the scan.
+- The unit and browser jobs have 15-minute timeouts; `check` has a 5-minute timeout, so a stuck command cannot hold a runner until the platform's default limit.
 - Read/verify: `gh api "$R/branches/main/protection"` and `gh api "$R/branches/develop/protection"`.
 
 ## Security features

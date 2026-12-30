@@ -1,11 +1,13 @@
 import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
+import { generateMap } from './mapgen';
 import { Rng } from './rng';
-import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+import { validateAndRestoreSlots } from './save-validation';
+import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
-// - The Hedge's RNG call order is unchanged.
+// - Each area's map takes exactly one draw from the run's RNG.
 // - The same seed produces the same two-area run, including after save and load.
 // - Deck, health and hazelnuts carry over between areas.
 
@@ -13,23 +15,29 @@ import { TIMES, type CardInstance, type FightState, type Layer, type TimeOfDay }
 export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
+    if (!validateAndRestoreSlots(run)) return null;
     delete run.saveRevision;
-    if (run.version !== 1 || !run.burdock || !Array.isArray(run.deck) || !Array.isArray(run.path) || !Array.isArray(run.map)) return null;
-    if (!['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'].includes(run.screen.type)) return null;
-    if (run.screen.type === 'map' && !nextChoices(run).length) return null;
-    if (run.screen.type === 'fight' && (run.fight?.status !== 'player' || !run.fight.burdock ||
-      !Array.isArray(run.fight.foes) || !Array.isArray(run.fight.hand) || !Array.isArray(run.fight.allies) ||
-      !Array.isArray(run.fight.drawPile) || !Array.isArray(run.fight.discard) || !Array.isArray(run.fight.log))) return null;
-    if ((run.screen.type === 'reward' || run.screen.type === 'lostFound') && !Array.isArray(run.screen.choices)) return null;
+    // Counters only grow in play. Keep an outsized one far enough below the largest
+    // safe number that later checkpoints still load.
+    const cap = (n: number) => Math.min(n, COUNTER_MAX);
+    run.hazelnuts = cap(run.hazelnuts);
+    run.fightsWon = cap(run.fightsWon);
+    if (run.fight) {
+      run.fight.turn = cap(run.fight.turn);
+      run.fight.enemyTurns = cap(run.fight.enemyTurns);
+      run.fight.nextUid = cap(run.fight.nextUid);
+    }
+    // A boss win leaves the area. Every other fight needs a route after its reward.
+    const returnsToMap = ['map', 'reward', 'lostFound', 'rest', 'trader'].includes(run.screen.type) ||
+      (run.screen.type === 'fight' && !ENCOUNTERS[run.fight!.encounterId].boss);
+    if (returnsToMap && !nextChoices(run).length) return null;
     run.acornPouch ??= false;
     if (run.screen.type === 'trader') {
       const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];
       run.screen.stock = stock.map(item => item.kind ? item : { ...item, kind: 'card' });
     }
     if (run.fight) {
-      const seen: Record<string, number> = {};
       for (const ally of run.fight.allies) {
-        if (typeof ally.slot !== 'number') ally.slot = seen[ally.layer] = (seen[ally.layer] ?? -1) + 1;
         if (ally.burrowed?.card) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
         else delete ally.burrowed;
       }
@@ -40,12 +48,19 @@ export function loadRun(raw: string): RunState | null {
   }
 }
 
-export const BURDOCK_MAX = 24;
+const COUNTER_MAX = 1e12;
+const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
-export const WILDWOOD_HEAL = 6;
+const WILDWOOD_HEAL = 6;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
+/** Trader prices by area. Payouts are the same in both, so only the Wildwood is dearer. */
+const HEDGE_PRICES = { common: 6, gear: 7, uncommon: 9, mend: 12, remove: REMOVE_PRICE, pouch: ACORN_POUCH_PRICE };
+const WILDWOOD_PRICES: typeof HEDGE_PRICES = { common: 20, gear: 24, uncommon: 28, mend: 22, remove: 25, pouch: 35 };
+/** Bought from a trader it heals Burdock at once and never joins the deck. Copies already in a deck still play as cards. */
+export const HEDGE_MEND = 'hedgeMend';
+export const HEDGE_MEND_HEAL = 5;
 export const POUCH_OFFER = '__pouch__';
 
 export type StopKind = 'fight' | 'boss' | 'lostFound' | 'rest' | 'trader';
@@ -75,9 +90,12 @@ export interface MapNode {
   encounterId?: string;
   next?: string[];
   lane?: 'boardwalk' | 'water' | 'reed';
+  /** Where the stop is drawn, in map units. Absent on maps from before the random maps. */
+  x?: number;
+  y?: number;
 }
 
-export type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
+type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
   price: number;
   sold: boolean;
 };
@@ -109,103 +127,35 @@ export interface RunState {
   fight: FightState | null;
   nextCardUid: number;
   fightsWon: number;
+  /** For tests only: never shown, and not written to saves. Older saves may still carry it. */
   log?: string[];
 }
 
 // ---------- map ----------
 
-/**
- * One entry per column. `encounterPool` is a combat fork: the run seed samples two distinct
- * fights from it, so the branches never repeat and replay the same for a given seed.
- */
-type AreaColumn = { kinds?: StopKind[]; encounters?: string[]; encounterPool?: string[]; fixedTime?: TimeOfDay; pickTwo?: boolean };
-type PlanNode = { id: string; col: number; lane: NonNullable<MapNode['lane']>; kind: StopKind; encounter?: string; pool?: [string, number]; fixedTime?: TimeOfDay; next: string[] };
-type LinkedPlan = { nodes: PlanNode[]; pools: Record<string, string[]> };
-
-const HEDGE_PLAN: AreaColumn[] = [
-  { kinds: ['fight'], encounters: ['creep'], fixedTime: 'dawn' },
-  { encounterPool: ['magpieRaid', 'barnRats', 'scatteredThieves'] },
-  { kinds: ['lostFound', 'rest', 'trader'], pickTwo: true },
-  { encounterPool: ['tangleThief', 'chokedHollow', 'brambleScreen'] },
-  { kinds: ['boss'], encounters: ['glintsHoard'], fixedTime: 'night' },
-];
-
 export const AREAS = {
   hedge: {
-    name: 'The Hedge', plan: HEDGE_PLAN, rewardPool: draftableCards,
+    name: 'The Hedge', rewardPool: draftableCards,
     boardBackground: 'forest-tiers', place: 'hedge', bossName: 'Glint', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
     name: 'The Wildwood',
-    plan: {
-      pools: { encounters: ['sporeRing', 'beetleWall', 'weaselRun'] },
-      nodes: [
-        { id: 'c0r0', col: 0, lane: 'water', kind: 'fight', encounter: 'mossyHollow', fixedTime: 'dawn', next: ['c1r0', 'c1r1'] },
-        { id: 'c1r0', col: 1, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 0], next: ['c2r0'] },
-        { id: 'c1r1', col: 1, lane: 'reed', kind: 'fight', pool: ['encounters', 1], next: ['c2r1'] },
-        { id: 'c2r0', col: 2, lane: 'boardwalk', kind: 'trader', next: ['c3r0', 'c3r1'] },
-        { id: 'c2r1', col: 2, lane: 'reed', kind: 'lostFound', next: ['c3r1', 'c3r2'] },
-        { id: 'c3r0', col: 3, lane: 'boardwalk', kind: 'rest', next: ['c4r0', 'c4r1'] },
-        { id: 'c3r1', col: 3, lane: 'water', kind: 'fight', encounter: 'sunkenHollow', next: ['c4r0', 'c4r1'] },
-        { id: 'c3r2', col: 3, lane: 'reed', kind: 'rest', next: ['c4r0', 'c4r1'] },
-        { id: 'c4r0', col: 4, lane: 'boardwalk', kind: 'fight', pool: ['encounters', 2], next: ['c5r0'] },
-        { id: 'c4r1', col: 4, lane: 'reed', kind: 'lostFound', next: ['c5r0'] },
-        { id: 'c5r0', col: 5, lane: 'water', kind: 'boss', encounter: 'morelsRing', fixedTime: 'night', next: [] },
-      ],
-    } as LinkedPlan,
     rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood', bossName: 'Mother Morel',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
 };
 
-export type AreaId = keyof typeof AREAS;
-
 export function areaFor(run: RunState) {
   return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
+}
+
+export function pricesFor(run: RunState) {
+  return run.area === AREAS.wildwood.name ? WILDWOOD_PRICES : HEDGE_PRICES;
 }
 
 function rewardPoolFor(run: RunState) {
   const pool = areaFor(run).rewardPool;
   return typeof pool === 'function' ? pool() : pool.filter(id => CARDS[id]).map(id => CARDS[id]);
-}
-
-export function buildAreaMap(area: AreaId, rng: Rng): MapNode[] {
-  const plan = AREAS[area].plan;
-  if (!Array.isArray(plan)) {
-    const pools = Object.fromEntries(Object.entries(plan.pools).map(([key, pool]) => [key, rng.shuffle(pool)]));
-    return plan.nodes.map(node => ({
-      id: node.id, col: node.col, lane: node.lane, kind: node.kind,
-      time: node.fixedTime ?? rng.pick(TIMES),
-      ...(node.encounter || node.pool ? { encounterId: node.encounter ?? pools[node.pool![0]][node.pool![1]] } : {}),
-      next: [...node.next],
-    }));
-  }
-  const nodes: MapNode[] = [];
-  plan.forEach((col, colIdx) => {
-    let entries: { kind: StopKind; encounterId?: string }[];
-    if (col.encounterPool) {
-      // sample() already returns its picks in random order.
-      entries = rng.sample(col.encounterPool, 2).map((encounterId) => ({ kind: 'fight', encounterId }));
-    } else {
-      entries = col.kinds!.map((kind, i) => ({ kind, encounterId: col.encounters?.[i] }));
-      if (col.pickTwo) entries = rng.sample(entries, 2);
-      else if (entries.length > 1) entries = rng.shuffle(entries);
-    }
-    entries.forEach((entry, row) => {
-      nodes.push({
-        id: `c${colIdx}r${row}`,
-        col: colIdx,
-        kind: entry.kind,
-        time: col.fixedTime ?? rng.pick(TIMES),
-        encounterId: entry.encounterId,
-      });
-    });
-  });
-  return nodes;
-}
-
-export function buildHedgeMap(rng: Rng): MapNode[] {
-  return buildAreaMap('hedge', rng);
 }
 
 export function currentCol(run: RunState): number {
@@ -223,7 +173,11 @@ export function nextChoices(run: RunState): MapNode[] {
 // ---------- setup ----------
 
 function makeCard(run: RunState, defId: string): CardInstance {
-  run.nextCardUid += 1;
+  // A loaded save's counter can lag behind its deck, or sit at the largest safe
+  // number: never reuse a card id, and never store a counter a reload declines.
+  const used = new Set(run.deck.map(c => c.uid));
+  do run.nextCardUid = run.nextCardUid < Number.MAX_SAFE_INTEGER ? run.nextCardUid + 1 : 1;
+  while (used.has(`k${run.nextCardUid}`));
   return { uid: `k${run.nextCardUid}`, defId, upgraded: false };
 }
 
@@ -245,7 +199,7 @@ export function newRun(seed: number): RunState {
     nextCardUid: 0,
     fightsWon: 0,
   };
-  run.map = buildHedgeMap(rng);
+  run.map = generateMap('hedge', rng);
   run.rng = rng.state;
   run.deck = STARTING_DECK.map((id) => makeCard(run, id));
   return run;
@@ -256,7 +210,8 @@ export function newWildwoodRun(seed: number): RunState {
   run.startArea = 'wildwood';
   run.area = AREAS.wildwood.name;
   const rng = new Rng(seed);
-  run.map = buildAreaMap('wildwood', rng);
+  // This run skips the Hedge, so its one sure trader has to be here.
+  run.map = generateMap('wildwood', rng, true);
   run.rng = rng.state;
   run.hazelnuts = 20;
   for (const id of ['wick', 'hush', 'clover', 'rallyCall', 'hazelSling']) run.deck.push(makeCard(run, id));
@@ -312,8 +267,8 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
         type: 'trader',
         nodeId: node.id,
         stock: [
-          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(c.id), sold: false })),
-          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: ACORN_POUCH_PRICE, sold: false }] : []),
+          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(run, c.id), sold: false })),
+          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: pricesFor(run).pouch, sold: false }] : []),
         ],
         removed: false,
       };
@@ -323,10 +278,11 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
   return run;
 }
 
-export function priceFor(defId: string): number {
-  const def = CARDS[defId];
-  if (def.kind === 'gear') return 7;
-  return def.rarity === 'uncommon' ? 9 : 6;
+function priceFor(run: RunState, defId: string): number {
+  const prices = pricesFor(run), def = CARDS[defId];
+  if (defId === HEDGE_MEND) return prices.mend;
+  if (def.kind === 'gear') return prices.gear;
+  return def.rarity === 'uncommon' ? prices.uncommon : prices.common;
 }
 
 // ---------- fights ----------
@@ -371,7 +327,7 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
       if (encounter.id === 'sunkenHollow') (run.log ??= []).push(`Burdock rests beyond Sunken hollow: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;
       const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
-      const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
+      const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.id !== HEDGE_MEND && c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
       run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered, ...(encounter.id === 'sunkenHollow' ? { sunkenHeal: healthRecovered } : {}) };
     }
   }
@@ -389,7 +345,9 @@ export function enterWildwood(prev: RunState): RunState {
   const healed = wildwoodHealAmount(run);
   run.burdock.health += healed;
   (run.log ??= []).push(`Burdock rests before the deep woods: +${healed} health`);
-  run.map = withRng(run, rng => buildAreaMap('wildwood', rng));
+  // A run has at least one trader it can reach: ask the Wildwood for one if the Hedge had none.
+  const needTrader = !run.map.some(n => n.kind === 'trader');
+  run.map = withRng(run, rng => generateMap('wildwood', rng, needTrader));
   run.path = [];
   run.fight = null;
   run.screen = { type: 'map' };
@@ -437,12 +395,15 @@ export function buy(prev: RunState, index: number): RunState {
   const item = prev.screen.stock[index];
   if (!item || item.sold) throw new Error('Already sold.');
   if (item.kind === 'pouch' && prev.acornPouch) throw new Error('Already have an acorn pouch.');
+  const mend = item.kind === 'card' && item.defId === HEDGE_MEND;
+  if (mend && prev.burdock.health >= prev.burdock.maxHealth) throw new Error('Burdock is already at full health.');
   if (prev.hazelnuts < item.price) throw new Error('Not enough hazelnuts.');
   const run = structuredClone(prev);
   const screen = run.screen as Extract<Screen, { type: 'trader' }>;
   screen.stock[index].sold = true;
   run.hazelnuts -= item.price;
   if (item.kind === 'pouch') run.acornPouch = true;
+  else if (mend) run.burdock.health = Math.min(run.burdock.maxHealth, run.burdock.health + HEDGE_MEND_HEAL);
   else run.deck.push(makeCard(run, item.defId));
   return run;
 }
@@ -450,11 +411,12 @@ export function buy(prev: RunState, index: number): RunState {
 export function removeCard(prev: RunState, cardUid: string): RunState {
   if (prev.screen.type !== 'trader') throw new Error('Not at a trader.');
   if (prev.screen.removed) throw new Error('The trader only takes one card per visit.');
-  if (prev.hazelnuts < REMOVE_PRICE) throw new Error('Not enough hazelnuts.');
+  const price = pricesFor(prev).remove;
+  if (prev.hazelnuts < price) throw new Error('Not enough hazelnuts.');
   if (prev.deck.length <= 5) throw new Error('Your deck is too small to thin.');
   const run = structuredClone(prev);
   run.deck = run.deck.filter((c) => c.uid !== cardUid);
-  run.hazelnuts -= REMOVE_PRICE;
+  run.hazelnuts -= price;
   (run.screen as Extract<Screen, { type: 'trader' }>).removed = true;
   return run;
 }

@@ -11,6 +11,7 @@ import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
 import { MapScreen } from '../MapScreen';
 import { RunSummary } from '../RunSummary';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from '../StopScreens';
+import { oldRun, oldWildwoodRun } from '../../game/__tests__/oldMaps';
 
 const noop = () => {};
 
@@ -160,7 +161,7 @@ describe('screens render without errors', () => {
     const victory = renderToString(<EndScreen {...props} won />);
     expect(victory).toContain('<h2 class="victory-title">The Hedge is safe!</h2>');
     expect(victory).toContain('Glint flees the hedge.');
-    expect(victory).toContain('More of the forest is still to come.');
+    expect(victory).toContain('Burdock and friends have saved the forest.');
     expect(victory).toContain('Deck</span>');
   });
   it('title screen', () => {
@@ -169,7 +170,7 @@ describe('screens render without errors', () => {
   });
 
   it('keeps the Hedge map free of Wildwood additions', () => {
-    const html = renderToString(<MapScreen run={newRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
+    const html = renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(html).toContain('viewBox="0 0 1000 320"');
     expect(html).toContain('<title>Creeping bindweed · Dawn</title>');
     expect(html).toContain('aria-label="Creeping bindweed, Dawn, go here"');
@@ -189,7 +190,7 @@ describe('screens render without errors', () => {
   });
 
   it('draws the read-only Wildwood map with the same lines and lanes and nothing clickable', () => {
-    const run = newWildwoodRun(21);
+    const run = oldWildwoodRun(21);
     const normal = renderToString(<MapScreen run={run} onChoose={noop} />).replaceAll('<!-- -->', '');
     const ro = renderToString(<MapScreen run={run} onChoose={noop} readOnly />).replaceAll('<!-- -->', '');
     const paths = (html: string) => html.match(/<g class="map-path[^"]*"/g);
@@ -202,12 +203,12 @@ describe('screens render without errors', () => {
   });
 
   it('names the current area on the map and fight headers', () => {
-    const hedge = newRun(21);
+    const hedge = oldRun(21);
     const hedgeMap = renderToString(<MapScreen run={hedge} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(hedgeMap).toContain('Choose one path through the hedge: 3 fights stand between Burdock and Glint. At each fork, the other stops are skipped.');
     expect(hedgeMap).toContain('aria-label="Map of The Hedge"');
     expect(renderToString(<FightScreen fight={chooseNode(hedge, nextChoices(hedge)[0].id).fight!} onAction={noop} locked={false} />)).toContain('>The Hedge<');
-    const wild = newWildwoodRun(21);
+    const wild = oldWildwoodRun(21);
     const wildMap = renderToString(<MapScreen run={wild} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(wildMap).toContain('<h2>The Wildwood</h2>');
     expect(wildMap).toContain('Choose one path through the wildwood: 2–4 fights, depending on your route, stand between Burdock and Mother Morel. At each fork, the other stops are skipped.');

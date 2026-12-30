@@ -66,7 +66,7 @@ describe('playback controls', () => {
     expect(skip).toHaveBeenCalledTimes(1);
     press('Escape');
     expect(skip).toHaveBeenCalledTimes(2);
-    act(() => { view.root.findByProps({ 'aria-label': 'Help' }).props.onClick(); });
+    act(() => { view.root.findByProps({ 'aria-label': 'Help' }).props.onClick({ currentTarget: { focus: vi.fn() } }); });
     listeners.forEach(fn => fn({ key: ' ', repeat: false, target: null, preventDefault: noop }));
     press('Escape');
     expect(skip).toHaveBeenCalledTimes(2);
