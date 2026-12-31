@@ -451,7 +451,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
-          (fight.status === 'player' ? <span className="fight-help">Play creatures anywhere; +{HOME_BONUS} attack at home. Enemies {whoIsStruck(fight)}. Select to inspect.</span> : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures anywhere: +{HOME_BONUS} attack at home; enemies {whoIsStruck(fight)}. Select to inspect.</span> : null)}
       </div>
       {/* Three rows leave room to keep the log in view all the time. */}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open>

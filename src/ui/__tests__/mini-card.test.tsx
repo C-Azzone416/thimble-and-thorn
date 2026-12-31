@@ -9,7 +9,9 @@ const chips = (view: ReactTestRenderer) => view.root.findAll(n => typeof n.props
 const visible = (view: ReactTestRenderer) => chips(view).filter(n => !n.props.className.includes('is-folded')).map(n => n.children.join(''));
 const more = (view: ReactTestRenderer) => view.root.findAll(n => n.props.className === 'tok-more');
 
-const rect = (width: number) => ({ getBoundingClientRect: () => ({ width }) });
+// These width-fitting examples have one 16px line. Browser rects supply both
+// dimensions; omitting height makes the vertical fit meaningless.
+const rect = (width: number) => ({ getBoundingClientRect: () => ({ width, height: 16 }) });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 /**
