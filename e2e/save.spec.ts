@@ -231,8 +231,8 @@ for (const changed of [true, false]) {
   });
 }
 
-for (const { build, raw: old, screen } of [...saves040, ...savesOldHouse]) {
-  test(`Given an unfinished ${screen} from ${build}, when the game opens, then it says so and a new run starts and resumes`, async ({ page }) => {
+for (const { build, seed, raw: old, screen } of [...saves040, ...savesOldHouse]) {
+  test(`Given an unfinished ${screen} from ${build}, seed ${seed}, when the game opens, then it says so and a new run starts and resumes`, async ({ page }) => {
     await load(page, JSON.parse(old));
     await expect(page.getByRole('alert')).toHaveText('Your unfinished run is from an older version and cannot be continued. Please start a new run.');
     await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);

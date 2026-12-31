@@ -80,17 +80,6 @@ describe('acorn pouch', () => {
     }
   });
 
-  it('migrates old run and trader stock shapes', () => {
-    const old = JSON.parse(JSON.stringify(atStop('trader')));
-    delete old.acornPouch;
-    old.screen.stock = [{ defId: 'wick', price: 6, sold: false }];
-    const loaded = loadRun(JSON.stringify(old))!;
-    expect(loaded.acornPouch).toBe(false);
-    expect(loaded.screen.type === 'trader' && loaded.screen.stock).toEqual([{ kind: 'card', defId: 'wick', price: 6, sold: false }]);
-    loaded.hazelnuts = 6;
-    expect(buy(loaded, 0).deck.at(-1)?.defId).toBe('wick');
-  });
-
   it('bot buys the pouch before cards', () => {
     const trader = atStop('trader');
     trader.hazelnuts = ACORN_POUCH_PRICE;
