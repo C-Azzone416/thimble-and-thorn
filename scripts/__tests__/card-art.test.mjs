@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -42,5 +42,23 @@ test('refuses to write through a linked output', () => {
   });
   assert.notEqual(status, 0);
   assert.equal(readFileSync(join(root, 'outside'), 'utf8'), 'keep');
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('running every art generator leaves the committed art as it is', () => {
+  const root = mkdtempSync(join(tmpdir(), 'card-art-'));
+  const committed = new URL('../../src/art/', import.meta.url);
+  const generators = readdirSync(new URL('..', import.meta.url)).filter(name => /^make-.*-art\.(mjs|py)$/.test(name));
+  assert.ok(generators.includes('make-card-art.py'));
+  cpSync(new URL('..', import.meta.url), join(root, 'scripts'), { recursive: true });
+  cpSync(committed, join(root, 'src', 'art'), { recursive: true });
+  for (const name of generators) {
+    const result = spawnSync(name.endsWith('.py') ? 'python3' : process.execPath, [join(root, 'scripts', name)], { encoding: 'utf8' });
+    assert.equal(result.status, 0, `${name}: ${result.stderr}`);
+  }
+  const names = readdirSync(committed).sort();
+  assert.deepEqual(readdirSync(join(root, 'src', 'art')).sort(), names);
+  const changed = names.filter(name => !readFileSync(new URL(name, committed)).equals(readFileSync(join(root, 'src', 'art', name))));
+  assert.deepEqual(changed, []);
   rmSync(root, { recursive: true, force: true });
 });
