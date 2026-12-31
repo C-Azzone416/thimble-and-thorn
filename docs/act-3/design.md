@@ -1,0 +1,109 @@
+# Act 3: The Old House
+
+Status: draft for the owner. Theme and art are not approved yet. Numbers are first guesses until the balance bot has run; `src/game/enemies.ts` has the current ones.
+
+## The place
+
+Past the Wildwood stands an empty cottage. The thimbles, buttons and pins the band fights with all came from here. Everything is huge: a teacup is a bath, a hearthrug is a field. Dusty moonlight comes through broken panes with ivy in them, and one ember still glows in the grate.
+
+| Row id (unchanged) | Name in Acts 1 and 2 | Name in the house |
+|---|---|---|
+| `canopy` | Canopy | Rafters |
+| `understory` | Understory | Shelves |
+| `floor` | Forest floor | Floorboards |
+| `roots` | Roots | Cellar |
+
+The four rows keep their rules. Cards keep their home rows, so each house label shows the forest name under it ("Rafters", small "Canopy row"). Otherwise a player holding Tansy could not tell where her home is.
+
+## How the run changes
+
+- Act 1 is The Hedge, Act 2 The Wildwood, Act 3 The Old House. The act number shows on the map, in fights and on the crossing screens.
+- Beating Mother Morel opens a crossing screen to Act 3 instead of ending the run. Beating Cinder wins the run.
+- Deck, health, hazelnuts and the acorn pouch carry over. Burdock rests at the crossing, more than at the first one.
+- The map uses the same generator as the first two acts: one opener, four columns of branching stops, one boss. It always has a trader, and may have one risky fight that can always be avoided.
+- Stops have house names, for example Sewing box (lost and found), Ember hearth (rest) and Dresser trader.
+
+## Enemies
+
+Each asks the deck one new question.
+
+| Enemy | Rule on the card | The question |
+|---|---|---|
+| Web spider | Web: a creature it strikes misses its next attack. | Can you win when your front creature does not hit back? |
+| Clothes moth | Flutter: strikes the creature at the back of its row. | Is your back spot safe? |
+| Silverfish | Slippery: takes at most 2 damage from each hit. | Have you more than one big hitter? (Braced asks the opposite.) |
+| House rat | Skitter: after each enemy turn, moves to the row with the fewest of your creatures. | Can you cover every row? |
+| Deathwatch beetle | Never strikes. Toll: every third enemy turn, deals damage straight to Burdock. | Can you win quickly, or reach the back? |
+| Mousetrap | Never strikes. Snap: the first creature to enter its row takes 4 damage, and the trap is spent. | What do you send in first? |
+
+## Boss: Cinder, the house cat
+
+Cinder repeats three moves. Her intent shows the move for this turn and names the one after it.
+
+1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it.
+2. **Pounce.** She lands in the marked row and hits its front creature hard. Damage left over carries on to Burdock. The player has a whole turn to put someone sturdy there, use a guard or move the weak away.
+3. **Swipe.** The front creature of every row takes a small hit.
+
+**Nine lives:** the first time she is beaten she springs up again with part of her health. Glint grows bolder and Mother Morel regrows; Cinder has to be beaten twice.
+
+Two more bosses can join later. The house keeps a list of boss fights and the map picks one; the map stores its choice, so saved runs are not affected. This work adds only Cinder.
+
+## New cards
+
+All appear only in the Old House.
+
+| Card | Kind | Text | Why it earns a place |
+|---|---|---|---|
+| Crickle, house cricket | Creature, shelves, 2 | When played, every creature in its row gets +1 attack for this fight. | Turns many small creatures into an answer to silverfish. |
+| Umber, long-eared bat | Creature, rafters, 3 | Scurry. Pierce. | Chases rats and cuts through screens. |
+| Sardine Tin | Gear, 2 | Ignores the first 2 hits it takes. | Holds the row Cinder marks. |
+| Dust Sheet | Trick, 1 | A creature ignores the next hit it takes. | A direct reply to an announced pounce. |
+| Struck Match | Trick, 2 | Deal 2 damage to an enemy and every other enemy in its row. | Clears crowded rows; full value against silverfish. |
+
+No fight needs any one of them. The balance bot checks a deck that never takes them.
+
+## Scenarios
+
+Each has a test that runs the product code. The test names match the headings.
+
+**Beating Mother Morel leads to Act 3**
+Given a run in the Wildwood's boss fight, when the last enemy is driven off, then the crossing screen for the Old House shows, and continuing opens the house map with the same deck, hazelnuts and pouch and with the rest applied.
+
+**Beating Cinder wins the run**
+Given a run in the house's boss fight, when the last enemy is driven off, then the run ends in victory.
+
+**A 0.3.0 or 0.4.0 save still finishes**
+Given a save written by the 0.3.0 or 0.4.0 rules in the Hedge or in the Wildwood, when it is loaded and played on, then it keeps its map and can go through every later act to an ending.
+
+**A saved Act 3 fight resumes**
+Given an Act 3 fight with a webbed creature or a marked row, when it is saved, loaded and played on, then it goes exactly as it would have without the save.
+
+**The same seed gives the same map**
+Given one seed, when two runs reach Act 3 by the same play, then their maps are identical. The Hedge and Wildwood maps for a seed do not change.
+
+**Web**
+Given a spider facing a creature that survives its strike, when the next turn ends, then that creature does not attack that turn, and attacks again the turn after if it was not struck again. A guarded hit does not web.
+
+**Flutter**
+Given two creatures in a moth's row, when it strikes, then the back one takes the hit.
+
+**Slippery**
+Given a silverfish, when a hit of 5 lands, then it loses 2. A hit of 1 costs it 1.
+
+**Skitter**
+Given a rat in a row you hold and an empty row, when the enemy turn ends, then the rat is in the emptier row. It stays if no other row has fewer of your creatures.
+
+**Toll**
+Given a deathwatch beetle, when the third enemy turn ends, then Burdock loses health even with every row blocked. On other turns nothing happens.
+
+**Snap**
+Given a mousetrap, when a creature is played or moved into its row, then it takes 4 damage and the trap is gone. A creature burrowed under another does not set it off.
+
+**Cinder announces her moves**
+Given Cinder, when she stalks, then she marks the row with the most of your creatures, and the next turn's intent names that row. When she pounces, damage beyond the front creature's health reaches Burdock.
+
+**Nine lives**
+Given Cinder at 1 health, when she is hit, then she is back with part of her health and the fight goes on. When that is gone too, she is driven off.
+
+**A basic deck can finish**
+Given bots that never take a house card, or never use Volley, when they play many seeds, then some of them win the run.
