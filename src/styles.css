@@ -477,6 +477,8 @@ dialog.log-full::backdrop { background: rgba(8,12,10,.65); }
 .hand-bar.is-playing .end-turn:disabled { opacity: .6; background: #4a4d47; border-color: #5d6159; color: #a7a89f; box-shadow: none; filter: grayscale(1); cursor: not-allowed; }
 .unspent-hint { font-size: .7rem; color: var(--muted); line-height: 1.2; }
 .shield-tag { position: absolute; z-index: 1; left: 50%; top: -8px; translate: -50% 0; padding: 0 5px; border-radius: 999px; font-size: .62rem; line-height: 1.35; font-weight: 700; color: #1d2a12; background: #cde7a0; border: 1px solid #e8f6c8; pointer-events: auto; }
+/* On the portrait, so it never covers the name. */
+@media (min-width: 641px) { .shield-tag { left: auto; right: 5px; top: 25%; translate: none; } }
 .fast-forward { padding: 6px 12px; font-size: .8rem; white-space: nowrap; }
 @media (min-width: 641px) { .piles { min-width: 108px; } }
 .playback-number { font-variant-numeric: lining-nums; color: #ff665f; font-weight: 900; text-shadow: 0 2px 3px #4b1b10, 0 0 6px #4b1b10; }

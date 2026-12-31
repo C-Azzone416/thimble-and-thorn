@@ -25,7 +25,7 @@ const cutOff = (page: Page) => page.locator('.board .inspect-slot').evaluateAll(
   const token = slot.querySelector('.tok')!, name = token.querySelector('.tok-name')!.textContent;
   const seen = (el: Element) => getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0;
   const lines = (el: Element) => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].filter(r => r.width > 0); };
-  const covers = [...slot.querySelectorAll('.inspect-pin-glyph, .tok-art, .tok-stats > span')].filter(seen);
+  const covers = [...slot.querySelectorAll('.inspect-pin-glyph, .shield-tag, .tok-art, .tok-stats > span')].filter(seen);
   const errors: string[] = [];
   for (const el of token.querySelectorAll('.tok-name, .tok-kw > .kw, .tok-kw > .tok-more, .tok-gear, .intent')) {
     if (el.matches('.tok-more-measure')) continue;
@@ -66,6 +66,16 @@ for (const [width, height] of [[1440, 900], [1280, 600], [1280, 720], [2956, 164
     }
   });
 }
+
+for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${height}: Mother Morel's name stays clear of her Shielded tag`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  const map = newWildwoodRun(7), run = chooseNode(map, nextChoices(map)[0].id);
+  run.fight!.foes = LAYERS.flatMap((layer, row) => ['stalk', 'motherMorel'].map((defId, i): Foe =>
+    ({ uid: `${defId}-${row}`, defId, layer, slot: i ? row % 2 + 1 : 0, attack: 0, health: 18, maxHealth: 18, snared: false })));
+  await loadRunWithFonts(page, run);
+  await expect(page.locator('.shield-tag')).toHaveCount(3);
+  expect(await cutOff(page)).toEqual([]);
+});
 
 // Cinder says the most of anyone: her move now, her move next, and the row it lands on.
 for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${height}: Cinder's move, her next move and her row are plain in all three moves`, async ({ page }) => {
