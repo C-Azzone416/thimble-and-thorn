@@ -71,14 +71,6 @@ export function enemyArtUrl(defId: string): string | null {
   return ENEMY_ART[defId] ?? pictureUrl(defId);
 }
 
-// Board cards crop the sides of a picture. These creatures look out from one side of theirs,
-// so the crop leans that way (0 left, 100 right) and keeps the face whole.
-const FOCUS: Record<string, number> = {
-  rowan: 92, moss: 85, quill: 70, sorrel: 60, fern: 62, tansy: 35, sloe: 28, ash: 28, delve: 15,
-  weasel: 100, magpie: 78, silverfish: 30, cinder: 12, barnRat: 3,
-};
-export const artFocus = (key: string): number | undefined => FOCUS[key];
-
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
   canopy: ['#f0dcae', '#a9c09a', '#5d7d59'],
   undergrowth: ['#d9c995', '#7f9a5c', '#33472a'],

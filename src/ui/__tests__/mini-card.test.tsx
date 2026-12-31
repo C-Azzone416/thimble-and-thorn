@@ -2,7 +2,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { allyKeywords, createAlly } from '../../game/fight';
 import { KEYWORD_NAMES } from '../../game/keywords';
-import { fitCount, KeywordRow, MiniCard, outerWidth, splitKeywords, type KeywordChip } from '../MiniCard';
+import { fitBox, fitCount, KeywordRow, MiniCard, outerWidth, splitKeywords, type KeywordChip } from '../MiniCard';
 
 const base = { def: { name: 'Tansy', species: 'Wren' }, artUrl: null, attack: 1, hp: 2 };
 const chips = (view: ReactTestRenderer) => view.root.findAll(n => typeof n.props.className === 'string' && n.props.className.split(' ').includes('kw'));
@@ -53,6 +53,19 @@ describe('fitCount', () => {
   });
 });
 
+describe('fitBox', () => {
+  const box = (width: number, height: number) => ({ width, height });
+  it('keeps full size when every name has a line', () => {
+    expect(fitBox([60, 60, 60], 20, box(70, 60), 16)).toEqual({ scale: 1, fit: 3 });
+  });
+  it('makes the names smaller before folding any away', () => {
+    expect(fitBox([60, 60, 60], 20, box(70, 50), 16)).toEqual({ scale: .84, fit: 3 });
+  });
+  it('folds only what the smallest size cannot hold', () => {
+    expect(fitBox([60, 60, 60], 20, box(70, 30), 16)).toEqual({ scale: .7, fit: 2 });
+  });
+});
+
 describe('outerWidth', () => {
   it('adds margins scaled by zoom to the rendered width', () => {
     vi.stubGlobal('getComputedStyle', () => ({ width: '10px', marginLeft: '4px', marginRight: '1px' }));
@@ -71,7 +84,7 @@ describe('splitKeywords', () => {
 describe('keyword row', () => {
   it('refits after fonts load even when the row never resizes, and stops on unmount', () => {
     const fonts = new EventTarget();
-    const measure = vi.fn(() => [rect(60), rect(60)]);
+    const measure = vi.fn(() => [rect(80), rect(80)]);
     const row = { ...rect(100), ownerDocument: { fonts }, querySelectorAll: measure, querySelector: () => null };
     let view!: ReactTestRenderer;
     act(() => {
@@ -84,7 +97,7 @@ describe('keyword row', () => {
     act(() => { fonts.dispatchEvent(new Event('loadingdone')); });
     expect(visible(view)).toEqual(['Scurry', 'Volley']);
     expect(more(view)).toEqual([]);
-    measure.mockReturnValue([rect(45), rect(56)]);
+    measure.mockReturnValue([rect(75), rect(75)]);
     act(() => { fonts.dispatchEvent(new Event('loadingdone')); });
     expect(visible(view)).toEqual(['Scurry']);
     act(() => view.unmount());
@@ -127,12 +140,12 @@ describe('keyword row', () => {
 
   it('keeps the "+N" whole at a boundary width where its margin decides', () => {
     // Snatch 48 + "· Captain" 66 = 114; the count is 16 wide plus a 6px margin = 136 in all.
-    // At 134 the old margin-free fit (130) kept both names and clipped the count by 2px.
+    // At the smallest type size, 70%, that is 95.2. Without the margin (91) both names would stay at 94 and clip the count.
     const keywords = [{ label: 'Snatch' }, { label: 'Captain' }, { label: 'Hoard' }];
-    expect(visible(rendered(keywords, 134))).toEqual(['Snatch']);
-    expect(more(rendered(keywords, 134))[0].children.join('')).toBe('+2');
-    expect(visible(rendered(keywords, 134, 0))).toEqual(['Snatch', 'Captain']);
-    expect(visible(rendered(keywords, 136))).toEqual(['Snatch', 'Captain']);
+    expect(visible(rendered(keywords, 94))).toEqual(['Snatch']);
+    expect(more(rendered(keywords, 94))[0].children.join('')).toBe('+2');
+    expect(visible(rendered(keywords, 94, 0))).toEqual(['Snatch', 'Captain']);
+    expect(visible(rendered(keywords, 95.3))).toEqual(['Snatch', 'Captain']);
   });
 
   it('carries no equipment label, definitions or stats', () => {

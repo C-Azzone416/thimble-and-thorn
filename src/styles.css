@@ -1464,7 +1464,24 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .board .inspect-slot > .tok.foe > .tok-art { margin: -3px -5px 0 0; }
   .board .inspect-slot > .tok:not(:has(> .tok-art)) { grid-template-columns: minmax(0, 1fr) 0; }
   .board .inspect-slot > .tok:not(:has(> .tok-art)) > .tok-heading { margin-right: 22px; }
-  .board .inspect-slot > .tok .mini-card-portrait { object-fit: cover; }
+  /* The picture shrinks until the creature's own width fits, and stands on the foot of the box. It never gets
+     smaller than 68% of the height; past that, the side with the face stays: right for allies, left for enemies. */
+  .board .inspect-slot > .tok > .tok-art {
+    container-type: size; position: relative; overflow: hidden;
+    --h: max(75cqw, min(100cqh, max(68cqh, 75cqw / (var(--to) - var(--from)))));
+    --w: calc(var(--h) * 4 / 3);
+    --middle: calc(50cqw - var(--w) * (var(--from) + var(--to)) / 2);
+  }
+  .board .inspect-slot > .tok .mini-card-portrait, .board .inspect-slot > .tok .portrait-sky {
+    position: absolute; inset: auto; width: var(--w); height: var(--h); max-width: none; max-height: none; object-fit: fill;
+    top: max(100cqh - var(--h), (100cqh - var(--h)) / 2);
+    left: min(0px, max(100cqw - var(--w), var(--middle), var(--w) * var(--from) * -1));
+  }
+  .board .inspect-slot > .tok.ally .mini-card-portrait, .board .inspect-slot > .tok.ally .portrait-sky {
+    left: min(0px, max(100cqw - var(--w), min(var(--middle), 100cqw - var(--w) * var(--to))));
+  }
+  /* Any room above the picture carries on the colours of its top edge. */
+  .board .inspect-slot > .tok .portrait-sky { background-size: 100% 100%; transform-origin: top; transform: translateY(2px) scaleY(-20); }
   .board .inspect-slot > .tok > .tok-kw {
     align-self: stretch; min-height: 0; flex-wrap: wrap; align-content: start;
     font-size: calc(var(--kw-size, .68rem) * var(--kw-scale, 1));
@@ -1472,11 +1489,13 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .board .inspect-slot > .tok .tok-kw > .kw { padding-right: .5em; }
   .board .inspect-slot > .tok .tok-kw > .kw + .kw::before { content: none; }
   .board .inspect-slot > .tok .tok-stats > .home-attack { font-size: .85rem; }
-  /* What a creature carries, on a ribbon along the foot of its portrait. */
+  /* What a creature carries, on a ribbon below its portrait, so no feet or held things are covered. */
+  .board .inspect-slot > .tok.ally:has(> .tok-gear) { grid-template-areas: "head art" "kw art" "cue art" "stats gear"; }
+  .board .inspect-slot > .tok.ally:has(> .tok-gear) > .tok-art { margin-bottom: -4px; }
   .board .inspect-slot > .tok .tok-gear {
-    display: block; grid-area: art; align-self: end; z-index: 1; min-width: 0; margin: 0 -5px -4px 0; padding: 1px 5px;
+    display: grid; align-content: center; grid-area: gear; z-index: 1; min-width: 0; margin: 0 -5px -4px 0; padding: 1px 5px;
     text-align: center; text-wrap: balance;
-    zoom: var(--cz); font-size: .66rem; line-height: 1.25; font-weight: 700; color: #fbeecb; background: rgba(48, 30, 14, .86);
+    zoom: var(--cz); font-size: .66rem; line-height: 1.25; font-weight: 700; color: #fbeecb; background: #3f2d1b;
   }
   .board .inspect-slot > .tok:has(> .tok-gear) .gear-icon { display: none; }
 

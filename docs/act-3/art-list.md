@@ -2,7 +2,7 @@
 
 Every picture Act 3 needs. All are drawn and in `src/art/`; the owner has not approved them yet.
 
-**To change one:** replace `src/art/<name>.svg`. The game finds it by its file name, with no code change.
+**To change one:** replace `src/art/<name>.svg`. The game finds it by its file name, with no code change. The [art notes](../art-notes.md) say which way creatures face and what must stay in view.
 
 Setting: a tiny-hero view of a woodland cottage in disarray, at night, with the forest taking it back. Dusty blue moonlight, warm ember light, ivy through broken windows, moss, ferns and roots among things knocked over. Household things tower over the animals.
 

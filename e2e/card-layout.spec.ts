@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
-import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run';
+import { chooseNode, newHouseRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
 import type { Layer } from '../src/game/types';
 import { card, firstFight, loadRunWithFonts } from './support';
@@ -53,15 +53,15 @@ async function gridMetrics(page: Page) {
   });
 }
 
-// Portrait size of the first enemy card of each name: the picture covers its box.
+// Size of the portrait box on the first enemy card of each name.
 async function enemyPortraits(page: Page) {
   return page.locator('.board .tok.foe').evaluateAll(tokens => {
     const out: Record<string, [number, number]> = {};
     for (const token of tokens) {
       const name = token.getAttribute('aria-label')!.split(',')[0];
-      const img = token.querySelector<HTMLImageElement>('.mini-card-portrait');
-      if (!img || out[name]) continue;
-      const box = img.getBoundingClientRect();
+      const art = token.querySelector('.tok-art');
+      if (!art || out[name]) continue;
+      const box = art.getBoundingClientRect();
       out[name] = [Math.round(box.width * 10) / 10, Math.round(box.height * 10) / 10];
     }
     return out;
@@ -119,10 +119,15 @@ async function cardErrors(page: Page) {
     parts.forEach(([a, ra], i) => parts.slice(i + 1).forEach(([b, rb]) => {
       if (!(a === 'keyword' && b === 'keyword') && hit(ra, rb)) errors.push(`${name}: ${a} hits ${b}`);
     }));
-    // Attack, +1, HP and the name stay off the portrait, which fills its box.
+    // Attack, +1, HP and the name stay off the portrait, which fills its box and shows the whole creature.
     const img = token.querySelector<HTMLImageElement>('.mini-card-portrait');
     if (img) {
-      const drawn = img.getBoundingClientRect();
+      const drawn = token.querySelector('.tok-art')!.getBoundingClientRect(), picture = img.getBoundingClientRect();
+      if (picture.left > drawn.left + 1 || picture.right < drawn.right - 1 || picture.bottom < drawn.bottom - 1) errors.push(`${name}: the picture leaves part of its box empty`);
+      if (Math.abs(picture.width / picture.height - 4 / 3) > .02) errors.push(`${name}: the picture is stretched`);
+      const edge = (side: string) => picture.left + picture.width * Number(getComputedStyle(token.querySelector('.tok-art')!).getPropertyValue(side));
+      const from = edge('--from'), to = edge('--to'), ally = token.classList.contains('ally'), whole = to - from <= drawn.width + 1;
+      if ((whole || !ally) && from < drawn.left - 1 || (whole || ally) && to > drawn.right + 1) errors.push(`${name}: its face, tail or what it holds is cut off`);
       if (drawn.width < 20 || drawn.height < 20) errors.push(`${name}: portrait drawn too small ${drawn.width}x${drawn.height}`);
       for (const [label, r] of parts) if (['atk', '+1', 'hp', 'name'].includes(label) && hit(r, drawn)) errors.push(`${name}: ${label} over the portrait`);
     }
@@ -332,3 +337,21 @@ test('a short hand frame crops creature pictures from lower down, not item pictu
   expect(await position('Dust Sheet')).toBe('50% 100%');
   expect(await position('Struck Match')).toBe('50% 0%');
 });
+
+for (const [width, height] of [[1440, 900], [1280, 600]]) for (const [act, start] of [newRun, newWildwoodRun, newHouseRun].entries()) {
+  test(`${width}x${height}, act ${act + 1}: Back, Middle and Front stand over their spots in every row`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const map = start(7);
+    await load(page, chooseNode(map, nextChoices(map)[0].id));
+    const columns = await page.evaluate(() => {
+      const middle = (el: Element) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2; };
+      const spots = [...document.querySelectorAll('.board-rows > .slot, .board-rows > .inspect-slot')].map(middle);
+      return { heads: [...document.querySelectorAll('.spot-head')].map(el => [el.textContent, middle(el)] as const), rows: [0, 6, 12].map(i => spots.slice(i, i + 6)) };
+    });
+    expect(columns.heads.map(([name]) => name)).toEqual(['Back', 'Middle', 'Front', 'Front', 'Middle', 'Back']);
+    for (const row of columns.rows) {
+      expect(row).toHaveLength(6);
+      row.forEach((x, i) => expect(Math.abs(x - columns.heads[i][1]), columns.heads[i][0]!).toBeLessThanOrEqual(1.5));
+    }
+  });
+}

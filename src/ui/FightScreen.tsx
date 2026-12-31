@@ -5,7 +5,8 @@ import { ENCOUNTERS, enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHidden, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type EnemyTrait, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
-import { artFocus, artUrl, enemyArtUrl, pictureUrl } from './art';
+import { artUrl, enemyArtUrl, pictureUrl } from './art';
+import { frameOf } from './framing';
 import { CardView } from './CardView';
 import { MiniCard } from './MiniCard';
 import { CardInspect, type InspectState, type InspectUnit } from './CardInspect';
@@ -671,7 +672,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             <MiniCard
               def={def}
               artUrl={artUrl(def.art ?? def.id)}
-              focus={artFocus(def.art ?? def.id)}
+              frame={frameOf(def.art ?? def.id)}
               attack={allyAttack(fight, ally)}
               homeAttack={isHome(ally)}
               hp={ally.health}
@@ -715,7 +716,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             <MiniCard
               def={def}
               artUrl={enemyArtUrl(foe.defId)}
-              focus={artFocus(foe.defId)}
+              frame={frameOf(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: traitLabel(fight, foe, trait), title: ENEMY_TRAIT_HELP[trait] }))}

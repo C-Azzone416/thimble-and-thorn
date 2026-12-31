@@ -9,8 +9,8 @@ export interface KeywordChip {
 interface Props {
   def: { name: string; species: string };
   artUrl: string | null;
-  /** Which part of the picture to keep when the card is narrower than it, from 0 (left) to 100 (right). */
-  focus?: number;
+  /** The left and right edge, in percent, of the part of the picture to keep in view. */
+  frame?: readonly [number, number];
   attack: number;
   homeAttack?: boolean;
   hp: number;
@@ -133,7 +133,7 @@ export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
   );
 }
 
-export function MiniCard({ def, artUrl, focus, attack, homeAttack, hp, hurt, headingBadge, gearSlot, snatchLabel, keywords = [], intent, playback }: Props) {
+export function MiniCard({ def, artUrl, frame = [0, 100], attack, homeAttack, hp, hurt, headingBadge, gearSlot, snatchLabel, keywords = [], intent, playback }: Props) {
   return (
     <>
       <span className="tok-heading">
@@ -145,7 +145,10 @@ export function MiniCard({ def, artUrl, focus, attack, homeAttack, hp, hurt, hea
       {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
       {gearSlot && !snatchLabel && <span className="tok-gear" title={`Gear: ${gearSlot}`} aria-hidden="true">{gearSlot}</span>}
       {intent}
-      {artUrl && <span className="tok-art"><img className="mini-card-portrait" src={artUrl} style={focus === undefined ? undefined : { objectPosition: `${focus}% 50%` }} alt="" draggable={false} /></span>}
+      {artUrl && <span className="tok-art" style={{ '--from': frame[0] / 100, '--to': frame[1] / 100 } as CSSProperties}>
+        <i className="portrait-sky" style={{ backgroundImage: `url("${artUrl}")` }} aria-hidden="true" />
+        <img className="mini-card-portrait" src={artUrl} alt="" draggable={false} />
+      </span>}
       {playback}
       <span className="tok-stats">
         <span className="atk">{attack}</span>
