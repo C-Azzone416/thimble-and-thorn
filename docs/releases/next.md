@@ -14,5 +14,6 @@ Notes for the release after 0.4.0. It is not scheduled, and Act 3 still needs th
 ## What you will notice
 
 - Portraits are bigger, and every name and rule name on the board shows in full.
+- Short desktop hand cards show the whole picture beside their rules; hover or keyboard focus opens the full card for longer rules. Trader and reward cards keep whole paintings in view too.
 - Your creatures face right and the enemies face left.
 - Two cards have new names: Sedge (was Thistledown) and Morning Dew (was Dewfall). They work as before.

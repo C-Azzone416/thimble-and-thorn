@@ -10,6 +10,8 @@ The three rows, Canopy, Undergrowth and Roots, are the same in every act. Enemie
 
 Play creatures into forest-layer rows, equip them with gear and use tricks. Acorns pay for cards and refill each turn. Your creatures attack first when you end the turn; protect Burdock from enemies that get through. Cards describe their abilities, and the game offers a combat log and help during fights. Your first fight names the rows that hold enemies, and selecting an enemy shows its next action. The log explains damage reduced by Braced or Thick skin and hits blocked by Guard. It also shows how much damage Pierce carries to the next enemy or leaves unused at the end of a row. You can enter a seed on the title screen to replay a run, and hover or focus its sample cards to read them.
 
+In short desktop windows, hand cards show the whole picture beside their rules. Hover a hand card or focus it with the keyboard to read a full-size copy, including long seasoned rules; Escape closes the preview. Trader and reward cards also keep the whole painting in view.
+
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
 Fights now have three rows instead of four, so an unfinished run from version 0.4.0 or earlier can't be continued. The title screen says so, and you start a new run. Two cards have new names, Sedge (was Thistledown) and Morning Dew (was Dewfall); they work as before.
