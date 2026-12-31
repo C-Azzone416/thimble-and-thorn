@@ -29,8 +29,8 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await noOverflow(page);
     await page.locator('.map-node.can').click();
     await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 3 · The Old House');
-    await expect(page.locator('.plaque b')).toHaveText(['Rafters', 'Shelves', 'Floorboards', 'Cellar']);
-    await expect(page.locator('.plaque small')).toHaveText(['Canopy row', 'Understory row', 'Forest floor row', 'Roots row']);
+    await expect(page.locator('.plaque b')).toHaveText(['Canopy', 'Understory', 'Forest floor', 'Roots']);
+    await expect(page.locator('.plaque small')).toHaveCount(0);
     // Every enemy has a picture.
     expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   });
@@ -44,7 +44,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await show(page, run);
     await expect(page.locator('#intent-trap')).toHaveText('Snaps at first to enter · 4');
     await page.locator('.hand button.card').click({ position: { x: 18, y: 18 } });
-    await page.getByRole('button', { name: 'Floorboards, front, valid target' }).click();
+    await page.getByRole('button', { name: 'Forest floor, front, valid target' }).click();
     await expect(page.locator('.info-line')).toContainText('Mousetrap snaps on Pebble for 3. The trap is spent.');
     await expect(page.locator('[data-uid="trap"]')).toHaveCount(0);
     await noOverflow(page);
@@ -59,11 +59,11 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     run.fight!.allies = [{ ...createAlly('hob', card('hob', 'hob-card'), 'roots', 0), webbed: true }, createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 1)];
     await show(page, run);
     await expect(page.locator('[data-uid="hob"]')).toContainText('Webbed');
-    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Cellar');
+    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Roots');
     await page.locator('.end-turn').click();
     await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect(page.locator('.rowlbl.is-marked')).toContainText('Pounces here');
-    await expect(page.locator('#intent-cat')).toContainText('Pounces: Cellar');
+    await expect(page.locator('#intent-cat')).toContainText('Pounces: Roots');
     await noOverflow(page);
     // The sign on the marked row stays inside its row.
     const [sign, row] = await Promise.all([page.locator('.rowlbl.is-marked .plaque').boundingBox(), page.locator('[data-uid="hob"]').boundingBox()]);

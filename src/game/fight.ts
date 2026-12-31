@@ -1,8 +1,9 @@
 import { effectiveDef } from './cards';
-import { ENCOUNTERS, NINE_LIVES_HEALTH, SLIPPERY_MAX, SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_DAMAGE, TOLL_EVERY, enemyDef, rowName } from './enemies';
+import { ENCOUNTERS, NINE_LIVES_HEALTH, SLIPPERY_MAX, SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_DAMAGE, TOLL_EVERY, enemyDef } from './enemies';
 import { Rng } from './rng';
 import {
   LAYERS,
+  LAYER_NAMES,
   ROW_SLOTS,
   type Ally,
   type CardInstance,
@@ -186,7 +187,7 @@ function removeDeadFoes(state: FightState, recording = false) {
   for (const { layer, front } of fronts) {
     const next = foesIn(state, layer)[0];
     if (front && front.health <= 0 && next) {
-      const text = `${enemyDef(next.defId).name} steps up to the front of the ${rowIn(state, layer)}.`;
+      const text = `${enemyDef(next.defId).name} steps up to the front of the ${rowIn(layer)}.`;
       if (recording) event(state, 'advance', next.uid, next.uid, text); else log(state, text);
     }
   }
@@ -204,7 +205,7 @@ export function createAlly(uid: string, card: CardInstance, layer: Layer, slot: 
 }
 
 /** A row's name in running text. */
-const rowIn = (state: FightState, layer: Layer) => rowName(state.encounterId, layer).toLowerCase();
+const rowIn = (layer: Layer) => LAYER_NAMES[layer].toLowerCase();
 
 function knockOut(state: FightState, ally: Ally, recording = true) {
   const tell = (...[kind, source, target, text, amount]: [TurnEvent['kind'], string | null, string, string, number?]) =>
@@ -216,7 +217,7 @@ function knockOut(state: FightState, ally: Ally, recording = true) {
   if (ally.burrowed) {
     const emerged = createAlly(ally.burrowed.uid, ally.burrowed.card, ally.layer, ally.slot);
     state.allies.push(emerged);
-    tell('emerge', ally.uid, emerged.uid, `${effectiveDef(emerged.card).name} digs out of the ${rowIn(state, ally.layer)}.`, emerged.health);
+    tell('emerge', ally.uid, emerged.uid, `${effectiveDef(emerged.card).name} digs out of the ${rowIn(ally.layer)}.`, emerged.health);
   }
 }
 
@@ -334,7 +335,7 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
     }
     const layer = target.layer ?? def.layer!;
     const open = openSlots(state, layer);
-    if (open.length === 0) return `The ${rowIn(state, layer)} row is full.`;
+    if (open.length === 0) return `The ${rowIn(layer)} row is full.`;
     if (target.slot !== undefined && !open.includes(target.slot)) return 'That spot is taken.';
     return null;
   }
@@ -362,7 +363,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     const slot = host?.slot ?? target.slot ?? openSlots(state, layer)[0];
     const ally = createAlly(uid(state, 'a'), card, layer, slot);
     if (host) host.burrowed = { uid: ally.uid, card }; else state.allies.push(ally);
-    log(state, host ? `${def.name} burrows beneath ${effectiveDef(host.card).name}.` : `${def.name} takes the ${SLOT_NAMES[slot]} of the ${rowIn(state, layer)}${layer === def.layer ? ', at home' : ''}.`);
+    log(state, host ? `${def.name} burrows beneath ${effectiveDef(host.card).name}.` : `${def.name} takes the ${SLOT_NAMES[slot]} of the ${rowIn(layer)}${layer === def.layer ? ', at home' : ''}.`);
     if (def.onPlay?.type === 'draw') drawCards(state, def.onPlay.amount);
     if (def.onPlay?.type === 'damageLayers') {
       for (const foe of state.foes) if (def.onPlay.layers.includes(foe.layer)) damageFoe(state, foe, def.onPlay.amount);
@@ -375,7 +376,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     }
     if (def.onPlay?.type === 'rallyRow') {
       for (const a of alliesIn(state, layer)) a.bonusAttack += def.onPlay.amount;
-      log(state, `${def.name} rallies the ${rowIn(state, layer)}.`);
+      log(state, `${def.name} rallies the ${rowIn(layer)}.`);
     }
     if (!host) snapTrap(state, ally);
     return state;
@@ -411,7 +412,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     }
     case 'damageRow': {
       for (const foe of foesIn(state, trick.layer)) damageFoe(state, foe, trick.amount);
-      log(state, `${def.name} sweeps the ${rowIn(state, trick.layer)}.`);
+      log(state, `${def.name} sweeps the ${rowIn(trick.layer)}.`);
       removeDeadFoes(state);
       break;
     }
@@ -430,7 +431,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     case 'rallyRow': {
       const ally = state.allies.find((a) => a.uid === target.allyUid)!;
       for (const a of alliesIn(state, ally.layer)) a.bonusAttack += trick.amount;
-      log(state, `${def.name} rallies the ${rowIn(state, ally.layer)}.`);
+      log(state, `${def.name} rallies the ${rowIn(ally.layer)}.`);
       break;
     }
     case 'snare': {
@@ -448,7 +449,7 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
     case 'damageFoeRow': {
       const { layer } = state.foes.find((f) => f.uid === target.foeUid)!;
       for (const foe of foesIn(state, layer)) damageFoe(state, foe, trick.amount);
-      log(state, `${def.name} flares along the ${rowIn(state, layer)}.`);
+      log(state, `${def.name} flares along the ${rowIn(layer)}.`);
       removeDeadFoes(state);
       break;
     }
@@ -497,7 +498,7 @@ export function moveAlly(prev: FightState, allyUid: string, to: Layer, slot?: nu
   ally.slot = slot ?? openSlots(state, to)[0];
   ally.layer = to;
   ally.movedThisTurn = true;
-  log(state, `${effectiveDef(ally.card).name} scurries to the ${SLOT_NAMES[ally.slot]} of the ${rowIn(state, to)}.`);
+  log(state, `${effectiveDef(ally.card).name} scurries to the ${SLOT_NAMES[ally.slot]} of the ${rowIn(to)}.`);
   snapTrap(state, ally);
   return state;
 }
@@ -675,14 +676,14 @@ function prowl(state: FightState, foe: Foe) {
     const counts = LAYERS.map(layer => ({ layer, size: alliesIn(state, layer).length }));
     const fullest = Math.max(...counts.map(c => c.size));
     foe.mark = fullest > 0 ? counts.find(c => c.size === fullest)!.layer : foe.layer;
-    event(state, 'stalk', foe.uid, foe.uid, `${def.name} stalks the ${rowIn(state, foe.mark)}. She pounces there next turn.`);
+    event(state, 'stalk', foe.uid, foe.uid, `${def.name} stalks the ${rowIn(foe.mark)}. She pounces there next turn.`);
     return;
   }
   if (move === 'pounce') {
     const layer = foe.mark ?? foe.layer;
     delete foe.mark;
     moveFoe(state, foe, layer);
-    event(state, 'pounce', foe.uid, foe.uid, `${def.name} pounces on the ${rowIn(state, layer)}.`);
+    event(state, 'pounce', foe.uid, foe.uid, `${def.name} pounces on the ${rowIn(layer)}.`);
     const ally = frontAlly(state, layer);
     if (!ally) return damageBurdock(state, foe, foe.attack, 'strike', `${def.name} reaches Burdock for ${foe.attack}.`);
     const leftOver = strikeAlly(state, foe, ally, foe.attack);
@@ -790,7 +791,7 @@ function enemyUpkeep(state: FightState) {
     if (open.length > 0) {
       addFoe(state, 'magpie', open[0].layer);
       const summoned = state.foes[state.foes.length - 1];
-      event(state, 'summon', captain.uid, summoned.uid, `${enemyDef(captain.defId).name} calls a magpie to the ${rowIn(state, open[0].layer)}.`, summoned.health);
+      event(state, 'summon', captain.uid, summoned.uid, `${enemyDef(captain.defId).name} calls a magpie to the ${rowIn(open[0].layer)}.`, summoned.health);
     }
   }
   for (const foe of state.foes.filter(f => enemyDef(f.defId).traits.includes('toll') && state.enemyTurns % TOLL_EVERY === 0)) {
@@ -800,7 +801,7 @@ function enemyUpkeep(state: FightState) {
   for (const foe of state.foes.filter(f => enemyDef(f.defId).traits.includes('skitter'))) {
     const held = (layer: Layer) => alliesIn(state, layer).length;
     const quieter = LAYERS.filter(layer => held(layer) < held(foe.layer) && foesIn(state, layer).length < ROW_SLOTS).sort((a, b) => held(a) - held(b))[0];
-    if (quieter && moveFoe(state, foe, quieter)) event(state, 'skitter', foe.uid, foe.uid, `${enemyDef(foe.defId).name} skitters to the ${rowIn(state, quieter)}.`);
+    if (quieter && moveFoe(state, foe, quieter)) event(state, 'skitter', foe.uid, foe.uid, `${enemyDef(foe.defId).name} skitters to the ${rowIn(quieter)}.`);
   }
 }
 

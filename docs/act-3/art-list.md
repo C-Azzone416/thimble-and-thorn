@@ -37,7 +37,7 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 
 ## Fight backgrounds
 
-`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Four bands that meet the four rows: rafters 0–200, shelves 200–418, floorboards 418–612, cellar 612–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
+`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Four bands that meet the four rows: Canopy 0–200, Understory 200–418, Forest floor 418–612, Roots 612–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
 
 | File | Used at | Shows |
 |---|---|---|
@@ -55,9 +55,5 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 | `sardineTin.svg` | Sardine Tin | A sardine tin with its lid rolled back, worn as armour on a red thread strap |
 | `dustSheet.svg` | Dust Sheet | A corner of a white dust sheet thrown over a small hidden animal, only its feet showing |
 | `struckMatch.svg` | Struck Match | A burning match held up like a torch, sparks flying |
-
-## Row labels
-
-The labels are text drawn by the game (Rafters, Shelves, Floorboards, Cellar). No pictures are needed.
 
 Total: 15 files.

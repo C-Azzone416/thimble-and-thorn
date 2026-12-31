@@ -1,6 +1,6 @@
-import { SNAP_DAMAGE, TOLL_EVERY, enemyDef, rowName } from '../game/enemies';
+import { SNAP_DAMAGE, TOLL_EVERY, enemyDef } from '../game/enemies';
 import { endTurn, prowlMove, REGROW_EVERY } from '../game/fight';
-import type { FightState } from '../game/types';
+import { LAYER_NAMES, type FightState } from '../game/types';
 import { unitNames } from './playback';
 
 export interface ForecastIntent {
@@ -27,8 +27,8 @@ export function forecastTurn(fight: FightState) {
       const move = prowlMove(fight), marked = after.foes.find(f => f.uid === foe.uid)?.mark;
       // The hardest single hit: a pounce that carries on to Burdock is still one hit, and a swipe is one for each row.
       const damage = Math.max(0, ...hits.map(hit => hit.shown ?? 0));
-      if (move === 'stalk') text = marked ? `Stalks: ${rowName(fight.encounterId, marked)}` : 'Stalks';
-      else if (move === 'pounce') text = `Pounces: ${rowName(fight.encounterId, foe.mark ?? foe.layer)} · ${damage}`;
+      if (move === 'stalk') text = marked ? `Stalks: ${LAYER_NAMES[marked]}` : 'Stalks';
+      else if (move === 'pounce') text = `Pounces: ${LAYER_NAMES[foe.mark ?? foe.layer]} · ${damage}`;
       else text = `Swipes every row · ${damage}`;
       later = { stalk: '', pounce: ' After that she swipes at every row.', swipe: ' After that she stalks a new row.' }[move];
     } else if (first?.kind === 'toll') {

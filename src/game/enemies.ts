@@ -1,4 +1,4 @@
-import { HOUSE_LAYER_NAMES, LAYER_NAMES, type EnemyDef, type Encounter, type Layer } from './types';
+import { type EnemyDef, type Encounter } from './types';
 
 export const SUNKEN_HOLLOW_HEAL = 8;
 const PANTRY_HEAL = 8;
@@ -159,11 +159,6 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'silverfish', layer: 'roots', slot: 0 },
   ] },
 };
-
-/** What this fight calls a row. */
-export function rowName(encounterId: string, layer: Layer): string {
-  return (ENCOUNTERS[encounterId]?.house ? HOUSE_LAYER_NAMES : LAYER_NAMES)[layer];
-}
 
 export function enemyDef(id: string): EnemyDef {
   const def = ENEMIES[id];

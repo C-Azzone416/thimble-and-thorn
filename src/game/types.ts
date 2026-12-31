@@ -10,14 +10,6 @@ export const LAYER_NAMES: Record<Layer, string> = {
   roots: 'Roots',
 };
 
-/** The same four rows inside the Old House. Rules and saves use the ids, never these names. */
-export const HOUSE_LAYER_NAMES: Record<Layer, string> = {
-  canopy: 'Rafters',
-  understory: 'Shelves',
-  floor: 'Floorboards',
-  roots: 'Cellar',
-};
-
 export const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
 export type TimeOfDay = (typeof TIMES)[number];
 
