@@ -55,6 +55,6 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 | `umber.svg` | Umber, long-eared bat | A brown long-eared bat swooping from a rafter, ears huge |
 | `sardineTin.svg` | Sardine Tin | A sardine tin with its lid rolled back, worn as armour on a red thread strap |
 | `dustSheet.svg` | Dust Sheet | A corner of a white dust sheet thrown over a small hidden animal, only its feet showing |
-| `struckMatch.svg` | Struck Match | A burning match held up like a torch, sparks flying |
+| `struckMatch.svg` | Struck Match | A burning match held up like a torch in a small paw, sparks flying |
 
 Total: 16 files.
