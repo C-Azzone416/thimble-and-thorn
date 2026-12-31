@@ -337,11 +337,16 @@ for (const [width, height] of sizes) {
 test('a short hand frame crops creature pictures from lower down, not item pictures', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const run = firstFight(7);
-  run.fight!.hand = [card('pebble', 'crop-1'), card('pinLance', 'crop-2'), card('gust', 'crop-3')];
+  run.fight!.hand = [card('pebble', 'crop-1'), card('pinLance', 'crop-2'), card('gust', 'crop-3'), card('crickle', 'crop-4'), card('umber', 'crop-5'), card('dustSheet', 'crop-6'), card('struckMatch', 'crop-7')];
   await loadRunWithFonts(page, run);
   const position = (name: string) => page.locator('.hand .card', { hasText: name }).locator('.art img')
     .evaluate(img => getComputedStyle(img).objectPosition);
   expect(await position('Pebble')).toBe('50% 15%');
   expect(await position('Pin Lance')).toBe('50% 50%');
   expect(await position('Gust')).toBe('50% 50%');
+  expect(await position('Crickle')).toBe('50% 15%');
+  expect(await position('Umber')).toBe('50% 15%');
+  // The feet under the sheet and the flame are what these two pictures are about.
+  expect(await position('Dust Sheet')).toBe('50% 100%');
+  expect(await position('Struck Match')).toBe('50% 0%');
 });

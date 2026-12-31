@@ -82,7 +82,7 @@ const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
 
 export function CardArt({ def }: { def: CardDef }) {
   const url = artUrl(def.art ?? def.id);
-  if (url) return <img src={url} alt="" draggable={false} />;
+  if (url) return <img src={url} alt="" draggable={false} data-art={def.art ?? def.id} />;
   const key = def.kind === 'creature' ? def.layer! : def.kind;
   const [top, mid, low] = SKIES[key];
   const id = `sky-${def.id}`;
