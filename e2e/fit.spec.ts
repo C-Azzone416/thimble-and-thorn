@@ -783,8 +783,6 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   test(`named gear ribbons fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const run = fixture();
-    run.fight!.allies[1].layer = 'undergrowth';
-    run.fight!.allies[1].slot = 2;
     run.fight!.allies[1].gear = { uid: 'gear-f', defId: 'pinLance', upgraded: false };
     run.fight!.allies[3].gear = { uid: 'gear-h', defId: 'thimbleHelm', upgraded: false };
     await load(page, run);

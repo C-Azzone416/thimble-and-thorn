@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { effectiveDef } from '../game/cards';
 import { KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
@@ -65,6 +65,12 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
   const def = effectiveDef(card);
   const helpId = useId();
   const [preview, setPreview] = useState<{ left: number; bottom: number } | null>(null);
+  useEffect(() => {
+    if (!preview) return;
+    const dismiss = (event: KeyboardEvent) => { if (event.key === 'Escape') setPreview(null); };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [preview]);
   const hasPreview = size === 'hand' && !!onClick;
   const showPreview = (element: HTMLElement) => {
     if (!hasPreview) return;
@@ -86,7 +92,6 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
       onMouseLeave={() => setPreview(null)}
       onFocus={event => showPreview(event.currentTarget)}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null); }}
-      onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}
     >
       <span className="inner">
         {!instant && <Acorn value={def.cost} unaffordable={unaffordable} />}

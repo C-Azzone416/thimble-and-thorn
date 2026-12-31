@@ -794,9 +794,9 @@ function FoeInfo({ foe, intent }: { foe: Foe; intent?: ForecastIntent }) {
   const def = enemyDef(foe.defId);
   return (
     <span className="detail">
+      {FOE_HINTS[def.id] && <><b className="foe-hint">{FOE_HINTS[def.id]}</b>{' '}</>}
       <b>{def.name}</b> ({def.species}). {def.text}
       {def.traits.map(t => <span key={t} className="kw-help"> {TRAIT_NAMES[t]}: {ENEMY_TRAIT_HELP[t]}</span>)}
-      {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
       {intent && <span className="foe-intent-detail"> <b>Next:</b> {intent.detail}{/[.!?]$/.test(intent.detail) ? '' : '.'}</span>}
     </span>
   );
