@@ -1,14 +1,14 @@
 import { CARDS, STARTING_DECK, draftableCards } from './cards';
-import { ENCOUNTERS, SUNKEN_HOLLOW_HEAL } from './enemies';
+import { ENCOUNTERS, enemyDef } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
-import { generateMap } from './mapgen';
+import { generateMap, type MapArea } from './mapgen';
 import { Rng } from './rng';
 import { validateAndRestoreSlots } from './save-validation';
 import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
 // - Each area's map takes exactly one draw from the run's RNG.
-// - The same seed produces the same two-area run, including after save and load.
+// - The same seed produces the same three-area run, including after save and load.
 // - Deck, health and hazelnuts carry over between areas.
 
 /** Parse and migrate a saved run before it is resumed. */
@@ -31,6 +31,7 @@ export function loadRun(raw: string): RunState | null {
     const returnsToMap = ['map', 'reward', 'lostFound', 'rest', 'trader'].includes(run.screen.type) ||
       (run.screen.type === 'fight' && !ENCOUNTERS[run.fight!.encounterId].boss);
     if (returnsToMap && !nextChoices(run).length) return null;
+    if (run.screen.type === 'transition' && !nextArea(run)) return null;
     run.acornPouch ??= false;
     if (run.screen.type === 'trader') {
       const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];
@@ -56,11 +57,10 @@ const currentNames = (text: string) => text.replace(/\b(Thistledown|Dewfall)\b/g
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
-const WILDWOOD_HEAL = 6;
 export const POST_FIGHT_HEAL = 1;
 export const REMOVE_PRICE = 8;
 export const ACORN_POUCH_PRICE = 20;
-/** Trader prices by area. Payouts are the same in both, so only the Wildwood is dearer. */
+/** Trader prices by area. The first two pay the same for a fight, so only the Wildwood is dearer. The house pays more and keeps its prices. */
 const HEDGE_PRICES = { common: 6, gear: 7, uncommon: 9, mend: 12, remove: REMOVE_PRICE, pouch: ACORN_POUCH_PRICE };
 const WILDWOOD_PRICES: typeof HEDGE_PRICES = { common: 20, gear: 24, uncommon: 28, mend: 22, remove: 25, pouch: 35 };
 /** Bought from a trader it heals Burdock at once and never joins the deck. Copies already in a deck still play as cards. */
@@ -121,7 +121,7 @@ export interface RunState {
   seed: number;
   rng: number;
   area: string;
-  startArea?: 'wildwood';
+  startArea?: 'wildwood' | 'house';
   burdock: { health: number; maxHealth: number };
   hazelnuts: number;
   acornPouch: boolean;
@@ -138,24 +138,64 @@ export interface RunState {
 
 // ---------- map ----------
 
+interface Area {
+  id: MapArea;
+  /** Which act this area is. */
+  act: 1 | 2 | 3;
+  name: string;
+  rewardPool: string[] | typeof draftableCards;
+  boardBackground: string;
+  /** Used instead of boardBackground at dusk and at night. */
+  nightBackground?: string;
+  place: string;
+  victoryTitle: string;
+  victoryText: string;
+  /** The crossing into this area: its headline, how it is spoken of, and how much Burdock rests. */
+  entry?: { title: string; rest: string; heal: number };
+}
+
 export const AREAS = {
   hedge: {
-    name: 'The Hedge', rewardPool: draftableCards,
-    boardBackground: 'forest-tiers', place: 'hedge', bossName: 'Glint', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
+    id: 'hedge', act: 1, name: 'The Hedge', rewardPool: draftableCards,
+    boardBackground: 'forest-tiers', place: 'hedge', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
-    name: 'The Wildwood',
-    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood', bossName: 'Mother Morel',
+    id: 'wildwood', act: 2, name: 'The Wildwood', entry: { title: 'Into the Wildwood', rest: 'the deep woods', heal: 6 },
+    rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
-};
+  house: {
+    id: 'house', act: 3, name: 'The Old House', entry: { title: 'Into the Old House', rest: 'the broken door', heal: 12 },
+    rewardPool: ['crickle', 'umber', 'sardineTin', 'dustSheet', 'struckMatch', 'clover', 'sorrel', 'bracken', 'moss', 'quill', 'rowan', 'hush', 'delve', 'latchHammer', 'buttonShield', 'woolCloak', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'windfall', 'hedgeMend'],
+    boardBackground: 'forest-tiers-house', nightBackground: 'forest-tiers-house-night', place: 'house',
+    victoryTitle: 'The Old House is quiet!', victoryText: 'Cinder slinks away into the dark.',
+  },
+} satisfies Record<MapArea, Area>;
 
-export function areaFor(run: RunState) {
+export const ACTS = Object.keys(AREAS).length;
+
+export function areaFor(run: RunState): Area {
   return Object.values(AREAS).find(area => area.name === run.area) ?? AREAS.hedge;
 }
 
+/** "Act 1 · The Hedge" */
+export const actTitle = (area: Area) => `Act ${area.act} · ${area.name}`;
+
+/** The area this one leads to, or undefined in the last. */
+export function nextArea(run: RunState): Area | undefined {
+  const { act } = areaFor(run);
+  return Object.values(AREAS).find(area => area.act === act + 1);
+}
+
+/** The boss at the end of this run's map. */
+export function bossName(run: RunState): string {
+  const encounter = ENCOUNTERS[run.map.find(n => n.kind === 'boss')?.encounterId ?? ''];
+  const boss = encounter?.enemies.find(e => enemyDef(e.defId).boss);
+  return boss ? enemyDef(boss.defId).name : 'the boss';
+}
+
 export function pricesFor(run: RunState) {
-  return run.area === AREAS.wildwood.name ? WILDWOOD_PRICES : HEDGE_PRICES;
+  return areaFor(run).act === 1 ? HEDGE_PRICES : WILDWOOD_PRICES;
 }
 
 function rewardPoolFor(run: RunState) {
@@ -223,6 +263,20 @@ export function newWildwoodRun(seed: number): RunState {
   return run;
 }
 
+/** For testing: starts in the Old House with a deck like one that has come through two areas. */
+export function newHouseRun(seed: number): RunState {
+  const run = newRun(seed);
+  run.startArea = 'house';
+  run.area = AREAS.house.name;
+  const rng = new Rng(seed);
+  run.map = generateMap('house', rng, true);
+  run.rng = rng.state;
+  run.hazelnuts = 40;
+  for (const id of ['clover', 'hush', 'rowan', 'sorrel', 'moss', 'buttonShield', 'rallyCall', 'hazelSling']) run.deck.push(makeCard(run, id));
+  for (const card of run.deck) if (['sloe', 'pebble'].includes(card.defId)) card.upgraded = true;
+  return run;
+}
+
 function withRng<T>(run: RunState, fn: (rng: Rng) => T): T {
   const rng = new Rng(run.rng);
   const out = fn(rng);
@@ -255,7 +309,7 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       break;
     }
     case 'lostFound': {
-      const gear = Object.values(CARDS).filter((c) => c.kind === 'gear' && c.cost <= ACORNS_PER_TURN).map((c) => c.id);
+      const gear = Object.values(CARDS).filter((c) => c.kind === 'gear' && c.cost <= ACORNS_PER_TURN && (c.area !== 'house' || run.area === AREAS.house.name)).map((c) => c.id);
       run.screen = { type: 'lostFound', nodeId: node.id, choices: withRng(run, (rng) => {
         const choices = rng.sample(gear, 3);
         if (!run.acornPouch && rng.int(3) === 0) choices[2] = POUCH_OFFER;
@@ -325,34 +379,36 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     run.fightsWon += 1;
     const encounter = ENCOUNTERS[fight.encounterId];
     if (encounter.boss) {
-      run.screen = { type: encounter.id === 'glintsHoard' ? 'transition' : 'victory' };
+      run.screen = { type: nextArea(run) ? 'transition' : 'victory' };
     } else {
-      const healthRecovered = Math.min(encounter.id === 'sunkenHollow' ? SUNKEN_HOLLOW_HEAL : POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      const healthRecovered = Math.min(encounter.winHeal ?? POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
       run.burdock.health += healthRecovered;
-      if (encounter.id === 'sunkenHollow') (run.log ??= []).push(`Burdock rests beyond Sunken hollow: +${healthRecovered} health`);
+      if (encounter.winHeal) (run.log ??= []).push(`Burdock rests beyond ${encounter.name}: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;
       const pool = encounter.rewardPool ? encounter.rewardPool.map(id => CARDS[id]).filter(Boolean) : rewardPoolFor(run);
       const choices = withRng(run, (rng) => rng.sample(pool.filter(c => c.id !== HEDGE_MEND && c.cost <= ACORNS_PER_TURN), 3).map((c) => c.id));
-      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered, ...(encounter.id === 'sunkenHollow' ? { sunkenHeal: healthRecovered } : {}) };
+      run.screen = { type: 'reward', nodeId, choices, hazelnuts: encounter.hazelnuts, healthRecovered, ...(encounter.winHeal ? { sunkenHeal: healthRecovered } : {}) };
     }
   }
   return run;
 }
 
-export function wildwoodHealAmount(run: RunState): number {
-  return Math.min(WILDWOOD_HEAL, Math.max(0, run.burdock.maxHealth - run.burdock.health));
+/** What the rest at the crossing gives. */
+export function entryHealAmount(run: RunState): number {
+  return Math.min(nextArea(run)?.entry?.heal ?? 0, Math.max(0, run.burdock.maxHealth - run.burdock.health));
 }
 
-export function enterWildwood(prev: RunState): RunState {
-  if (prev.screen.type !== 'transition') throw new Error('Not ready to enter the Wildwood.');
+export function enterNextArea(prev: RunState): RunState {
+  const next = nextArea(prev);
+  if (prev.screen.type !== 'transition' || !next) throw new Error('Not ready to leave this area.');
   const run = structuredClone(prev);
-  run.area = AREAS.wildwood.name;
-  const healed = wildwoodHealAmount(run);
+  const healed = entryHealAmount(run);
+  run.area = next.name;
   run.burdock.health += healed;
-  (run.log ??= []).push(`Burdock rests before the deep woods: +${healed} health`);
-  // A run has at least one trader it can reach: ask the Wildwood for one if the Hedge had none.
-  const needTrader = !run.map.some(n => n.kind === 'trader');
-  run.map = withRng(run, rng => generateMap('wildwood', rng, needTrader));
+  (run.log ??= []).push(`Burdock rests before ${next.entry!.rest}: +${healed} health`);
+  // A run has at least one trader it can reach: ask the Wildwood for one if the Hedge had none. The house always has one.
+  const needTrader = next.id === 'house' || !run.map.some(n => n.kind === 'trader');
+  run.map = withRng(run, rng => generateMap(next.id, rng, needTrader));
   run.path = [];
   run.fight = null;
   run.screen = { type: 'map' };

@@ -65,7 +65,8 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         <strong>Now: attack {ally ? allyAttack(fight, ally) : foe?.attack} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
         {snatch && <p className="snatch-note"><b>Snatched:</b> {snatch.text.replace(/\.$/, '')}. The gear is back in your deck; draw it to re-equip.</p>}
         {ally && <p>Gear: {ally.gear ? `${effectiveDef(ally.gear).name} (1/1 slot)` : "none (0/1 slot)"}</p>}
-        {ally && ally.guard > 0 && <p><b>Guard:</b> turns aside the next hit.</p>}
+        {ally && ally.guard > 0 && <p><b>Guard:</b> turns aside the next {ally.guard > 1 ? `${ally.guard} hits` : 'hit'}.</p>}
+        {ally?.webbed && <p><b>Webbed:</b> misses its next attack.</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {ally && effectiveDef(ally.card).wake && (() => { const w = effectiveDef(ally.card).wake!; return <p><b>{TIME_NAMES[w.time]}-wake:</b> +{w.attack} attack when the fight is at {TIME_NAMES[w.time].toLowerCase()}{w.time === fight.time ? ' (now)' : ''}.</p>; })()}
         {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}

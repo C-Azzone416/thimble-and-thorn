@@ -46,16 +46,18 @@ function openSession(point: Checkpoint) {
   return { point, stale: false, pending: null as RunState | null };
 }
 
-/** `?start=wildwood` is for testing only; the public builds ignore it. */
-export function wildwoodStartRequested(search: string) {
-  return __WILDWOOD_START__ && new URLSearchParams(search).get('start') === 'wildwood';
+/** `?start=wildwood` and `?start=house` are for testing only; the public builds ignore them. */
+export function startRequested(search: string): 'wildwood' | 'house' | null {
+  const start = new URLSearchParams(search).get('start');
+  return __DEBUG_START__ && (start === 'wildwood' || start === 'house') ? start : null;
 }
 
 // The boundary and game share one slot for this root, even if the game unmounts.
 export function openSaveSlot() {
   const search = typeof window === 'undefined' ? '' : window.location?.search ?? '';
-  const debug = wildwoodStartRequested(search);
-  const key = debug ? 'thimble-and-thorn/debug-wildwood' : 'thimble-and-thorn/run';
+  const start = startRequested(search);
+  const debug = start !== null;
+  const key = start ? `thimble-and-thorn/debug-${start}` : 'thimble-and-thorn/run';
   const session = { current: openSession(readCheckpoint(key)) };
 
   async function clearOwnedSave() {

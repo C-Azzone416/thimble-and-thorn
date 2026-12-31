@@ -1,3 +1,4 @@
+import { NINE_LIVES_HEALTH, POUNCE_DAMAGE, SLIPPERY_MAX, SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_DAMAGE } from './enemies';
 import type { Keyword } from './types';
 
 export const KEYWORD_NAMES: Record<Keyword, string> = {
@@ -30,6 +31,14 @@ export const TRAIT_NAMES: Record<keyof typeof ENEMY_TRAIT_HELP, string> = {
   braced: 'Braced',
   spores: 'Spores',
   regrow: 'Regrow',
+  web: 'Web',
+  flutter: 'Flutter',
+  slippery: 'Slippery',
+  skitter: 'Skitter',
+  toll: 'Toll',
+  snap: 'Snap',
+  prowl: 'Prowl',
+  nineLives: 'Nine lives',
 };
 
 export const ENEMY_TRAIT_HELP = {
@@ -40,4 +49,12 @@ export const ENEMY_TRAIT_HELP = {
   braced: 'Takes 1 less damage from each hit, to a minimum of 0.',
   spores: 'Never strikes. After each enemy turn, deals 1 damage to the front creature in its row, or Burdock if the row is empty.',
   regrow: 'Never strikes. Every third enemy turn, grows a Stalk in front if none stands there, then deals 1 damage to the front creature of each occupied row.',
+  web: 'A creature it strikes, and that survives without a guard, misses its next attack.',
+  flutter: 'Strikes the creature at the back of its row instead of the front.',
+  slippery: `Takes at most ${SLIPPERY_MAX} damage from each hit.`,
+  skitter: 'After each enemy turn, moves to the row with the fewest of your creatures, if there is room.',
+  toll: `Never strikes. Every third enemy turn, deals ${TOLL_DAMAGE} damage straight to Burdock.`,
+  snap: `Never strikes. The first creature played or moved into its row takes ${SNAP_DAMAGE} damage, and the trap is spent.`,
+  prowl: `Three moves in turn. Stalk: marks the row with the most of your creatures. Pounce: ${POUNCE_DAMAGE} damage to the front creature there, and any left over to Burdock. Swipe: ${SWIPE_DAMAGE} damage to the front creature of every row.`,
+  nineLives: `The first time she is beaten, she springs up again with ${NINE_LIVES_HEALTH} health.`,
 };

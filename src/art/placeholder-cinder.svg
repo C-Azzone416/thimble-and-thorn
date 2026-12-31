@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Placeholder: Cinder the cat</title>
+<defs><linearGradient id="ph-cinder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a1a"/><stop offset="1" stop-color="#1b0f0c"/></linearGradient></defs>
+<path d="M0 0H200V150H0Z" fill="url(#ph-cinder)"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M20 132Q22 70 66 62L58 26L86 44Q100 40 114 44L142 26L134 62Q178 70 180 132Z" fill="#2c2a30"/><path d="M66 62Q100 48 134 62Q142 96 100 108Q58 96 66 62Z" fill="#3b3840"/><path d="M72 74Q82 64 92 76Q82 82 72 74ZM128 74Q118 64 108 76Q118 82 128 74Z" fill="#ffb347"/><path d="M82 67V80M118 67V80" stroke="#1a0d05" stroke-width="3"/><path d="M95 88H105L100 94Z" fill="#c98"/><path d="M84 92L50 88M84 96L52 100M116 92L150 88M116 96L148 100" stroke="#8a8590" stroke-width="1.5"/></g>
+<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
+</svg>

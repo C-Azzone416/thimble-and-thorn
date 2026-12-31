@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Placeholder: clothes moth</title>
+<defs><linearGradient id="ph-clothesMoth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
+<path d="M0 0H200V150H0Z" fill="url(#ph-clothesMoth)"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M100 62Q58 18 34 46Q30 84 96 84ZM100 62Q142 18 166 46Q170 84 104 84Z" fill="#d9c28c"/><path d="M96 82Q66 92 66 114Q88 116 99 88ZM104 82Q134 92 134 114Q112 116 101 88Z" fill="#b99f68"/><ellipse cx="100" cy="78" rx="7" ry="24" fill="#8d7446"/><path d="M97 54Q88 36 78 34M103 54Q112 36 122 34" fill="none" stroke="#8d7446" stroke-width="2.5"/><circle cx="100" cy="54" r="7" fill="#efe0b4"/></g>
+<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
+</svg>

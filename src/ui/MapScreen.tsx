@@ -4,9 +4,10 @@ import woodlandOpen from '../art/map-woodland-open.svg';
 import wildwood from '../art/map-wildwood.svg';
 import wildwoodOpen from '../art/map-wildwood-open.svg';
 import { ENCOUNTERS } from '../game/enemies';
-import { MAP_SIZE, TIME_HALF, sideStopName, timeSpots } from '../game/mapgen';
-import { AREAS, REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, areaFor, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
+import { MAP_SIZE, TIME_HALF, sideStopName, timeSpots, type MapArea } from '../game/mapgen';
+import { REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, actTitle, areaFor, bossName, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
+import { pictureUrl } from './art';
 import { StopIcon, TimeIcon } from './icons';
 import { Lane, MapLaneLabels, type LaneStyle } from './wetlandRoutes';
 
@@ -30,9 +31,9 @@ function geoFor(map: MapNode[], wild: boolean): Geo {
   return map.length > 0 && map.every((n) => n.lane && n.next) ? WILD_GEO : HEDGE_GEO;
 }
 
-function stopLabel(node: MapNode, wild = false): string {
+function stopLabel(node: MapNode, area: MapArea): string {
   if (node.encounterId) return ENCOUNTERS[node.encounterId].name;
-  if (node.x !== undefined) return sideStopName(wild ? 'wildwood' : 'hedge', node.kind as 'rest', node.lane);
+  if (node.x !== undefined) return sideStopName(area, node.kind as 'rest', node.lane);
   return (node.lane && WILDWOOD_STOP_NAMES[node.id]) || STOP_NAMES[node.kind];
 }
 
@@ -130,12 +131,11 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const choices = new Set(nextChoices(run).map((n) => n.id));
   const visited = new Set(run.path);
   const area = areaFor(run);
-  const wild = area === AREAS.wildwood;
+  const wild = area.id === 'wildwood';
   const open = placed(run.map);
   const geo = geoFor(run.map, wild);
   // Random maps find each time icon a clear spot; older maps keep their fixed placing.
-  const spotArea = wild ? 'wildwood' : 'hedge';
-  const spots = open ? timeSpots(spotArea, run.map as Parameters<typeof timeSpots>[1]) : null;
+  const spots = open ? timeSpots(area.id, run.map as Parameters<typeof timeSpots>[1]) : null;
   const { W, H } = geo;
   // Only linked maps close stops off and have routes that differ.
   const linked = open || geo.wetland;
@@ -146,11 +146,11 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   const reachable = linked ? reachableFrom(run.map, choices) : null;
 
   return (
-    <section className={`map-screen${geo.wetland ? ' wetland-map' : ''}${H === MAP_SIZE.height ? ' tall-map' : ''}`}>
+    <section className={`map-screen${geo.wetland ? ' wetland-map' : ''}${H === MAP_SIZE.height ? ' tall-map' : ''}${area.id === 'house' ? ' house-map' : ''}`}>
       <div className="map-intro">
-        <h2>{area.name}</h2>
+        <h2>{actTitle(area)}</h2>
         <p>
-          {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${area.bossName}. At each fork, the other stops are skipped.`}
+          {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${bossName(run)}. At each fork, the other stops are skipped.`}
             </p>
       </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
@@ -169,7 +169,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
           </defs>
           <g clipPath="url(#map-clip)">
             <rect x="0" y="0" width={W} height={H} className="map-ground" />
-            <image href={wild ? (open ? wildwoodOpen : wildwood) : (open ? woodlandOpen : woodland)} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+            <image href={area.id === 'house' ? pictureUrl('map-house') ?? undefined : wild ? (open ? wildwoodOpen : wildwood) : (open ? woodlandOpen : woodland)} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
             {run.map.map((node) => {
               const [x, y] = geo.pos(node, run.map);
               return <circle key={node.id} cx={x} cy={y} r="62" className={`map-light t-${node.time}`} fill={`url(#map-light-${node.time})`} />;
@@ -196,16 +196,16 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             const locked = !can && !visited.has(node.id) && !passed;
             const r = node.kind === 'boss' ? 26 : 21;
             const note = node.kind === 'rest' ? ` · ${REST_NOTE}` : '';
-            const label = stopLabel(node, wild);
+            const label = stopLabel(node, area.id);
             // Say what a choice leads to, since a screen reader cannot follow the lines.
-            const onward = open && can && !readOnly ? (node.next ?? []).map((id) => stopLabel(run.map.find((n) => n.id === id)!, wild)) : [];
+            const onward = open && can && !readOnly ? (node.next ?? []).map((id) => stopLabel(run.map.find((n) => n.id === id)!, area.id)) : [];
             const risk = riskNote(node);
             const enc = node.encounterId ? ENCOUNTERS[node.encounterId] : undefined;
-            const nuts = geo.wetland && enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
+            const nuts = area.act > 1 && linked && enc && node.kind === 'fight' && !risk ? ` · ${enc.hazelnuts} hazelnuts` : '';
             const detail = `${risk ? ` · ${risk}` : nuts}`;
             const crowded = geo.wetland && node.lane === 'water' && run.map.filter((n) => n.col === node.col).length === 3;
             const lines = riskLines(node);
-            const spot = spots?.get(node.id), half = TIME_HALF[spotArea];
+            const spot = spots?.get(node.id), half = TIME_HALF[area.id];
             // The two open rings on the reed route leave 42 map units for the plate.
             const labelY = lines ? 43 : r + (can ? 25 : 19);
             const plateWidth = lines ? Math.max(label.length * 8, ...lines.map(l => l.length * 6.4)) + 18 : 0;
@@ -241,7 +241,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                     <circle r="8" /><path d="M0 -4.4 L4.4 0 L0 4.4 L-4.4 0Z" />
                   </g>
                 )}
-                {lines && geo.wetland && <rect className="node-plate" x={-plateWidth / 2} y="29" width={plateWidth} height="42" rx="5" aria-hidden="true" />}
+                {lines && linked && <rect className="node-plate" x={-plateWidth / 2} y="29" width={plateWidth} height="42" rx="5" aria-hidden="true" />}
                 <text y={labelY} textAnchor="middle" className="node-label">{label}</text>
                 {passed && linked && <line className="skip-strike" x1={-label.length * 3.7} x2={label.length * 3.7} y1={labelY - 5} y2={labelY - 5} aria-hidden="true" />}
                 {lines && lines.map((line, i) => <text key={i} y={labelY + (i + 1) * 12} textAnchor="middle" className="node-sub">{line}</text>)}
@@ -283,7 +283,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
             </section>
           </div>
         </div>
-        {risky && <p className="key-risky"><i className="swatch risky" aria-hidden="true" />{` Risky · ${stopLabel(risky, wild)} (${TIME_NAMES[risky.time]}) · ${riskNote(risky)}`}</p>}
+        {risky && <p className="key-risky"><i className="swatch risky" aria-hidden="true" />{` Risky · ${stopLabel(risky, area.id)} (${TIME_NAMES[risky.time]}) · ${riskNote(risky)}`}</p>}
       </div>
       <p className="map-hint">
         {readOnly ? 'Map only. Choose your next stop after you leave.' : choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}

@@ -50,6 +50,16 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
     if (event.kind === 'snatch' && ally) removeGear(ally);
     if (event.kind === 'hoard' && foe) foe.attack++;
     if (event.kind === 'growth' && foe) foe.maxHealth++;
+    if (event.kind === 'web' && ally) ally.webbed = true;
+    if (event.kind === 'webbed' && ally) delete ally.webbed;
+    if (event.kind === 'nineLives' && foe) foe.returned = true;
+    // A foe changes rows at most once a turn, so its new spot is the one it ends in. If it is gone by then, it stays put on screen.
+    if ((event.kind === 'skitter' || event.kind === 'pounce') && foe) {
+      const moved = after.foes.find(f => f.uid === foe.uid);
+      if (moved) { foe.layer = moved.layer; foe.slot = moved.slot; }
+      delete foe.mark;
+    }
+    if (event.kind === 'stalk' && foe) foe.mark = after.foes.find(f => f.uid === foe.uid)?.mark;
     // Keep the departing token for its event so the animation can be seen.
     if (event.kind === 'knockout' && event !== after.lastTurnEvents?.[index - 1]) state.allies = state.allies.filter(a => a.uid !== event.target);
     if (event.kind === 'drivenOff' && event !== after.lastTurnEvents?.[index - 1]) state.foes = state.foes.filter(f => f.uid !== event.target);
@@ -82,6 +92,7 @@ export interface Attribution {
 export function attribution(event: TurnEvent): Attribution {
   switch (event.kind) {
     case 'strike': return { role: 'attack', source: event.source, target: event.target, motion: event.source !== null && event.target !== null };
+    case 'toll':
     case 'spores': return { role: 'attack', source: event.source, target: event.target, motion: false };
     case 'prickly': return { role: 'return', source: event.source, target: event.target, motion: false };
     case 'guard': return { role: 'guard', source: event.source, target: event.target, motion: false };
@@ -160,6 +171,14 @@ function summaryText(event: TurnEvent, from: string, to: string, gear: string | 
     case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
     case 'spores': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)} (spores)`;
     case 'braced': return `${to} braces`;
+    case 'slippery': return `${to} slips aside`;
+    case 'toll': return `${from} tolls ${event.shown ?? 0}`;
+    case 'web': return `${from} webs ${to}`;
+    case 'webbed': return `${to} tears free of the web`;
+    case 'skitter':
+    case 'stalk':
+    case 'pounce': return event.text.replace(/\..*$/, '');
+    case 'nineLives': return `${to} springs up again`;
     case 'regrow': return `${from} grows a Stalk`;
     case 'prickly': return `${from} → ${to} ${-(event.amount ?? 0)} (prickles)`;
     case 'guard': return `${from} → ${to} (guarded)`;

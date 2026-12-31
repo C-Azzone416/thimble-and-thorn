@@ -24,7 +24,8 @@ const card = (v: unknown, kind?: string): boolean => object(v) && uid(v.uid) && 
 const distinct = (values: unknown[]) => new Set(values).size === values.length;
 // Column and row: covers random maps and every earlier fixed shape.
 const nodeIds = [0, 1, 2, 3, 4, 5].flatMap(col => [0, 1, 2].map(row => `c${col}r${row}`));
-const events = ['emerge', 'strike', 'prickly', 'guard', 'snare', 'knockout', 'drivenOff', 'advance', 'clear', 'snatch', 'hoard', 'growth', 'summon', 'fall', 'turn', 'braced', 'spores', 'regrow'];
+const events = ['emerge', 'strike', 'prickly', 'guard', 'snare', 'knockout', 'drivenOff', 'advance', 'clear', 'snatch', 'hoard', 'growth', 'summon', 'fall', 'turn', 'braced', 'spores', 'regrow',
+  'web', 'webbed', 'slippery', 'skitter', 'toll', 'stalk', 'pounce', 'nineLives'];
 
 function fight(v: unknown): boolean {
   if (!object(v) || !known(ENCOUNTERS, v.encounterId) || !member(TIMES, v.time) ||
@@ -37,11 +38,12 @@ function fight(v: unknown): boolean {
   const slot = (s: unknown) => integer(s, 0, ROW_SLOTS - 1);
   if (!list(v.allies, a => object(a) && uid(a.uid) && card(a.card, 'creature') && member(LAYERS, a.layer) &&
       optional(a.slot, slot) && counters(a, ['baseAttack', 'guard', 'bonusAttack']) && integer(a.maxHealth, 1) &&
-      integer(a.health, -Number.MAX_SAFE_INTEGER) && bool(a.movedThisTurn) &&
+      integer(a.health, -Number.MAX_SAFE_INTEGER) && bool(a.movedThisTurn) && optional(a.webbed, bool) &&
       (a.gear === null || card(a.gear, 'gear')) &&
       (a.burrowed == null || (object(a.burrowed) && uid(a.burrowed.uid) && card(a.burrowed.card, 'creature'))))) return false;
   if (!list(v.foes, f => object(f) && uid(f.uid) && known(ENEMIES, f.defId) && member(LAYERS, f.layer) &&
-      optional(f.slot, slot) && counters(f, ['attack']) && integer(f.maxHealth, 1) && integer(f.health, -Number.MAX_SAFE_INTEGER) && bool(f.snared))) return false;
+      optional(f.slot, slot) && counters(f, ['attack']) && integer(f.maxHealth, 1) && integer(f.health, -Number.MAX_SAFE_INTEGER) && bool(f.snared) &&
+      optional(f.mark, l => member(LAYERS, l)) && optional(f.returned, bool))) return false;
   // Dead units referenced in events need not still be on the board.
   if (!optional(v.lastTurnEvents, es => list(es, e => object(e) && member(events, e.kind) && text(e.text) &&
       (e.source === null || uid(e.source)) && (e.target === null || uid(e.target)) &&
@@ -61,7 +63,7 @@ function fight(v: unknown): boolean {
 /** Validate a freshly parsed save, restoring missing ally spots in place. */
 export function validateAndRestoreSlots(v: unknown): boolean {
   if (!object(v) || v.version !== 1 || !integer(v.seed, 0, 4294967295) || !integer(v.rng, -2147483648, 4294967295) ||
-      !member(['The Hedge', 'The Wildwood'], v.area) || !optional(v.startArea, a => a === 'wildwood') ||
+      !member(['The Hedge', 'The Wildwood', 'The Old House'], v.area) || !optional(v.startArea, a => a === 'wildwood' || a === 'house') ||
       !optional(v.saveRevision, uid) || !optional(v.acornPouch, b => b === null || bool(b)) || !optional(v.log, l => list(l, text)) ||
       !counters(v, ['hazelnuts', 'nextCardUid', 'fightsWon']) || !object(v.burdock) ||
       !integer(v.burdock.health, -Number.MAX_SAFE_INTEGER) || !integer(v.burdock.maxHealth, 1) ||

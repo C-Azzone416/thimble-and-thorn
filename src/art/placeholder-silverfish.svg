@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Placeholder: silverfish</title>
+<defs><linearGradient id="ph-silverfish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
+<path d="M0 0H200V150H0Z" fill="url(#ph-silverfish)"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M42 70Q74 48 112 66Q142 80 160 104Q126 108 92 100Q56 92 42 70Z" fill="#b9c4cf"/><path d="M66 60Q62 76 72 90M84 58Q80 80 92 98M104 63Q100 84 114 103M124 73Q122 90 134 105" fill="none" stroke="#7c8996" stroke-width="2.5"/><path d="M44 68Q26 50 20 34M44 70Q22 66 10 58M160 104Q178 108 190 104M160 104Q176 116 186 122" fill="none" stroke="#b9c4cf" stroke-width="2.5"/><circle cx="54" cy="68" r="2.8" fill="#111"/></g>
+<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
+</svg>

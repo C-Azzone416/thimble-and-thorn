@@ -1,23 +1,32 @@
-// Seed-determined route maps for both areas: draw a random shape, roll what each stop is,
+// Seed-determined route maps for every area: draw a random shape, roll what each stop is,
 // throw the map away if a rule is broken, then nudge the stops off the grid.
 import { ENCOUNTERS } from './enemies';
 import { Rng } from './rng';
 import { TIMES } from './types';
 import type { MapNode, StopKind } from './run';
 
-export type MapArea = 'hedge' | 'wildwood';
+export type MapArea = 'hedge' | 'wildwood' | 'house';
 export const MAP_SIZE = { width: 1000, height: 360 } as const;
 export const LANES = ['boardwalk', 'water', 'reed'] as const;
 const ROW_Y = [80, 180, 280];
 
-const ENDS = { hedge: ['creep', 'glintsHoard'], wildwood: ['mossyHollow', 'morelsRing'] } as const;
-const HEDGE_EARLY = ['magpieRaid', 'barnRats', 'scatteredThieves'];
-const HEDGE_LATE = ['tangleThief', 'chokedHollow', 'brambleScreen'];
-const WILD_FIGHTS = ['sporeRing', 'beetleWall', 'weaselRun'];
+/** The house draws its boss from a list, so more can join it. A map stores its own, so saved runs keep theirs. */
+export const HOUSE_BOSSES = ['cindersHearth'];
+const ENDS: Record<MapArea, { opener: string; bosses: string[] }> = {
+  hedge: { opener: 'creep', bosses: ['glintsHoard'] },
+  wildwood: { opener: 'mossyHollow', bosses: ['morelsRing'] },
+  house: { opener: 'brokenWindow', bosses: HOUSE_BOSSES },
+};
+/** Fights by column: early is columns 1 and 2, late the harder rest. Without late ones, all columns share one pool. */
+const POOLS: Record<MapArea, { early: string[]; late?: string[]; risky?: string }> = {
+  hedge: { early: ['magpieRaid', 'barnRats', 'scatteredThieves'], late: ['tangleThief', 'chokedHollow', 'brambleScreen'] },
+  wildwood: { early: ['sporeRing', 'beetleWall', 'weaselRun'], risky: 'sunkenHollow' },
+  house: { early: ['skirtingRun', 'mothWardrobe', 'cobwebStair'], late: ['stoppedClock', 'baitedCellar', 'linenChest'], risky: 'lockedPantry' },
+};
 type SideKind = 'lostFound' | 'rest' | 'trader';
 const SIDE: SideKind[] = ['lostFound', 'rest', 'trader'];
-/** Chance that a stop is a fight (the rest are side stops in equal shares), and of Sunken hollow. */
-const ODDS = { hedge: { fight: 0.6, sunken: 0 }, wildwood: { fight: 0.5, sunken: 0.48 } };
+/** Chance that a stop is a fight (the rest are side stops in equal shares), and of the area's risky fight. */
+const ODDS: Record<MapArea, { fight: number; risky: number }> = { hedge: { fight: 0.6, risky: 0 }, wildwood: { fight: 0.5, risky: 0.48 }, house: { fight: 0.5, risky: 0.7 } };
 /** Fights a route may hold after the opener, and what at least one route of every map stays within. */
 export const FIGHTS = { min: 1, max: 3, easiest: 2 };
 const ATTEMPTS = 5000;
@@ -28,11 +37,16 @@ const WILD_NAMES: Record<SideKind, string[]> = {
   lostFound: ['Plank salvage', 'Root salvage', 'Reed salvage'],
   rest: ['Dry platform', 'Mossy stump', 'Reed hollow'],
 };
+const HOUSE_NAMES: Record<SideKind, string[]> = {
+  trader: ['Dresser trader', 'Hearthrug trader', 'Pantry trader'],
+  lostFound: ['Button tin', 'Sewing box', 'Rag basket'],
+  rest: ['Warm teacup', 'Ember hearth', 'Mouse hole'],
+};
 const HEDGE_NAMES: Record<SideKind, string> = { lostFound: 'Lost and found', rest: 'Rest', trader: 'Trader' };
 
 /** The name under a stop that holds no fight. */
 export function sideStopName(area: MapArea, kind: SideKind, lane: MapNode['lane']): string {
-  return area === 'wildwood' ? WILD_NAMES[kind][LANES.indexOf(lane ?? 'water')] : HEDGE_NAMES[kind];
+  return area === 'hedge' ? HEDGE_NAMES[kind] : (area === 'house' ? HOUSE_NAMES : WILD_NAMES)[kind][LANES.indexOf(lane ?? 'water')];
 }
 
 interface Draft { col: number; row: number; kind: StopKind; next: Draft[]; encounterId?: string }
@@ -62,7 +76,9 @@ function shape(area: MapArea, rng: Rng): Draft[][] {
     const rows = size === 3 ? [0, 1, 2] : size === 2 ? rng.pick([[0, 1], [1, 2], [0, 2]]) : [end ? 1 : rng.pick([0, 1, 1, 2])];
     return rows.map(row => ({ col, row, kind: 'fight', next: [] }));
   });
-  const [opener, boss] = ENDS[area];
+  const { opener, bosses } = ENDS[area];
+  // Only a real choice takes a draw, so maps with one boss stay as they were.
+  const boss = bosses.length > 1 ? rng.pick(bosses) : bosses[0];
   cols[0][0].encounterId = opener;
   Object.assign(cols[cols.length - 1][0], { kind: 'boss', encounterId: boss });
   for (let c = 0; c < cols.length - 1; c++) link(cols[c], cols[c + 1], rng);
@@ -90,18 +106,19 @@ function addShortcut(cols: Draft[][], rng: Rng) {
 function fill(area: MapArea, cols: Draft[][], rng: Rng, needTrader: boolean): boolean {
   const odds = ODDS[area];
   const mid = cols.slice(1, -1).flat();
-  // No two fights on a map are the same, so fights also run out. The Hedge's later columns are harder.
-  const early = rng.shuffle(area === 'hedge' ? HEDGE_EARLY : WILD_FIGHTS);
-  const late = area === 'hedge' ? rng.shuffle(HEDGE_LATE) : early;
+  const pools = POOLS[area];
+  // No two fights on a map are the same, so fights also run out.
+  const early = rng.shuffle(pools.early);
+  const late = pools.late ? rng.shuffle(pools.late) : early;
   for (const n of rng.shuffle(mid)) {
     const encounter = rng.next() < odds.fight ? (n.col <= 2 ? early : late).pop() : undefined;
     n.kind = encounter ? 'fight' : rng.pick(SIDE);
     n.encounterId = encounter;
   }
-  if (rng.next() < odds.sunken) {
+  if (rng.next() < odds.risky) {
     // Its wide plate hangs below it. No route runs under the reed row, so it goes there, right of the lane caption.
     const spots = mid.filter(n => n.row === 2 && n.col >= 3);
-    if (spots.length) Object.assign(rng.pick(spots), { kind: 'fight', encounterId: 'sunkenHollow' });
+    if (spots.length) Object.assign(rng.pick(spots), { kind: 'fight', encounterId: pools.risky });
   }
   if (mid.every(n => n.kind === 'fight')) return false;
   if (needTrader && !mid.some(n => n.kind === 'trader')) return false;
@@ -111,8 +128,8 @@ function fill(area: MapArea, cols: Draft[][], rng: Rng, needTrader: boolean): bo
   if (new Set(routes.map(r => r.map(n => n.kind).join())).size < 2) return false;
   const fights = routes.map(r => r.slice(1, -1).filter(n => n.kind === 'fight').length);
   if (fights.some(f => f < FIGHTS.min || f > FIGHTS.max) || Math.min(...fights) > FIGHTS.easiest) return false;
-  // Sunken hollow is a detour: there is always a way round it.
-  if (routes.every(r => r.some(n => n.encounterId === 'sunkenHollow'))) return false;
+  // The risky fight is a detour: there is always a way round it.
+  if (pools.risky && routes.every(r => r.some(n => n.encounterId === pools.risky))) return false;
   // The first fork closes something off: each way has a stop the other ways never reach.
   const fork = routes[0].find(n => n.next.length > 1);
   if (!fork) return false;
@@ -148,7 +165,7 @@ export const widen = ([l, t, r, b]: Box): Box => [l - LINE_HALF, t - LINE_HALF, 
 
 /** Does the drawn line from a to b run through the box? Same curve as MapScreen: cross lanes are straight. */
 export function lineHits(area: MapArea, a: Placed, b: Placed, box: Box): boolean {
-  const bend = area === 'hedge' || (a.lane === b.lane && a.lane !== 'water') ? 70 : 0;
+  const bend = area !== 'wildwood' || (a.lane === b.lane && a.lane !== 'water') ? 70 : 0;
   for (let i = 1; i < 60; i++) {
     const t = i / 60, u = 1 - t;
     const x = u * u * u * a.x + 3 * u * u * t * (a.x + bend) + 3 * u * t * t * (b.x - bend) + t * t * t * b.x;
@@ -159,7 +176,7 @@ export function lineHits(area: MapArea, a: Placed, b: Placed, box: Box): boolean
 }
 
 /** Half the width and height of a drawn time icon. */
-export const TIME_HALF = { hedge: 9, wildwood: 12 } as const;
+export const TIME_HALF = { hedge: 9, wildwood: 12, house: 12 } as const;
 const inside = ([l, t, r, b]: Box) => l >= 2 && t >= 3 && r <= MAP_SIZE.width - 2 && b <= MAP_SIZE.height - 2;
 
 type Linked = Placed & { next?: unknown };

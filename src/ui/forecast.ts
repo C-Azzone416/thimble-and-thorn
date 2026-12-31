@@ -1,5 +1,5 @@
-import { enemyDef } from '../game/enemies';
-import { endTurn, REGROW_EVERY } from '../game/fight';
+import { SNAP_DAMAGE, TOLL_EVERY, enemyDef, rowName } from '../game/enemies';
+import { endTurn, prowlMove, REGROW_EVERY } from '../game/fight';
 import type { FightState } from '../game/types';
 import { unitNames } from './playback';
 
@@ -18,11 +18,25 @@ export function forecastTurn(fight: FightState) {
   for (const foe of fight.foes) {
     const def = enemyDef(foe.defId);
     const events = (after.lastTurnEvents ?? []).filter(e => e.source === foe.uid);
-    const effects = events.filter(e => e.kind === 'regrow' || e.kind === 'strike' || e.kind === 'spores' || e.kind === 'guard');
-    const hits = effects.filter(e => e.kind !== 'regrow');
+    const effects = events.filter(e => ['regrow', 'strike', 'spores', 'guard', 'toll', 'web', 'stalk', 'pounce', 'skitter', 'nineLives'].includes(e.kind));
+    const hits = effects.filter(e => ['strike', 'spores', 'guard', 'toll'].includes(e.kind));
     const first = hits[0];
-    let text: string;
-    if (effects.some(e => e.kind === 'regrow')) {
+    let text: string, later = '';
+    if (def.traits.includes('prowl') && effects.some(e => ['stalk', 'pounce', 'strike', 'guard'].includes(e.kind))) {
+      // Her next move is always on show as well: she never surprises.
+      const move = prowlMove(fight), marked = after.foes.find(f => f.uid === foe.uid)?.mark;
+      const damage = hits.reduce((sum, hit) => sum + (hit.shown ?? 0), 0);
+      if (move === 'stalk') text = marked ? `Stalks: ${rowName(fight.encounterId, marked)}` : 'Stalks';
+      else if (move === 'pounce') text = `Pounces: ${rowName(fight.encounterId, foe.mark ?? foe.layer)} · ${damage}`;
+      else text = `Swipes every row · ${damage}`;
+      later = { stalk: '', pounce: ' After that she swipes at every row.', swipe: ' After that she stalks a new row.' }[move];
+    } else if (first?.kind === 'toll') {
+      text = `Tolls Burdock · ${first.shown ?? 0}`;
+    } else if (def.traits.includes('toll') && after.foes.some(f => f.uid === foe.uid)) {
+      text = `Tolls in ${TOLL_EVERY - fight.enemyTurns % TOLL_EVERY} turns`;
+    } else if (def.traits.includes('snap') && after.foes.some(f => f.uid === foe.uid)) {
+      text = `Snaps at first to enter · ${SNAP_DAMAGE}`;
+    } else if (effects.some(e => e.kind === 'regrow')) {
       // Morel can regrow a Stalk even without a spore target.
       text = hits.length ? `Regrows · Spores ×${hits.length}` : 'Regrows';
     } else if (hits.length > 1) {
@@ -43,7 +57,7 @@ export function forecastTurn(fight: FightState) {
     }
     intents.set(foe.uid, {
       text,
-      detail: effects.map(effect => effect.text).join(' ') || text,
+      detail: effects.map(effect => effect.text).join(' ') + later || text,
       targetsBurdock: hits.some(hit => hit.target === 'burdock'),
     });
   }

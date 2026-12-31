@@ -1,19 +1,22 @@
-import { botRun, type BotStrategy } from './bot';
-import { AREAS, newRun, newWildwoodRun } from './run';
+import { botRun, type Areas, type BotStrategy } from './bot';
+import { AREAS, areaFor, newHouseRun, newRun, newWildwoodRun } from './run';
 
 /** Totals cover all runs; fight lengths include wins and losses. Seeds start at 1. */
-export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge' | 'both'; debugWildwood?: boolean } = { areas: 'hedge' }) {
+export function balanceStats(seeds = 120, options: BotStrategy & { areas: Areas; start?: 'wildwood' | 'house'; firstSeed?: number } = { areas: 'hedge' }) {
   let wins = 0, bossHealth = 0, bossVisits = 0, hazelnutsEarned = 0, hazelnutsSpent = 0;
   let wildwoodReached = 0;
+  /** By act: runs that reached it, runs that beat its boss, and Burdock's health on reaching that boss. */
+  const acts = [1, 2, 3].map(act => ({ act, reached: 0, won: 0, bossArrivals: [] as number[] }));
   const morelArrivalHealth: number[] = [];
   const wildwoodLossesByEncounter: Record<string, number> = {};
   const lossesByEncounter: Record<string, number> = {};
   const turns: Record<string, { total: number; fights: number; healthLost: number }> = {};
   let firstPath: string | undefined, pathsDifferentFromFirst = 0;
-  for (let seed = 1; seed <= seeds; seed++) {
+  const first = options.firstSeed ?? 1;
+  for (let seed = first; seed < first + seeds; seed++) {
     let fightTurns = 0, entryHealth = 0;
     const path: string[] = [];
-    const end = botRun(options.debugWildwood ? newWildwoodRun(seed) : newRun(seed), 2000, () => { fightTurns++; }, (before, after) => {
+    const end = botRun(({ wildwood: newWildwoodRun, house: newHouseRun, hedge: newRun })[options.start ?? 'hedge'](seed), 2000, () => { fightTurns++; }, (before, after) => {
       if (before.screen.type === 'map') {
         const node = before.map.find(n => n.id === after.path[after.path.length - 1]);
         if (node) path.push(`${before.area}:${node.kind}:${node.encounterId ?? ''}`);
@@ -27,6 +30,7 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
         if (after.fight!.encounterId === 'morelsRing') morelArrivalHealth.push(entryHealth);
         if (after.fight && after.map.find(n => n.id === after.path[after.path.length - 1])?.kind === 'boss') {
           bossHealth += after.fight.burdock.health;
+          acts[areaFor(after).act - 1].bossArrivals.push(after.fight.burdock.health);
           bossVisits++;
         }
       }
@@ -43,11 +47,18 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
         }
       }
     }, undefined, options.areas, options);
-    if (end.area === AREAS.wildwood.name) wildwoodReached++;
+    const last = areaFor(end).act, from = options.start === 'house' ? 3 : options.start === 'wildwood' ? 2 : 1;
+    const finished = end.screen.type === 'victory' || end.screen.type === 'transition';
+    for (const act of acts) {
+      if (act.act < from || act.act > last) continue;
+      act.reached++;
+      if (act.act < last || finished) act.won++;
+    }
+    if (last >= 2) wildwoodReached++;
     const pattern = JSON.stringify(path);
-    if (seed === 1) firstPath = pattern;
+    if (seed === first) firstPath = pattern;
     else if (pattern !== firstPath) pathsDifferentFromFirst++;
-    if (end.screen.type === 'victory' || (options.areas === 'hedge' && end.screen.type === 'transition')) wins++;
+    if (finished) wins++;
     else if (end.screen.type !== 'defeat') throw new Error(`Bot run ${seed} did not finish`);
   }
   const avgTurnsByEncounter = Object.fromEntries(Object.entries(turns).map(([id, data]) => [id, data.total / data.fights]));
@@ -57,5 +68,6 @@ export function balanceStats(seeds = 120, options: BotStrategy & { areas: 'hedge
   const morelReached = morelArrivalHealth.length;
   const meanHealthAtMorel = morelReached ? morelArrivalHealth.reduce((a, b) => a + b, 0) / morelReached : null;
   const medianHealthAtMorel = morelReached ? (morelArrivalHealth[Math.floor((morelReached - 1) / 2)] + morelArrivalHealth[Math.floor(morelReached / 2)]) / 2 : null;
-  return { wins, runs: seeds, wildwoodReached, morelReached, meanHealthAtMorel, medianHealthAtMorel, wildwoodLossesByEncounter, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
+  const perAct = acts.map(({ bossArrivals, ...act }) => ({ ...act, bossArrivals: bossArrivals.length, meanHealthAtBoss: bossArrivals.length ? bossArrivals.reduce((a, b) => a + b, 0) / bossArrivals.length : null }));
+  return { wins, runs: seeds, acts: perAct, wildwoodReached, morelReached, meanHealthAtMorel, medianHealthAtMorel, wildwoodLossesByEncounter, pathsDifferentFromFirst, lossesByEncounter, appearancesByEncounter, avgBurdockLostByEncounter, avgBurdockHealthAtBoss: bossVisits ? bossHealth / bossVisits : 0, avgTurnsByEncounter, hazelnutsEarned, hazelnutsSpent };
 }

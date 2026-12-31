@@ -1,6 +1,15 @@
-import type { EnemyDef, Encounter } from './types';
+import { HOUSE_LAYER_NAMES, LAYER_NAMES, type EnemyDef, type Encounter, type Layer } from './types';
 
 export const SUNKEN_HOLLOW_HEAL = 8;
+const PANTRY_HEAL = 8;
+/** Toll, Snap, Prowl and Nine lives numbers, shared by the rules, the card text and the forecast. */
+export const SLIPPERY_MAX = 2;
+export const TOLL_EVERY = 3;
+export const TOLL_DAMAGE = 3;
+export const SNAP_DAMAGE = 4;
+export const POUNCE_DAMAGE = 6;
+export const SWIPE_DAMAGE = 2;
+export const NINE_LIVES_HEALTH = 18;
 
 // The Hedge's enemies: things that choke the hedge, and things that pick it clean.
 
@@ -25,6 +34,17 @@ export const ENEMIES: Record<string, EnemyDef> = {
   glint: {
     id: 'glint', name: 'Glint', species: 'Magpie captain', attack: 3, health: 25, traits: ['snatch', 'captain', 'hoard'], boss: true,
     text: 'Snatch. Hoard: +1 attack each time a magpie snatches gear. Every third turn, calls a magpie into the row with the most room.',
+  },
+  // The Old House: each asks something the first two areas did not.
+  webSpider: { id: 'webSpider', name: 'Web spider', species: 'House spider', attack: 2, health: 7, traits: ['web'], text: 'Web: a creature it strikes misses its next attack.' },
+  clothesMoth: { id: 'clothesMoth', name: 'Clothes moth', species: 'Moth', attack: 2, health: 5, traits: ['flutter'], text: 'Flutter: strikes the creature at the back of its row, not the front.' },
+  silverfish: { id: 'silverfish', name: 'Silverfish', species: 'Silverfish', attack: 2, health: 6, traits: ['slippery'], text: `Slippery: takes at most ${SLIPPERY_MAX} damage from each hit.` },
+  houseRat: { id: 'houseRat', name: 'House rat', species: 'Raider', attack: 3, health: 6, traits: ['skitter'], text: 'Skitter: after each enemy turn, moves to the row with the fewest of your creatures.' },
+  deathwatch: { id: 'deathwatch', name: 'Deathwatch', species: 'Mantel clock beetle', attack: 0, health: 8, traits: ['toll'], neverStrikes: true, text: `Never strikes. Toll: every third turn, deals ${TOLL_DAMAGE} damage straight to Burdock.` },
+  mousetrap: { id: 'mousetrap', name: 'Mousetrap', species: 'Old iron', attack: 0, health: 6, traits: ['snap'], neverStrikes: true, text: `Never strikes. Snap: the first creature to enter its row takes ${SNAP_DAMAGE} damage, and the trap is spent.` },
+  cinder: {
+    id: 'cinder', name: 'Cinder', species: 'House cat', attack: POUNCE_DAMAGE, health: 38, traits: ['prowl', 'nineLives'], boss: true,
+    text: `Prowl: stalks your fullest row, pounces there next turn, then swipes every row. Nine lives: the first time she is beaten, she springs up again with ${NINE_LIVES_HEALTH} health.`,
   },
 };
 
@@ -91,7 +111,7 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'weasel', layer: 'roots', slot: 0 },
   ] },
   sunkenHollow: { id: 'sunkenHollow', name: 'Sunken hollow', hazelnuts: 16,
-    rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'], rewardLabel: `uncommon card · up to ${SUNKEN_HOLLOW_HEAL} health`, enemies: [
+    rewardPool: ['quill', 'rowan', 'windfall', 'delve', 'gust', 'latchHammer'], rewardLabel: `uncommon card · up to ${SUNKEN_HOLLOW_HEAL} health`, winHeal: SUNKEN_HOLLOW_HEAL, enemies: [
       { defId: 'shieldback', layer: 'understory', slot: 0 },
       { defId: 'puffcap', layer: 'understory', slot: 2 },
     ] },
@@ -100,7 +120,50 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'weasel', layer: 'floor', slot: 0 }, { defId: 'barnRat', layer: 'roots', slot: 0 },
     { defId: 'puffcap', layer: 'roots', slot: 2 },
   ] },
+  // The Old House. Every foe has a spot, so one that changes rows always lands in a clear one.
+  brokenWindow: { id: 'brokenWindow', name: 'Broken window', hazelnuts: 14, house: true, enemies: [
+    { defId: 'clothesMoth', layer: 'understory', slot: 0 }, { defId: 'silverfish', layer: 'floor', slot: 0 },
+  ] },
+  skirtingRun: { id: 'skirtingRun', name: 'Skirting run', hazelnuts: 16, house: true, enemies: [
+    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'houseRat', layer: 'roots', slot: 0 },
+    { defId: 'mousetrap', layer: 'understory', slot: 0 },
+  ] },
+  mothWardrobe: { id: 'mothWardrobe', name: 'Moth wardrobe', hazelnuts: 16, house: true, enemies: [
+    { defId: 'clothesMoth', layer: 'canopy', slot: 0 }, { defId: 'clothesMoth', layer: 'understory', slot: 0 },
+    { defId: 'silverfish', layer: 'floor', slot: 0 },
+  ] },
+  cobwebStair: { id: 'cobwebStair', name: 'Cobweb stair', hazelnuts: 16, house: true, enemies: [
+    { defId: 'webSpider', layer: 'canopy', slot: 0 }, { defId: 'webSpider', layer: 'floor', slot: 0 },
+    { defId: 'silverfish', layer: 'roots', slot: 0 },
+  ] },
+  stoppedClock: { id: 'stoppedClock', name: 'Stopped clock', hazelnuts: 18, house: true, enemies: [
+    { defId: 'silverfish', layer: 'understory', slot: 0 }, { defId: 'deathwatch', layer: 'understory', slot: 2 },
+    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'clothesMoth', layer: 'canopy', slot: 0 },
+  ] },
+  baitedCellar: { id: 'baitedCellar', name: 'Baited cellar', hazelnuts: 18, house: true, enemies: [
+    { defId: 'mousetrap', layer: 'roots', slot: 0 }, { defId: 'webSpider', layer: 'roots', slot: 1 },
+    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'silverfish', layer: 'understory', slot: 0 },
+  ] },
+  linenChest: { id: 'linenChest', name: 'Linen chest', hazelnuts: 18, house: true, enemies: [
+    { defId: 'webSpider', layer: 'understory', slot: 0 }, { defId: 'clothesMoth', layer: 'understory', slot: 1 },
+    { defId: 'clothesMoth', layer: 'canopy', slot: 0 }, { defId: 'silverfish', layer: 'roots', slot: 0 },
+  ] },
+  lockedPantry: { id: 'lockedPantry', name: 'Locked pantry', hazelnuts: 24, house: true, winHeal: PANTRY_HEAL,
+    rewardPool: ['umber', 'sardineTin', 'struckMatch', 'rowan', 'hush', 'latchHammer'], rewardLabel: `uncommon card · up to ${PANTRY_HEAL} health`, enemies: [
+      { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'houseRat', layer: 'roots', slot: 0 },
+      { defId: 'webSpider', layer: 'understory', slot: 0 }, { defId: 'deathwatch', layer: 'understory', slot: 2 },
+      { defId: 'mousetrap', layer: 'canopy', slot: 0 },
+    ] },
+  cindersHearth: { id: 'cindersHearth', name: "Cinder's hearth", hazelnuts: 0, boss: true, house: true, enemies: [
+    { defId: 'cinder', layer: 'floor', slot: 0 }, { defId: 'clothesMoth', layer: 'canopy', slot: 0 },
+    { defId: 'silverfish', layer: 'roots', slot: 0 },
+  ] },
 };
+
+/** What this fight calls a row. */
+export function rowName(encounterId: string, layer: Layer): string {
+  return (ENCOUNTERS[encounterId]?.house ? HOUSE_LAYER_NAMES : LAYER_NAMES)[layer];
+}
 
 export function enemyDef(id: string): EnemyDef {
   const def = ENEMIES[id];

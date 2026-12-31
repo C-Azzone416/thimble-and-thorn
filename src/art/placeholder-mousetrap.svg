@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Placeholder: mousetrap</title>
+<defs><linearGradient id="ph-mousetrap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a24"/><stop offset="1" stop-color="#24150f"/></linearGradient></defs>
+<path d="M0 0H200V150H0Z" fill="url(#ph-mousetrap)"/>
+<g stroke-linecap="round" stroke-linejoin="round"><path d="M28 92L140 78L176 104L62 122Z" fill="#a37b4c"/><path d="M62 122L176 104V112L62 130ZM28 92L62 122V130L28 100Z" fill="#6f5130"/><path d="M96 90L72 46L128 40L142 84" fill="none" stroke="#b8bcc0" stroke-width="5"/><circle cx="104" cy="92" r="9" fill="none" stroke="#8b9095" stroke-width="4"/><path d="M58 100L82 96L74 108Z" fill="#f2c14e"/></g>
+<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
+</svg>

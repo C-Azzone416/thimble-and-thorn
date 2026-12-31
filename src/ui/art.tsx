@@ -54,15 +54,21 @@ const ART: Record<string, string> = {
   moss, fern, quill, rowan, windfall,
 };
 
+// Act 3's pictures come in one at a time: a finished `name.svg` replaces its stand-in as soon as the file exists.
+const files = import.meta.glob<string>('../art/*.svg', { eager: true, query: '?url', import: 'default' });
+export function pictureUrl(name: string): string | null {
+  return files[`../art/${name}.svg`] ?? files[`../art/placeholder-${name}.svg`] ?? null;
+}
+
 // Enemy art is keyed by enemy def id. Fight tokens show it; enemies without an entry have no portrait.
 const ENEMY_ART: Record<string, string> = { barnRat, bindweed, glint, magpie, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {
-  return key ? (ART[key] ?? null) : null;
+  return key ? (ART[key] ?? pictureUrl(key)) : null;
 }
 
 export function enemyArtUrl(defId: string): string | null {
-  return ENEMY_ART[defId] ?? null;
+  return ENEMY_ART[defId] ?? pictureUrl(defId);
 }
 
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {

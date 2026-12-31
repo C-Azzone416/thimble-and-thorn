@@ -187,12 +187,19 @@ add({ id: 'quill', name: 'Quill', kind: 'creature', cost: 2, species: 'Song thru
 add({ id: 'rowan', name: 'Rowan', kind: 'creature', cost: 3, species: 'Pine marten', rarity: 'uncommon', area: 'wildwood', layer: 'floor', attack: 3, health: 4, keywords: ['pierce'], text: 'Pierce.' });
 add({ id: 'windfall', name: 'Windfall', kind: 'trick', cost: 1, species: 'Trick', rarity: 'uncommon', area: 'wildwood', trick: { type: 'damageCrowdedRears', amount: 2 }, text: 'Deal 2 damage to the rear-most enemy of each row that has 2 or more enemies.' });
 
+// ---------- The Old House ----------
+add({ id: 'crickle', name: 'Crickle', kind: 'creature', cost: 2, species: 'House cricket', rarity: 'common', area: 'house', layer: 'understory', attack: 1, health: 3, onPlay: { type: 'rallyRow', amount: 1 }, text: 'When played, every creature in its row gets +1 attack for this fight.', flavor: 'One tune, played on the warm brick.' });
+add({ id: 'umber', name: 'Umber', kind: 'creature', cost: 3, species: 'Long-eared bat', rarity: 'uncommon', area: 'house', layer: 'canopy', attack: 3, health: 3, keywords: ['scurry', 'pierce'], text: 'Scurry. Pierce.', flavor: 'Hears a pin drop, and goes back for it.' });
+add({ id: 'sardineTin', name: 'Sardine Tin', kind: 'gear', cost: 2, species: 'Found thing · Armour', rarity: 'uncommon', area: 'house', gear: { guard: 2 }, text: 'Equip a creature. Ignores the first 2 hits it takes.', flavor: 'Still smells of the sea, whatever that is.' });
+add({ id: 'dustSheet', name: 'Dust Sheet', kind: 'trick', cost: 1, species: 'Trick', rarity: 'common', area: 'house', trick: { type: 'guardAlly' }, text: 'Choose a creature. It ignores the next hit it takes.', flavor: 'If it cannot see you, you are a chair.' });
+add({ id: 'struckMatch', name: 'Struck Match', kind: 'trick', cost: 2, species: 'Trick', rarity: 'uncommon', area: 'house', trick: { type: 'damageFoeRow', amount: 2 }, text: 'Choose an enemy. Deal 2 damage to it and to every other enemy in its row.', flavor: 'Hold it by the other end.' });
+
 export const STARTING_DECK: string[] = [
   'tansy', 'sloe', 'fennick', 'fennick', 'pebble', 'hob', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn',
 ];
 
 export function draftableCards(): CardDef[] {
-  return Object.values(CARDS).filter((c) => c.rarity !== 'start' && c.area !== 'wildwood');
+  return Object.values(CARDS).filter((c) => c.rarity !== 'start' && !c.area);
 }
 
 export function cardDef(id: string): CardDef {
