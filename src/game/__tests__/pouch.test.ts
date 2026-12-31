@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { CARDS } from '../cards';
 import { endTurn } from '../fight';
-import { ACORN_POUCH_PRICE, POUCH_OFFER, takeCard, buy, chooseNode, loadRun, newRun, nextChoices } from '../run';
+import { ACORN_POUCH_PRICE, POUCH_OFFER, takeCard, buy, chooseNode, newRun, nextChoices } from '../run';
 
 function atStop(kind: 'rest' | 'trader' | 'lostFound', owned = false, seed = 1) {
   const run = newRun(seed);
