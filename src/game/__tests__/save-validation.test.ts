@@ -234,9 +234,9 @@ it.each([false, true])('never reuses a unit id across a reload when a saved figh
   fight.hand = [burrowed ? { ...plain(0), defId: 'delve' } : plain(0), plain(1)];
   if (burrowed) fight.allies = [createAlly('host', plain(2), 'roots', 0)];
   let run = loadRun(JSON.stringify(save))!;
-  run = fightAction(run, { type: 'play', handIndex: 0, target: burrowed ? { allyUid: 'host' } : { layer: 'floor', slot: 0 } });
+  run = fightAction(run, { type: 'play', handIndex: 0, target: burrowed ? { allyUid: 'host' } : { layer: 'undergrowth', slot: 0 } });
   run = loadRun(JSON.stringify(run))!;
-  run = fightAction(run, { type: 'play', handIndex: 0, target: { layer: 'floor', slot: 1 } });
+  run = fightAction(run, { type: 'play', handIndex: 0, target: { layer: 'undergrowth', slot: 1 } });
   const ids = [...run.fight!.allies.flatMap(a => a.burrowed ? [a.uid, a.burrowed.uid] : [a.uid]), ...run.fight!.foes.map(f => f.uid)];
   expect(new Set(ids).size).toBe(fight.foes.length + (burrowed ? 3 : 2));
   expect(ids).toHaveLength(fight.foes.length + (burrowed ? 3 : 2));

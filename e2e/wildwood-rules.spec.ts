@@ -13,7 +13,7 @@ function wildwoodBoard() {
     const def = enemyDef(defId);
     return { uid: defId, defId, layer, attack: def.attack, health: def.health, maxHealth: def.health, snared: false };
   };
-  fight.fight!.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'understory'), foe('stalk', 'floor'), foe('motherMorel', 'roots')];
+  fight.fight!.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'undergrowth'), foe('stalk', 'undergrowth'), foe('motherMorel', 'roots')];
   fight.fight!.enemyTurns = 1;
   return fight;
 }

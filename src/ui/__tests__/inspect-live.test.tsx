@@ -12,12 +12,12 @@ it('updates a pinned preview from the current fight and closes when its unit lea
   vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
   const run = newRun(21), fight = chooseNode(run, nextChoices(run)[0].id).fight!;
-  fight.allies = [createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'floor', 0)];
+  fight.allies = [createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'undergrowth', 0)];
   const anchor = { getBoundingClientRect: () => ({ top: 100, left: 100, right: 200, bottom: 180 }), contains: () => false };
   let view!: ReturnType<typeof create>;
   const action = vi.fn();
   act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={action} />, { createNodeMock: () => null }); });
-  act(() => view.root.findByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
+  act(() => view.root.findByProps({ 'aria-label': 'Inspect Hob, Undergrowth, front' }).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
   expect(JSON.stringify(view.toJSON())).toContain('none (0/1 slot)');
   const next = structuredClone(fight);
   next.allies[0].health = 1;
@@ -39,7 +39,7 @@ it('shows home attack and equipped keywords on board allies', () => {
   vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
   const run = newRun(21), fight = chooseNode(run, nextChoices(run)[0].id).fight!;
-  const ally = createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'floor', 0);
+  const ally = createAlly('ally', { uid: 'card', defId: 'hob', upgraded: false }, 'undergrowth', 0);
   ally.gear = { uid: 'gear', defId: 'pinLance', upgraded: false };
   fight.allies = [ally];
   let view!: ReturnType<typeof create>;

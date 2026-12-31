@@ -1,12 +1,11 @@
 // Shared types for the rules engine. Nothing in src/game touches the DOM.
 
-export const LAYERS = ['canopy', 'understory', 'floor', 'roots'] as const;
+export const LAYERS = ['canopy', 'undergrowth', 'roots'] as const;
 export type Layer = (typeof LAYERS)[number];
 
 export const LAYER_NAMES: Record<Layer, string> = {
   canopy: 'Canopy',
-  understory: 'Understory',
-  floor: 'Forest floor',
+  undergrowth: 'Undergrowth',
   roots: 'Roots',
 };
 

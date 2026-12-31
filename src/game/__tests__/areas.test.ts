@@ -197,14 +197,14 @@ describe('encounter slots', () => {
   it('reserves explicit slots and fills unspecified slots front-first', () => {
     const id = 'testSlots';
     ENCOUNTERS[id] = { id, name: 'Slots', hazelnuts: 0, enemies: [
-      { defId: 'magpie', layer: 'floor' },
-      { defId: 'bindweed', layer: 'floor', slot: 0 },
-      { defId: 'barnRat', layer: 'floor', slot: 2 },
+      { defId: 'magpie', layer: 'undergrowth' },
+      { defId: 'bindweed', layer: 'undergrowth', slot: 0 },
+      { defId: 'barnRat', layer: 'undergrowth', slot: 2 },
       { defId: 'magpie', layer: 'roots', slot: 2 },
     ] };
     try {
       const fight = startFight({ encounterId: id, deck: [], time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
-      expect(fight.foes.filter(f => f.layer === 'floor').map(f => [f.defId, f.slot])).toEqual([
+      expect(fight.foes.filter(f => f.layer === 'undergrowth').map(f => [f.defId, f.slot])).toEqual([
         ['bindweed', 0], ['magpie', 1], ['barnRat', 2],
       ]);
       expect(fight.foes.find(f => f.layer === 'roots')?.slot).toBe(2);
@@ -214,7 +214,7 @@ describe('encounter slots', () => {
   it('rejects duplicate explicit slots', () => {
     const id = 'duplicateSlots';
     ENCOUNTERS[id] = { id, name: 'Slots', hazelnuts: 0, enemies: [
-      { defId: 'magpie', layer: 'floor', slot: 1 }, { defId: 'barnRat', layer: 'floor', slot: 1 },
+      { defId: 'magpie', layer: 'undergrowth', slot: 1 }, { defId: 'barnRat', layer: 'undergrowth', slot: 1 },
     ] };
     try {
       expect(() => startFight({ encounterId: id, deck: [], time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 })).toThrow('duplicate enemy slot');

@@ -140,7 +140,7 @@ describe('a run through The Hedge', () => {
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
     // Seeded maps and stock rolls decide what each run meets, so this pins the measured outcome.
-    expect(stats.wins).toBe(83);
+    expect(stats.wins).toBe(95);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);
@@ -297,12 +297,12 @@ describe('a run through The Hedge', () => {
     let fight = run.fight!;
     fight.hand = ['fennick', 'hob', 'tansy', 'delve'].map((defId, i) => ({ uid: `test${i}`, defId, upgraded: false }));
     fight.acorns = 20;
-    fight = playCard(fight, 0, { layer: 'floor', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'undergrowth', slot: 0 });
     fight = playCard(fight, 0, { layer: 'roots', slot: 0 });
     fight = playCard(fight, 0, { layer: 'roots', slot: 1 });
     const [weak, front, back] = fight.allies;
     fight.foes = [
-      { ...fight.foes[0], uid: 'threat1', layer: 'floor', attack: 1 },
+      { ...fight.foes[0], uid: 'threat1', layer: 'undergrowth', attack: 1 },
       { ...fight.foes[0], uid: 'threat2', layer: 'roots', attack: 4 },
       { ...fight.foes[0], uid: 'threat3', layer: 'roots', attack: 3 },
     ];
@@ -341,7 +341,7 @@ describe('a run through The Hedge', () => {
     let fight = chooseNode(newRun(1), nextChoices(newRun(1))[0].id).fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: false }];
     fight.acorns = 10;
-    fight = playCard(fight, 0, { layer: 'floor' });
+    fight = playCard(fight, 0, { layer: 'undergrowth' });
     fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
     fight.allies[0].health = 1;
     fight.foes.forEach(f => { f.health = 30; f.attack = 3; });

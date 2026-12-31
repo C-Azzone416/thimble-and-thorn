@@ -20,23 +20,23 @@ const settleHover = (page: Page) => page.evaluate(() => new Promise<void>(resolv
 
 /** Six allies and six foes; Tansy carries Pin Lance and a guard, so her keywords overflow her token. */
 const fullBoard = (fight: FightOf) => {
-  const ally = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health: number, base: number) =>
+  const ally = (uid: string, defId: string, layer: 'canopy' | 'undergrowth' | 'undergrowth' | 'roots', slot: number, health: number, base: number) =>
     ({ uid, card: card(defId, `c-${uid}`), layer, slot, health, maxHealth: health, guard: 0, gear: null, bonusAttack: 0, movedThisTurn: false, baseAttack: base, burrowed: null });
-  const allies = [ally('a0', 'tansy', 'canopy', 2, 2, 2), ally('a1', 'fennick', 'canopy', 1, 2, 1), ally('a2', 'sloe', 'understory', 2, 3, 3), ally('a3', 'hob', 'floor', 2, 4, 2), ally('a4', 'pebble', 'roots', 2, 6, 1), ally('a5', 'wick', 'roots', 1, 2, 2)];
+  const allies = [ally('a0', 'tansy', 'canopy', 2, 2, 2), ally('a1', 'fennick', 'canopy', 1, 2, 1), ally('a2', 'sloe', 'undergrowth', 2, 3, 3), ally('a3', 'hob', 'undergrowth', 2, 4, 2), ally('a4', 'pebble', 'roots', 2, 6, 1), ally('a5', 'wick', 'roots', 1, 2, 2)];
   allies[0].gear = card('pinLance', 'g0') as never;
   allies[0].guard = 1;
   fight.allies = allies as never;
   const base = fight.foes[0];
-  const foe = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
-  fight.foes = [foe('f0', 'bindweed', 'canopy', 0), foe('f1', 'shieldback', 'understory', 0, 7), foe('f2', 'bindweed', 'understory', 1), foe('f3', 'bindweed', 'floor', 0), foe('f4', 'bindweed', 'roots', 0), foe('f5', 'bindweed', 'roots', 1)];
+  const foe = (uid: string, defId: string, layer: 'canopy' | 'undergrowth' | 'undergrowth' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
+  fight.foes = [foe('f0', 'bindweed', 'canopy', 0), foe('f1', 'shieldback', 'undergrowth', 0, 7), foe('f2', 'bindweed', 'undergrowth', 1), foe('f3', 'bindweed', 'undergrowth', 0), foe('f4', 'bindweed', 'roots', 0), foe('f5', 'bindweed', 'roots', 1)];
   fight.hand = ['tansy', 'sloe'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
   fight.acorns = 3;
 };
 
 const crowded = (fight: FightOf) => {
   const base = fight.foes[0];
-  const foe = (uid: string, defId: string, layer: 'canopy' | 'understory' | 'floor' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
-  fight.foes = [foe('f1', 'shieldback', 'understory', 0, 7), foe('f2', 'bindweed', 'understory', 1), foe('f3', 'puffcap', 'understory', 2), foe('f4', 'bindweed', 'floor', 0), foe('f5', 'bindweed', 'floor', 1)];
+  const foe = (uid: string, defId: string, layer: 'canopy' | 'undergrowth' | 'undergrowth' | 'roots', slot: number, health = 6) => ({ ...base, uid, defId, layer, slot, attack: 2, health, maxHealth: health });
+  fight.foes = [foe('f1', 'shieldback', 'undergrowth', 0, 7), foe('f2', 'bindweed', 'undergrowth', 1), foe('f3', 'puffcap', 'undergrowth', 2), foe('f4', 'bindweed', 'undergrowth', 0), foe('f5', 'bindweed', 'undergrowth', 1)];
   fight.hand = ['tansy', 'sloe', 'pebble', 'pinLance'].map((defId, i) => ({ uid: `h${i}`, defId, upgraded: false }));
   fight.acorns = 2;
 };
@@ -80,7 +80,7 @@ for (const [width, height] of SIZES) {
       const base = fight.foes[0];
       fight.foes = [
         ...morelAndStalk(base, 0, 2),
-        { ...base, uid: 'rat-1', defId: 'barnRat', layer: 'floor', slot: 0, attack: 2, health: 4, maxHealth: 4 },
+        { ...base, uid: 'rat-1', defId: 'barnRat', layer: 'undergrowth', slot: 0, attack: 2, health: 4, maxHealth: 4 },
       ];
     });
     await page.locator('.tok.foe', { hasText: 'Mother Morel' }).hover();

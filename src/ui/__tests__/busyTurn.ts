@@ -16,8 +16,8 @@ export function busyTurnRun(seed = 21): RunState {
   fight.time = 'day';
   fight.allies = [
     createAlly('ally-tansy', card('tansy', 'c-tansy'), 'canopy', 0),
-    createAlly('ally-fennick', card('fennick', 'c-fennick'), 'understory', 0),
-    createAlly('ally-hob', card('hob', 'c-hob'), 'floor', 0),
+    createAlly('ally-fennick', card('fennick', 'c-fennick'), 'undergrowth', 0),
+    createAlly('ally-hob', card('hob', 'c-hob'), 'roots', 0),
   ];
   const [, fennick, hob] = fight.allies;
   fennick.gear = card('pinLance', 'g-lance');
@@ -27,12 +27,12 @@ export function busyTurnRun(seed = 21): RunState {
     ({ uid, defId, layer, attack, health, maxHealth: health, snared: false });
   fight.foes = [
     foe('foe-magpie', 'magpie', 'canopy', 3, 4),
+    foe('foe-rat-3', 'barnRat', 'canopy', 2, 3),
     foe('foe-bindweed', 'bindweed', 'canopy', 2, 6),
-    foe('foe-rat-1', 'barnRat', 'understory', 3, 2),
-    foe('foe-rat-2', 'barnRat', 'understory', 3, 3),
-    foe('foe-glint', 'glint', 'floor', 3, 25),
-    foe('foe-magpie-2', 'magpie', 'floor', 3, 4),
-    foe('foe-rat-3', 'barnRat', 'roots', 2, 3),
+    foe('foe-rat-1', 'barnRat', 'undergrowth', 3, 2),
+    foe('foe-rat-2', 'barnRat', 'undergrowth', 3, 3),
+    foe('foe-glint', 'glint', 'roots', 3, 25),
+    foe('foe-magpie-2', 'magpie', 'roots', 3, 4),
   ];
   // The captain calls on every third enemy turn; this End turn is the third.
   fight.enemyTurns = 2;

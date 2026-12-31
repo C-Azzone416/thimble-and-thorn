@@ -17,11 +17,11 @@ function fixture(): RunState {
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
   fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
-  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'understory', 0], ['hob', 'floor', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
+  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'undergrowth', 0], ['hob', 'undergrowth', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
   fight.allies[0].gear = card('pinLance', 'gear');
   fight.allies[4].burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };
-  const layers: Layer[] = ['canopy', 'canopy', 'understory', 'floor', 'roots', 'roots'];
+  const layers: Layer[] = ['canopy', 'canopy', 'undergrowth', 'undergrowth', 'roots', 'roots'];
   fight.foes = layers.map((layer, i) => ({ uid: `foe-${i}`, defId: 'bindweed', layer, attack: 2, health: 6, maxHealth: 6, snared: false }));
   return fightRun;
 }
@@ -783,7 +783,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   test(`gear helmets fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const run = fixture();
-    run.fight!.allies[1].layer = 'understory';
+    run.fight!.allies[1].layer = 'undergrowth';
     run.fight!.allies[1].gear = { uid: 'gear-f', defId: 'pinLance', upgraded: false };
     run.fight!.allies[3].gear = { uid: 'gear-h', defId: 'thimbleHelm', upgraded: false };
     await load(page, run);

@@ -18,7 +18,7 @@ describe('starting a fight', () => {
     expect(s.hand).toHaveLength(5);
     expect(s.drawPile).toHaveLength(5);
     expect(s.acorns).toBe(3);
-    expect(s.foes.map((f) => f.layer)).toEqual(['understory', 'floor']);
+    expect(s.foes.map((f) => f.layer)).toEqual(['undergrowth', 'roots']);
     expect(s.burdock.health).toBe(20);
   });
 
@@ -33,7 +33,7 @@ describe('starting a fight', () => {
 describe('playing cards', () => {
   it('puts creatures in their own layer and spends acorns', () => {
     const s = playCard(fightWithHand(['sloe']), 0);
-    expect(s.allies[0].layer).toBe('understory');
+    expect(s.allies[0].layer).toBe('undergrowth');
     expect(s.acorns).toBe(1);
   });
 
@@ -65,8 +65,8 @@ describe('playing cards', () => {
     let s = { ...fightWithHand(['sloe', 'fennick', 'fennick']), acorns: 10 };
     s = playCard(s, 0);
     expect(allyAttack(s, s.allies[0])).toBe(4);
-    s = playCard(s, 0);
-    s = playCard(s, 0);
+    s = playCard(s, 0, { layer: 'undergrowth' });
+    s = playCard(s, 0, { layer: 'undergrowth' });
     expect(allyAttack(s, s.allies[0])).toBe(6);
   });
 
@@ -119,7 +119,7 @@ describe('ending the turn', () => {
   });
 
   it('records snare, knockout and Burdock falling', () => {
-    let s = playCard(fightWithHand(['fennick'], 'barnRats'), 0, { layer: 'floor' });
+    let s = playCard(fightWithHand(['fennick'], 'barnRats'), 0, { layer: 'undergrowth' });
     s.foes[0].snared = true;
     s.allies[0].health = 1;
     s.burdock.health = 1;
@@ -137,13 +137,13 @@ describe('ending the turn', () => {
 
   it('records the new front foe only when a front is driven off and a foe remains', () => {
     let s = playCard(fightWithHand(['sloe'], 'creep'), 0);
-    const front = { ...s.foes[0], uid: 'front', layer: 'understory' as const, health: 1 };
+    const front = { ...s.foes[0], uid: 'front', layer: 'undergrowth' as const, health: 1 };
     const back = { ...front, uid: 'back', health: 20, maxHealth: 20 };
     s.foes = [front, back];
     const before = s;
     s = endTurn(s);
     const advance = s.lastTurnEvents!.find(e => e.kind === 'advance');
-    expect(advance).toEqual({ kind: 'advance', source: 'back', target: 'back', text: 'Bindweed steps up to the front of the understory.' });
+    expect(advance).toEqual({ kind: 'advance', source: 'back', target: 'back', text: 'Bindweed steps up to the front of the undergrowth.' });
     expect(s.lastTurnEvents!.findIndex(e => e.kind === 'drivenOff')).toBeLessThan(s.lastTurnEvents!.indexOf(advance!));
     expect(s.lastTurnEvents!.map(e => e.text)).toEqual(s.log.slice(before.log.length));
 
@@ -173,9 +173,9 @@ describe('ending the turn', () => {
     let s = fightWithHand(['sloe']);
     s = playCard(s, 0);
     s = endTurn(s);
-    const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
+    const weed = s.foes.find((f) => f.layer === 'undergrowth')!;
     // 6 health - 4 damage (3 + 1 at home), then +1 from creeping
-    expect(understoryWeed.health).toBe(3);
+    expect(weed.health).toBe(3);
   });
 
   it('unopposed enemies reach Burdock, and blocked ones hit the front creature', () => {
@@ -192,9 +192,9 @@ describe('ending the turn', () => {
     let s = fightWithHand(['tansy']);
     s = playCard(s, 0);
     s = endTurn(s);
-    const understoryWeed = s.foes.find((f) => f.layer === 'understory')!;
-    // Tansy (2 + 1 at home in the canopy) hits the understory: 6 - 3 + 1 creeping
-    expect(understoryWeed.health).toBe(4);
+    const weed = s.foes.find((f) => f.layer === 'undergrowth')!;
+    // Tansy (2 + 1 at home in the canopy) hits the undergrowth: 6 - 3 + 1 creeping
+    expect(weed.health).toBe(4);
   });
 
   it('Pierce carries extra damage to the next enemy', () => {
@@ -252,10 +252,10 @@ describe('other actions', () => {
     let s = fightWithHand(['tansy']);
     s = playCard(s, 0);
     const uid = s.allies[0].uid;
-    expect(() => moveAlly(s, uid, 'floor')).toThrow();
-    s = moveAlly(s, uid, 'understory');
-    expect(s.allies[0].layer).toBe('understory');
-    expect(() => moveAlly(s, uid, 'floor')).toThrow();
+    expect(() => moveAlly(s, uid, 'roots')).toThrow();
+    s = moveAlly(s, uid, 'undergrowth');
+    expect(s.allies[0].layer).toBe('undergrowth');
+    expect(() => moveAlly(s, uid, 'roots')).toThrow();
   });
 
   it('Burdock can steady one creature per fight', () => {
@@ -280,7 +280,7 @@ describe('placing creatures', () => {
     s = playCard(s, 0, { layer: 'canopy' });
     s = playCard(s, 0);
     const away = s.allies.find((a) => a.layer === 'canopy')!;
-    const home = s.allies.find((a) => a.layer === 'floor')!;
+    const home = s.allies.find((a) => a.layer === 'undergrowth')!;
     expect(isHome(away)).toBe(false);
     expect(allyAttack(s, away)).toBe(2);
     expect(allyAttack(s, home)).toBe(3);
@@ -299,7 +299,7 @@ describe('placing creatures', () => {
 
   it('enemies strike whoever stands at the front of their row', () => {
     let s = { ...fightWithHand(['fennick', 'hob']), acorns: 10 };
-    s = playCard(s, 0, { layer: 'floor', slot: 2 });
+    s = playCard(s, 0, { layer: 'undergrowth', slot: 2 });
     s = playCard(s, 0, { slot: 0 });
     const hob = s.allies.find((a) => a.card.defId === 'hob')!;
     expect(foeIntents(s).find((i) => i.target === hob.uid)).toBeTruthy();
@@ -322,8 +322,8 @@ describe('placing creatures', () => {
   it('Scurry can pick the spot in the next row', () => {
     let s = { ...fightWithHand(['tansy']), acorns: 10 };
     s = playCard(s, 0);
-    s = moveAlly(s, s.allies[0].uid, 'understory', 2);
-    expect(s.allies[0]).toMatchObject({ layer: 'understory', slot: 2 });
+    s = moveAlly(s, s.allies[0].uid, 'undergrowth', 2);
+    expect(s.allies[0]).toMatchObject({ layer: 'undergrowth', slot: 2 });
   });
 });
 
@@ -357,7 +357,7 @@ describe('Burrow', () => {
     const before = s.foes.map(f => [f.layer, f.health]);
     s = playCard(s, 0, { allyUid: host.uid });
     expect(s.allies[0].burrowed?.card.defId).toBe('delve');
-    expect(s.foes.map(f => [f.layer, f.health])).toEqual(before.map(([layer, health]) => [layer, layer === 'floor' ? Number(health) - 1 : health]));
+    expect(s.foes.map(f => [f.layer, f.health])).toEqual(before.map(([layer, health]) => [layer, layer === 'canopy' ? health : Number(health) - 1]));
     expect(KEYWORD_HELP.burrow).toContain('under an ally in any row');
   });
 
@@ -393,7 +393,7 @@ describe('Burrow', () => {
   it('moves with a Scurry host', () => {
     let s = tucked('tansy');
     const uid = s.allies[0].uid;
-    s = moveAlly(s, uid, 'understory', 2);
+    s = moveAlly(s, uid, 'undergrowth', 2);
     expect(s.allies[0].burrowed).toEqual({ uid: s.allies[0].burrowed!.uid, card: s.allies[0].burrowed!.card });
   });
 
@@ -402,7 +402,7 @@ describe('Burrow', () => {
     const host = s.allies[0];
     const hidden = host.burrowed!;
     hidden.card.defId = 'sloe';
-    host.layer = 'understory';
+    host.layer = 'undergrowth';
     host.health = 1;
     host.baseAttack = 0;
     s.foes.forEach(f => { f.health = 30; f.attack = 2; });

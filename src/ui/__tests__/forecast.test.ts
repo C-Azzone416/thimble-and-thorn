@@ -14,7 +14,7 @@ function barn(health = 24, blocker = 'tansy') {
     seed: 1, encounterId: 'barnRats', time: 'day', burdockHealth: health, burdockMax: 24, maxAcorns: 4,
     deck: [blocker, 'thimbleHelm', 'delve'].map(defId => ({ uid: defId, defId, upgraded: false })),
   });
-  return play(fight, blocker, { layer: 'floor', slot: 0 });
+  return play(fight, blocker, { layer: 'undergrowth', slot: 0 });
 }
 
 function morelTurn(count: number, stalk = false) {
@@ -25,7 +25,7 @@ function morelTurn(count: number, stalk = false) {
   fight.foes = fight.foes.filter(foe => foe.defId === 'motherMorel' || (stalk && foe.defId === 'stalk'));
   fight.turn = 3;
   fight.enemyTurns = 2;
-  if (count >= 1) fight = play(fight, 'tansy', { layer: 'floor' });
+  if (count >= 1) fight = play(fight, 'tansy', { layer: 'undergrowth' });
   if (count >= 2) fight = play(fight, 'fennick', { layer: 'roots' });
   return fight;
 }
@@ -34,7 +34,7 @@ describe('End turn forecast', () => {
   it('seed 4 excludes a Bindweed that Sloe will drive off before it attacks', () => {
     const run = chooseNode(newRun(4), 'c0r0');
     const placed = play(run.fight!, 'sloe', { layer: 'canopy', slot: 0 });
-    const foeUid = placed.foes.find(foe => foe.layer === 'understory')!.uid;
+    const foeUid = placed.foes.find(foe => foe.layer === 'undergrowth')!.uid;
     run.fight = play(placed, 'thrownAcorn', { foeUid });
     const saved = structuredClone(run);
     const result = forecastTurn(run.fight);
@@ -134,7 +134,7 @@ describe('End turn forecast', () => {
     });
   });
 
-  it.each([[44, 4], [65, 4], [240, 1]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
+  it.each([[19, 3], [57, 4], [58, 4]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
     const run = botRun(newRun(seed), 2000, (before, after) => {
       const snapshot = structuredClone(before);
       const { damage, lethal, intents } = forecastTurn(before);

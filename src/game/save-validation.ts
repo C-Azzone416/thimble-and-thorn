@@ -1,6 +1,7 @@
 import { CARDS } from './cards';
 import { ENEMIES, ENCOUNTERS } from './enemies';
 import { MAP_SIZE } from './mapgen';
+import { OLD_LAYERS, hasOldRows } from './old-rows';
 import { LAYERS, ROW_SLOTS, TIMES } from './types';
 
 // Invariant: a save that loadRun accepts can be continued and played to the end
@@ -36,20 +37,23 @@ function fight(v: unknown): boolean {
       !integer(v.burdock.maxHealth, 1) || !bool(v.burdock.abilityUsed) ||
       !list(v.log, text) || !['hand', 'drawPile', 'discard'].every(k => list(v[k], c => card(c)))) return false;
   const slot = (s: unknown) => integer(s, 0, ROW_SLOTS - 1);
-  if (!list(v.allies, a => object(a) && uid(a.uid) && card(a.card, 'creature') && member(LAYERS, a.layer) &&
+  if (!list(v.allies, object) || !list(v.foes, object)) return false;
+  // A four-row fight is held to its own rows here; loadRun then fits it into three.
+  const rows: readonly string[] = hasOldRows({ allies: v.allies, foes: v.foes }) ? OLD_LAYERS : LAYERS;
+  if (!list(v.allies, a => object(a) && uid(a.uid) && card(a.card, 'creature') && member(rows, a.layer) &&
       optional(a.slot, slot) && counters(a, ['baseAttack', 'guard', 'bonusAttack']) && integer(a.maxHealth, 1) &&
       integer(a.health, -Number.MAX_SAFE_INTEGER) && bool(a.movedThisTurn) && optional(a.webbed, bool) &&
       (a.gear === null || card(a.gear, 'gear')) &&
       (a.burrowed == null || (object(a.burrowed) && uid(a.burrowed.uid) && card(a.burrowed.card, 'creature'))))) return false;
-  if (!list(v.foes, f => object(f) && uid(f.uid) && known(ENEMIES, f.defId) && member(LAYERS, f.layer) &&
+  if (!list(v.foes, f => object(f) && uid(f.uid) && known(ENEMIES, f.defId) && member(rows, f.layer) &&
       optional(f.slot, slot) && counters(f, ['attack']) && integer(f.maxHealth, 1) && integer(f.health, -Number.MAX_SAFE_INTEGER) && bool(f.snared) &&
-      optional(f.mark, l => member(LAYERS, l)) && optional(f.returned, bool))) return false;
+      optional(f.mark, l => member(rows, l)) && optional(f.returned, bool))) return false;
   // Dead units referenced in events need not still be on the board.
   if (!optional(v.lastTurnEvents, es => list(es, e => object(e) && member(events, e.kind) && text(e.text) &&
       (e.source === null || uid(e.source)) && (e.target === null || uid(e.target)) &&
       optional(e.amount, n => integer(n, -Number.MAX_SAFE_INTEGER)) && optional(e.shown, n => integer(n, -Number.MAX_SAFE_INTEGER))))) return false;
   if (!distinct([...v.allies, ...v.foes].map(a => a.uid))) return false;
-  for (const layer of LAYERS) {
+  for (const layer of rows) {
     const allies = v.allies.filter(a => a.layer === layer), foes = v.foes.filter(a => a.layer === layer);
     if (allies.length > ROW_SLOTS || foes.length > ROW_SLOTS) return false;
     // The legacy loader counted only omitted spots, in storage order within each row.

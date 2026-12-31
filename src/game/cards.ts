@@ -18,13 +18,13 @@ add({
 });
 add({
   id: 'sloe', name: 'Sloe', kind: 'creature', cost: 2, species: 'Stoat', rarity: 'start', art: 'sloe',
-  layer: 'understory', attack: 3, health: 3, keywords: ['den'], wake: { time: 'dusk', attack: 2 },
+  layer: 'undergrowth', attack: 3, health: 3, keywords: ['den'], wake: { time: 'dusk', attack: 2 },
   text: 'Den. Dusk-wake: +2 attack.',
   flavor: 'Quick, quiet, and never where you left her.',
 });
 add({
   id: 'fennick', name: 'Fennick', kind: 'creature', cost: 1, species: 'Dormouse', rarity: 'start',
-  layer: 'understory', attack: 1, health: 2, onPlay: { type: 'draw', amount: 1 },
+  layer: 'canopy', attack: 1, health: 2, onPlay: { type: 'draw', amount: 1 },
   text: 'When played, draw a card.',
   flavor: 'Wakes up just long enough to be useful.',
 });
@@ -36,7 +36,7 @@ add({
 });
 add({
   id: 'hob', name: 'Hob', kind: 'creature', cost: 2, species: 'Hedgehog', rarity: 'start',
-  layer: 'floor', attack: 2, health: 4, keywords: ['prickly'],
+  layer: 'undergrowth', attack: 2, health: 4, keywords: ['prickly'],
   text: 'Prickly.',
   flavor: 'Rolls up for nobody.',
 });
@@ -76,26 +76,26 @@ add({
 });
 add({
   id: 'bracken', name: 'Bracken', kind: 'creature', cost: 2, species: 'Hare', rarity: 'common',
-  layer: 'understory', attack: 2, health: 3, keywords: ['den'],
+  layer: 'undergrowth', attack: 2, health: 3, keywords: ['den'],
   text: 'Den.',
   flavor: 'Fights best with a friend on either side.',
 });
 add({
   id: 'ash', name: 'Ash', kind: 'creature', cost: 1, species: 'Shrew', rarity: 'common',
-  layer: 'floor', attack: 2, health: 1, keywords: ['scurry'], wake: { time: 'night', attack: 1 },
+  layer: 'roots', attack: 2, health: 1, keywords: ['scurry'], wake: { time: 'night', attack: 1 },
   text: 'Scurry. Night-wake: +1 attack.',
   flavor: 'Small, furious, always hungry.',
 });
 add({
   id: 'clover', name: 'Clover', kind: 'creature', cost: 2, species: 'Rabbit', rarity: 'common',
-  layer: 'floor', attack: 2, health: 4, keywords: ['den'],
+  layer: 'roots', attack: 2, health: 4, keywords: ['den'],
   text: 'Den.',
   flavor: 'Brings her cousins. All of them.',
 });
 add({
   id: 'delve', name: 'Delve', kind: 'creature', cost: 3, species: 'Mole', rarity: 'uncommon',
-  layer: 'roots', attack: 2, health: 5, keywords: ['burrow'], onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'floor'] },
-  text: 'Burrow. When played, deal 1 damage to each enemy in the roots and on the forest floor.',
+  layer: 'roots', attack: 2, health: 5, keywords: ['burrow'], onPlay: { type: 'damageLayers', amount: 1, layers: ['roots', 'undergrowth'] },
+  text: 'Burrow. When played, deal 1 damage to each enemy in the roots and the undergrowth.',
   flavor: 'The ground shifts, and something gives way.',
 });
 add({
@@ -106,13 +106,13 @@ add({
 });
 add({
   id: 'thistledown', name: 'Sedge', kind: 'creature', cost: 1, species: 'Harvest mouse', rarity: 'common',
-  layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], onPlay: { type: 'draw', amount: 1 },
+  layer: 'undergrowth', attack: 1, health: 1, keywords: ['scurry'], onPlay: { type: 'draw', amount: 1 },
   text: 'Scurry. When played, draw a card.',
   flavor: 'Climbs a stalk of grass like a ladder.',
 });
 add({
   id: 'sorrel', name: 'Sorrel', kind: 'creature', cost: 2, species: 'Bank vole', rarity: 'common',
-  layer: 'floor', attack: 2, health: 2, keywords: ['volley'],
+  layer: 'roots', attack: 2, health: 2, keywords: ['volley'],
   text: 'Volley.',
   flavor: 'Sorrel never aims at the bully. Only at whoever hides behind it.',
 });
@@ -182,13 +182,13 @@ add({
 });
 
 add({ id: 'moss', name: 'Moss', kind: 'creature', cost: 1, species: 'Woodlouse', rarity: 'common', area: 'wildwood', layer: 'roots', attack: 1, health: 4, keywords: ['thickSkin'], text: 'Thick skin.' });
-add({ id: 'fern', name: 'Fern', kind: 'creature', cost: 0, species: 'Wood mouse', rarity: 'common', area: 'wildwood', layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], text: 'Scurry.' });
+add({ id: 'fern', name: 'Fern', kind: 'creature', cost: 0, species: 'Wood mouse', rarity: 'common', area: 'wildwood', layer: 'undergrowth', attack: 1, health: 1, keywords: ['scurry'], text: 'Scurry.' });
 add({ id: 'quill', name: 'Quill', kind: 'creature', cost: 2, species: 'Song thrush', rarity: 'uncommon', area: 'wildwood', layer: 'canopy', attack: 2, health: 2, keywords: ['volley'], onPlay: { type: 'damageRear', amount: 1 }, text: 'Volley. When played, deal 1 damage to the rear-most enemy in its row.' });
-add({ id: 'rowan', name: 'Rowan', kind: 'creature', cost: 3, species: 'Pine marten', rarity: 'uncommon', area: 'wildwood', layer: 'floor', attack: 3, health: 4, keywords: ['pierce'], text: 'Pierce.' });
+add({ id: 'rowan', name: 'Rowan', kind: 'creature', cost: 3, species: 'Pine marten', rarity: 'uncommon', area: 'wildwood', layer: 'canopy', attack: 3, health: 4, keywords: ['pierce'], text: 'Pierce.' });
 add({ id: 'windfall', name: 'Windfall', kind: 'trick', cost: 1, species: 'Trick', rarity: 'uncommon', area: 'wildwood', trick: { type: 'damageCrowdedRears', amount: 2 }, text: 'Deal 2 damage to the rear-most enemy of each row that has 2 or more enemies.' });
 
 // ---------- The Old House ----------
-add({ id: 'crickle', name: 'Crickle', kind: 'creature', cost: 2, species: 'House cricket', rarity: 'common', area: 'house', layer: 'understory', attack: 1, health: 3, onPlay: { type: 'rallyRow', amount: 1 }, text: 'When played, every creature in its row gets +1 attack for this fight.', flavor: 'One tune, played on the warm brick.' });
+add({ id: 'crickle', name: 'Crickle', kind: 'creature', cost: 2, species: 'House cricket', rarity: 'common', area: 'house', layer: 'undergrowth', attack: 1, health: 3, onPlay: { type: 'rallyRow', amount: 1 }, text: 'When played, every creature in its row gets +1 attack for this fight.', flavor: 'One tune, played on the warm brick.' });
 add({ id: 'umber', name: 'Umber', kind: 'creature', cost: 3, species: 'Long-eared bat', rarity: 'uncommon', area: 'house', layer: 'canopy', attack: 3, health: 3, keywords: ['scurry', 'pierce'], text: 'Scurry. Pierce.', flavor: 'Hears a pin drop, and goes back for it.' });
 add({ id: 'sardineTin', name: 'Sardine Tin', kind: 'gear', cost: 2, species: 'Found thing · Armour', rarity: 'uncommon', area: 'house', gear: { guard: 2 }, text: 'Equip a creature. Ignores the first 2 hits it takes.', flavor: 'Still smells of the sea, whatever that is.' });
 add({ id: 'dustSheet', name: 'Dust Sheet', kind: 'trick', cost: 1, species: 'Trick', rarity: 'common', area: 'house', trick: { type: 'guardAlly' }, text: 'Choose a creature. It ignores the next hit it takes.', flavor: 'If it cannot see you, you are a chair.' });

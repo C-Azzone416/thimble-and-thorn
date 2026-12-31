@@ -351,7 +351,7 @@ describe('Burrow interface', () => {
     let before = run.fight!;
     before.hand = [{ uid: 'host-card', defId: 'hob', upgraded: false }, { uid: 'delve-card', defId: 'delve', upgraded: false }];
     before.acorns = 10;
-    before = playCard(before, 0, { layer: 'floor' });
+    before = playCard(before, 0, { layer: 'undergrowth' });
     before = playCard(before, 0, { allyUid: before.allies[0].uid });
     before.allies[0].health = 1;
     before.allies[0].baseAttack = 0;
@@ -361,7 +361,7 @@ describe('Burrow interface', () => {
     expect(index).toBeGreaterThanOrEqual(0);
     const event = after.lastTurnEvents![index];
     const frame = playbackFrame({ before, after, index: index + 1 });
-    expect(frame.allies.find(a => a.uid === event.target)).toMatchObject({ layer: 'floor', slot: 0, health: event.amount });
+    expect(frame.allies.find(a => a.uid === event.target)).toMatchObject({ layer: 'undergrowth', slot: 0, health: event.amount });
     expect(frame.allies.some(a => a.uid === event.source)).toBe(false);
     expect(renderToString(<FightScreen fight={frame} event={event} locked onAction={noop} />)).toContain(event.text);
   });
@@ -373,11 +373,10 @@ describe('fight teaching', () => {
     const html = renderToString(<FightScreen fight={run.fight!} onAction={noop} locked={false} />);
     expect(html).toContain("Burdock&#x27;s ability, once per fight: +2 health to one creature");
     expect(html).toContain('Your creatures attack, then enemies strike.');
-    expect(html).toMatch(/<details class="log" open=""><summary>Combat log/);
-    for (const encounterId of ['magpieRaid', 'barnRats', 'scatteredThieves']) {
-      expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open="">/);
+    // Three rows leave room to keep the log open in every fight.
+    for (const encounterId of ['creep', 'magpieRaid', 'tangleThief', 'cindersHearth']) {
+      expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId }} onAction={noop} locked={false} />)).toMatch(/<details class="log" open=""><summary>Combat log/);
     }
-    expect(renderToString(<FightScreen fight={{ ...run.fight!, encounterId: 'tangleThief' }} onAction={noop} locked={false} />)).toContain('<details class="log"><summary>Combat log');
   });
 
   it('renders each playback event once in the DOM', () => {

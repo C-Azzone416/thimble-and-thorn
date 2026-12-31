@@ -13,7 +13,7 @@ for (const mode of ['placing', 'keeper', 'target', 'playback'] as const) {
     const run = newRun(21);
     const fight = chooseNode(run, nextChoices(run)[0].id).fight!;
     fight.hand = [{ uid: 'hand', defId: mode === 'target' ? 'pinLance' : 'sloe', upgraded: false }];
-    fight.allies = [createAlly('ally', { uid: 'ally-card', defId: 'hob', upgraded: false }, 'floor', 0)];
+    fight.allies = [createAlly('ally', { uid: 'ally-card', defId: 'hob', upgraded: false }, 'undergrowth', 0)];
     const before = structuredClone(fight);
     const action = vi.fn();
     let view!: ReturnType<typeof create>;
@@ -26,13 +26,13 @@ for (const mode of ['placing', 'keeper', 'target', 'playback'] as const) {
     const selection = () => mode !== 'keeper' ? selected().props['aria-pressed'] : selected().props.className;
     const initialSelection = selection();
     const unchanged = () => { expect(selection()).toEqual(initialSelection); expect(fight).toEqual(before); expect(action).not.toHaveBeenCalled(); };
-    const slot = view.root.findAllByProps({ className: 'inspect-slot' }).find(s => s.findAllByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).length)!;
+    const slot = view.root.findAllByProps({ className: 'inspect-slot' }).find(s => s.findAllByProps({ 'aria-label': 'Inspect Hob, Undergrowth, front' }).length)!;
     const anchor = {};
     act(() => slot.props.onMouseEnter({ currentTarget: anchor }));
     expect(view.root.findAllByProps({ children: 'Close preview' })).toHaveLength(1);
     unchanged();
     const preventDefault = vi.fn(), stopPropagation = vi.fn();
-    act(() => slot.findByProps({ 'aria-label': 'Inspect Hob, Forest floor, front' }).props.onClick({ preventDefault, stopPropagation, currentTarget: { parentElement: anchor } }));
+    act(() => slot.findByProps({ 'aria-label': 'Inspect Hob, Undergrowth, front' }).props.onClick({ preventDefault, stopPropagation, currentTarget: { parentElement: anchor } }));
     expect(preventDefault).toHaveBeenCalledOnce();
     expect(stopPropagation).toHaveBeenCalledOnce();
     unchanged();

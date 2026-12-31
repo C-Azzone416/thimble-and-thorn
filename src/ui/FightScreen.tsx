@@ -19,9 +19,13 @@ import { LogDialog } from './LogDialog';
 
 const LAYER_CAPTIONS: Record<Layer, string> = {
   canopy: 'High branches',
-  understory: 'Shrubs and ferns',
-  floor: 'Leaf litter',
+  undergrowth: 'Ferns and leaf litter',
   roots: 'Under the soil',
+};
+const HOUSE_CAPTIONS: Record<Layer, string> = {
+  canopy: 'Ivy in the rafters',
+  undergrowth: 'Ferns and moss through the floor',
+  roots: 'Roots in the cellar',
 };
 
 type Selection =
@@ -114,7 +118,6 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const pendingSpaceFocus = useRef(false);
   const endTurn = useRef<HTMLButtonElement>(null);
   const logList = useRef<HTMLOListElement>(null);
-  const [logOpen, setLogOpen] = useState(() => ['creep', 'magpieRaid', 'barnRats', 'scatteredThieves'].includes(fight.encounterId));
   useLayoutEffect(() => {
     const list = logList.current;
     if (!list) return;
@@ -133,7 +136,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
     const observer = new ResizeObserver(showWholeEntries);
     observer.observe(list);
     return () => { list.removeEventListener('scroll', showWholeEntries); observer.disconnect(); };
-  }, [fight.log, event, locked, logOpen]);
+  }, [fight.log, event, locked]);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const release = (event: KeyboardEvent) => {
@@ -385,7 +388,9 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
             <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
             <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
           </div>
-          <div className="board-grid board-rows" style={{ backgroundImage: `url("${pictureUrl(boardBackground) ?? pictureUrl('forest-tiers')}")` }}>
+          <div className="board-grid board-rows">
+          {/* The painted backgrounds have four bands. Each row shows its own part of the picture, so none needs redrawing. */}
+          <div className="board-bands" aria-hidden="true">{LAYERS.map(layer => <i key={layer} className={`band-${layer}`} style={{ backgroundImage: `url("${pictureUrl(boardBackground) ?? pictureUrl('forest-tiers')}")` }} />)}</div>
           {LAYERS.map((layer) => (
             <Row
               key={layer}
@@ -418,6 +423,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         </div>
       </div>
 
+      <div className="info-row">
       <div ref={infoLine} className="info-line" aria-live="polite" tabIndex={infoOverflows ? 0 : undefined}
         role={infoOverflows ? 'region' : undefined} aria-label={infoOverflows ? 'Selected enemy details' : undefined}>
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
@@ -440,6 +446,17 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
           (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {whoIsStruck(fight)}. Tap anything on the board to read it.</span> : null)}
+      </div>
+      {/* Three rows leave room to keep the log in view all the time. */}
+      <details className={`log${highlightLog ? ' playback-log' : ''}`} open>
+        <summary>Combat log</summary>
+        <button type="button" className="btn small log-expand" aria-label={`Log${keyLines.length ? `, ${keyLines.length} key event${keyLines.length === 1 ? '' : 's'}` : ''}: expand`} title="Open the full combat log" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setLogFull(true); }}>Log{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
+        <ol ref={logList}>
+          {logLines.slice(-14).map((line, i) => (
+            <li key={`${fight.log.length}-${i}`} className={`${event?.text === line ? 'current-event' : ''}${isKeyEvent(line) ? ' key-event' : ''}`.trim() || undefined}>{line}</li>
+          ))}
+        </ol>
+      </details>
       </div>
 
       <div className={`hand-bar${locked ? ' is-playing' : ''}`} data-phase={playing ? 'enemies' : live ? 'player' : undefined}>
@@ -467,15 +484,6 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           })}
           {fight.hand.length === 0 && <p className="empty-hand">Your hand is empty.</p>}
         </div>
-      <details className={`log${highlightLog ? ' playback-log' : ''}`} open={highlightLog || locked || logOpen} onToggle={e => { if (!locked && !highlightLog) setLogOpen(e.currentTarget.open); }}>
-        <summary>Combat log</summary>
-        <button type="button" className="btn small log-expand" aria-label={`Log${keyLines.length ? `, ${keyLines.length} key event${keyLines.length === 1 ? '' : 's'}` : ''}: expand`} title="Open the full combat log" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setLogOpen(true); setLogFull(true); }}>Log{keyLines.length > 0 && <span className="key-count"> ★{keyLines.length}</span>}</button>
-        <ol ref={logList}>
-          {logLines.slice(-14).map((line, i) => (
-            <li key={`${fight.log.length}-${i}`} className={`${event?.text === line ? 'current-event' : ''}${isKeyEvent(line) ? ' key-event' : ''}`.trim() || undefined}>{line}</li>
-          ))}
-        </ol>
-      </details>
       {logFull && <LogDialog lines={logLines} onClose={() => setLogFull(false)} />}
         <div className="phone-turn-bar">
         {(playing || live) && <span className={`turn-phase ${playing ? 'is-enemies' : 'is-player'}`} role="status" aria-live="polite">
@@ -618,8 +626,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
       <div className={`rowlbl${marker ? ' is-marked' : ''}`}>
         <span className="plaque">
           <b>{LAYER_NAMES[layer]}</b>
-          {/* The captions describe the forest, so the house goes without. */}
-          {!ENCOUNTERS[fight.encounterId].house && <small>{LAYER_CAPTIONS[layer]}</small>}
+          <small>{(ENCOUNTERS[fight.encounterId].house ? HOUSE_CAPTIONS : LAYER_CAPTIONS)[layer]}</small>
           {marker && <span className="mark-tag" title={`${enemyDef(marker.defId).name} pounces here next`}>Pounces here</span>}
         </span>
       </div>
@@ -711,7 +718,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: traitLabel(fight, foe, trait), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
-                {intent?.text}
+                {intent?.text}{intent?.after && <small className="intent-after"> {intent.after}</small>}
               </span>}
               playback={cue(foe.uid, 'foe')}
             />

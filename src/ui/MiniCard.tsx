@@ -37,6 +37,17 @@ export function fitCount(widths: number[], available: number, gap: number, moreW
   return n;
 }
 
+/** The same over several lines: names fill each line in turn, and any count sits on the last one. */
+export function fitLines(widths: number[], available: number, moreWidth: number, lines: number): number {
+  let from = 0;
+  for (let line = 1; line < lines && from < widths.length; line++) {
+    let used = 0, n = 0;
+    while (from + n < widths.length && (n === 0 || used + widths[from + n] <= available)) used += widths[from + n++];
+    from += n;
+  }
+  return from + fitCount(widths.slice(from), available, 0, moreWidth);
+}
+
 /** Rendered width plus horizontal margins, in viewport pixels (margins scaled by any CSS zoom). */
 export function outerWidth(el: HTMLElement): number {
   const rect = el.getBoundingClientRect().width;
@@ -68,7 +79,9 @@ export function KeywordRow({ keywords }: { keywords: KeywordChip[] }) {
       const measureEl = el.querySelector<HTMLElement>('.tok-more-measure');
       const more = measureEl ? outerWidth(measureEl) : 0;
       // Names carry their own "·" separator, so the row has no gap.
-      const next = fitCount(chips, el.getBoundingClientRect().width, 0, more);
+      // Taller cards give the names more lines (set in styles.css).
+      const lines = Number(el.ownerDocument?.defaultView?.getComputedStyle(el).getPropertyValue('--kw-lines')) || 1;
+      const next = fitLines(chips, el.getBoundingClientRect().width, more, lines);
       setFit(current => current === next ? current : next);
     };
     measure();
@@ -111,6 +124,7 @@ export function MiniCard({ def, artUrl, attack, homeAttack, hp, hurt, headingBad
       </span>
       <KeywordRow keywords={keywords} />
       {snatchLabel && <span className="gear-slot snatch-cue" title={snatchLabel} aria-label={snatchLabel}>Snatched → deck</span>}
+      {gearSlot && !snatchLabel && <span className="tok-gear" title={`Gear: ${gearSlot}`} aria-hidden="true">{gearSlot}</span>}
       {intent}
       {artUrl && <span className="tok-art"><img className="mini-card-portrait" src={artUrl} alt="" draggable={false} /></span>}
       {playback}

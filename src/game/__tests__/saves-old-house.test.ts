@@ -10,18 +10,19 @@ const OLD_ROWS = /\bthe (rafters|shelves|floorboards|cellar)\b/;
 const lines = (fight: FightState) => [...fight.log, ...(fight.lastTurnEvents ?? []).map((e: TurnEvent) => e.text)];
 
 describe('An Act 3 run from before the second spider still finishes', () => {
-  it.each(saves.map(save => [save.seed, save.raw] as const))('seed %i loads as it was, but for the row names in its text', (_seed, raw) => {
+  it.each(saves.map(save => [save.seed, save.raw] as const))('seed %i loads as it was, but for its rows and their names', (_seed, raw) => {
     const { saveRevision: _, ...before } = JSON.parse(raw), run = loadRun(raw)!;
     expect(lines(before.fight).some(line => OLD_ROWS.test(line))).toBe(true);
     expect(lines(run.fight!).filter(line => OLD_ROWS.test(line))).toEqual([]);
-    const silent = (fight: FightState) => ({ ...fight, log: fight.log.length, lastTurnEvents: fight.lastTurnEvents?.map(e => ({ ...e, text: '' })) });
+    // saves-four-rows.test.ts covers where everyone stands now.
+    const silent = (fight: FightState) => ({ ...fight, allies: fight.allies.length, foes: fight.foes.length, log: null, lastTurnEvents: fight.lastTurnEvents?.map(e => ({ ...e, text: '' })) });
     expect({ ...run, fight: silent(run.fight!) }).toEqual({ ...before, fight: silent(before.fight) });
   });
 
   it('names each row as the signs do, and leaves a stop named after a cellar alone', () => {
     const save = JSON.parse(saves[0].raw);
     save.fight.log = ['Baited cellar. 4 foes stand in the way.', 'Hob takes the front of the rafters.', 'Hob scurries to the back of the shelves.', 'Hob digs out of the floorboards.', 'Rally Call rallies the cellar.'];
-    expect(loadRun(JSON.stringify(save))!.fight!.log).toEqual(['Baited cellar. 4 foes stand in the way.', 'Hob takes the front of the canopy.', 'Hob scurries to the back of the understory.', 'Hob digs out of the forest floor.', 'Rally Call rallies the roots.']);
+    expect(loadRun(JSON.stringify(save))!.fight!.log.slice(0, 5)).toEqual(['Baited cellar. 4 foes stand in the way.', 'Hob takes the front of the canopy.', 'Hob scurries to the back of the undergrowth.', 'Hob digs out of the undergrowth.', 'Rally Call rallies the roots.']);
   });
 
   it.each(saves.map(save => [save.seed, save.raw] as const))('seed %i plays on to an end, and can be won', (_, raw) => {

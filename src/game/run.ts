@@ -2,6 +2,7 @@ import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, enemyDef } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { generateMap, type MapArea } from './mapgen';
+import { fitThreeRows, hasOldRows } from './old-rows';
 import { Rng } from './rng';
 import { validateAndRestoreSlots } from './save-validation';
 import { LAYER_NAMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
@@ -44,6 +45,7 @@ export function loadRun(raw: string): RunState | null {
       }
       run.fight.log = run.fight.log.map(currentNames);
       for (const e of run.fight.lastTurnEvents ?? []) e.text = currentNames(e.text);
+      if (hasOldRows(run.fight)) fitThreeRows(run.fight);
     }
     return run;
   } catch {
@@ -51,12 +53,12 @@ export function loadRun(raw: string): RunState | null {
   }
 }
 
-// Saved combat text spells out names. Two cards were renamed after 0.4.0, and early Act 3 builds had
-// their own names for the rows. Ids never changed.
-const HOUSE_ROWS: Record<string, Layer> = { rafters: 'canopy', shelves: 'understory', floorboards: 'floor', cellar: 'roots' };
+// Saved combat text spells out names. Two cards were renamed after 0.4.0, early Act 3 builds had their own
+// names for the rows, and two rows became the Undergrowth. Card ids never changed.
+const OLD_ROWS: Record<string, Layer> = { rafters: 'canopy', shelves: 'undergrowth', floorboards: 'undergrowth', understory: 'undergrowth', 'forest floor': 'undergrowth', cellar: 'roots' };
 const currentNames = (text: string) => text
   .replace(/\b(Thistledown|Dewfall)\b/g, old => CARDS[old.toLowerCase()].name)
-  .replace(/\bthe (rafters|shelves|floorboards|cellar)\b/g, (_, old: string) => `the ${LAYER_NAMES[HOUSE_ROWS[old]].toLowerCase()}`);
+  .replace(/\bthe (rafters|shelves|floorboards|cellar|understory|forest floor)\b/g, (_, old: string) => `the ${LAYER_NAMES[OLD_ROWS[old]].toLowerCase()}`);
 
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;

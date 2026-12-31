@@ -12,7 +12,7 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1440, 900]]) {
       const run = firstFight(21);
       const fight = startFight({ deck: [], encounterId: encounter, time: 'day', burdockHealth: 24, burdockMax: 24, seed: 21 });
       fight.enemyTurns = encounter === 'morelsRing' ? 2 : 0;
-      fight.allies = (['canopy', 'understory', 'floor', 'roots'] as Layer[]).map((layer, i) =>
+      fight.allies = (['canopy', 'undergrowth', 'undergrowth', 'roots'] as Layer[]).map((layer, i) =>
         createAllyForRow(layer, i, target));
       run.fight = fight;
       const forecast = forecastTurn(fight);

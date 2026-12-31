@@ -52,8 +52,8 @@ function twoAboutToFall() {
   const pool = run.fight!.hand.concat(run.fight!.drawPile);
   const take = (id: string) => pool.splice(pool.findIndex(card => card.defId === id), 1)[0];
   let fight: FightState = { ...run.fight!, hand: [take('tansy'), take('fennick')], drawPile: [], discard: [], acorns: 9 };
-  fight = playCard(fight, 0, { layer: 'floor' });
-  fight = playCard(fight, 0, { layer: 'understory' });
+  fight = playCard(fight, 0, { layer: 'undergrowth' });
+  fight = playCard(fight, 0, { layer: 'undergrowth' });
   for (const ally of fight.allies) ally.health = 1;
   // The next draw: the other starter creatures, then one knocked-out card reshuffled.
   run.fight = { ...fight, hand: [], discard: [], drawPile: ['sloe', 'fennick', 'pebble', 'hob'].map(take) };
@@ -100,10 +100,10 @@ function crowdedOpening() {
     expect(handIndex, id).toBeGreaterThanOrEqual(0);
     run = fightAction(run, { type: 'play', handIndex, target: { layer, slot } });
   };
-  play('hob', 'understory');
+  play('hob', 'undergrowth');
   run = fightAction(run, { type: 'endTurn' });
-  play('fennick', 'floor');
-  play('fennick', 'floor', 1);
+  play('fennick', 'undergrowth');
+  play('fennick', 'undergrowth', 1);
   play('tansy', 'roots');
   return run;
 }
@@ -150,7 +150,7 @@ test('the hint is gone after a real first win, also after reload', async ({ page
   const acorn = pool.find(card => card.defId === 'thrownAcorn')!;
   fight.hand = [acorn];
   fight.drawPile = pool.filter(card => card !== acorn);
-  fight.foes = fight.foes.filter(foe => foe.layer === 'floor').map(foe => ({ ...foe, health: 1 }));
+  fight.foes = fight.foes.filter(foe => foe.layer === 'undergrowth').map(foe => ({ ...foe, health: 1 }));
   await resume(page, 1280, 720, run);
   const hint = page.locator('.row-hint');
   await expect(hint).toHaveText('Enemies are in the forest floor row.');

@@ -7,6 +7,8 @@ export interface ForecastIntent {
   text: string;
   detail: string;
   targetsBurdock: boolean;
+  /** Prowl: the move after this one, in a few words. */
+  after?: string;
 }
 
 /** End turn on the resolver's private copy, before any run-level victory healing. */
@@ -21,7 +23,7 @@ export function forecastTurn(fight: FightState) {
     const effects = events.filter(e => ['regrow', 'strike', 'spores', 'guard', 'toll', 'web', 'stalk', 'pounce', 'skitter', 'nineLives'].includes(e.kind));
     const hits = effects.filter(e => ['strike', 'spores', 'guard', 'toll'].includes(e.kind));
     const first = hits[0];
-    let text: string, later = '';
+    let text: string, later = '', next: string | undefined;
     if (def.traits.includes('prowl') && effects.some(e => ['stalk', 'pounce', 'strike', 'guard'].includes(e.kind))) {
       // Her next move is always on show as well: she never surprises.
       const move = prowlMove(fight), marked = after.foes.find(f => f.uid === foe.uid)?.mark;
@@ -30,6 +32,7 @@ export function forecastTurn(fight: FightState) {
       if (move === 'stalk') text = marked ? `Stalks: ${LAYER_NAMES[marked]}` : 'Stalks';
       else if (move === 'pounce') text = `Pounces: ${LAYER_NAMES[foe.mark ?? foe.layer]} · ${damage}`;
       else text = `Swipes every row · ${damage}`;
+      next = { stalk: 'Then pounces there', pounce: 'Then swipes every row', swipe: 'Then stalks a new row' }[move];
       later = { stalk: '', pounce: ' After that she swipes at every row.', swipe: ' After that she stalks a new row.' }[move];
     } else if (first?.kind === 'toll') {
       text = `Tolls Burdock · ${first.shown ?? 0}`;
@@ -61,6 +64,7 @@ export function forecastTurn(fight: FightState) {
       text,
       detail: effects.map(effect => effect.text).join(' ') + later || text,
       targetsBurdock: hits.some(hit => hit.target === 'burdock'),
+      ...(next && { after: next }),
     });
   }
   return {

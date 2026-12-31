@@ -17,7 +17,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
  * separator after the first), the "+N" is 16px wide with a 6px left margin.
  */
 function rendered(keywords: KeywordChip[], rowWidth: number, moreMargin = 6) {
-  vi.stubGlobal('getComputedStyle', () => ({ width: '16px', marginLeft: `${moreMargin}px`, marginRight: '0px' }));
+  vi.stubGlobal('getComputedStyle', () => ({ width: '16px', marginLeft: `${moreMargin}px`, marginRight: '0px', getPropertyValue: () => '' }));
   let view!: ReactTestRenderer;
   const widths = keywords.map((k, i) => k.label.length * 8 + (i ? 10 : 0));
   act(() => {

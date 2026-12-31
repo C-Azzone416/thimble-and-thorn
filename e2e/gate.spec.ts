@@ -12,12 +12,12 @@ function glintBoard(): RunState {
   const fight = run.fight!;
   // The longest creature text (Delve), a gear badge, a two-line name and tricks.
   fight.hand = ['delve', 'thimbleHelm', 'hush', 'rallyCall', 'thrownAcorn'].map((id, i) => card(id, `hand-${i}`));
-  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['sloe', 'understory', 1], ['pebble', 'roots', 0]];
+  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['sloe', 'undergrowth', 1], ['pebble', 'roots', 0]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
   fight.foes = [
     { uid: 'glint', defId: 'glint', layer: 'canopy', attack: 3, health: 21, maxHealth: 21, snared: false },
-    { uid: 'weed', defId: 'bindweed', layer: 'understory', attack: 2, health: 6, maxHealth: 6, snared: false },
-    { uid: 'rat', defId: 'barnRat', layer: 'floor', attack: 3, health: 3, maxHealth: 3, snared: false },
+    { uid: 'weed', defId: 'bindweed', layer: 'undergrowth', attack: 2, health: 6, maxHealth: 6, snared: false },
+    { uid: 'rat', defId: 'barnRat', layer: 'undergrowth', attack: 3, health: 3, maxHealth: 3, snared: false },
   ];
   return run;
 }

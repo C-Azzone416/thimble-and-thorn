@@ -11,7 +11,7 @@ it('opens a 0.4.0 fight, keeps its card ids and shows Sedge and Morning Dew', ()
   const before = JSON.parse(saved('fight'));
   const run = loadRun(saved('fight'))!;
   expect(run.deck).toEqual(before.deck);
-  expect(run.fight!.allies).toEqual(before.fight.allies);
+  expect(run.fight!.allies.map(a => a.card)).toEqual(before.fight.allies.map((a: { card: unknown }) => a.card));
   expect(run.fight!.hand).toEqual(before.fight.hand);
   expect(ids(run)).toEqual(expect.arrayContaining(['thistledown', 'dewfall']));
   expect(CARDS.thistledown.name).toBe('Sedge');
@@ -23,8 +23,10 @@ it.each([['fight', 'Thistledown', 'Sedge'], ['reward', 'Dewfall', 'Morning Dew']
     const before = JSON.parse(saved(screen)).fight;
     const after = loadRun(saved(screen))!.fight!;
     expect(before.log.join('\n')).toContain(old);
-    expect(after.log).toEqual(before.log.map((line: string) => line.replaceAll(old, current)));
-    expect(after.lastTurnEvents).toEqual(before.lastTurnEvents.map((e: { text: string }) => ({ ...e, text: e.text.replaceAll(old, current) })));
+    // saves-four-rows.test.ts covers the lines that say who changed rows.
+    const now = (line: string) => line.replaceAll(old, current).replaceAll('the forest floor', 'the undergrowth').replaceAll('the understory', 'the undergrowth');
+    expect(after.log.slice(0, before.log.length)).toEqual(before.log.map(now));
+    expect(after.lastTurnEvents).toEqual(before.lastTurnEvents.map((e: { text: string }) => ({ ...e, text: now(e.text) })));
   });
 
 it('takes the renamed card from a 0.4.0 reward and saves it under its old id', () => {

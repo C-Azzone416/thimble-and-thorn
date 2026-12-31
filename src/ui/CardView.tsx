@@ -76,7 +76,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
         {!instant && <Acorn value={def.cost} unaffordable={unaffordable} />}
         <span className="name">
           <span>{def.name}</span>
-          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : instant ? 'Heal' : tag}>{tag}</small>
+          <small data-short={def.layer === 'undergrowth' ? 'Under' : instant ? 'Heal' : tag}>{tag}</small>
         </span>
         <span className="art">
           <CardArt def={def} />

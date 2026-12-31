@@ -10,12 +10,12 @@ const html = (state: ReturnType<typeof fight>, firstFight: boolean, locked = fal
 
 describe('first-fight row hint', () => {
   it('names the rows that hold enemies', () => {
-    expect(html(fight(), true)).toContain('Enemies are in the understory and forest floor rows.');
+    expect(html(fight(), true)).toContain('Enemies are in the undergrowth and roots rows.');
   });
   it('follows the enemies that are left', () => {
     const state = fight();
-    state.foes = state.foes.filter(f => f.layer === 'floor');
-    expect(html(state, true)).toContain('Enemies are in the forest floor row.');
+    state.foes = state.foes.filter(f => f.layer === 'undergrowth');
+    expect(html(state, true)).toContain('Enemies are in the undergrowth row.');
   });
   it('is absent after the first fight and hidden while the turn plays out', () => {
     expect(html(fight(), false)).not.toContain('Enemies are in the');

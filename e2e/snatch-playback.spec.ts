@@ -10,12 +10,12 @@ for (const height of [600, 720]) {
       await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
       const run = firstFight(21);
       let fight = run.fight!;
-      const hob = createAlly('hob', card('hob', 'hob-card'), 'floor', 0);
+      const hob = createAlly('hob', card('hob', 'hob-card'), 'undergrowth', 0);
       const pebble = createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 0);
       hob.gear = card('pinLance', 'pin');
       fight.allies = [hob, pebble];
       fight.foes = [
-        { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
+        { uid: 'magpie1', defId: 'magpie', layer: 'undergrowth', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 20, maxHealth: 20, snared: false },
       ];
       fight = playCard(fight, fight.hand.findIndex(c => c.defId === 'thimbleHelm'), { allyUid: pebble.uid });
@@ -63,12 +63,12 @@ for (const status of ['won', 'lost'] as const) {
     await page.setViewportSize({ width: 1280, height: 720 });
     const run = firstFight(21);
     const fight = run.fight!;
-    const hob = createAlly('hob', card('hob', 'hob-card'), 'floor', 0);
+    const hob = createAlly('hob', card('hob', 'hob-card'), 'undergrowth', 0);
     hob.gear = card('thimbleHelm', 'helm');
     hob.maxHealth += 3;
     hob.health += 3;
     fight.allies = [hob];
-    fight.foes = [{ uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 3, health: status === 'won' ? 4 : 20, maxHealth: status === 'won' ? 4 : 20, snared: false }];
+    fight.foes = [{ uid: 'magpie1', defId: 'magpie', layer: 'undergrowth', slot: 0, attack: 3, health: status === 'won' ? 4 : 20, maxHealth: status === 'won' ? 4 : 20, snared: false }];
     if (status === 'lost') {
       fight.burdock.health = run.burdock.health = 1;
       fight.foes.push({ uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 3, health: 20, maxHealth: 20, snared: false });

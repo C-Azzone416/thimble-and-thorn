@@ -16,8 +16,8 @@ function fullBoard(): RunState {
   // Every ally spot filled: long names, 0, 1 and several keywords, gear-granted keywords.
   const placements: [string, Layer, number][] = [
     ['tansy', 'canopy', 0], ['hush', 'canopy', 1], ['wick', 'canopy', 2],
-    ['fennick', 'understory', 0], ['thistledown', 'understory', 1], ['sloe', 'understory', 2],
-    ['hob', 'floor', 0], ['clover', 'floor', 1], ['ash', 'floor', 2],
+    ['fennick', 'undergrowth', 0], ['thistledown', 'undergrowth', 1], ['sloe', 'undergrowth', 2],
+    ['hob', 'undergrowth', 0], ['clover', 'undergrowth', 1], ['ash', 'undergrowth', 2],
     ['pebble', 'roots', 0], ['delve', 'roots', 1], ['fennick', 'roots', 2],
   ];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
@@ -30,7 +30,7 @@ function fullBoard(): RunState {
   pebble.burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };
   fennick2.health = 21; fennick2.maxHealth = 24; fennick2.bonusAttack = 9;
   hob.health = 23; hob.maxHealth = 23;
-  const layers: Layer[] = ['canopy', 'understory', 'floor', 'roots'];
+  const layers: Layer[] = ['canopy', 'undergrowth', 'undergrowth', 'roots'];
   const ids = ['glint', 'magpie', 'barnRat'];
   fight.foes = layers.flatMap((layer, r) => ids.map((defId, i) => ({
     uid: `foe-${r}-${i}`, defId: r === 0 || defId !== 'glint' ? defId : 'bindweed', layer,

@@ -73,8 +73,7 @@ export function enemyArtUrl(defId: string): string | null {
 
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
   canopy: ['#f0dcae', '#a9c09a', '#5d7d59'],
-  understory: ['#d9c995', '#7f9a5c', '#33472a'],
-  floor: ['#e0bd86', '#9a7a4c', '#4a3720'],
+  undergrowth: ['#d9c995', '#7f9a5c', '#33472a'],
   roots: ['#b49a7c', '#6a5240', '#2a1f18'],
   gear: ['#d8d6cc', '#9a988e', '#4f4d47'],
   trick: ['#e9d9bf', '#9fb7b8', '#45606b'],
