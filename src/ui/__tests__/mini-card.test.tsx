@@ -64,6 +64,10 @@ describe('fitBox', () => {
   it('folds only what the smallest size cannot hold', () => {
     expect(fitBox([60, 60, 60], 20, box(70, 30), 16)).toEqual({ scale: .7, fit: 2 });
   });
+  it('keeps shrinking when the words fit across but their line is still too tall', () => {
+    expect(fitBox([50, 30], 16, box(70, 11.4), 16)).toEqual({ scale: .7, fit: 2 });
+    expect(fitBox([50, 30], 16, box(70, 7.7), 16)).toEqual({ scale: .7, fit: 0 });
+  });
 });
 
 describe('outerWidth', () => {
