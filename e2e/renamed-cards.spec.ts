@@ -21,7 +21,7 @@ test('a reward saved in 0.4.0 offers Sedge, and taking it autosaves the card und
   await page.setViewportSize({ width: 1280, height: 720 });
   await loadRunWithFonts(page, saved('reward'));
   await expect(page.locator('body')).not.toContainText(oldNames);
-  await page.locator('.offer .card', { hasText: 'Sedge' }).click();
+  await page.getByRole('button', { name: /^Take Sedge/ }).click();
   await expect.poll(() => page.evaluate(key => {
     const run = JSON.parse(localStorage.getItem(key)!);
     return [run.screen.type, run.deck.at(-1).defId, run.deck.some((card: { defId: string }) => card.defId === 'dewfall')];
