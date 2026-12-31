@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ACORNS_PER_TURN } from '../game/fight';
-import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, POST_FIGHT_HEAL, REST_HEAL, pricesFor, type RunState, type Screen } from '../game/run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, POST_FIGHT_HEAL, REST_HEAL, areaFor, pricesFor, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardAction, CardView } from './CardView';
 import { CloseButton } from './CloseButton';
@@ -46,7 +46,7 @@ export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: 
   return (
     <section className="stop">
       <span className="eyebrow">Rest</span>
-      <h2>A dry hollow under the hawthorn</h2>
+      <h2>{areaFor(run).id === 'house' ? 'A warm corner out of the draught' : 'A dry hollow under the hawthorn'}</h2>
       <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers up to {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. {run.burdock.health < run.burdock.maxHealth && 'The button shows the exact amount this stop gives. '}Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Burdock is at full health. You can improve a card instead.' : 'Rest, or spend the time improving one card.'}</p>
       {!choosing ? (
         <div className="stop-actions">

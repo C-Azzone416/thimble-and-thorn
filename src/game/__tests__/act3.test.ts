@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { RestScreen } from '../../ui/StopScreens';
 import { playbackFrame, unitNames } from '../../ui/playback';
 import { forecastTurn } from '../../ui/forecast';
 import { balanceStats } from '../balance';
@@ -335,6 +338,11 @@ describe('what the player is told', () => {
     expect(LAYERS.map(layer => rowName('morelsRing', layer))).toEqual(['Canopy', 'Understory', 'Forest floor', 'Roots']);
     const played = playCard(board([keeper()], [], { hand: [card('hob')] }), 0);
     expect(played.log.at(-1)).toBe('Hob takes the front of the floorboards, at home.');
+  });
+  it('rests indoors in the house and under the hedge elsewhere', () => {
+    const text = (run: RunState) => renderToString(createElement(RestScreen, { run, onHeal: () => {}, onUpgrade: () => {} }));
+    expect(text(newHouseRun(1))).toContain('A warm corner out of the draught');
+    expect(text(newRun(1))).toContain('A dry hollow under the hawthorn');
   });
   it('explains every trait and gives every enemy and act its own name', () => {
     for (const enemy of Object.values(ENEMIES)) for (const trait of enemy.traits) {
