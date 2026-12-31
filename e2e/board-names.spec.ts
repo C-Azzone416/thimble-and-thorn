@@ -97,6 +97,11 @@ for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${heigh
     const overRow = async () => {
       const [glow, plaque] = [(await light.boundingBox())!, (await sign.boundingBox())!];
       expect(Math.abs(glow.y + glow.height / 2 - plaque.y - plaque.height / 2), `the light is on ${row}`).toBeLessThan(4);
+      // The sign, with its caption and Cinder's words on it, stays inside its own row and clear of the cards.
+      const board = (await sign.locator('.plaque').boundingBox())!, card = (await page.locator('.board-rows > .slot, .board-rows > .inspect-slot').first().boundingBox())!;
+      expect(board.y).toBeGreaterThanOrEqual(glow.y - 2);
+      expect(board.y + board.height).toBeLessThanOrEqual(glow.y + glow.height + 2);
+      expect(board.x + board.width).toBeLessThanOrEqual(card.x + 2);
     };
     await loadRunWithFonts(page, at(layer, 0));
     await expect(intent).toHaveText(`Marks ${row} · no attack Pounces there next turn`);

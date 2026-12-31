@@ -24,9 +24,9 @@ const LAYER_CAPTIONS: Record<Layer, string> = {
   roots: 'Under the soil',
 };
 const HOUSE_CAPTIONS: Record<Layer, string> = {
-  canopy: 'Ivy in the rafters',
+  canopy: 'Cobwebs in the rafters',
   undergrowth: 'Ferns and moss through the floor',
-  roots: 'Roots in the cellar',
+  roots: 'Under the floorboards',
 };
 
 type Selection =

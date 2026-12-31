@@ -6,7 +6,7 @@ Status: draft for the owner. Theme and art are not approved yet. Exact numbers l
 
 Past the Wildwood stands an empty cottage. The thimbles, buttons and pins the band fights with all came from here. Everything is huge: a teacup is a bath, a hearthrug is a field. Dusty moonlight comes through broken panes with ivy in them, and one ember still glows in the grate.
 
-The three rows are the same as in the first two acts: Canopy, Undergrowth and Roots. Only the picture behind them and the small captions on the signs change: "Ivy in the rafters", "Ferns and moss through the floor" and "Roots in the cellar". A card that says "Roots" must match the sign on the row.
+The three rows are the same as in the first two acts: Canopy, Undergrowth and Roots. Only the picture behind them and the small captions on the signs change: "Cobwebs in the rafters", "Ferns and moss through the floor" and "Under the floorboards". A card that says "Roots" must match the sign on the row.
 
 ## How the run changes
 

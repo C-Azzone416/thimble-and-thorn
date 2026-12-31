@@ -262,7 +262,7 @@ p { margin: 0; }
   transform: rotate(-1.5deg); line-height: 1.05;
 }
 .plaque b { font-family: var(--display-sc); font-weight: 400; font-size: .95rem; letter-spacing: .04em; }
-.plaque small { font-family: var(--display); font-style: italic; font-size: .72rem; color: #6a5236; }
+.plaque small { text-wrap: balance; font-family: var(--display); font-style: italic; font-size: .72rem; color: #6a5236; }
 .rowlbl:nth-child(odd) .plaque { transform: rotate(1.2deg); }
 /* The row a prowling boss is about to mark (dashed), has marked (solid), or is striking right now (bright). */
 .board-rows { position: relative; }

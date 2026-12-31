@@ -30,7 +30,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await page.locator('.map-node.can').click();
     await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 3 · The Old House');
     await expect(page.locator('.plaque b')).toHaveText(['Canopy', 'Undergrowth', 'Roots']);
-    await expect(page.locator('.plaque small')).toHaveText(['Ivy in the rafters', 'Ferns and moss through the floor', 'Roots in the cellar']);
+    await expect(page.locator('.plaque small')).toHaveText(['Cobwebs in the rafters', 'Ferns and moss through the floor', 'Under the floorboards']);
     // Every enemy has a picture.
     expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   });
