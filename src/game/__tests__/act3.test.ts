@@ -134,6 +134,17 @@ describe('the run', () => {
     expect(marked).toBeGreaterThan(0);
   });
 
+  it('A saved Act 3 fight resumes just after a pot spider stayed hidden', () => {
+    const start = atBoss(newHouseRun(5));
+    start.fight!.foes = [foe('potSpider', 'floor', 0), keeper()];
+    start.fight!.allies = [ally('hob', 'understory')];
+    const run = fightAction(start, { type: 'endTurn' });
+    expect(kinds(run.fight!)).toContain('lurk');
+    const loaded = loadRun(JSON.stringify(run))!;
+    expect(loaded).toEqual(JSON.parse(JSON.stringify(run)));
+    expect(fightAction(loaded, { type: 'endTurn' }).fight).toEqual(fightAction(run, { type: 'endTurn' }).fight);
+  });
+
   it('declines damaged house fields in a saved fight', () => {
     const run = atBoss(newHouseRun(5));
     run.fight!.allies = [ally('hob', 'floor', 0, { webbed: true })];
