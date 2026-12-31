@@ -10,6 +10,8 @@ Play creatures into forest-layer rows, equip them with gear and use tricks. Acor
 
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
+Runs saved in version 0.4.0 still open. Two cards have new names, Sedge (was Thistledown) and Morning Dew (was Dewfall); they work as before, and an old save shows the new names.
+
 If you have a run you can resume, **Start a new run** asks before replacing it. Press Escape or choose **Cancel** to keep your progress. A damaged save is declined with a notice, and you can start a fresh run. If the game cannot be displayed, an error screen lets you reload or start a new run.
 
 The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
@@ -38,6 +40,8 @@ npm test             # run unit tests
 npm run test:fit     # run browser tests
 npm run typecheck    # check app, tests and tool configurations
 ```
+
+The pictures in `src/art/` are committed. Scripts draw only the cards listed in `scripts/card-layers.json` (`python3 scripts/make-card-art.py`) and three route maps (`scripts/make-woodland-art.mjs` and `scripts/make-wetland-art.mjs`); edit those through their scripts. The other pictures are finished drawings with no script, so change the file itself. `npm test` fails if a script would change a committed picture.
 
 For testing, `?start=wildwood` (optionally `&seed=7`) starts a run in the Wildwood with its own save slot. It works only in the development server and the browser-test build; the public builds ignore it.
 

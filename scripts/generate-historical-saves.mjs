@@ -1,4 +1,5 @@
-// Opt-in only: npm ci, then node scripts/generate-historical-saves.mjs [output.json].
+// Opt-in only: npm ci, then node scripts/generate-historical-saves.mjs [output.json] [build ...].
+// src/game/__tests__/saves-0.4.0.json is this script's output for the 0.4.0 tag alone.
 // Requires this repository's full history (git fetch --unshallow origin).
 // Uses each build's OWN rules, normal initial health, and legal actions. No save
 // is relabelled as genuine if it was constructed from a documented shape.
@@ -7,7 +8,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'vite';
-const builds = ['d943379', '8104a91', 'd1a99ee', '7207a2e', '89d46c2', 'f2b21d1', '3218800'];
+const known = ['d943379', '8104a91', 'd1a99ee', '7207a2e', '89d46c2', 'f2b21d1', '3218800', '0.4.0'];
+const builds = process.argv.length > 3 ? process.argv.slice(3) : known;
+for (const build of builds) if (!known.includes(build)) throw new Error(`Unknown build ${build}; choose from ${known.join(', ')}`);
+// Most builds need one snapshot; these need two different screens.
+const needed = build => ['d943379', '0.4.0'].includes(build) ? 2 : 1;
 const root = process.cwd(), temp = mkdtempSync(join(root, '.save-fixtures-'));
 const output = resolve(process.argv[2] ?? 'historical-saves.json'), saves = [];
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
@@ -31,10 +36,15 @@ try {
           : build === 'd1a99ee' ? s.type === 'fight' && f.allies.some(a => a.burrowed?.card)
           : build === '7207a2e' ? s.type === 'lostFound' && s.choices.includes('__pouch__')
           : build === '89d46c2' ? s.type === 'transition'
-          : build === 'f2b21d1' ? s.type === 'reward' && s.sunkenHeal !== undefined : true;
+          : build === 'f2b21d1' ? s.type === 'reward' && s.sunkenHeal !== undefined
+          // Both renamed cards in sight: in a fight, and in the deck when one is offered as a reward.
+          : build === '0.4.0' ? (s.type === 'fight' && f.allies.some(a => a.card.defId === 'thistledown') && f.hand.some(c => c.defId === 'dewfall'))
+            || (s.type === 'reward' && s.choices.includes('thistledown') && run.deck.some(c => c.defId === 'dewfall')) : true;
         if (wanted && !found.has(s.type)) {
           // Revision is UI metadata, introduced in 3218800; game state is untouched.
-          const raw = JSON.stringify(build === '3218800' ? { ...run, saveRevision: randomUUID() } : run);
+          // 0.4.0 also leaves the log out of what it stores.
+          const raw = JSON.stringify(build === '0.4.0' ? { ...run, log: undefined, saveRevision: randomUUID() }
+            : build === '3218800' ? { ...run, saveRevision: randomUUID() } : run);
           saves.push({ build, seed, step, screen: s.type, raw }); found.add(s.type);
         }
         if (s.type === 'map') {
@@ -50,9 +60,9 @@ try {
         else if (s.type === 'rest') run = R.restHeal(run);
         else if (s.type === 'trader') run = R.leaveStop(run);
       }
-      if (found.size >= (build === 'd943379' ? 2 : 1)) break;
+      if (found.size >= needed(build)) break;
     }
-    if (found.size < (build === 'd943379' ? 2 : 1)) throw new Error(`No qualifying genuine snapshot for ${build}; expand the legal-play seed search`);
+    if (found.size < needed(build)) throw new Error(`No qualifying genuine snapshot for ${build}; expand the legal-play seed search`);
   }
   writeFileSync(output, JSON.stringify(saves, null, 2) + '\n');
   console.log(`Wrote ${saves.length} labelled genuine snapshots to ${output}`);

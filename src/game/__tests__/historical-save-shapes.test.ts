@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { CARDS } from '../cards';
 import { createAlly } from '../fight';
 import { chooseNode, loadRun, newRun, newWildwoodRun } from '../run';
 import realWildwood from './wildwood-9953517-save.json';
@@ -50,4 +51,18 @@ it('accepts old stock, pouch stock, nullable gear and won backdrops', () => {
   expect(loadRun(JSON.stringify(save))).toEqual(save);
   save.screen = { type: 'transition' };
   expect(loadRun(JSON.stringify(save))).toEqual(save);
+});
+it('loads an old save holding the thistledown card and names it Sedge', () => {
+  const save: any = chooseNode(newRun(42), 'c0r0');
+  save.deck[0] = { uid: save.deck[0].uid, defId: 'thistledown', upgraded: false };
+  const loaded = loadRun(JSON.stringify(save));
+  expect(loaded?.deck[0].defId).toBe('thistledown');
+  expect(CARDS[loaded!.deck[0].defId].name).toBe('Sedge');
+});
+it('loads an old save holding the dewfall card and names it Morning Dew', () => {
+  const save: any = chooseNode(newRun(42), 'c0r0');
+  save.deck[0] = { uid: save.deck[0].uid, defId: 'dewfall', upgraded: false };
+  const loaded = loadRun(JSON.stringify(save));
+  expect(loaded?.deck[0].defId).toBe('dewfall');
+  expect(CARDS[loaded!.deck[0].defId].name).toBe('Morning Dew');
 });

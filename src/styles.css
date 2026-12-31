@@ -383,6 +383,9 @@ button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: 
   border-radius: 60px 60px 4px 4px / 46px 46px 4px 4px;
 }
 .card .art img, .card .art svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Short frames crop top and bottom. Keep more of the top on creature cards, where the faces are;
+   gear and trick drawings are centred and stay centred. */
+.card:not(.c-gear, .c-trick) .art img { object-position: 50% 15%; }
 .card .species { font-size: .58rem; text-transform: uppercase; letter-spacing: .05em; color: #4c4130; padding: 4px 7px 0; }
 .card .text { flex: 1; font-size: .68rem; line-height: 1.25; padding: 2px 7px 4px; overflow: hidden; }
 .card .text i { display: block; margin-top: 4px; font-family: var(--display); font-size: .78rem; color: #5a4a33; }
@@ -1088,7 +1091,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   }
   .board .inspect-slot > .tok.foe {
     /* The portrait bleeds into the top/right padding. The intent gets the full
-       width below it: "Strikes Thistledown · 12" is wider than the text column at 1280. */
+       width below it: "Strikes Sedge · 12" is wider than the text column at 1280. */
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "head art" "kw art" "stats art" "cue cue";
     /* Leave the text column enough room for the name and both stat pills. */

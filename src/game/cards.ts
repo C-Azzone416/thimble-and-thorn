@@ -55,7 +55,7 @@ add({
   flavor: 'Too big for a mouse. Just right for a toad.',
 });
 add({
-  id: 'dewfall', name: 'Dewfall', kind: 'trick', cost: 0, species: 'Trick', rarity: 'start', art: 'dewfall',
+  id: 'dewfall', name: 'Morning Dew', kind: 'trick', cost: 0, species: 'Trick', rarity: 'start', art: 'dewfall',
   trick: { type: 'healAlly', amount: 3, dawnRow: true },
   text: 'Heal a creature 3. In a dawn fight, heal every creature in its row.',
   flavor: 'The forest wakes up wet, and so does everyone in it.',
@@ -105,7 +105,7 @@ add({
   flavor: 'You never hear her land.',
 });
 add({
-  id: 'thistledown', name: 'Thistledown', kind: 'creature', cost: 1, species: 'Harvest mouse', rarity: 'common',
+  id: 'thistledown', name: 'Sedge', kind: 'creature', cost: 1, species: 'Harvest mouse', rarity: 'common',
   layer: 'understory', attack: 1, health: 1, keywords: ['scurry'], onPlay: { type: 'draw', amount: 1 },
   text: 'Scurry. When played, draw a card.',
   flavor: 'Climbs a stalk of grass like a ladder.',

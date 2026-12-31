@@ -854,12 +854,12 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
   });
 }
 
-// Long card names (Thistledown) stay whole on trader and reward cards, at every desktop size.
+// Card names, short (Sedge) and long (Bottlecap Buckler), stay whole on trader and reward cards, at every desktop size.
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const trader: StoredRun = oldRun(21);
-    trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
+    trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }, { defId: 'bottlecapBuckler', price: 3, sold: false }], removed: false };
     await load(page, trader);
     await expect(page.locator('.offer .card .name').first()).toBeVisible();
     // The name and its layer badge each stay inside the card and inside their own row.
@@ -873,7 +873,7 @@ for (const [width, height] of desktopSizes) {
       return fits ? [] : [`${name.textContent} / ${badge.textContent}: ${name.scrollWidth}>${name.clientWidth}, ${badge.scrollWidth}>${badge.clientWidth}`];
     }));
     expect(await cardNames('.offer'), 'trader stock').toEqual([]);
-    expect(await page.locator('.offer .card .name', { hasText: 'Thistledown' }).count()).toBe(1);
+    expect(await page.locator('.offer .card .name', { hasText: 'Sedge' }).count()).toBe(1);
 
     const reward = oldRun(21);
     reward.screen = { type: 'reward', nodeId: 'c0r0', choices: ['thistledown', 'delve', 'dewfall'], hazelnuts: 6 };

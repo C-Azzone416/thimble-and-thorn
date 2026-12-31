@@ -97,7 +97,7 @@ for (const [width, height] of [[960, 540], [1280, 600], [1920, 1080]]) {
 test('an enlarged combat log entry is readable from its first line to its last', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   const run = firstFight(21);
-  const message = "Mother Morel's spores hit Thistledown for 0. Thick skin: 1 less damage.";
+  const message = "Mother Morel's spores hit Sedge for 0. Thick skin: 1 less damage.";
   run.fight!.log = ['Turn 1.', message, 'Turn 2.'];
   await loadRunWithFonts(page, run);
   await page.addStyleTag({ content: 'html { font-size: 20px }' });

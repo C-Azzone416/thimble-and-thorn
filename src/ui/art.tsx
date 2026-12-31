@@ -10,6 +10,7 @@ import rallyCall from '../art/rallyCall.svg';
 import brambleSnare from '../art/brambleSnare.svg';
 import hedgeMend from '../art/hedgeMend.svg';
 import gust from '../art/gust.svg';
+import barnRat from '../art/barnRat.svg';
 import bindweed from '../art/bindweed.svg';
 import bracken from '../art/bracken.svg';
 import burdock from '../art/burdock.svg';
@@ -37,6 +38,7 @@ import weasel from '../art/weasel.svg';
 import shieldback from '../art/shieldback.svg';
 import puffcap from '../art/puffcap.svg';
 import stalk from '../art/stalk.svg';
+import magpie from '../art/magpie.svg';
 import motherMorel from '../art/motherMorel.svg';
 import type { CardDef, Layer } from '../game/types';
 
@@ -53,7 +55,7 @@ const ART: Record<string, string> = {
 };
 
 // Enemy art is keyed by enemy def id. Fight tokens show it; enemies without an entry have no portrait.
-const ENEMY_ART: Record<string, string> = { bindweed, glint, weasel, shieldback, puffcap, stalk, motherMorel };
+const ENEMY_ART: Record<string, string> = { barnRat, bindweed, glint, magpie, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {
   return key ? (ART[key] ?? null) : null;

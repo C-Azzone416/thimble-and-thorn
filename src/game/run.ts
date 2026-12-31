@@ -41,12 +41,17 @@ export function loadRun(raw: string): RunState | null {
         if (ally.burrowed?.card) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
         else delete ally.burrowed;
       }
+      run.fight.log = run.fight.log.map(currentNames);
+      for (const e of run.fight.lastTurnEvents ?? []) e.text = currentNames(e.text);
     }
     return run;
   } catch {
     return null;
   }
 }
+
+// Saved combat text spells out card names. These cards were renamed after 0.4.0; their ids were not.
+const currentNames = (text: string) => text.replace(/\b(Thistledown|Dewfall)\b/g, old => CARDS[old.toLowerCase()].name);
 
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;
