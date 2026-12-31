@@ -188,6 +188,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
 
   const unspent = live && fight.hand.some(card => effectiveDef(card).cost <= fight.acorns) ? fight.acorns : 0;
   const knockedOut = (fight.lastTurnEvents ?? []).filter(e => e.kind === 'knockout').map(e => e.text.replace(/ is knocked out\.$/, ''));
+  // A trap springs during the player's own move, which has no playback: say so until the log moves on.
+  const snapped = live ? fight.log.slice(-4).find(line => /The trap is spent\.$/.test(line)) : undefined;
   const logLines = fight.log.filter(line => line.trim());
   const keyLines = logLines.filter(isKeyEvent);
   const keeperReason = fight.burdock.abilityUsed ? 'Used this fight.' : fight.allies.length === 0 ? 'No creatures on the board.' : !live ? 'Available on your turn.' : null;
@@ -419,6 +421,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       <div ref={infoLine} className="info-line" aria-live="polite" tabIndex={infoOverflows ? 0 : undefined}
         role={infoOverflows ? 'region' : undefined} aria-label={infoOverflows ? 'Selected enemy details' : undefined}>
         {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
+        {snapped && <span className="ko-note" role="status"><b>{snapped}</b></span>}
         {/* Stays mounted so the live region does not announce it again every turn. */}
         {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`} aria-atomic="true">Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
         {selection?.kind === 'hand' && <span><b>{effectiveDef(fight.hand[selection.index]).name}:</b> {effectiveDef(fight.hand[selection.index]).text} </span>}

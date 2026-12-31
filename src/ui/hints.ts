@@ -12,4 +12,4 @@ export const FOE_HINTS: Record<string, string> = {
 };
 
 /** Log lines worth keeping in view: snatches, growth, magpie calls, knockouts and falls. */
-export const isKeyEvent = (line: string) => /snatches|\bgrows\b|calls a magpie|snaps on|stalks|tolls|springs up|is knocked out|driven off|falls\./.test(line);
+export const isKeyEvent = (line: string) => /snatches|\bgrows\b|calls a magpie|The trap is spent|stalks|tolls|springs up|is knocked out|driven off|falls\./.test(line);

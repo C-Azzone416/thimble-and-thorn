@@ -35,6 +35,21 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   });
 
+  test('a mousetrap springs on the first creature played into its row, and says so', async ({ page }) => {
+    const start = newHouseRun(7);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const trap = { defId: 'mousetrap', layer: 'floor' as const, attack: 0, health: 6, maxHealth: 6, snared: false };
+    run.fight!.foes = [{ ...trap, uid: 'trap', slot: 0 }, { ...run.fight!.foes[0], uid: 'other', layer: 'roots', slot: 0 }];
+    run.fight!.hand = [card('pebble', 'pebble-card')];
+    await show(page, run);
+    await expect(page.locator('#intent-trap')).toHaveText('Snaps at first to enter · 4');
+    await page.locator('.hand button.card').click({ position: { x: 18, y: 18 } });
+    await page.getByRole('button', { name: 'Floorboards, front, valid target' }).click();
+    await expect(page.locator('.info-line')).toContainText('Mousetrap snaps on Pebble for 3. The trap is spent.');
+    await expect(page.locator('[data-uid="trap"]')).toHaveCount(0);
+    await noOverflow(page);
+  });
+
   test('Cinder marks a row, then her intent names the pounce, and a webbed creature says so', async ({ page }) => {
     const start = newHouseRun(7);
     const run = chooseNode(start, nextChoices(start)[0].id);
