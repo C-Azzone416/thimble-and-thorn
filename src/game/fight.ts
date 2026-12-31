@@ -719,6 +719,8 @@ function foesStrike(state: FightState) {
       const def = enemyDef(foe.defId);
       if (foe.snared) {
         foe.snared = false;
+        // A snared pounce is lost, not put off, so its row is no longer marked.
+        delete foe.mark;
         event(state, 'snare', foe.uid, foe.uid, `${def.name} struggles in the snare.`);
         continue;
       }

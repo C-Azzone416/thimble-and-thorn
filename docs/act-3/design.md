@@ -41,7 +41,7 @@ Each asks the deck one new question.
 
 Cinder repeats three moves. Her intent shows the move for this turn and names the one after it.
 
-1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it.
+1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it; between equal rows, the topmost.
 2. **Pounce.** She lands in the marked row and hits its front creature for 6. Damage left over carries on to Burdock. The player has a whole turn to put someone sturdy there, use a guard or move the weak away.
 3. **Swipe.** The front creature of every row takes 2. If her own row is empty, Burdock takes it.
 
@@ -102,6 +102,9 @@ Given a mousetrap, when a creature is played or moved into its row, then it take
 
 **Cinder announces her moves**
 Given Cinder, when she stalks, then she marks the row with the most of your creatures, and the next turn's intent names that row. When she pounces, damage beyond the front creature's health reaches Burdock.
+
+**A snared pounce is lost**
+Given a marked row, when Cinder is snared, then the mark goes, she loses the pounce, and no row is marked while she swipes and then stalks.
 
 **Nine lives**
 Given Cinder at 1 health, when she is hit, then she is back with part of her health and the fight goes on. When that is gone too, she is driven off.

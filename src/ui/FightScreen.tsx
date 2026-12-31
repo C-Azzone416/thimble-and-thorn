@@ -439,7 +439,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
-          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {fight.foes.some(strikesBack) ? 'strike the front of their row, but moths strike the back' : 'strike whoever stands at the front of their row'}. Tap anything on the board to read it.</span> : null)}
       </div>
 
       <div className={`hand-bar${locked ? ' is-playing' : ''}`} data-phase={playing ? 'enemies' : live ? 'player' : undefined}>
@@ -612,7 +612,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   const targetState = (valid: boolean) => !targeting ? '' : valid ? ', valid target' : ', invalid target';
   const frontUid = frontAlly(fight, layer)?.uid;
   const foes = foesIn(fight, layer);
-  const marker = fight.foes.find(f => f.mark === layer);
+  const marker = fight.foes.find(f => f.mark === layer && !f.snared);
   return (
     <>
       <div className={`rowlbl${marker ? ' is-marked' : ''}`}>
@@ -726,11 +726,15 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   );
 }
 
+const strikesBack = (foe: Foe) => enemyDef(foe.defId).traits.includes('flutter');
+
 function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState; onMove: (to: Layer) => void; live: boolean }) {
   const def = effectiveDef(ally.card);
   const idx = LAYERS.indexOf(ally.layer);
   const moves = [LAYERS[idx - 1], LAYERS[idx + 1]].filter((l): l is Layer => !!l && canMove(fight, ally.uid, l));
-  const isFront = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot)[0]?.uid === ally.uid;
+  const row = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot);
+  const isFront = row[0]?.uid === ally.uid, isBack = row.at(-1)?.uid === ally.uid;
+  const moths = fight.foes.some(f => f.layer === ally.layer && strikesBack(f));
   const kws = allyKeywords(ally);
   const attackParts: [string, number][] = [
     ['home', isHome(ally) ? HOME_BONUS : 0],
@@ -748,7 +752,7 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
       ))}</span>{' '}
       <span className="detail-copy"><b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {rowName(fight.encounterId, ally.layer).toLowerCase()}
       {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${rowName(fight.encounterId, def.layer!).toLowerCase()})`}
-      {isFront ? ', taking the hits for this row' : ''}. {def.text}
+      {isFront ? `, taking the hits for this row${moths && !isBack ? ', except from moths' : ''}` : moths && isBack ? ', where moths strike' : ''}. {def.text}
       {' '}<span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
       {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}

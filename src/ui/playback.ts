@@ -46,7 +46,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
       else if (event.target === 'burdock') state.burdock.health += event.amount;
     }
     if (event.kind === 'guard' && ally) ally.guard--;
-    if (event.kind === 'snare' && foe) foe.snared = false;
+    if (event.kind === 'snare' && foe) { foe.snared = false; delete foe.mark; }
     if (event.kind === 'snatch' && ally) removeGear(ally);
     if (event.kind === 'hoard' && foe) foe.attack++;
     if (event.kind === 'growth' && foe) foe.maxHealth++;

@@ -34,7 +34,8 @@ export function forecastTurn(fight: FightState) {
     } else if (first?.kind === 'toll') {
       text = `Tolls Burdock · ${first.shown ?? 0}`;
     } else if (def.traits.includes('toll') && after.foes.some(f => f.uid === foe.uid)) {
-      text = `Tolls in ${TOLL_EVERY - fight.enemyTurns % TOLL_EVERY} turns`;
+      const turns = TOLL_EVERY - fight.enemyTurns % TOLL_EVERY;
+      text = `Tolls in ${turns} turn${turns === 1 ? '' : 's'}`;
     } else if (def.traits.includes('snap') && after.foes.some(f => f.uid === foe.uid)) {
       text = `Snaps at first to enter · ${SNAP_DAMAGE}`;
     } else if (effects.some(e => e.kind === 'regrow')) {

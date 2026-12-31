@@ -1,0 +1,82 @@
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { EndScreen } from '../../App';
+import { ENEMIES, enemyDef } from '../../game/enemies';
+import { createAlly, endTurn, startFight } from '../../game/fight';
+import { TRAIT_NAMES } from '../../game/keywords';
+import { newHouseRun } from '../../game/run';
+import type { FightState, Foe, Layer } from '../../game/types';
+import { FightScreen } from '../FightScreen';
+import { forecastTurn } from '../forecast';
+
+vi.mock('react-dom', () => ({ createPortal: (node: unknown) => node }));
+beforeEach(() => {
+  vi.stubGlobal('document', { body: {}, activeElement: null, addEventListener() {}, removeEventListener() {} });
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const foe = (defId: string, layer: Layer, slot = 0): Foe => ({ uid: defId, defId, layer, slot, attack: enemyDef(defId).attack, health: 50, maxHealth: 50, snared: false });
+const ally = (defId: string, slot: number, layer: Layer = 'floor') => createAlly(defId, { uid: `${defId}-card`, defId, upgraded: false }, layer, slot);
+function board(foes: Foe[], allies = [ally('moss', 0), ally('fennick', 1)]): FightState {
+  return { ...startFight({ deck: [], encounterId: 'brokenWindow', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 }), foes, allies };
+}
+function open(fight: FightState): ReactTestRenderer {
+  let view!: ReactTestRenderer;
+  act(() => { view = create(<FightScreen fight={fight} locked={false} onAction={() => {}} />, { createNodeMock: () => null }); });
+  return view;
+}
+const words = (node: unknown): string => typeof node === 'string' ? node : Array.isArray(node) ? node.map(words).join('') : node ? words((node as { children: unknown }).children) : '';
+const info = (view: ReactTestRenderer) => words(view.root.findAll(n => n.type === 'div' && String(n.props.className).startsWith('info-line')).map(n => n.children.map(function text(c): string { return typeof c === 'string' ? c : c.children.map(text).join(''); })));
+const select = (view: ReactTestRenderer, uid: string) => act(() => view.root.find(n => n.type === 'button' && n.props['data-uid'] === uid).props.onClick({ stopPropagation() {}, preventDefault() {}, currentTarget: {} }));
+
+it('names every enemy rule in the pop-up the way the rest of the game does', () => {
+  const anchor = { getBoundingClientRect: () => ({ top: 100, left: 100, right: 200, bottom: 180 }), contains: () => false };
+  for (const enemy of Object.values(ENEMIES)) {
+    const view = open(board([foe(enemy.id, 'floor')]));
+    act(() => view.root.find(n => n.type === 'button' && String(n.props['aria-label']).startsWith(`Inspect ${enemy.name},`)).props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: { parentElement: anchor } }));
+    const labels = view.root.findByProps({ className: 'inspect-details' }).findAllByType('b').map(b => b.children.join(''));
+    for (const trait of enemy.traits) {
+      expect(labels).toContain(`${TRAIT_NAMES[trait]}:`);
+      expect(labels).not.toContain(`${trait}:`);
+    }
+    act(() => view.unmount());
+  }
+});
+
+it('says in the help line that moths strike the back, but only when a moth is there', () => {
+  const plain = open(board([foe('silverfish', 'floor')])), moth = open(board([foe('silverfish', 'floor'), foe('clothesMoth', 'canopy')]));
+  expect(info(plain)).toContain('enemies strike whoever stands at the front of their row.');
+  expect(info(moth)).toContain('enemies strike the front of their row, but moths strike the back.');
+  expect(info(moth)).not.toContain('whoever stands at the front');
+});
+
+it('tells a selected creature in a moth row who takes the hits', () => {
+  const say = (fight: FightState, uid: string) => { const view = open(fight); select(view, uid); return info(view); };
+  const moth = board([foe('clothesMoth', 'floor')]);
+  // What the rules do: the moth strikes the back creature.
+  expect(endTurn(moth).lastTurnEvents!.filter(e => e.source === 'clothesMoth' && e.kind === 'strike').map(e => e.target)).toEqual(['fennick']);
+  expect(say(moth, 'moss')).toContain('taking the hits for this row, except from moths.');
+  expect(say(moth, 'fennick')).toContain('where moths strike.');
+  // Alone it takes everything, and a moth in another row changes nothing.
+  expect(say(board([foe('clothesMoth', 'floor')], [ally('moss', 0)]), 'moss')).toContain('taking the hits for this row.');
+  const away = board([foe('clothesMoth', 'canopy')]);
+  expect(say(away, 'moss')).toContain('taking the hits for this row.');
+  expect(say(away, 'fennick')).not.toContain('moths');
+});
+
+it('counts down to a toll in plain words, and gives a toll its own defeat hint', () => {
+  const toll = (enemyTurns: number) => forecastTurn({ ...board([foe('deathwatch', 'floor')], []), enemyTurns }).intents.get('deathwatch')!.text;
+  expect([toll(0), toll(1)]).toEqual(['Tolls in 3 turns', 'Tolls in 2 turns']);
+  const dying = { ...board([foe('silverfish', 'canopy'), foe('deathwatch', 'floor')], []), enemyTurns: 2 };
+  dying.burdock.health = 1;
+  expect(forecastTurn(dying).intents.get('deathwatch')!.text).toBe('Tolls in 1 turn');
+
+  const end = (fight: FightState) => renderToString(<EndScreen won={false} run={{ ...newHouseRun(1), fight: endTurn(fight) }} onAgain={() => {}} onMenu={() => {}} onViewDeck={() => {}} />);
+  const tolled = { ...board([foe('deathwatch', 'floor')], []), enemyTurns: 2 };
+  tolled.burdock.health = 1;
+  expect(end(tolled)).toContain('Hint: nothing blocks a toll. Drive off Deathwatch before it tolls.');
+  expect(end(tolled)).not.toContain('place sturdy creatures in front');
+  expect(end(dying)).toContain('place sturdy creatures in front');
+});

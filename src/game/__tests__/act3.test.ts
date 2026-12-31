@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { FightScreen } from '../../ui/FightScreen';
 import { RestScreen } from '../../ui/StopScreens';
 import { playbackFrame, unitNames } from '../../ui/playback';
 import { forecastTurn } from '../../ui/forecast';
@@ -223,6 +224,11 @@ describe('the enemies', () => {
     expect(endTurn(next).foes[0].layer).toBe('understory');
   });
 
+  it('Skitter: picks the emptiest row when several have fewer of your creatures', () => {
+    const crowd = [...[0, 1, 2].map(slot => ally('pebble', 'floor', slot)), ...[0, 1].map(slot => ally('hob', 'canopy', slot)), ...[0, 1].map(slot => ally('hob', 'understory', slot)), ally('hob', 'roots')];
+    expect(endTurn(board([foe('houseRat', 'floor', 0, { health: 90 })], crowd)).foes[0].layer).toBe('roots');
+  });
+
   it('Skitter: never enters a full row', () => {
     const full = [0, 1, 2].map(slot => foe('stalk', 'understory', slot, { health: 90 }));
     const next = endTurn(board([foe('houseRat', 'floor', 0, { health: 50 }), ...full], [ally('pebble', 'floor'), ally('hob', 'canopy')]));
@@ -307,6 +313,35 @@ describe('Cinder', () => {
     expect(next.lastTurnEvents!.filter(e => e.source === 'cinder-floor0' && e.kind === 'strike')).toHaveLength(1);
     const snared = endTurn(board([cinder({ mark: 'roots', snared: true })], [ally('hob', 'roots')], { enemyTurns: 1 }));
     expect(kinds(snared)).not.toContain('pounce');
+  });
+
+  it('a snared pounce is lost for good: no row is marked while she swipes and then stalks', () => {
+    const signs = (state: FightState) => (renderToString(createElement(FightScreen, { fight: state, locked: false, onAction: () => {} })).match(/Pounces here/g) ?? []).length;
+    const text = (state: FightState) => forecastTurn(state).intents.get(state.foes[0].uid)!.text;
+    const sturdy = (layer: Layer) => ally('pebble', layer, 0, { health: 60, maxHealth: 60 });
+    const stalked = endTurn(board([cinder()], [sturdy('roots'), ally('hob', 'roots', 1), sturdy('canopy')], { hand: [], drawPile: [] }));
+    expect([stalked.foes[0].mark, signs(stalked), text(stalked)]).toEqual(['roots', 1, `Pounces: Cellar · ${POUNCE_DAMAGE - 1}`]);
+
+    const snared = playCard({ ...stalked, hand: [card('brambleSnare')], acorns: 5 }, 0, { foeUid: stalked.foes[0].uid });
+    expect([snared.foes[0].snared, signs(snared)]).toEqual([true, 0]);
+    const swiping = endTurn(snared);
+    expect([swiping.foes[0].mark, signs(swiping)]).toEqual([undefined, 0]);
+    expect(text(swiping)).toMatch(/^Swipes every row/);
+    // Playback ends in the same state, and the bot's view of a swipe names only rows she reaches.
+    expect(playbackFrame({ before: snared, after: swiping, index: swiping.lastTurnEvents!.length }).foes[0].mark).toBeUndefined();
+    expect(foeIntents({ ...swiping, allies: [sturdy('canopy')] }).map(i => i.target)).toEqual(['a-pebble-canopy0', 'burdock']);
+    expect(foeIntents({ ...swiping, allies: [sturdy('floor')] }).map(i => i.target)).toEqual(['a-pebble-floor0']);
+    const stalking = endTurn(swiping);
+    expect([stalking.foes[0].mark, signs(stalking)]).toEqual([undefined, 0]);
+    expect(text(stalking)).toMatch(/^Stalks: /);
+    const marked = endTurn(stalking);
+    expect([marked.foes[0].mark, signs(marked)]).toEqual(['roots', 1]);
+  });
+
+  it('a swipe reaches Burdock through her own empty row, and a tie is stalked in the topmost row', () => {
+    const swiped = endTurn(board([cinder()], [ally('hob', 'canopy')], { enemyTurns: 2 }));
+    expect([swiped.burdock.health, swiped.allies[0].health]).toEqual([24 - SWIPE_DAMAGE, 4 - SWIPE_DAMAGE]);
+    expect(endTurn(board([cinder()], [ally('hob', 'roots'), ally('hob', 'understory')])).foes[0].mark).toBe('understory');
   });
 
   it('Nine lives: she comes back once, then is driven off', () => {

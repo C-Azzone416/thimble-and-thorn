@@ -55,6 +55,6 @@ export const ENEMY_TRAIT_HELP = {
   skitter: 'After each enemy turn, moves to the row with the fewest of your creatures, if there is room.',
   toll: `Never strikes. Every third enemy turn, deals ${TOLL_DAMAGE} damage straight to Burdock.`,
   snap: `Never strikes. The first creature played or moved into its row takes ${SNAP_DAMAGE} damage, and the trap is spent.`,
-  prowl: `Three moves in turn. Stalk: marks the row with the most of your creatures. Pounce: ${POUNCE_DAMAGE} damage to the front creature there, and any left over to Burdock. Swipe: ${SWIPE_DAMAGE} damage to the front creature of every row.`,
+  prowl: `Three moves in turn. Stalk: marks the row with the most of your creatures. Pounce: ${POUNCE_DAMAGE} damage to the front creature there, and any left over to Burdock. Swipe: ${SWIPE_DAMAGE} damage to the front creature of every row, and to Burdock if her own row is empty.`,
   nineLives: `The first time she is beaten, she springs up again with ${NINE_LIVES_HEALTH} health.`,
 };

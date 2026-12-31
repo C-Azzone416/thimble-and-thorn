@@ -295,7 +295,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
         {won ? 'Burdock and friends have saved the forest.' : defeat}
       </p>
       <RunSummary run={run} />
-      {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
+      {!won && <p>{foe && enemyDef(foe.defId).traits.includes('toll') ? `Hint: nothing blocks a toll. Drive off ${enemyDef(foe.defId).name} before it tolls.` : 'Hint: place sturdy creatures in front to protect Burdock.'}</p>}
       <div className="stop-actions">
         <button type="button" className="btn" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); onViewDeck(); }}>View deck</button>
         <button type="button" className="btn primary" onClick={onAgain}>New run</button>
