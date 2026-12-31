@@ -17,12 +17,11 @@ function fullBoard(): RunState {
   const placements: [string, Layer, number][] = [
     ['tansy', 'canopy', 0], ['hush', 'canopy', 1], ['wick', 'canopy', 2],
     ['fennick', 'undergrowth', 0], ['thistledown', 'undergrowth', 1], ['sloe', 'undergrowth', 2],
-    ['hob', 'undergrowth', 0], ['clover', 'undergrowth', 1], ['ash', 'undergrowth', 2],
-    ['pebble', 'roots', 0], ['delve', 'roots', 1], ['fennick', 'roots', 2],
+    ['pebble', 'roots', 0], ['hob', 'roots', 1], ['fennick', 'roots', 2],
   ];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
-  const [tansy, , , fennick, thistle, , hob, , , pebble, , fennick2] = fight.allies;
-  tansy.gear = card('buttonShield', 'g-0'); // Scurry, Volley + Thick skin: overflow
+  const [tansy, , , fennick, thistle, , pebble, hob, fennick2] = fight.allies;
+  tansy.gear = card('buttonShield', 'g-0'); // Scurry, Volley, Dawn-wake + Thick skin: the most names on one card
   fennick.gear = card('pinLance', 'g-3'); // gear-granted Pierce only
   hob.gear = card('thimbleHelm', 'g-6');
   hob.guard = 1;
@@ -30,7 +29,7 @@ function fullBoard(): RunState {
   pebble.burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };
   fennick2.health = 21; fennick2.maxHealth = 24; fennick2.bonusAttack = 9;
   hob.health = 23; hob.maxHealth = 23;
-  const layers: Layer[] = ['canopy', 'undergrowth', 'undergrowth', 'roots'];
+  const layers: Layer[] = ['canopy', 'undergrowth', 'roots'];
   const ids = ['glint', 'magpie', 'barnRat'];
   fight.foes = layers.flatMap((layer, r) => ids.map((defId, i) => ({
     uid: `foe-${r}-${i}`, defId: r === 0 || defId !== 'glint' ? defId : 'bindweed', layer,
@@ -54,7 +53,7 @@ async function gridMetrics(page: Page) {
   });
 }
 
-// Drawn (contain-fitted) portrait size of the first enemy card of each name.
+// Portrait size of the first enemy card of each name: the picture covers its box.
 async function enemyPortraits(page: Page) {
   return page.locator('.board .tok.foe').evaluateAll(tokens => {
     const out: Record<string, [number, number]> = {};
@@ -63,15 +62,14 @@ async function enemyPortraits(page: Page) {
       const img = token.querySelector<HTMLImageElement>('.mini-card-portrait');
       if (!img || out[name]) continue;
       const box = img.getBoundingClientRect();
-      const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-      out[name] = [Math.round(img.naturalWidth * scale * 10) / 10, Math.round(img.naturalHeight * scale * 10) / 10];
+      out[name] = [Math.round(box.width * 10) / 10, Math.round(box.height * 10) / 10];
     }
     return out;
   });
 }
 
-test('record the develop board grid', async ({ page }) => {
-  test.skip(process.env.CARD_LAYOUT !== 'baseline', 'Set CARD_LAYOUT=baseline on develop.');
+test('record the board grid', async ({ page }) => {
+  test.skip(process.env.CARD_LAYOUT !== 'baseline', 'Set CARD_LAYOUT=baseline to record a deliberate change.');
   const out: Record<string, unknown> = {};
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
@@ -121,15 +119,11 @@ async function cardErrors(page: Page) {
     parts.forEach(([a, ra], i) => parts.slice(i + 1).forEach(([b, rb]) => {
       if (!(a === 'keyword' && b === 'keyword') && hit(ra, rb)) errors.push(`${name}: ${a} hits ${b}`);
     }));
-    // Attack, +1 and HP stay off the drawn portrait (contain-fitted image, not the element box).
+    // Attack, +1, HP and the name stay off the portrait, which fills its box.
     const img = token.querySelector<HTMLImageElement>('.mini-card-portrait');
     if (img) {
-      const box = img.getBoundingClientRect();
-      const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-      const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
-      const [px, py] = getComputedStyle(img).objectPosition.split(' ').map(v => parseFloat(v) / 100);
-      const drawn = new DOMRect(box.left + (box.width - w) * px, box.top + (box.height - h) * py, w, h);
-      if (w < 20 || h < 20) errors.push(`${name}: portrait drawn too small ${w}x${h}`);
+      const drawn = img.getBoundingClientRect();
+      if (drawn.width < 20 || drawn.height < 20) errors.push(`${name}: portrait drawn too small ${drawn.width}x${drawn.height}`);
       for (const [label, r] of parts) if (['atk', '+1', 'hp', 'name'].includes(label) && hit(r, drawn)) errors.push(`${name}: ${label} over the portrait`);
     }
     const pin = slot.querySelector('.inspect-pin')!.getBoundingClientRect();
@@ -147,8 +141,8 @@ for (const [width, height] of [[853, 480], [960, 540], [1280, 600], [1280, 720]]
       const board = page.locator('.board-rows');
       await board.evaluate(el => el.scrollIntoView({ block: 'center' }));
       await expect(board).toBeInViewport({ ratio: 1 });
-      await expect(board.locator('.plaque b')).toHaveText(['Canopy', 'Understory', 'Forest floor', 'Roots']);
-      await expect(board.locator('.plaque small')).toHaveText(['High branches', 'Shrubs and ferns', 'Leaf litter', 'Under the soil']);
+      await expect(board.locator('.plaque b')).toHaveText(['Canopy', 'Undergrowth', 'Roots']);
+      await expect(board.locator('.plaque small')).toHaveText(['High branches', 'Ferns and leaf litter', 'Under the soil']);
       const collisions = await board.locator('.plaque').evaluateAll(signs => signs.flatMap((sign, i) => {
         const rect = sign.getBoundingClientRect();
         const next = signs[i + 1]?.getBoundingClientRect();
@@ -224,42 +218,30 @@ for (const [width, height] of sizes) {
   test(`${width}x${height}: full-board mini cards fit`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await load(page, fullBoard());
-    await expect(page.locator('.board .tok')).toHaveCount(24);
+    await expect(page.locator('.board .tok')).toHaveCount(18);
     expect(await cardErrors(page)).toEqual([]);
 
-    // Board grid matches develop.
+    // Board grid matches the recorded one.
     const expected = JSON.parse(readFileSync(baseline, 'utf8'))[`${width}x${height}`];
     const actual = await gridMetrics(page);
     expect(actual.rows).toEqual(expected.rows);
     expect(actual.cells).toEqual(expected.cells);
 
-    // Enemy art is at least as large as on develop (drawn image, not the element box).
+    // Enemy art is at least as large as recorded.
     const portraits = await enemyPortraits(page);
     for (const [name, [w, h]] of Object.entries(expected.portraits as Record<string, [number, number]>)) {
-      expect(portraits[name][0], `${name} drawn width vs develop ${w}`).toBeGreaterThanOrEqual(w - 0.5);
-      expect(portraits[name][1], `${name} drawn height vs develop ${h}`).toBeGreaterThanOrEqual(h - 0.5);
+      expect(portraits[name][0], `${name} width vs recorded ${w}`).toBeGreaterThanOrEqual(w - 0.5);
+      expect(portraits[name][1], `${name} height vs recorded ${h}`).toBeGreaterThanOrEqual(h - 0.5);
     }
 
-    // Every visible "+N" count sits wholly inside its keyword row.
-    const counts = await page.locator('.board .tok-kw').evaluateAll(rows => rows.flatMap(row => {
-      const more = row.querySelector('.tok-more:not(.tok-more-measure)');
-      if (!more) return [];
-      const r = more.getBoundingClientRect(), k = row.getBoundingClientRect(), el = row as HTMLElement;
-      const ok = el.scrollWidth <= el.clientWidth + 1 && r.left >= k.left - 0.5 && r.right <= k.right + 0.5 && r.width > 0;
-      return [{ text: `${row.closest('.tok')!.getAttribute('aria-label')!.split(',')[0]} ${more.textContent}`, ok }];
-    }));
-    expect(counts.length, 'some rows overflow on this board').toBeGreaterThan(0);
-    expect(counts.filter(c => !c.ok)).toEqual([]);
-
-    // Glint's three traits: whole names plus a count that adds up, and the rest named on the count.
-    const glint = await page.getByRole('button', { name: /^Glint,/ }).evaluate(tok => {
-      const shown = [...tok.querySelectorAll('.tok-kw > .kw:not(.is-folded)')].map(k => k.textContent);
-      const more = tok.querySelector('.tok-kw > .tok-more:not(.tok-more-measure)');
-      return { shown, count: more ? Number(more.textContent!.slice(1)) : 0, label: more?.getAttribute('aria-label') ?? '' };
-    });
-    expect(glint.shown.length + glint.count).toBe(3);
-    expect(glint.shown.length).toBeGreaterThanOrEqual(1);
-    for (const trait of ['Snatch', 'Captain', 'Hoard'].slice(glint.shown.length)) expect(glint.label).toContain(trait);
+    // Every rule name shows whole on every card, with none folded into a "+N" count.
+    await expect(page.locator('.board .tok-more:not(.tok-more-measure)')).toHaveCount(0);
+    await expect(page.locator('.board .kw.is-folded')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Glint,/ }).locator('.tok-kw > .kw')).toHaveText(['Snatch', 'Captain', 'Hoard']);
+    await expect(page.getByRole('button', { name: /^Tansy,/ }).locator('.tok-kw > .kw')).toHaveText(['Scurry', 'Volley', 'Thick skin', 'Dawn-wake']);
+    // What a creature carries is named on its card, whole.
+    await expect(page.getByRole('button', { name: /^Tansy,/ }).locator('.tok-gear')).toHaveText('Button Shield');
+    expect(await page.locator('.board .tok-gear').evaluateAll(tags => tags.filter(t => t.scrollWidth > t.clientWidth + 1).length)).toBe(0);
 
     // Gear-granted keywords show by name; empty rows draw nothing.
     await expect(page.getByRole('button', { name: /^Fennick,/ }).first().locator('.tok-kw > .kw')).toHaveText(['Pierce']);

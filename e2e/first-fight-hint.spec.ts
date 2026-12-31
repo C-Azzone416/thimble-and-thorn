@@ -6,7 +6,7 @@ import { turnSummary } from '../src/ui/playback';
 import { firstFight, loadRunWithFonts, SAVE_KEY as saveKey } from './support';
 import { oldRun } from '../src/game/__tests__/oldMaps';
 
-const HINT = 'Enemies are in the understory and forest floor rows.';
+const HINT = 'Enemies are in the undergrowth and roots rows.';
 
 async function resume(page: Page, width: number, height: number, run: RunState) {
   await page.setViewportSize({ width, height });
@@ -52,7 +52,7 @@ function twoAboutToFall() {
   const pool = run.fight!.hand.concat(run.fight!.drawPile);
   const take = (id: string) => pool.splice(pool.findIndex(card => card.defId === id), 1)[0];
   let fight: FightState = { ...run.fight!, hand: [take('tansy'), take('fennick')], drawPile: [], discard: [], acorns: 9 };
-  fight = playCard(fight, 0, { layer: 'undergrowth' });
+  fight = playCard(fight, 0, { layer: 'roots' });
   fight = playCard(fight, 0, { layer: 'undergrowth' });
   for (const ally of fight.allies) ally.health = 1;
   // The next draw: the other starter creatures, then one knocked-out card reshuffled.
@@ -102,9 +102,9 @@ function crowdedOpening() {
   };
   play('hob', 'undergrowth');
   run = fightAction(run, { type: 'endTurn' });
-  play('fennick', 'undergrowth');
-  play('fennick', 'undergrowth', 1);
-  play('tansy', 'roots');
+  play('fennick', 'roots');
+  play('fennick', 'roots', 1);
+  play('tansy', 'canopy');
   return run;
 }
 
@@ -153,10 +153,10 @@ test('the hint is gone after a real first win, also after reload', async ({ page
   fight.foes = fight.foes.filter(foe => foe.layer === 'undergrowth').map(foe => ({ ...foe, health: 1 }));
   await resume(page, 1280, 720, run);
   const hint = page.locator('.row-hint');
-  await expect(hint).toHaveText('Enemies are in the forest floor row.');
+  await expect(hint).toHaveText('Enemies are in the undergrowth row.');
 
   await page.locator('.hand button.card').click();
-  await page.getByRole('button', { name: /^Bindweed, Forest floor.*valid target/ }).click();
+  await page.getByRole('button', { name: /^Bindweed, Undergrowth.*valid target/ }).click();
   await page.getByRole('button', { name: 'Take nothing' }).click();
   await page.locator('.map-node.can[role=button]').first().click();
   await expect(page.locator('.end-turn')).toBeVisible();

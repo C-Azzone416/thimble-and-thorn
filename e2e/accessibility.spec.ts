@@ -109,19 +109,19 @@ test('keyboard targeting announces every destination, enemy intent and gear elig
   const token = (name: RegExp | string) => board.getByRole('button', { name });
   const select = (text: string) => page.locator('.hand .card').filter({ hasText: text }).press('Enter');
   await select('Tansy');
-  for (const layer of ['Canopy', 'Understory', 'Forest floor', 'Roots']) {
+  for (const layer of ['Canopy', 'Undergrowth', 'Roots']) {
     for (const position of ['front', 'middle', 'back']) {
       await expect(token(`${layer}, ${position}, valid target`)).toHaveCount(1);
     }
   }
   await expect(token(/^Bindweed, .*invalid target.*Strikes Burdock · 2/)).toHaveCount(2);
-  await token('Forest floor, front, valid target').press('Enter');
-  const tansy = token(/^Tansy, Forest floor, front/);
+  await token('Roots, front, valid target').press('Enter');
+  const tansy = token(/^Tansy, Roots, front/);
   await expect(tansy).toBeVisible();
   await select('Thrown Acorn');
-  await expect(token(/^Bindweed, Understory, front, valid target.*Strikes Burdock · 2/)).toHaveCount(1);
-  await expect(token(/^Bindweed, Forest floor, front, valid target.*Strikes Tansy · 2/)).toHaveCount(1);
-  await expect(token('Inspect Bindweed, Forest floor, front')).toHaveCount(1);
+  await expect(token(/^Bindweed, Undergrowth, front, valid target.*Strikes Burdock · 2/)).toHaveCount(1);
+  await expect(token(/^Bindweed, Roots, front, valid target.*Strikes Tansy · 2/)).toHaveCount(1);
+  await expect(token('Inspect Bindweed, Roots, front')).toHaveCount(1);
   await expect(tansy).toHaveAccessibleName(/invalid target/);
   await select('Pin Lance');
   await expect(tansy).toHaveAccessibleName(/, valid target/);
