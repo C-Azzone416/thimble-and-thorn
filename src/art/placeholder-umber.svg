@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: Umber the bat</title>
-<defs><linearGradient id="ph-umber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-umber)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><path d="M100 70Q60 22 14 52Q30 58 34 78Q50 72 60 90Q76 80 92 98L100 108L108 98Q124 80 140 90Q150 72 166 78Q170 58 186 52Q140 22 100 70Z" fill="#7a5a44"/><circle cx="100" cy="72" r="14" fill="#9a7658"/><path d="M92 62L80 26L98 58ZM108 62L120 26L102 58Z" fill="#9a7658"/><circle cx="95" cy="72" r="2.4" fill="#111"/><circle cx="105" cy="72" r="2.4" fill="#111"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

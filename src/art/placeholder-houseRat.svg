@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: house rat</title>
-<defs><linearGradient id="ph-houseRat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-houseRat)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><path d="M44 94Q58 54 108 56Q150 58 158 96Q158 112 132 112H64Q48 112 44 94Z" fill="#5d5350"/><path d="M52 92Q28 84 18 98Q24 110 52 106Z" fill="#6d615d"/><circle cx="60" cy="68" r="12" fill="#8f7a76"/><path d="M156 100Q188 96 182 66" fill="none" stroke="#a98a86" stroke-width="5"/><circle cx="40" cy="90" r="3.5" fill="#f2c14e"/><circle cx="18" cy="98" r="3.5" fill="#d99"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

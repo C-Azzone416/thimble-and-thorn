@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: Crickle the cricket</title>
-<defs><linearGradient id="ph-crickle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a24"/><stop offset="1" stop-color="#24150f"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-crickle)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><path d="M62 92Q80 66 126 74Q146 80 144 94Q110 104 62 92Z" fill="#7f8c3c"/><circle cx="60" cy="82" r="14" fill="#95a34a"/><path d="M54 70Q40 44 24 38M62 68Q60 42 48 28M112 78L140 44L156 112M92 96L84 116M112 98L116 116" fill="none" stroke="#95a34a" stroke-width="4"/><circle cx="55" cy="80" r="3" fill="#111"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

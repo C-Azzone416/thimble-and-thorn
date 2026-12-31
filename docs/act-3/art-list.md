@@ -1,8 +1,8 @@
 # Act 3 art list
 
-Every picture Act 3 needs. The game runs today on simple stand-ins named `src/art/placeholder-<name>.svg`.
+Every picture Act 3 needs. All 15 are drawn and in `src/art/`; the owner has not approved them yet.
 
-**To replace one:** add the finished picture as `src/art/<name>.svg`. The game uses it as soon as the file exists, with no code change. Then delete the placeholder.
+**To change one:** replace `src/art/<name>.svg`. The game finds it by its file name, with no code change.
 
 Setting: a tiny-hero view of an abandoned cottage at night. Dusty blue moonlight, warm ember light, ivy through broken windows. Household things tower over the animals.
 

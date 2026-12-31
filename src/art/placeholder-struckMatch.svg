@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: Struck Match</title>
-<defs><linearGradient id="ph-struckMatch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3a24"/><stop offset="1" stop-color="#24150f"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-struckMatch)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><path d="M96 66L112 132" stroke="#d8b47a" stroke-width="9"/><path d="M94 74Q64 52 92 14Q96 34 112 30Q128 56 94 74Z" fill="#f28c28"/><path d="M95 68Q80 54 94 34Q100 46 106 46Q112 60 95 68Z" fill="#ffe08a"/><path d="M60 40L50 32M134 34L146 26M64 74L52 80" stroke="#ffcf6b" stroke-width="3"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

@@ -1109,6 +1109,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .board .inspect-slot > .tok .tok-name { flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none; }
   /* Long enemy names (Mother Morel) step down a size so the whole name shows beside the portrait. */
   .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: clamp(.6rem, 4.2cqw, 1.2rem); letter-spacing: -.01em; }
+  .board .inspect-slot > .tok.foe .tok-name[data-snug] { letter-spacing: -.05em; }
 
   /* fb3: one line of readable keyword names; blank (no outline) when there are none. */
   .board .inspect-slot > .tok > .tok-kw {

@@ -25,7 +25,8 @@ export function forecastTurn(fight: FightState) {
     if (def.traits.includes('prowl') && effects.some(e => ['stalk', 'pounce', 'strike', 'guard'].includes(e.kind))) {
       // Her next move is always on show as well: she never surprises.
       const move = prowlMove(fight), marked = after.foes.find(f => f.uid === foe.uid)?.mark;
-      const damage = hits.reduce((sum, hit) => sum + (hit.shown ?? 0), 0);
+      // The hardest single hit: a pounce that carries on to Burdock is still one hit, and a swipe is one for each row.
+      const damage = Math.max(0, ...hits.map(hit => hit.shown ?? 0));
       if (move === 'stalk') text = marked ? `Stalks: ${rowName(fight.encounterId, marked)}` : 'Stalks';
       else if (move === 'pounce') text = `Pounces: ${rowName(fight.encounterId, foe.mark ?? foe.layer)} · ${damage}`;
       else text = `Swipes every row · ${damage}`;

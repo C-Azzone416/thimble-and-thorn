@@ -50,7 +50,7 @@ npm run test:fit     # run browser tests
 npm run typecheck    # check app, tests and tool configurations
 ```
 
-The pictures in `src/art/` are committed. Files named `placeholder-*.svg` are stand-ins for Old House art that is still to come; add the finished picture under the same name without `placeholder-` and the game uses it. The [Act 3 art list](docs/act-3/art-list.md) says what each one shows, and the [design notes](docs/act-3/design.md) explain the act. Scripts draw only the cards listed in `scripts/card-layers.json` (`python3 scripts/make-card-art.py`) and three route maps (`scripts/make-woodland-art.mjs` and `scripts/make-wetland-art.mjs`); edit those through their scripts. The other pictures are finished drawings with no script, so change the file itself. `npm test` fails if a script would change a committed picture.
+The pictures in `src/art/` are committed. The Old House art is all in, one file per picture; to change one, replace its file. The [Act 3 art list](docs/act-3/art-list.md) says what each one shows, and the [design notes](docs/act-3/design.md) explain the act. Scripts draw only the cards listed in `scripts/card-layers.json` (`python3 scripts/make-card-art.py`) and three route maps (`scripts/make-woodland-art.mjs` and `scripts/make-wetland-art.mjs`); edit those through their scripts. The other pictures are finished drawings with no script, so change the file itself. `npm test` fails if a script would change a committed picture.
 
 For testing, `?start=wildwood` or `?start=house` (optionally with `&seed=7`) starts a run in that area with its own save slot. To begin that run again, use the game's Menu button. It works only in the development server and the browser-test build; the public builds ignore it.
 

@@ -54,10 +54,10 @@ const ART: Record<string, string> = {
   moss, fern, quill, rowan, windfall,
 };
 
-// Act 3's pictures come in one at a time: a finished `name.svg` replaces its stand-in as soon as the file exists.
+// Act 3's pictures are found by file name: `name.svg` in src/art.
 const files = import.meta.glob<string>('../art/*.svg', { eager: true, query: '?url', import: 'default' });
 export function pictureUrl(name: string): string | null {
-  return files[`../art/${name}.svg`] ?? files[`../art/placeholder-${name}.svg`] ?? null;
+  return files[`../art/${name}.svg`] ?? null;
 }
 
 // Enemy art is keyed by enemy def id. Fight tokens show it; enemies without an entry have no portrait.

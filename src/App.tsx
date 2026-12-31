@@ -267,7 +267,7 @@ function TitleScreen({ saved, notice, resumeLocal, onContinue, onStart }: { save
           <li><b>Your creatures attack first.</b> They target the front enemy in their own row, or the nearest row with enemies if theirs is empty. Volley hits the back enemy; Pierce carries excess damage over.</li>
           <li><b>Time of day matters.</b> Each stop shows dawn, day, dusk or night. Wake bonuses only apply at their time.</li>
         </ul>
-        <p className="fine">Starting deck: {STARTING_DECK.length} cards. Art is placeholder for now.</p>
+        <p className="fine">Starting deck: {STARTING_DECK.length} cards.</p>
       </section>
     </main>
   );

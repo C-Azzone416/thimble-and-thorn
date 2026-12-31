@@ -31,7 +31,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 3 · The Old House');
     await expect(page.locator('.plaque b')).toHaveText(['Rafters', 'Shelves', 'Floorboards', 'Cellar']);
     await expect(page.locator('.plaque small')).toHaveText(['Canopy row', 'Understory row', 'Forest floor row', 'Roots row']);
-    // Every enemy has a picture, finished or stand-in.
+    // Every enemy has a picture.
     expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   });
 
@@ -68,5 +68,18 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     // The sign on the marked row stays inside its row.
     const [sign, row] = await Promise.all([page.locator('.rowlbl.is-marked .plaque').boundingBox(), page.locator('[data-uid="hob"]').boundingBox()]);
     expect(sign!.height).toBeLessThanOrEqual(row!.height + 6);
+  });
+
+  test('every house enemy shows its whole name', async ({ page }) => {
+    const start = newHouseRun(7);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const ids = ['webSpider', 'clothesMoth', 'silverfish', 'houseRat', 'deathwatch', 'mousetrap', 'cinder'];
+    run.fight!.foes = ids.map((defId, i) => {
+      const def = enemyDef(defId);
+      return { uid: defId, defId, layer: (['canopy', 'understory', 'floor', 'roots'] as const)[i % 4], slot: Math.floor(i / 4), attack: def.attack, health: def.health, maxHealth: def.health, snared: false };
+    });
+    await show(page, run);
+    await expect(page.locator('.tok.foe .tok-name')).toHaveCount(ids.length);
+    expect(await page.locator('.tok.foe .tok-name').evaluateAll(names => names.filter(n => n.scrollWidth > n.clientWidth).map(n => n.textContent))).toEqual([]);
   });
 });

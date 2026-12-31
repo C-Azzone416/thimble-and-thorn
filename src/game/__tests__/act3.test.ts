@@ -295,6 +295,13 @@ describe('Cinder', () => {
     expect([guarded.burdock.health, guarded.allies[0].health]).toEqual([24, 2]);
   });
 
+  it('shows the size of one hit: a pounce that carries on is not counted twice, and a swipe is per row', () => {
+    const over = board([cinder({ mark: 'canopy' })], [ally('fennick', 'canopy')], { enemyTurns: 1 });
+    expect(forecastTurn(over).intents.get(over.foes[0].uid)!.text).toBe(`Pounces: Rafters · ${POUNCE_DAMAGE}`);
+    const swipe = board([cinder()], [ally('hob', 'canopy'), ally('hob', 'roots')], { enemyTurns: 2 });
+    expect(forecastTurn(swipe).intents.get(swipe.foes[0].uid)!.text).toBe(`Swipes every row · ${SWIPE_DAMAGE}`);
+  });
+
   it('acts once a turn even when a pounce takes her to a later row, and loses a move to a snare', () => {
     const next = endTurn(board([cinder({ layer: 'canopy', mark: 'roots' })], [ally('pebble', 'roots', 0, { health: 60, maxHealth: 60 })], { enemyTurns: 1 }));
     expect(next.lastTurnEvents!.filter(e => e.source === 'cinder-floor0' && e.kind === 'strike')).toHaveLength(1);

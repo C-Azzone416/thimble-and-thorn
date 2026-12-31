@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: web spider</title>
-<defs><linearGradient id="ph-webSpider" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-webSpider)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><g stroke="#aab4cc" stroke-width="1" fill="none" opacity=".5"><path d="M0 0L200 120M0 60L200 20M60 0L90 150M150 0L100 150"/><path d="M40 24Q70 40 78 8M62 38Q96 62 122 14"/></g><g fill="none" stroke="#c9b79a" stroke-width="4"><path d="M100 74Q72 40 48 62"/><path d="M100 74Q66 54 45 82"/><path d="M100 74Q60 68 42 102"/><path d="M100 74Q54 82 39 122"/><path d="M100 74Q128 40 152 62"/><path d="M100 74Q134 54 155 82"/><path d="M100 74Q140 68 158 102"/><path d="M100 74Q146 82 161 122"/></g><ellipse cx="100" cy="84" rx="20" ry="24" fill="#8a7358"/><circle cx="100" cy="56" r="12" fill="#a68d6c"/><circle cx="95" cy="54" r="2.5" fill="#111"/><circle cx="105" cy="54" r="2.5" fill="#111"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

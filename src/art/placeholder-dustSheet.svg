@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: Dust Sheet</title>
-<defs><linearGradient id="ph-dustSheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-dustSheet)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><path d="M46 116Q56 38 98 36Q146 38 156 116Q142 106 130 116Q116 106 102 116Q88 106 74 116Q60 106 46 116Z" fill="#dfe0e4"/><path d="M80 60Q74 88 78 108M116 58Q124 86 120 108" fill="none" stroke="#aeb2bd" stroke-width="3"/><path d="M84 116V126M112 116V126" stroke="#8a6a4a" stroke-width="6"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>

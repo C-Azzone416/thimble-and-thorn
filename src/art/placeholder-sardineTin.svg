@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
-<title>Placeholder: Sardine Tin</title>
-<defs><linearGradient id="ph-sardineTin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3550"/><stop offset="1" stop-color="#151a2a"/></linearGradient></defs>
-<path d="M0 0H200V150H0Z" fill="url(#ph-sardineTin)"/>
-<g stroke-linecap="round" stroke-linejoin="round"><rect x="44" y="48" width="112" height="70" rx="22" fill="#9aa6ad"/><rect x="54" y="60" width="92" height="50" rx="16" fill="#5d6a72"/><path d="M44 62Q44 34 66 34H134Q156 34 156 62" fill="none" stroke="#cfd8dc" stroke-width="9"/><path d="M60 118Q100 138 140 118" fill="none" stroke="#b3392f" stroke-width="4"/></g>
-<text x="100" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" letter-spacing="3" fill="#fff" opacity=".6">PLACEHOLDER</text>
-</svg>
