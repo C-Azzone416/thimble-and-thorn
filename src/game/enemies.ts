@@ -94,6 +94,7 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'shieldback', layer: 'roots', slot: 0 },
   ] },
   weaselRun: { id: 'weaselRun', name: 'Weasel run', hazelnuts: 12, enemies: [
+    { defId: 'weasel', layer: 'canopy', slot: 1 },
     { defId: 'weasel', layer: 'canopy', slot: 0 }, { defId: 'weasel', layer: 'undergrowth', slot: 0 }, { defId: 'weasel', layer: 'roots', slot: 0 },
   ] },
   sunkenHollow: { id: 'sunkenHollow', name: 'Sunken hollow', hazelnuts: 16,
@@ -115,6 +116,7 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'potSpider', layer: 'roots', slot: 0 },
   ] },
   mothWardrobe: { id: 'mothWardrobe', name: 'Moth wardrobe', hazelnuts: 16, house: true, enemies: [
+    { defId: 'clothesMoth', layer: 'canopy', slot: 1 },
     { defId: 'clothesMoth', layer: 'canopy', slot: 0 }, { defId: 'clothesMoth', layer: 'undergrowth', slot: 0 },
     { defId: 'webSpider', layer: 'roots', slot: 0 },
   ] },

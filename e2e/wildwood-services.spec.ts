@@ -57,7 +57,7 @@ for (const height of [600, 720]) {
       await page.keyboard.press('Escape');
       await expect(view).toBeFocused();
       expect(await save()).toBe(before);
-      await page.getByRole('button', { name: lane ? 'Take nothing' : 'Move on' }).click();
+      await page.getByRole('button', { name: lane ? 'Skip card: gain 2 hazelnuts' : 'Move on' }).click();
       await expect(page.locator('[data-node="c3r1"].can')).toHaveCount(1);
       await expect(page.locator(`[data-node="c3r${2 * lane}"].can`)).toHaveCount(1);
       await checkDecision(page, time);

@@ -22,18 +22,18 @@ const lede = (view: ReactTestRenderer) => view.root.findByProps({ className: 'st
 it('explains full health and offers the exact missing health up to the rest limit', () => {
   const run = newRun(21);
   const onHeal = vi.fn();
-  const rest = () => <RestScreen run={run} onHeal={onHeal} onUpgrade={vi.fn()} />;
+  const rest = () => <RestScreen run={run} onHeal={onHeal} onUpgrade={vi.fn()} onRemove={vi.fn()} />;
   const view = mount(rest());
-  expect(lede(view)).toContain('Burdock is at full health. You can improve a card instead.');
+  expect(lede(view)).toContain('Burdock is at full health. Improve a card or remove one free instead.');
   expect(lede(view)).not.toContain('The button shows the exact amount this stop gives.');
   expect(button(view, 'Rest: already at full health').props.disabled).toBe(true);
   for (const [health, amount] of [[23, 1], [12, 8]]) {
     run.burdock.health = health;
     view.update(rest());
     expect(lede(view)).toContain(`Burdock has ${health} of 24 health.`);
-    expect(lede(view)).toContain('Rest, or spend the time improving one card.');
+    expect(lede(view)).toContain('Heal, improve one card, or remove one card free.');
     expect(lede(view)).toContain('The button shows the exact amount this stop gives.');
-    expect(lede(view)).not.toContain('Burdock is at full health. You can improve a card instead.');
+    expect(lede(view)).not.toContain('Burdock is at full health. Improve a card or remove one free instead.');
     expect(button(view, 'Rest: heal ' + amount).props.disabled).toBe(false);
   }
   click(button(view, 'Rest: heal 8'));
@@ -46,7 +46,7 @@ it('previews upgrades without changing the deck and commits only the chosen copy
   first.upgraded = true;
   const original = structuredClone(run.deck);
   const onUpgrade = vi.fn(), onHeal = vi.fn();
-  const rest = () => <RestScreen run={run} onUpgrade={onUpgrade} onHeal={onHeal} />;
+  const rest = () => <RestScreen run={run} onUpgrade={onUpgrade} onHeal={onHeal} onRemove={vi.fn()} />;
   const view = mount(rest());
   click(button(view, 'Improve a card'));
   const previews = view.root.findAllByType(CardView);
@@ -78,7 +78,7 @@ it('explains reward currency and recovery and distinguishes taking a card from s
   expect(lede(view)).toContain('You gather 6 hazelnuts.');
   expect(lede(view)).not.toContain('already at full health');
   expect(lede(view)).toContain('Hazelnuts are run money for the trader');
-  expect(lede(view)).toContain('Burdock recovers up to 1 health after a normal fight');
+  expect(lede(view)).toContain('Ordinary fights do not heal Burdock');
   const scurry = button(view, 'Scurry');
   const focus = vi.fn();
   scurry.props.onClick({ currentTarget: { focus } });
@@ -86,7 +86,7 @@ it('explains reward currency and recovery and distinguishes taking a card from s
   expect(scurry.props['aria-describedby']).toBe(scurry.findByProps({ role: 'tooltip' }).props.id);
   expect(onTake).not.toHaveBeenCalled();
   click(button(view, 'Take Hob'));
-  click(button(view, 'Take nothing'));
+  click(button(view, 'Skip card: gain 2 hazelnuts'));
   expect(onTake.mock.calls).toEqual([['hob'], [null]]);
 });
 

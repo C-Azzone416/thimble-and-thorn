@@ -5,7 +5,7 @@ import wildwood from '../art/map-wildwood.svg';
 import wildwoodOpen from '../art/map-wildwood-open.svg';
 import { ENCOUNTERS } from '../game/enemies';
 import { MAP_SIZE, TIME_HALF, sideStopName, timeSpots, type MapArea } from '../game/mapgen';
-import { REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, areaFor, bossName, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
+import { REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, areaFor, bossName, stopEffect, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { pictureUrl } from './art';
 import { StopIcon, TimeIcon } from './icons';
@@ -83,7 +83,7 @@ function timeTransform(node: MapNode, r: number, can: boolean, crowded: boolean)
   const [x, y] = crowded ? [-r - 14 - TIME_BIG, -TIME_BIG / 2] : node.lane === 'reed' ? [-TIME_BIG / 2, r + (can ? 30 : 24)] : [-TIME_BIG / 2, -r - (can ? 12 : 7) - TIME_BIG];
   return `translate(${x} ${y}) scale(${TIME_BIG / 16})`;
 }
-const REST_NOTE = `restore up to ${REST_HEAL} health or improve a card`;
+const REST_NOTE = `restore up to ${REST_HEAL} health, improve a card, or remove one free`;
 
 // Per-stop lighting pools: [core, middle, edge] as colour/opacity.
 const LIGHT: Record<TimeOfDay, [string, number][]> = {
@@ -153,6 +153,10 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
           {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${bossName(run)}. At each fork, the other stops are skipped.`}
             </p>
       </div>
+      <p className="map-health"><b>Burdock: {run.burdock.health} / {run.burdock.maxHealth} health.</b> {bossName(run)}: {TIME_NAMES[run.map.find(n => n.kind === 'boss')?.time ?? 'night']}. Rests are marked on every route.</p>
+      <ul className="map-choice-effects" aria-label="Next stop effects">
+        {nextChoices(run).map(n => <li key={n.id}><b>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}:</b> {stopEffect(n)}</li>)}
+      </ul>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}
         tabIndex={readOnly && (edges.left || edges.right) ? 0 : undefined}
@@ -217,11 +221,11 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
                 className={`map-node k-${node.kind} t-${node.time}${can ? ' can' : ''}${here ? ' here' : ''}${visited.has(node.id) ? ' visited' : ''}${passed ? ' passed' : ''}${passed && linked ? ' skipped' : ''}${locked ? ' locked' : ''}`}
                 role={can && !readOnly ? 'button' : undefined}
                 tabIndex={can && !readOnly ? 0 : undefined}
-                aria-label={`${label}${detail.replace(/ · /g, ', ')}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}${passed ? ', skipped' : ''}${can && !readOnly ? ', go here' : ''}${onward.length ? `, leads to ${onward.join(' or ')}` : ''}`}
+                aria-label={`${label}${detail.replace(/ · /g, ', ')}, ${TIME_NAMES[node.time]}${note ? `, ${REST_NOTE}` : ''}, ${stopEffect(node)}${passed ? ', skipped' : ''}${can && !readOnly ? ', go here' : ''}${onward.length ? `, leads to ${onward.join(' or ')}` : ''}`}
                 onClick={can && !readOnly ? () => onChoose(node.id) : undefined}
                 onKeyDown={can && !readOnly ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onChoose(node.id)) : undefined}
               >
-                <title>{`${label}${detail} · ${TIME_NAMES[node.time]}${note}${passed ? ' · skipped' : ''}`}</title>
+                <title>{`${label}${detail} · ${TIME_NAMES[node.time]}${note} · ${stopEffect(node)}${passed ? ' · skipped' : ''}`}</title>
                 <circle r={r + 10} fill="transparent" pointerEvents="all" />
                 {can && <circle r={r + 6} className="avail-pulse" />}
                 {can && <circle r={r + 6} className="avail-ring" />}
@@ -285,6 +289,9 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
         </div>
         {risky && <p className="key-risky"><i className="swatch risky" aria-hidden="true" />{` Risky · ${stopLabel(risky, area.id)} (${TIME_NAMES[risky.time]}) · ${riskNote(risky)}`}</p>}
       </div>
+      <details className="map-stop-effects"><summary>Effects at every stop</summary><ul>
+        {run.map.map(n => <li key={n.id}>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}: {stopEffect(n)}</li>)}
+      </ul></details>
       <p className="map-hint">
         {readOnly ? 'Map only. Choose your next stop after you leave.' : choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
       </p>

@@ -45,7 +45,7 @@ describe('route map', () => {
       expect(stop.findAll(el => el.props.className === 'avail-ring')).toHaveLength(1);
     }
     const rest = tree.find(el => el.props['data-node'] === 'c2r0' && typeof el.type === 'string');
-    const note = `restore up to ${REST_HEAL} health or improve a card`;
+    const note = `restore up to ${REST_HEAL} health, improve a card, or remove one free`;
     expect(rest.props['aria-label']).toContain(note);
     expect(rest.findByType('title').children.join('')).toContain(note);
     const legend = renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1];
@@ -60,11 +60,11 @@ describe('route map', () => {
     it('states the risk of Sunken hollow in its label, key and aria', () => {
       const run = wild(['c0r0', 'c1r1', 'c2r1']);
       const hollow = stop(run, 'c3r1');
-      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', 'on win · up to 8 health · 16 hazelnuts']);
-      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, on win, up to 8 health, 16 hazelnuts');
-      expect(hollow.findByType('title').children.join('')).toContain('on win · up to 8 health · 16 hazelnuts');
+      expect(texts(hollow).filter(t => t.includes('·'))).toEqual(['extra fight · uncommon card', 'on win · up to 3 health · 16 hazelnuts']);
+      expect(hollow.props['aria-label']).toContain('extra fight, uncommon card, on win, up to 3 health, 16 hazelnuts');
+      expect(hollow.findByType('title').children.join('')).toContain('on win · up to 3 health · 16 hazelnuts');
       const time = TIME_NAMES[run.map.find(n => n.id === 'c3r1')!.time];
-      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain(`Risky · Sunken hollow (${time}) · extra fight · uncommon card · on win · up to 8 health · 16 hazelnuts`);
+      expect(renderToString(<MapScreen run={run} onChoose={noop} />)).toContain(`Risky · Sunken hollow (${time}) · extra fight · uncommon card · on win · up to 3 health · 16 hazelnuts`);
     });
 
     it.each([
@@ -143,7 +143,7 @@ describe('map key', () => {
     expect(legend).not.toContain('Risky');
     expect(legend).not.toContain('Skipped');
     run.map.find(node => node.kind === 'trader')!.kind = 'rest';
-    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest · restore up to ${REST_HEAL} health or improve a card`);
+    expect(renderToString(<MapScreen run={run} onChoose={noop} />).split('aria-label="Map key"')[1]).toContain(`Rest · restore up to ${REST_HEAL} health, improve a card, or remove one free`);
   });
   it('keeps the Hedge map on its own layout classes', () => {
     const hedge = renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />);

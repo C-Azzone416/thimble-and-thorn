@@ -2,7 +2,7 @@ import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, isHidden, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
-import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restRemove, removeCard, pricesFor, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
@@ -163,6 +163,12 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
 /** How far to play: to the end of the Hedge, of the Wildwood, or of the run. */
 export type Areas = 'hedge' | 'both' | 'all';
 
+/** Deliberately simple deck policy shared by both combat players. */
+function thinningCandidate(run: RunState) {
+  if (run.deck.length < 14) return undefined;
+  return run.deck.find(c => !c.upgraded && ['thrownAcorn','thimbleHelm','pinLance','fennick'].includes(c.defId));
+}
+
 export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: Areas = 'all', strategy: BotStrategy = {}): RunState {
   let run = start;
   // Route draws are independent of the game's RNG and deterministic for this seed.
@@ -181,17 +187,21 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
       const choice = pouch ? POUCH_OFFER : s.choices.find(id =>
         (id !== POUCH_OFFER || strategy.pouch !== 'never') && allowed(id, strategy));
-      run = takeCard(run, choice ?? null);
+      const skip = run.deck.length >= 16 && choice && choice !== POUCH_OFFER && CARDS[choice]?.rarity !== 'uncommon';
+      run = takeCard(run, skip ? null : choice ?? null);
     }
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
-      run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
+      const thin = thinningCandidate(run);
+      run = run.burdock.health <= 16 ? restHeal(run) : thin ? restRemove(run, thin.uid) : card ? restUpgrade(run, card.uid) : restHeal(run);
     } else if (s.type === 'trader') {
       const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
       // Hedge Mend is a heal, not a card: worth buying only when none of it would be wasted.
       const hurt = run.burdock.maxHealth - run.burdock.health >= HEDGE_MEND_HEAL;
       const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (it.defId !== HEDGE_MEND || hurt) && allowed(it.defId, strategy));
-      run = idx >= 0 ? buy(run, idx) : leaveStop(run);
+      const thin = thinningCandidate(run);
+      if (!s.removed && thin && run.hazelnuts >= pricesFor(run).remove + 10 && pouch < 0 && !hurt) run = removeCard(run, thin.uid);
+      else run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);
   }

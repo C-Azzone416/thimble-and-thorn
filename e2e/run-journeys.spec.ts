@@ -146,7 +146,7 @@ async function visit(page: Page, run: RunState, stop: string, variant: boolean) 
     const opener = run.area === 'The Hedge' && run.path.length === 1;
     if (opener && variant) {
       // Do not reload here. The opener's final recap must be cleared by Continue itself.
-      await button(page, 'Take nothing').click();
+      await button(page, 'Skip card: gain 2 hazelnuts').click();
       return takeCard(run, null);
     }
     if (opener) await resume(page, run);

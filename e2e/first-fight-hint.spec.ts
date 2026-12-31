@@ -158,7 +158,7 @@ test('the hint is gone after a real first win, also after reload', async ({ page
 
   await page.locator('.hand button.card').click();
   await page.getByRole('button', { name: /^Bindweed, Undergrowth.*valid target/ }).click();
-  await page.getByRole('button', { name: 'Take nothing' }).click();
+  await page.getByRole('button', { name: 'Skip card: gain 2 hazelnuts' }).click();
   await page.locator('.map-node.can[role=button]').first().click();
   await expect(page.locator('.end-turn')).toBeVisible();
   await expect(hint).toHaveCount(0);

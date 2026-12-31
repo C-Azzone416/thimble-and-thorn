@@ -21,7 +21,7 @@ describe('Wildwood content', () => {
       mossyHollow: [10, ['weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
       sporeRing: [12, ['shieldback:undergrowth:0', 'puffcap:undergrowth:2', 'weasel:roots:0']],
       beetleWall: [12, ['shieldback:undergrowth:0', 'shieldback:roots:0', 'weasel:canopy:0']],
-      weaselRun: [12, ['weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
+      weaselRun: [12, ['weasel:canopy:1', 'weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
       sunkenHollow: [16, ['weasel:canopy:0', 'shieldback:undergrowth:0', 'puffcap:undergrowth:2']],
       morelsRing: [0, ['stalk:undergrowth:0', 'motherMorel:undergrowth:2', 'weasel:undergrowth:1', 'weasel:canopy:0', 'barnRat:roots:0', 'puffcap:roots:2']],
     } as const;

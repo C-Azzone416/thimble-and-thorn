@@ -11,7 +11,7 @@ it.skipIf(!process.env.DIFFICULTY_STUDY)('measures seeded runs and fixed represe
   const result: Record<string, unknown> = {};
   for (const player of ['greedy', 'lookahead'] as const) {
     const routes = [];
-    for (const route of ['safe', 'random', 'risky'] as const) {
+    for (const route of (process.env.STUDY_FIXED_ONLY ? [] : ['safe', 'random', 'risky']) as ('safe' | 'random' | 'risky')[]) {
       let wins = 0;
       const reached = [0, 0, 0], beat = [0, 0, 0];
       const costs: Record<string, { n: number; health: number; creatures: number; turns: number; deck: number }> = {};

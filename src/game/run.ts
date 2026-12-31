@@ -4,7 +4,7 @@ import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, t
 import { generateMap, type MapArea } from './mapgen';
 import { Rng } from './rng';
 import { isOlderRun, isValidRun, RUN_VERSION } from './save-validation';
-import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+import { type CardDef, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
 // - Each area's map takes exactly one draw from the run's RNG.
@@ -22,6 +22,7 @@ export function loadRun(raw: string): RunState | null {
     const cap = (n: number) => Math.min(n, COUNTER_MAX);
     run.hazelnuts = cap(run.hazelnuts);
     run.fightsWon = cap(run.fightsWon);
+    run.paidRemovals = cap(run.paidRemovals);
     if (run.fight) {
       run.fight.turn = cap(run.fight.turn);
       run.fight.enemyTurns = cap(run.fight.enemyTurns);
@@ -50,12 +51,13 @@ export function savedByOlderVersion(raw: string): boolean {
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
-export const POST_FIGHT_HEAL = 1;
+export const POST_FIGHT_HEAL = 0;
 export const REMOVE_PRICE = 8;
+export const SKIP_HAZELNUTS = 2;
 export const ACORN_POUCH_PRICE = 20;
 /** Trader prices by area. The first two pay the same for a fight, so only the Wildwood is dearer. The house pays more and keeps its prices. */
-const HEDGE_PRICES = { common: 6, gear: 7, uncommon: 9, mend: 12, remove: REMOVE_PRICE, pouch: ACORN_POUCH_PRICE };
-const WILDWOOD_PRICES: typeof HEDGE_PRICES = { common: 20, gear: 24, uncommon: 28, mend: 22, remove: 25, pouch: 35 };
+const HEDGE_PRICES = { common: 10, gear: 12, uncommon: 16, mend: 12, remove: REMOVE_PRICE, pouch: ACORN_POUCH_PRICE };
+const WILDWOOD_PRICES: typeof HEDGE_PRICES = { common: 20, gear: 24, uncommon: 28, mend: 22, remove: REMOVE_PRICE, pouch: 35 };
 /** Bought from a trader it heals Burdock at once and never joins the deck. Copies already in a deck still play as cards. */
 export const HEDGE_MEND = 'hedgeMend';
 export const HEDGE_MEND_HEAL = 5;
@@ -96,6 +98,8 @@ export interface MapNode {
 type StockItem = ({ kind: 'card'; defId: string } | { kind: 'pouch' }) & {
   price: number;
   sold: boolean;
+  bargain?: boolean;
+  premium?: boolean;
 };
 
 export type Screen =
@@ -125,6 +129,8 @@ export interface RunState {
   fight: FightState | null;
   nextCardUid: number;
   fightsWon: number;
+  /** Paid trader removals only; free rest removals never raise this counter. */
+  paidRemovals: number;
   /** For tests only: never shown, and not written to saves. Older saves may still carry it. */
   log?: string[];
 }
@@ -153,12 +159,12 @@ export const AREAS = {
     boardBackground: 'forest-tiers', place: 'hedge', victoryTitle: 'The Hedge is safe!', victoryText: 'Glint flees the hedge.',
   },
   wildwood: {
-    id: 'wildwood', act: 2, name: 'The Wildwood', entry: { title: 'Into the Wildwood', rest: 'the deep woods', heal: 6 },
+    id: 'wildwood', act: 2, name: 'The Wildwood', entry: { title: 'Into the Wildwood', rest: 'the deep woods', heal: 3 },
     rewardPool: ['wick', 'bracken', 'ash', 'clover', 'thistledown', 'sorrel', 'buttonShield', 'woolCloak', 'bottlecapBuckler', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'hedgeMend', 'moss', 'fern', 'quill', 'rowan', 'windfall'], boardBackground: 'forest-tiers-wildwood', place: 'wildwood',
     victoryTitle: 'The Wildwood is safe!', victoryText: 'The Wildwood is at peace.',
   },
   house: {
-    id: 'house', act: 3, name: 'The Old House', entry: { title: 'Into the Old House', rest: 'the broken door', heal: 12 },
+    id: 'house', act: 3, name: 'The Old House', entry: { title: 'Into the Old House', rest: 'the broken door', heal: 4 },
     rewardPool: ['crickle', 'umber', 'sardineTin', 'dustSheet', 'struckMatch', 'clover', 'sorrel', 'bracken', 'moss', 'quill', 'rowan', 'hush', 'delve', 'latchHammer', 'buttonShield', 'woolCloak', 'hazelSling', 'forage', 'rallyCall', 'brambleSnare', 'windfall', 'hedgeMend'],
     boardBackground: 'forest-tiers-house', nightBackground: 'forest-tiers-house-night', place: 'house',
     victoryTitle: 'The Old House is quiet!', victoryText: 'Cinder slinks away into the dark.',
@@ -188,8 +194,26 @@ export function bossName(run: RunState): string {
 }
 
 export function pricesFor(run: RunState) {
-  return areaFor(run).act === 1 ? HEDGE_PRICES : WILDWOOD_PRICES;
+  const ordinary = areaFor(run).act === 1 ? HEDGE_PRICES : WILDWOOD_PRICES;
+  const base = Math.min(24, REMOVE_PRICE + Math.min(run.paidRemovals, 4) * 4);
+  const screen = run.screen;
+  const node = screen.type === 'trader' ? run.map.find(n => n.id === screen.nodeId) : undefined;
+  return { ...ordinary, remove: node?.time === 'dawn' ? Math.ceil(base / 2) : base };
 }
+
+/** One sentence, visible before travel; Step 2 time perks are deliberately absent. */
+export function stopEffect(node: MapNode): string {
+  if (node.kind === 'rest') return 'Heal up to 8, improve one card, or remove one card free.';
+  if (node.kind === 'lostFound') return 'Take one found card or skip it for 2 hazelnuts.';
+  if (node.kind === 'trader') return {
+    day: 'Ordinary prices, with creature choices for different times.',
+    dawn: 'One half-price removal, with creatures that favor dawn.',
+    dusk: 'One item costs 25% less, with creatures that favor dusk.',
+    night: 'One uncommon and one gear offer cost 25% more, with night creatures.',
+  }[node.time];
+  return node.kind === 'boss' ? 'Beat the boss to finish this act.' : 'Win hazelnuts and choose a card, or skip the card for 2 more.';
+}
+
 
 function rewardPoolFor(run: RunState) {
   const pool = areaFor(run).rewardPool;
@@ -236,6 +260,7 @@ export function newRun(seed: number): RunState {
     fight: null,
     nextCardUid: 0,
     fightsWon: 0,
+    paidRemovals: 0,
   };
   run.map = generateMap('hedge', rng);
   run.rng = rng.state;
@@ -314,20 +339,40 @@ export function chooseNode(prev: RunState, nodeId: string): RunState {
       run.screen = { type: 'rest', nodeId: node.id };
       break;
     case 'trader': {
-      const picks = withRng(run, (rng) => rng.sample(rewardPoolFor(run).filter(c => c.cost <= ACORNS_PER_TURN + (run.acornPouch ? 1 : 0)), 4));
-      run.screen = {
-        type: 'trader',
-        nodeId: node.id,
-        stock: [
-          ...picks.map((c): StockItem => ({ kind: 'card', defId: c.id, price: priceFor(run, c.id), sold: false })),
-          ...(!run.acornPouch && withRng(run, rng => rng.int(2)) === 0 ? [{ kind: 'pouch' as const, price: pricesFor(run).pouch, sold: false }] : []),
-        ],
-        removed: false,
-      };
+      const stock = withRng(run, rng => traderStock(run, node.time, rng));
+      run.screen = { type: 'trader', nodeId: node.id, stock, removed: false };
       break;
     }
   }
   return run;
+}
+
+/** Existing wake creatures can reappear at shops; no new wake rules are introduced. */
+function traderStock(run: RunState, time: TimeOfDay, rng: Rng): StockItem[] {
+  const maxCost = ACORNS_PER_TURN + (run.acornPouch ? 1 : 0);
+  const pool = [...new Map([...rewardPoolFor(run), ...Object.values(CARDS).filter(c => c.kind === 'creature' && c.wake?.time === time && (c.area !== 'house' || run.area === AREAS.house.name))].map(c => [c.id, c])).values()].filter(c => c.cost <= maxCost);
+  const picks: CardDef[] = [];
+  const add = (c: CardDef | undefined) => { if (c && !picks.some(p => p.id === c.id) && picks.length < 4) picks.push(c); };
+  let premiumIds: string[] = [];
+  if (time === 'night') {
+    add(rng.shuffle(pool.filter(c => c.rarity === 'uncommon')).sort((a,b) => Number(b.wake?.time === time) - Number(a.wake?.time === time))[0]);
+    add(rng.pick(pool.filter(c => c.kind === 'gear')));
+    premiumIds = picks.map(c => c.id);
+  }
+  const matching = rng.shuffle(pool.filter(c => c.kind === 'creature' && c.wake?.time === time));
+  for (const c of matching.slice(0,2)) add(c);
+  const offTime = rng.shuffle(pool.filter(c => c.kind === 'creature' && c.wake?.time !== time));
+  add(offTime[0]);
+  if (!matching.length) add(offTime[1]);
+  for (const c of rng.shuffle(pool.filter(c => c.kind !== 'creature'))) add(c);
+  for (const c of rng.shuffle(pool)) add(c);
+  const stock: StockItem[] = picks.map(c => ({ kind: 'card', defId: c.id, sold: false,
+    price: Math.ceil(priceFor(run, c.id) * (premiumIds.includes(c.id) ? 1.25 : 1)),
+    ...(premiumIds.includes(c.id) ? { premium: true } : {}),
+  }));
+  if (!run.acornPouch && rng.int(2) === 0) stock.push({ kind: 'pouch', price: pricesFor(run).pouch, sold: false });
+  if (time === 'dusk') { const bargain = rng.pick(stock); bargain.price = Math.ceil(bargain.price * .75); bargain.bargain = true; }
+  return stock;
 }
 
 function priceFor(run: RunState, defId: string): number {
@@ -417,6 +462,7 @@ export function takeCard(prev: RunState, defId: string | null): RunState {
     if (run.acornPouch) throw new Error('Already have an acorn pouch.');
     run.acornPouch = true;
   } else if (defId) run.deck.push(makeCard(run, defId));
+  if (defId === null) run.hazelnuts += SKIP_HAZELNUTS;
   run.fight = null;
   run.screen = { type: 'map' };
   return run;
@@ -440,6 +486,21 @@ export function restUpgrade(prev: RunState, cardUid: string): RunState {
   card.upgraded = true;
   run.screen = { type: 'map' };
   return run;
+}
+
+/** Free thinning uses the rest instead of healing or improving. */
+export function restRemove(prev: RunState, cardUid: string): RunState {
+  if (prev.screen.type !== 'rest') throw new Error('Not at a rest stop.');
+  checkRemoval(prev, cardUid);
+  const run = structuredClone(prev);
+  run.deck = run.deck.filter(c => c.uid !== cardUid);
+  run.screen = { type: 'map' };
+  return run;
+}
+
+function checkRemoval(run: RunState, cardUid: string) {
+  if (!run.deck.some(c => c.uid === cardUid)) throw new Error('That card is not in your deck.');
+  if (run.deck.length <= 5) throw new Error('Your deck is too small to thin.');
 }
 
 // ---------- trader ----------
@@ -467,10 +528,11 @@ export function removeCard(prev: RunState, cardUid: string): RunState {
   if (prev.screen.removed) throw new Error('The trader only takes one card per visit.');
   const price = pricesFor(prev).remove;
   if (prev.hazelnuts < price) throw new Error('Not enough hazelnuts.');
-  if (prev.deck.length <= 5) throw new Error('Your deck is too small to thin.');
+  checkRemoval(prev, cardUid);
   const run = structuredClone(prev);
   run.deck = run.deck.filter((c) => c.uid !== cardUid);
   run.hazelnuts -= price;
+  run.paidRemovals++;
   (run.screen as Extract<Screen, { type: 'trader' }>).removed = true;
   return run;
 }

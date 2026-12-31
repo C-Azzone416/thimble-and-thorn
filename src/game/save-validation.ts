@@ -58,15 +58,15 @@ function fight(v: unknown): boolean {
   return v.status !== 'player' || (v.foes.length > 0 && v.burdock.health > 0);
 }
 
-/** Runs saved before fights had three rows carry a lower number. They are set aside as a whole, never converted. */
-export const RUN_VERSION = 2;
+/** Runs saved before the current economy and route rules carry a lower number. They are set aside as a whole, never converted. */
+export const RUN_VERSION = 3;
 export const isOlderRun = (v: unknown) => object(v) && integer(v.version, 0, RUN_VERSION - 1);
 
 export function isValidRun(v: unknown): boolean {
   if (!object(v) || v.version !== RUN_VERSION || !integer(v.seed, 0, 4294967295) || !integer(v.rng, -2147483648, 4294967295) ||
       !member(['The Hedge', 'The Wildwood', 'The Old House'], v.area) || !optional(v.startArea, a => a === 'wildwood' || a === 'house') ||
       !optional(v.saveRevision, uid) || !bool(v.acornPouch) || !optional(v.log, l => list(l, text)) ||
-      !counters(v, ['hazelnuts', 'nextCardUid', 'fightsWon']) || !object(v.burdock) ||
+      !counters(v, ['hazelnuts', 'nextCardUid', 'fightsWon', 'paidRemovals']) || !object(v.burdock) ||
       !integer(v.burdock.health, -Number.MAX_SAFE_INTEGER) || !integer(v.burdock.maxHealth, 1) ||
       !list(v.deck, c => card(c)) || !v.deck.length || !distinct(v.deck.map(c => c.uid)) ||
       !object(v.screen) || !member(['map', 'fight', 'reward', 'lostFound', 'rest', 'trader', 'transition', 'victory', 'defeat'], v.screen.type)) return false;
@@ -96,7 +96,7 @@ export function isValidRun(v: unknown): boolean {
     if (s.type === 'reward' && (!integer(s.hazelnuts) || !optional(s.healthRecovered, integer) || !optional(s.sunkenHeal, integer))) return false;
   }
   if (s.type === 'trader' && (!bool(s.removed) || !list(s.stock, item => object(item) &&
-      integer(item.price) && bool(item.sold) && (item.kind === 'pouch' ||
+      integer(item.price) && bool(item.sold) && optional(item.bargain, bool) && optional(item.premium, bool) && (item.kind === 'pouch' ||
       (item.kind === 'card' && known(CARDS, item.defId)))))) return false;
   if (v.fight !== null && !fight(v.fight)) return false;
   return s.type !== 'fight' || (v.fight !== null && v.fight.status === 'player');

@@ -1574,3 +1574,9 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .hand-card-preview .card .art { flex: none; border-radius: 4px; }
 .hand-card-preview .card .art img { object-fit: contain; }
 .hand-card-preview .card .text { overflow: visible; }
+
+/* Travel decisions stay readable outside the painted map, including short windows. */
+.map-health, .stop-time-effect { margin: 0; line-height: 1.4; }
+.map-choice-effects { margin: 0; padding-left: 1.3rem; line-height: 1.4; }
+.map-choice-effects li, .map-stop-effects li { margin-block: .25rem; overflow-wrap: anywhere; }
+.map-stop-effects summary { cursor: pointer; }

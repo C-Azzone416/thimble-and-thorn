@@ -11,5 +11,5 @@ it.skipIf(!process.env.DIFFICULTY_STRESS)('checks disjoint seeds and restricted 
       rows.push({ route, restrictions, ...stats });
     }
   }
-  writeFileSync('docs/difficulty/stress.json', JSON.stringify(rows, null, 2) + '\n');
+  writeFileSync(process.env.DIFFICULTY_STRESS === 'step1' ? 'docs/difficulty/step1-stress.json' : 'docs/difficulty/stress.json', JSON.stringify(rows, null, 2) + '\n');
 }, 60000);

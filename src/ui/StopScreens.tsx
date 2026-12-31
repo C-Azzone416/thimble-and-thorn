@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ACORNS_PER_TURN } from '../game/fight';
-import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, POST_FIGHT_HEAL, REST_HEAL, areaFor, pricesFor, type RunState, type Screen } from '../game/run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, REST_HEAL, SKIP_HAZELNUTS, stopEffect, areaFor, pricesFor, type RunState, type Screen } from '../game/run';
 import type { CardInstance } from '../game/types';
 import { CardAction, CardView } from './CardView';
 import { CloseButton } from './CloseButton';
@@ -22,7 +22,7 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
       <p className="stop-lede">
         {isReward && screen.sunkenHeal === 0 && 'Burdock is already at full health. '}
         {isReward
-          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.sunkenHeal ? ` Burdock recovered ${screen.sunkenHeal} health.` : ''} Burdock recovers up to ${POST_FIGHT_HEAL} health after a normal fight, and up to ${REST_HEAL} at a rest stop. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
+          ? `You gather ${screen.hazelnuts} hazelnuts.${screen.sunkenHeal ? ` Burdock recovered ${screen.sunkenHeal} health.` : ''} Ordinary fights do not heal Burdock; a rest can heal up to ${REST_HEAL}. Health does not reset between fights. Hazelnuts are run money for the trader; acorns refill each fight turn.`
           : 'A tangle of thread, a gate latch, a bottle cap. Take one found thing for your deck.'}
       </p>
       <div className="offer">
@@ -35,37 +35,39 @@ export function RewardScreen({ screen, onTake }: { screen: Of<'reward'> | Of<'lo
           ) : <CardView key={id} card={tempCard(id)} size="large" action={{ verb: 'Take', onCommit: () => onTake(id) }} />
         ))}
       </div>
-      <button type="button" className="btn" onClick={() => onTake(null)}>Take nothing</button>
+      <button type="button" className="btn" aria-label={`Skip card: gain ${SKIP_HAZELNUTS} hazelnuts`} onClick={() => onTake(null)}>Skip card: gain {SKIP_HAZELNUTS} hazelnuts</button>
     </section>
   );
 }
 
-export function RestScreen({ run, onHeal, onUpgrade }: { run: RunState; onHeal: () => void; onUpgrade: (uid: string) => void }) {
-  const [choosing, setChoosing] = useState(false);
+export function RestScreen({ run, onHeal, onUpgrade, onRemove }: { run: RunState; onHeal: () => void; onUpgrade: (uid: string) => void; onRemove: (uid: string) => void }) {
+  const [choosing, setChoosing] = useState<'improve' | 'remove' | null>(null);
   const upgradable = run.deck.filter((c) => !c.upgraded);
   return (
     <section className="stop">
       <span className="eyebrow">Rest</span>
       <h2>{areaFor(run).id === 'house' ? 'A warm corner out of the draught' : 'A dry hollow under the hawthorn'}</h2>
-      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Burdock recovers up to {POST_FIGHT_HEAL} health after a normal fight, and up to {REST_HEAL} at a rest stop. {run.burdock.health < run.burdock.maxHealth && 'The button shows the exact amount this stop gives. '}Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Burdock is at full health. You can improve a card instead.' : 'Rest, or spend the time improving one card.'}</p>
+      <p className="stop-lede">Burdock has {run.burdock.health} of {run.burdock.maxHealth} health. Ordinary fights do not heal Burdock; a rest can heal up to {REST_HEAL}. {run.burdock.health < run.burdock.maxHealth && 'The button shows the exact amount this stop gives. '}Health does not reset between fights. {run.burdock.health >= run.burdock.maxHealth ? 'Burdock is at full health. Improve a card or remove one free instead.' : 'Heal, improve one card, or remove one card free.'}</p>
       {!choosing ? (
         <div className="stop-actions">
           <button type="button" className="btn primary" onClick={onHeal} disabled={run.burdock.health >= run.burdock.maxHealth}>
             {run.burdock.health >= run.burdock.maxHealth ? 'Rest: already at full health' : `Rest: heal ${Math.min(REST_HEAL, run.burdock.maxHealth - run.burdock.health)}`}
           </button>
-          <button type="button" className="btn" onClick={() => setChoosing(true)} disabled={upgradable.length === 0}>
+          <button type="button" className="btn" onClick={() => setChoosing('improve')} disabled={upgradable.length === 0}>
             Improve a card
           </button>
+          <button type="button" className="btn" onClick={() => setChoosing('remove')} disabled={run.deck.length <= 5}>Remove a card free</button>
+          {run.burdock.health >= run.burdock.maxHealth && !upgradable.length && run.deck.length <= 5 && <button type="button" className="btn" onClick={onHeal}>Move on</button>}
         </div>
       ) : (
         <>
-          <p>Choose a card to improve. Each preview shows its upgraded stats and effect.</p>
+          <p>{choosing === 'improve' ? 'Choose a card to improve. Each preview shows its upgraded stats and effect.' : 'Remove one card permanently; trader removal prices stay the same.'}</p>
           <div className="offer deck-grid">
-            {upgradable.map((card) => (
-              <CardView key={card.uid} card={{ ...card, upgraded: true }} action={{ verb: 'Improve', onCommit: () => onUpgrade(card.uid) }} />
+            {(choosing === 'improve' ? upgradable : run.deck).map((card) => (
+              <CardView key={card.uid} card={choosing === 'improve' ? { ...card, upgraded: true } : card} action={{ verb: choosing === 'improve' ? 'Improve' : 'Remove', onCommit: () => choosing === 'improve' ? onUpgrade(card.uid) : onRemove(card.uid) }} />
             ))}
           </div>
-          <button type="button" className="btn" onClick={() => setChoosing(false)}>Back</button>
+          <button type="button" className="btn" onClick={() => setChoosing(null)}>Back</button>
         </>
       )}
     </section>
@@ -89,6 +91,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
       <span className="eyebrow">Trader</span>
       <h2>A vole with a barrow of odds and ends</h2>
       <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts. Remove a card permanently from your deck to draw your other cards more often.</p>
+      <p className="stop-time-effect">{stopEffect(run.map.find(n => n.id === screen.nodeId) ?? {id:screen.nodeId,col:0,kind:'trader',time:'day'})}</p>
       {!removing ? (
         <>
           <div className="offer">
@@ -98,7 +101,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 size="large"
                 instant
                 disabled={item.sold || fullHealth || item.price > run.hazelnuts}
-                note={item.sold ? 'Used.' : `Heals ${HEDGE_MEND_HEAL} at once. Not added to your deck.${fullHealth ? ' Burdock is at full health.' : ''}`}
+                note={item.sold ? 'Used.' : `Heals ${HEDGE_MEND_HEAL} at once. Not added to your deck.${item.bargain ? ' Dusk bargain: 25% less.' : ''}${fullHealth ? ' Burdock is at full health.' : ''}`}
                 action={{ verb: 'Buy', price: item.price, status: item.sold ? 'Sold' : undefined, onCommit: () => onBuy(i) }}
               /></div>
             ) : item.kind === 'card' ? (
@@ -106,6 +109,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                 card={tempCard(item.defId)}
                 size="large"
                 disabled={item.sold || item.price > run.hazelnuts}
+                note={item.bargain ? 'Dusk bargain: 25% less.' : item.premium ? 'Night offer: 25% more.' : undefined}
                 action={{ verb: 'Buy', price: item.price, status: item.sold ? 'Sold' : undefined, onCommit: () => onBuy(i) }}
               /></div>
             ) : (
@@ -120,7 +124,7 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
                     <path d="M78 72 Q78 91 90 96 Q102 91 102 72 Z" fill="#d7a75c" stroke="#3b2a17" strokeWidth="2" />
                     <path d="M79 68 H101 M82 64 H98" stroke="#4e3519" strokeWidth="1" />
                   </svg></span>
-                  <span className="species">Run upgrade</span>
+                  <span className="species">Run upgrade{item.bargain ? ' · Dusk bargain' : ''}</span>
                   <span className="text">+1 acorn every turn for the rest of the run ({ACORNS_PER_TURN + 1} instead of {ACORNS_PER_TURN}).{(item.sold || run.acornPouch) ? <b className="pouch-status">Owned</b> : item.price > run.hazelnuts ? <b className="pouch-status">Need {item.price - run.hazelnuts} more hazelnuts</b> : null}</span>
                 </span>
                 <CardAction name="Acorn pouch" verb="Buy" price={item.price} disabled={item.price > run.hazelnuts}

@@ -54,7 +54,7 @@ describe('the run', () => {
     expect(fight.fight!.encounterId).toBe('morelsRing');
     const won = winFight(fight);
     expect(won.screen.type).toBe('transition');
-    expect(entryHealAmount(won)).toBe(12);
+    expect(entryHealAmount(won)).toBe(4);
     const house = enterNextArea(loadRun(JSON.stringify(won))!);
     expect(house.area).toBe('The Old House');
     expect(AREAS.house.act).toBe(3);
@@ -62,7 +62,7 @@ describe('the run', () => {
     expect(house.fight).toBeNull();
     expect(house.path).toEqual([]);
     expect([house.deck, house.hazelnuts, house.acornPouch]).toEqual([won.deck, won.hazelnuts, true]);
-    expect(house.burdock).toEqual({ health: 21, maxHealth: 24 });
+    expect(house.burdock).toEqual({ health: 13, maxHealth: 24 });
     expect(nextChoices(house).map(n => n.encounterId)).toEqual(['brokenWindow']);
     expect(bossName(house)).toBe('Cinder');
   });
@@ -517,7 +517,7 @@ describe('what the player is told', () => {
     });
   });
   it('rests indoors in the house and under the hedge elsewhere', () => {
-    const text = (run: RunState) => renderToString(createElement(RestScreen, { run, onHeal: () => {}, onUpgrade: () => {} }));
+    const text = (run: RunState) => renderToString(createElement(RestScreen, { run, onHeal: () => {}, onUpgrade: () => {}, onRemove: () => {} }));
     expect(text(newHouseRun(1))).toContain('A warm corner out of the draught');
     expect(text(newRun(1))).toContain('A dry hollow under the hawthorn');
   });
