@@ -1608,6 +1608,9 @@ dialog.help-backdrop::backdrop { background: transparent; }
   }
   @container fight (width <= 58rem) {
     .board-rows { min-height: calc(3 * (4.625rem + 8px) + 32px); }
+    /* The opening row hint and help take three lines at 853px. Keep this
+       space reserved during selection and playback as well. */
+    .info-line { height: 4.5em; }
   }
   @container fight (width <= 58rem) and (height < 30rem) {
     /* A narrow window with enlarged text wraps the opening hint onto more
