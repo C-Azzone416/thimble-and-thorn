@@ -109,6 +109,12 @@ Given a mousetrap, when a creature is played or moved into its row, then it take
 **Cinder announces her moves**
 Given Cinder, when she stalks, then she marks the row with the most of your creatures, and the next turn's intent names that row. When she pounces, damage beyond the front creature's health reaches Burdock.
 
+**Her card says what she does this turn and next**
+Given Cinder, when it is your turn, then her card names both moves and her attack number is what she deals this turn: 0 when she marks a row, 6 when she pounces, 2 when she swipes. The row she will mark is outlined, the marked row is filled in and signed, and the rows she hits light up for as long as she acts.
+
+**A swipe reads as one move**
+Given Cinder's third turn, when she swipes, then the log opens with "Cinder swipes every row." and every hit, guard and blow to Burdock after it is worded as part of the swipe. A row with nobody in it adds no line, unless it is her own, where the swipe reaches Burdock.
+
 **A snared pounce is lost**
 Given a marked row, when Cinder is snared, then the mark goes, she loses the pounce, and no row is marked while she swipes and then stalks.
 

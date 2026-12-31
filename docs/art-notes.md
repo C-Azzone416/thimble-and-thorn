@@ -12,4 +12,6 @@ Rules for every creature, enemy and equipment picture, in every act.
 
 ## What must stay in view
 
+Each fight background is one painting for all three rows. The board shows it whole, stretched to fit, never cut into strips.
+
 On the board a portrait is narrower than its 4:3 picture. `src/ui/framing.ts` lists the left and right edge of each creature with its face, ears, tail and whatever it holds, and the board keeps that part in view. A short card shows only a strip of the picture, and the same file says where the face is. Add a line there for every new creature or enemy.

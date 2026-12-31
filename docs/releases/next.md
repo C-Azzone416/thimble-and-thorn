@@ -13,5 +13,6 @@ Notes for the release after 0.4.0. It is not scheduled, and Act 3 still needs th
 
 ## What you will notice
 
-- Portraits are bigger, and every rule name shows on a creature's card.
+- Portraits are bigger, and every name and rule name on the board shows in full.
+- Your creatures face right and the enemies face left.
 - Two cards have new names: Sedge (was Thistledown) and Morning Dew (was Dewfall). They work as before.
