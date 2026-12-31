@@ -67,6 +67,14 @@ describe('the run', () => {
     expect(bossName(house)).toBe('Cinder');
   });
 
+  it('always finds a trader in the house, even after a Wildwood that had one', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const run: RunState = { ...newWildwoodRun(seed), screen: { type: 'transition' } };
+      expect(run.map.some(n => n.kind === 'trader')).toBe(true);
+      expect(enterNextArea(run).map.some(n => n.kind === 'trader')).toBe(true);
+    }
+  });
+
   it('Beating Cinder wins the run', () => {
     const fight = atBoss(newHouseRun(5));
     expect(fight.fight!.encounterId).toBe('cindersHearth');
