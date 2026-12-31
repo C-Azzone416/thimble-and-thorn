@@ -1,6 +1,6 @@
 # Act 3: The Old House
 
-Status: draft for the owner. Theme and art are not approved yet. Numbers are first guesses until the balance bot has run; `src/game/enemies.ts` has the current ones.
+Status: draft for the owner. Theme and art are not approved yet. Exact numbers live in `src/game/enemies.ts` and `src/game/cards.ts`; the ones here match them as of this draft.
 
 ## The place
 
@@ -19,8 +19,9 @@ The four rows keep their rules. Cards keep their home rows, so each house label 
 
 - Act 1 is The Hedge, Act 2 The Wildwood, Act 3 The Old House. The act number shows on the map, in fights and on the crossing screens.
 - Beating Mother Morel opens a crossing screen to Act 3 instead of ending the run. Beating Cinder wins the run.
-- Deck, health, hazelnuts and the acorn pouch carry over. Burdock rests at the crossing, more than at the first one.
+- Deck, health, hazelnuts and the acorn pouch carry over. Burdock rests at the crossing for up to 12 health, against 6 at the first one.
 - The map uses the same generator as the first two acts: one opener, four columns of branching stops, one boss. It always has a trader, and may have one risky fight that can always be avoided.
+- House fights pay 14 to 18 hazelnuts and the risky one 24, against 10 to 16 in the Wildwood. Trader prices stay at the Wildwood's.
 - Stops have house names, for example Sewing box (lost and found), Ember hearth (rest) and Dresser trader.
 
 ## Enemies
@@ -33,7 +34,7 @@ Each asks the deck one new question.
 | Clothes moth | Flutter: strikes the creature at the back of its row. | Is your back spot safe? |
 | Silverfish | Slippery: takes at most 2 damage from each hit. | Have you more than one big hitter? (Braced asks the opposite.) |
 | House rat | Skitter: after each enemy turn, moves to the row with the fewest of your creatures. | Can you cover every row? |
-| Deathwatch beetle | Never strikes. Toll: every third enemy turn, deals damage straight to Burdock. | Can you win quickly, or reach the back? |
+| Deathwatch beetle | Never strikes. Toll: every third enemy turn, deals 3 damage straight to Burdock. | Can you win quickly, or reach the back? |
 | Mousetrap | Never strikes. Snap: the first creature to enter its row takes 4 damage, and the trap is spent. | What do you send in first? |
 
 ## Boss: Cinder, the house cat
@@ -41,12 +42,12 @@ Each asks the deck one new question.
 Cinder repeats three moves. Her intent shows the move for this turn and names the one after it.
 
 1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it.
-2. **Pounce.** She lands in the marked row and hits its front creature hard. Damage left over carries on to Burdock. The player has a whole turn to put someone sturdy there, use a guard or move the weak away.
-3. **Swipe.** The front creature of every row takes a small hit.
+2. **Pounce.** She lands in the marked row and hits its front creature for 6. Damage left over carries on to Burdock. The player has a whole turn to put someone sturdy there, use a guard or move the weak away.
+3. **Swipe.** The front creature of every row takes 2. If her own row is empty, Burdock takes it.
 
-**Nine lives:** the first time she is beaten she springs up again with part of her health. Glint grows bolder and Mother Morel regrows; Cinder has to be beaten twice.
+**Nine lives:** the first time she is beaten she springs up again with 18 health. Glint grows bolder and Mother Morel regrows; Cinder has to be beaten twice.
 
-Two more bosses can join later. The house keeps a list of boss fights and the map picks one; the map stores its choice, so saved runs are not affected. This work adds only Cinder.
+Two more bosses can join later. The house keeps a list of boss fights (`HOUSE_BOSSES` in `src/game/mapgen.ts`) and the map picks one; the map stores its choice, so saved runs are not affected. This work adds only Cinder.
 
 ## New cards
 
@@ -64,7 +65,7 @@ No fight needs any one of them. The balance bot checks a deck that never takes t
 
 ## Scenarios
 
-Each has a test that runs the product code. The test names match the headings.
+Each has a test in `src/game/__tests__/act3.test.ts` that runs the product code. The test names start with these headings. The browser tests `e2e/old-house.spec.ts` and `e2e/run-journeys.spec.ts` cover the screens and one full run through all three acts.
 
 **Beating Mother Morel leads to Act 3**
 Given a run in the Wildwood's boss fight, when the last enemy is driven off, then the crossing screen for the Old House shows, and continuing opens the house map with the same deck, hazelnuts and pouch and with the rest applied.
@@ -73,7 +74,7 @@ Given a run in the Wildwood's boss fight, when the last enemy is driven off, the
 Given a run in the house's boss fight, when the last enemy is driven off, then the run ends in victory.
 
 **A 0.3.0 or 0.4.0 save still finishes**
-Given a save written by the 0.3.0 or 0.4.0 rules in the Hedge or in the Wildwood, when it is loaded and played on, then it keeps its map and can go through every later act to an ending.
+Given a save written by the 0.3.0 or 0.4.0 rules in the Hedge or in the Wildwood, when it is loaded and played on, then it keeps its map and can go through every later act to victory.
 
 **A saved Act 3 fight resumes**
 Given an Act 3 fight with a webbed creature or a marked row, when it is saved, loaded and played on, then it goes exactly as it would have without the save.
