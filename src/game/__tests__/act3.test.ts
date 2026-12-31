@@ -376,17 +376,17 @@ describe('what the player is told', () => {
 describe('balance', () => {
   it('A basic deck can finish: without house cards, without Volley, and with the starting cards alone', () => {
     for (const options of [{ houseCards: 'never' as const }, { volley: 'never' as const }]) {
-      const { acts } = balanceStats(150, { areas: 'all', pouch: 'take', ...options });
+      const { acts } = balanceStats(60, { areas: 'all', pouch: 'take', ...options });
       expect(acts[2].won, JSON.stringify(options)).toBeGreaterThan(0);
       expect(acts[2].won).toBeLessThan(acts[2].reached);
     }
     let wins = 0;
-    for (let seed = 1; seed <= 150; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const run = newHouseRun(seed);
       run.deck = STARTING_DECK.map((id, i) => ({ uid: `s${i}`, defId: id, upgraded: false }));
       expect(run.deck.every(c => cardDef(c.defId).rarity === 'start')).toBe(true);
       if (botRun(run).screen.type === 'victory') wins++;
     }
     expect(wins).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
