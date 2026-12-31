@@ -72,7 +72,7 @@ export function validateAndRestoreSlots(v: unknown): boolean {
       member(TIMES, n.time) && optional(n.lane, l => member(['boardwalk', 'water', 'reed'], l)) &&
       optional(n.encounterId, id => known(ENCOUNTERS, id)) &&
       (!['fight', 'boss'].includes(n.kind) || (known(ENCOUNTERS, n.encounterId) && (n.kind === 'boss') === !!ENCOUNTERS[n.encounterId].boss)) &&
-      optional(n.next, ids => list(ids, uid)))) return false;
+      optional(n.next, ids => list(ids, uid) && distinct(ids)))) return false;
   if (!v.map.length || !distinct(v.map.map(n => n.id))) return false;
   // Random maps say where each stop is drawn: all of them or none, inside the map, with links and lanes.
   if (v.map.some(n => n.x !== undefined || n.y !== undefined) && !v.map.every(n =>

@@ -61,7 +61,11 @@ function event(state: FightState, kind: TurnEvent['kind'], source: string | null
 }
 
 function uid(state: FightState, prefix: string): string {
-  state.nextUid += 1;
+  // A loaded save's counter can lag behind the units in play, burrowed ones
+  // included: never reuse an id that is still held.
+  const used = new Set([...state.allies.flatMap(a => [a.uid, a.burrowed?.uid]), ...state.foes.map(f => f.uid)]);
+  do state.nextUid += 1;
+  while (used.has(`${prefix}${state.nextUid}`));
   return `${prefix}${state.nextUid}`;
 }
 
