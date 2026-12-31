@@ -13,3 +13,11 @@ const FRAMES: Record<string, readonly [left: number, right: number]> = {
   silverfish: [5, 93], houseRat: [30, 72], deathwatch: [16, 84], mousetrap: [10, 92], cinder: [13, 99],
 };
 export const frameOf = (art: string) => FRAMES[art] ?? [0, 100] as const;
+
+// Cards show the full width, but a short card shows only a strip of the picture. This is where the strip
+// sits, from 0 (top) to 100 (foot), so it falls on the face.
+const LOOK: Record<string, number> = {
+  tansy: 33, wick: 27, hush: 33, quill: 17, umber: 31, fennick: 21, rowan: 30, sloe: 19, bracken: 35, thistledown: 22,
+  fern: 21, crickle: 29, hob: 33, pebble: 18, delve: 36, moss: 60, clover: 27, ash: 25, sorrel: 19,
+};
+export const lookOf = (art: string): number | undefined => LOOK[art];

@@ -386,10 +386,8 @@ button.card.is-selected:hover:not(.is-disabled), .card.is-selected { transform: 
   border-radius: 60px 60px 4px 4px / 46px 46px 4px 4px;
 }
 .card .art img, .card .art svg { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Short frames crop top and bottom. Keep more of the top on creature cards, where the faces are;
-   gear and trick drawings are centred and stay centred. */
-.card:not(.c-gear, .c-trick) .art img { object-position: 50% 15%; }
-/* Two tricks keep the part that tells the story: the flame, and the feet under the sheet. */
+/* Short frames crop top and bottom. Creature cards aim at the face (src/ui/framing.ts); gear and trick
+   drawings are centred and stay centred. Two tricks keep the part that tells the story: the flame, and the feet under the sheet. */
 .card .art img[data-art="struckMatch"] { object-position: 50% 0%; }
 .card .art img[data-art="dustSheet"] { object-position: 50% 100%; }
 .card .species { font-size: .58rem; text-transform: uppercase; letter-spacing: .05em; color: #4c4130; padding: 4px 7px 0; }

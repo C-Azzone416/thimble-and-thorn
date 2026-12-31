@@ -41,6 +41,7 @@ import stalk from '../art/stalk.svg';
 import magpie from '../art/magpie.svg';
 import motherMorel from '../art/motherMorel.svg';
 import type { CardDef, Layer } from '../game/types';
+import { lookOf } from './framing';
 
 // Painted art is keyed by card id (or a card's `art` key). Everything else gets a
 // quiet layered placeholder so the frame still reads; real paintings replace these later.
@@ -80,8 +81,8 @@ const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
 };
 
 export function CardArt({ def }: { def: CardDef }) {
-  const url = artUrl(def.art ?? def.id);
-  if (url) return <img src={url} alt="" draggable={false} data-art={def.art ?? def.id} />;
+  const url = artUrl(def.art ?? def.id), look = lookOf(def.art ?? def.id);
+  if (url) return <img src={url} alt="" draggable={false} data-art={def.art ?? def.id} style={look === undefined ? undefined : { objectPosition: `50% ${look}%` }} />;
   const key = def.kind === 'creature' ? def.layer! : def.kind;
   const [top, mid, low] = SKIES[key];
   const id = `sky-${def.id}`;

@@ -321,18 +321,18 @@ for (const [width, height] of sizes) {
 
 // Given a short window, when the hand crops the card pictures, then creature cards keep their
 // heads in frame and gear and trick drawings stay centred.
-test('a short hand frame crops creature pictures from lower down, not item pictures', async ({ page }) => {
+test('a short hand frame shows the face on creature pictures, and the middle of item pictures', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const run = firstFight(7);
   run.fight!.hand = [card('pebble', 'crop-1'), card('pinLance', 'crop-2'), card('gust', 'crop-3'), card('crickle', 'crop-4'), card('umber', 'crop-5'), card('dustSheet', 'crop-6'), card('struckMatch', 'crop-7')];
   await loadRunWithFonts(page, run);
   const position = (name: string) => page.locator('.hand .card', { hasText: name }).locator('.art img')
     .evaluate(img => getComputedStyle(img).objectPosition);
-  expect(await position('Pebble')).toBe('50% 15%');
+  expect(await position('Pebble')).toBe('50% 18%');
   expect(await position('Pin Lance')).toBe('50% 50%');
   expect(await position('Gust')).toBe('50% 50%');
-  expect(await position('Crickle')).toBe('50% 15%');
-  expect(await position('Umber')).toBe('50% 15%');
+  expect(await position('Crickle')).toBe('50% 29%');
+  expect(await position('Umber')).toBe('50% 31%');
   // The feet under the sheet and the flame are what these two pictures are about.
   expect(await position('Dust Sheet')).toBe('50% 100%');
   expect(await position('Struck Match')).toBe('50% 0%');
