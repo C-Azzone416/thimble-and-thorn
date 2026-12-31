@@ -55,7 +55,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     const run = chooseNode(start, nextChoices(start)[0].id);
     const spider = enemyDef('potSpider');
     run.fight!.foes = [{ uid: 'pot', defId: 'potSpider', layer: 'floor', slot: 0, attack: spider.attack, health: spider.health, maxHealth: spider.health, snared: false }];
-    run.fight!.hand = [card('thrownAcorn', 'acorn-card'), card('fennick', 'fennick-card')];
+    run.fight!.hand = [card('thrownAcorn', 'acorn-card'), card('fennick', 'fennick-card'), card('struckMatch', 'match-card')];
     await show(page, run);
     const pot = page.locator('[data-uid="pot"]');
     await expect(pot).toHaveAccessibleName(/Traits: Hidden/);
@@ -63,7 +63,11 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await page.locator('.hand button.card').first().click({ position: { x: 18, y: 18 } });
     await pot.click();
     await expect(page.locator('.info-line')).toContainText('Pot spider is hidden. Put a creature in its row first.');
-    await expect(page.locator('.hand button.card')).toHaveCount(2);
+    await page.locator('.hand button.card').nth(2).click({ position: { x: 18, y: 18 } });
+    await expect(pot).toHaveAccessibleName(/invalid target/);
+    await pot.click();
+    await expect(page.locator('.info-line')).toContainText('Pot spider is hidden. Put a creature in its row first.');
+    await expect(page.locator('.hand button.card')).toHaveCount(3);
     await page.locator('.hand button.card').nth(1).click({ position: { x: 18, y: 18 } });
     await page.getByRole('button', { name: 'Forest floor, front, valid target' }).click();
     await expect(pot).toHaveAccessibleName(/Traits: Lurk/);

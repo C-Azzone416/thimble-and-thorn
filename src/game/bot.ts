@@ -62,7 +62,7 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   }
   if (kind === 'foe') {
     const intents = foeIntents(fight);
-    const sorted = fight.foes.filter(f => def.trick?.type !== 'damageEnemy' || !isHidden(fight, f)).sort((a, b) => {
+    const sorted = fight.foes.filter(f => def.trick?.type === 'snare' || !isHidden(fight, f)).sort((a, b) => {
       if (def.trick?.type === 'snare') {
         const da = intents.find((i) => i.foeUid === a.uid)?.damage ?? 0;
         const db = intents.find((i) => i.foeUid === b.uid)?.damage ?? 0;

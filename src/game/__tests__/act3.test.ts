@@ -234,13 +234,45 @@ describe('the enemies', () => {
     const full = spider(start);
     const burned = playCard(start, 0, { foeUid: 'silverfish-floor1' });
     expect([spider(burned), byId(burned, 'silverfish-floor1')!.health]).toEqual([full, 4]);
-    expect(burned.log).toContain('Pot spider stays under its pot. Lurk: no damage.');
+    expect(burned.log).toContain('Pot spider stays in its pot. Lurk: no damage.');
     // A trick aimed at it is refused, so the card is not wasted.
     expect(cannotPlayReason(start, 1, { foeUid: 'potSpider-floor0' })).toBe('Pot spider is hidden. Put a creature in its row first.');
     expect(cannotPlayReason(start, 1, { foeUid: 'silverfish-floor1' })).toBeNull();
     const struck = endTurn(start);
     expect(spider(struck)).toBe(full);
     expect(struck.lastTurnEvents!.slice(0, 2)).toMatchObject([{ kind: 'lurk', target: 'potSpider-floor0' }, { kind: 'strike', shown: 0 }]);
+  });
+
+  it('Lurk: no damage trick is spent when all it would hit is hidden', () => {
+    const hidden = 'Pot spider is hidden. Put a creature in its row first.';
+    const pot = foe('potSpider', 'canopy', 1), front = foe('silverfish', 'canopy', 0), other = foe('silverfish', 'floor');
+    const hand = Object.values(CARDS).filter(c => ['damageEnemy', 'damageFoeRow', 'damageRow', 'damageCrowdedRears'].includes(c.trick?.type ?? '')).map(c => card(c.id));
+    expect(hand.map(c => c.defId).sort()).toEqual(['gust', 'struckMatch', 'thrownAcorn', 'windfall']);
+    const why = (id: string, foes: Foe[], allies: Ally[] = [], foeUid = pot.uid) => {
+      const state = board(foes, allies, { hand });
+      const index = hand.findIndex(c => c.defId === id);
+      const reason = cannotPlayReason(state, index, { foeUid });
+      if (reason) expect(() => playCard(state, index, { foeUid })).toThrow(reason);
+      return reason;
+    };
+    // Aimed at the spider: refused, alone in its row or not. Aimed at a neighbour, a match still burns the row.
+    for (const id of ['thrownAcorn', 'struckMatch']) {
+      expect(why(id, [pot, other])).toBe(hidden);
+      expect(why(id, [front, pot])).toBe(hidden);
+      expect(why(id, [front, pot], [], front.uid)).toBeNull();
+      expect(why(id, [pot, other], [ally('hob', 'canopy')])).toBeNull();
+    }
+    // Not aimed: refused only when every enemy it would reach is hidden.
+    expect(why('gust', [pot, other])).toBe(hidden);
+    expect(why('gust', [front, pot])).toBeNull();
+    expect(why('gust', [other])).toBeNull();
+    expect(why('windfall', [front, pot])).toBe(hidden);
+    expect(why('windfall', [front, pot, other, foe('silverfish', 'floor', 1)])).toBeNull();
+    expect(why('windfall', [pot, other])).toBeNull();
+    for (const id of ['gust', 'windfall']) expect(why(id, [front, pot], [ally('hob', 'canopy')])).toBeNull();
+    // A snare still holds it, and a creature that hits its own row as it arrives opens the pot first.
+    expect(cannotPlayReason(board([pot], [], { hand: [card('brambleSnare')] }), 0, { foeUid: pot.uid })).toBeNull();
+    expect(playCard(board([pot], [], { hand: [card('quill')] }), 0, { layer: 'canopy' }).foes[0].health).toBe(pot.health - 1);
   });
 
   it('Lurk: a creature in its row opens it to every hit, until the last one there is knocked out', () => {

@@ -249,7 +249,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       setMessage(
         def.cost > fight.acorns
           ? 'Not enough acorns.'
-          : `${def.keywords?.includes('burrow') ? 'Choose a spot or an ally to burrow under' : 'Choose a spot'} for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
+          : `${def.keywords?.includes('burrow') ? 'Choose a spot or an ally to burrow under' : 'Choose a spot'} for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies ${whoIsStruck(fight)}.`,
       );
       setSelection({ kind: 'hand', index });
       return;
@@ -439,7 +439,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
-          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {fight.foes.some(strikesBack) ? 'strike the front of their row, but moths strike the back' : 'strike whoever stands at the front of their row'}. Tap anything on the board to read it.</span> : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {whoIsStruck(fight)}. Tap anything on the board to read it.</span> : null)}
       </div>
 
       <div className={`hand-bar${locked ? ' is-playing' : ''}`} data-phase={playing ? 'enemies' : live ? 'player' : undefined}>
@@ -731,6 +731,7 @@ const traitLabel = (fight: FightState, foe: Foe, trait: EnemyTrait) =>
   trait === 'nineLives' && foe.returned ? 'Last life' : trait === 'lurk' && isHidden(fight, foe) ? 'Hidden' : TRAIT_NAMES[trait];
 
 const strikesBack = (foe: Foe) => enemyDef(foe.defId).traits.includes('flutter');
+const whoIsStruck = (fight: FightState) => fight.foes.some(strikesBack) ? 'strike the front of their row, but moths strike the back' : 'strike whoever stands at the front of their row';
 
 function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState; onMove: (to: Layer) => void; live: boolean }) {
   const def = effectiveDef(ally.card);

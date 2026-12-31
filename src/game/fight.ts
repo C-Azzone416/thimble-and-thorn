@@ -6,6 +6,7 @@ import {
   LAYER_NAMES,
   ROW_SLOTS,
   type Ally,
+  type CardDef,
   type CardInstance,
   type FightState,
   type Foe,
@@ -146,7 +147,7 @@ export const isHidden = (state: FightState, foe: Foe) => enemyDef(foe.defId).tra
 function damageFoe(state: FightState, foe: Foe, raw: number, recording = false): number {
   const { name, traits } = enemyDef(foe.defId);
   if (isHidden(state, foe)) {
-    const text = `${name} stays under its pot. Lurk: no damage.`;
+    const text = `${name} stays in its pot. Lurk: no damage.`;
     if (recording) event(state, 'lurk', foe.uid, foe.uid, text); else log(state, text);
     return 0;
   }
@@ -325,6 +326,15 @@ export function targetKindFor(card: CardInstance): TargetKind {
   }
 }
 
+/** The enemies a trick reaches without aiming at one. */
+function sweptFoes(state: FightState, trick: CardDef['trick']): Foe[] {
+  if (trick?.type === 'damageRow') return foesIn(state, trick.layer);
+  if (trick?.type === 'damageCrowdedRears') return LAYERS.map((layer) => foesIn(state, layer)).filter((row) => row.length >= 2).map((row) => row[row.length - 1]);
+  return [];
+}
+
+const hiddenReason = (foe: Foe) => `${enemyDef(foe.defId).name} is hidden. Put a creature in its row first.`;
+
 /** Why a card can't be played right now, or null if it can. */
 export function cannotPlayReason(state: FightState, handIndex: number, target: Target = {}): string | null {
   if (state.status !== 'player') return 'The fight is over.';
@@ -356,8 +366,10 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
   if (kind === 'foe') {
     const foe = state.foes.find((f) => f.uid === target.foeUid);
     if (!foe) return 'Choose an enemy.';
-    if (def.trick?.type === 'damageEnemy' && isHidden(state, foe)) return `${enemyDef(foe.defId).name} is hidden. Put a creature in its row first.`;
+    if (def.trick?.type !== 'snare' && isHidden(state, foe)) return hiddenReason(foe);
   }
+  const hits = kind === 'none' ? sweptFoes(state, def.trick) : [];
+  if (hits.length && hits.every((f) => isHidden(state, f))) return hiddenReason(hits[0]);
   return null;
 }
 
@@ -423,16 +435,13 @@ export function playCard(prev: FightState, handIndex: number, target: Target = {
       break;
     }
     case 'damageRow': {
-      for (const foe of foesIn(state, trick.layer)) damageFoe(state, foe, trick.amount);
+      for (const foe of sweptFoes(state, trick)) damageFoe(state, foe, trick.amount);
       log(state, `${def.name} sweeps the ${rowIn(trick.layer)}.`);
       removeDeadFoes(state);
       break;
     }
     case 'damageCrowdedRears':
-      for (const layer of LAYERS) {
-        const row = foesIn(state, layer);
-        if (row.length >= 2) damageFoe(state, row[row.length - 1], trick.amount);
-      }
+      for (const foe of sweptFoes(state, trick)) damageFoe(state, foe, trick.amount);
       log(state, `${def.name} sweeps the crowded rows.`);
       removeDeadFoes(state);
       break;

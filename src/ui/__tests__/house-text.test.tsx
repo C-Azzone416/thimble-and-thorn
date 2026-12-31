@@ -52,6 +52,18 @@ it('says in the help line that moths strike the back, but only when a moth is th
   expect(info(moth)).not.toContain('whoever stands at the front');
 });
 
+it('says who enemies strike while a creature is being placed, moths included', () => {
+  const placing = (foes: Foe[]) => {
+    const view = open({ ...board(foes, []), hand: [{ uid: 'hob-card', defId: 'hob', upgraded: false }], acorns: 3 });
+    act(() => view.root.find(n => n.type === 'button' && String(n.props.className).split(' ').includes('card')).props.onClick({ stopPropagation() {}, preventDefault() {}, currentTarget: {} }));
+    return info(view);
+  };
+  expect(placing([foe('silverfish', 'floor')])).toContain('Enemies strike whoever stands at the front of their row.');
+  const moth = placing([foe('silverfish', 'canopy'), foe('clothesMoth', 'floor')]);
+  expect(moth).toContain('Choose a spot for Hob.');
+  expect(moth).toContain('Enemies strike the front of their row, but moths strike the back.');
+});
+
 it('tells a selected creature in a moth row who takes the hits', () => {
   const say = (fight: FightState, uid: string) => { const view = open(fight); select(view, uid); return info(view); };
   const moth = board([foe('clothesMoth', 'floor')]);
