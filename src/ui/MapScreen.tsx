@@ -5,7 +5,7 @@ import wildwood from '../art/map-wildwood.svg';
 import wildwoodOpen from '../art/map-wildwood-open.svg';
 import { ENCOUNTERS } from '../game/enemies';
 import { MAP_SIZE, TIME_HALF, sideStopName, timeSpots, type MapArea } from '../game/mapgen';
-import { REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, actTitle, areaFor, bossName, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
+import { REST_HEAL, STOP_NAMES, WILDWOOD_STOP_NAMES, areaFor, bossName, currentCol, nextChoices, type MapNode, type RunState } from '../game/run';
 import { TIME_NAMES, TIMES, type TimeOfDay } from '../game/types';
 import { pictureUrl } from './art';
 import { StopIcon, TimeIcon } from './icons';
@@ -148,7 +148,7 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
   return (
     <section className={`map-screen${geo.wetland ? ' wetland-map' : ''}${H === MAP_SIZE.height ? ' tall-map' : ''}${area.id === 'house' ? ' house-map' : ''}`}>
       <div className="map-intro">
-        <h2>{actTitle(area)}</h2>
+        <h2><span className="act">Act {area.act}</span> {area.name}</h2>
         <p>
           {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${bossName(run)}. At each fork, the other stops are skipped.`}
             </p>

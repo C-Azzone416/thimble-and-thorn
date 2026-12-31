@@ -30,13 +30,15 @@ function verifyState(before: FightState, after: FightState) {
 }
 
 const eventKinds: [RegExp, string][] = [
-  [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
+  [/ digs out of /, 'emerge'], [/ strikes | (?:reaches|carries on to) Burdock for /, 'strike'],
   [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
   [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
   [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
   [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
   [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
   [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
+  [/ webs .+ misses its next attack/, 'web'], [/ tears free of the web/, 'webbed'], [/ slips aside/, 'slippery'], [/ skitters to /, 'skitter'],
+  [/ tolls the hour/, 'toll'], [/ stalks the /, 'stalk'], [/ pounces on the /, 'pounce'], [/ springs up again /, 'nineLives'],
 ];
 
 function verifyEventLog(before: FightState, after: FightState) {
@@ -192,8 +194,9 @@ describe('a run through The Hedge', () => {
 
   it('preserves fight invariants during 300 seeded random legal fights', () => {
     let burrows = 0, emergences = 0, scurries = 0, gear = 0;
-    const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn'];
-    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats', 'scatteredThieves', 'brambleScreen'];
+    const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn', 'crickle', 'umber', 'sardineTin', 'dustSheet', 'struckMatch'];
+    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats', 'scatteredThieves', 'brambleScreen',
+      'brokenWindow', 'skirtingRun', 'mothWardrobe', 'cobwebStair', 'stoppedClock', 'baitedCellar', 'linenChest', 'lockedPantry', 'cindersHearth'];
     for (let seed = 1; seed <= 300; seed++) {
       const rng = new Rng(seed);
       const deck = [...ids, ...(seed % 2 ? ['delve', 'delve', 'delve'] : [])].map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));

@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { act, create } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../../App';
-import { chooseNode, enterWildwood, loadRun, newRun, newWildwoodRun } from '../../game/run';
+import { chooseNode, enterNextArea, loadRun, newRun, newWildwoodRun } from '../../game/run';
 import { commitCheckpoint, readCheckpoint } from '../useRunSave';
 import legacyWildwood from '../../game/__tests__/wildwood-9953517-save.json';
 
@@ -94,7 +94,7 @@ it('loads and continues an older save that carries a run log, and stops storing 
     navigator: { locks: { request: async (_key: string, save: () => void) => save() } } });
   const slot = 'thimble-and-thorn/run';
   // Older builds stored the log written on entering the Wildwood.
-  const old = enterWildwood({ ...newRun(42), screen: { type: 'transition' } });
+  const old = enterNextArea({ ...newRun(42), screen: { type: 'transition' } });
   expect(old.log).toHaveLength(1);
   localStorage.setItem(slot, JSON.stringify({ ...old, saveRevision: 'older-build' }));
   const stored = () => JSON.parse(localStorage.getItem(slot)!);

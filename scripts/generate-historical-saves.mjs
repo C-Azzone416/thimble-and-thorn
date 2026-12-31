@@ -1,5 +1,6 @@
 // Opt-in only: npm ci, then node scripts/generate-historical-saves.mjs [output.json] [build ...].
-// src/game/__tests__/saves-0.4.0.json is this script's output for the 0.4.0 tag alone.
+// src/game/__tests__/saves-0.4.0.json is this script's output for the 0.4.0 tag alone, and
+// saves-both-areas.json its output for 0.3.0-areas and 0.4.0-areas: a fight in the Hedge and one in the Wildwood.
 // Requires this repository's full history (git fetch --unshallow origin).
 // Uses each build's OWN rules, normal initial health, and legal actions. No save
 // is relabelled as genuine if it was constructed from a documented shape.
@@ -8,18 +9,19 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'vite';
-const known = ['d943379', '8104a91', 'd1a99ee', '7207a2e', '89d46c2', 'f2b21d1', '3218800', '0.4.0'];
+const known = ['d943379', '8104a91', 'd1a99ee', '7207a2e', '89d46c2', 'f2b21d1', '3218800', '0.4.0', '0.3.0-areas', '0.4.0-areas'];
 const builds = process.argv.length > 3 ? process.argv.slice(3) : known;
 for (const build of builds) if (!known.includes(build)) throw new Error(`Unknown build ${build}; choose from ${known.join(', ')}`);
 // Most builds need one snapshot; these need two different screens.
-const needed = build => ['d943379', '0.4.0'].includes(build) ? 2 : 1;
+const byArea = build => build.endsWith('-areas');
+const needed = build => byArea(build) || ['d943379', '0.4.0'].includes(build) ? 2 : 1;
 const root = process.cwd(), temp = mkdtempSync(join(root, '.save-fixtures-'));
 const output = resolve(process.argv[2] ?? 'historical-saves.json'), saves = [];
 const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: 'custom' });
 try {
   for (const build of builds) {
     const dir = join(temp, build); mkdirSync(dir);
-    const archive = execFileSync('git', ['archive', build, 'src/game'], { maxBuffer: 16 * 1024 * 1024 });
+    const archive = execFileSync('git', ['archive', build.replace('-areas', ''), 'src/game'], { maxBuffer: 16 * 1024 * 1024 });
     execFileSync('tar', ['-x', '-C', dir], { input: archive });
     const R = await server.ssrLoadModule(join(dir, 'src/game/run.ts'));
     const F = await server.ssrLoadModule(join(dir, 'src/game/fight.ts'));
@@ -31,7 +33,8 @@ try {
       let run = R.newRun(seed);
       for (let step = 0; step < 900 && !['victory', 'defeat'].includes(run.screen.type); step++) {
         const s = run.screen, f = run.fight;
-        const wanted = build === 'd943379' ? (s.type === 'trader' || (s.type === 'fight' && f.allies.length && f.discard.length))
+        const wanted = byArea(build) ? s.type === 'fight' && f.allies.length && f.discard.length && run.path.length >= 2
+          : build === 'd943379' ? (s.type === 'trader' || (s.type === 'fight' && f.allies.length && f.discard.length))
           : build === '8104a91' ? s.type === 'fight' && f.allies.length && f.discard.length
           : build === 'd1a99ee' ? s.type === 'fight' && f.allies.some(a => a.burrowed?.card)
           : build === '7207a2e' ? s.type === 'lostFound' && s.choices.includes('__pouch__')
@@ -40,12 +43,13 @@ try {
           // Both renamed cards in sight: in a fight, and in the deck when one is offered as a reward.
           : build === '0.4.0' ? (s.type === 'fight' && f.allies.some(a => a.card.defId === 'thistledown') && f.hand.some(c => c.defId === 'dewfall'))
             || (s.type === 'reward' && s.choices.includes('thistledown') && run.deck.some(c => c.defId === 'dewfall')) : true;
-        if (wanted && !found.has(s.type)) {
+        const kind = byArea(build) ? run.area : s.type;
+        if (wanted && !found.has(kind)) {
           // Revision is UI metadata, introduced in 3218800; game state is untouched.
           // 0.4.0 also leaves the log out of what it stores.
-          const raw = JSON.stringify(build === '0.4.0' ? { ...run, log: undefined, saveRevision: randomUUID() }
-            : build === '3218800' ? { ...run, saveRevision: randomUUID() } : run);
-          saves.push({ build, seed, step, screen: s.type, raw }); found.add(s.type);
+          const raw = JSON.stringify(build.startsWith('0.4.0') ? { ...run, log: undefined, saveRevision: randomUUID() }
+            : build === '3218800' || build.startsWith('0.3.0') ? { ...run, saveRevision: randomUUID() } : run);
+          saves.push({ build, seed, step, screen: s.type, raw }); found.add(kind);
         }
         if (s.type === 'map') {
           const options = R.nextChoices(run);

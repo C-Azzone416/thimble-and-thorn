@@ -126,6 +126,7 @@ p { margin: 0; }
 .map-screen { display: grid; gap: 18px; }
 .map-intro { display: grid; gap: 6px; max-width: 66ch; }
 .map-intro h2 { font-size: clamp(2rem, 5vw, 2.8rem); color: var(--parchment); }
+.map-intro .act { font-family: var(--display-sc); font-size: .42em; letter-spacing: .06em; color: var(--amber); }
 .map-frame-wrap { position: relative; min-width: 0; }
 .map-frame-wrap::before, .map-frame-wrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 32px; z-index: 1; pointer-events: none; opacity: 0; }
 .map-frame-wrap::before { left: 0; background: linear-gradient(to right, var(--night), transparent); }
@@ -263,6 +264,9 @@ p { margin: 0; }
 .plaque b { font-family: var(--display-sc); font-weight: 400; font-size: .95rem; letter-spacing: .04em; }
 .plaque small { font-family: var(--display); font-style: italic; font-size: .72rem; color: #6a5236; }
 .rowlbl:nth-child(odd) .plaque { transform: rotate(1.2deg); }
+/* The row a stalking boss will pounce on. */
+.rowlbl.is-marked .plaque { border-color: #a8321f; box-shadow: 0 0 0 2px #d9532f, 0 4px 10px rgba(0,0,0,.45); }
+.mark-tag { font-family: var(--body); font-size: .72rem; font-weight: 700; line-height: 1.1; color: #8f2414; }
 .slot {
   border: 1.5px dashed rgba(233,220,184,.32); border-radius: 10px; min-height: 92px;
   background: rgba(14,18,12,.16);
@@ -898,6 +902,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .map-screen.tall-map { width: min(100%, calc((100vh - 290px) * 1000 / 360)); gap: 8px; }
   .tall-map .map-intro { max-width: none; grid-template-columns: auto 1fr; align-items: center; gap: 16px; }
   .tall-map .map-intro h2 { font-size: 2rem; line-height: 1.1; }
+  .tall-map .map-intro .act { display: block; line-height: 1; }
   .tall-map .map-key { margin-top: 6px; padding: 8px 12px 6px; font-size: 14px; gap: 4px; }
   .tall-map .map-key-cols { grid-template-columns: 1fr 1fr; gap: 12px; }
   .tall-map .map-key-side { gap: 4px; }

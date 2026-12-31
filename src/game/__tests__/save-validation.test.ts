@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
-import { buy, chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
+import { buy, chooseNode, enterNextArea, fightAction, leaveStop, loadRun, newHouseRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
 import realWildwood from './wildwood-9953517-save.json';
 
 function withSpots(spots: (number | undefined)[]) {
@@ -68,7 +68,8 @@ it.each([
 
 it.each([
   { start: newRun(3), before: 'c3r0', last: 'c4r0', end: 'transition' },
-  { start: newWildwoodRun(3), before: 'c4r0', last: 'c5r0', end: 'victory' },
+  { start: newWildwoodRun(3), before: 'c4r0', last: 'c5r0', end: 'transition' },
+  { start: newHouseRun(3), before: 'c4r0', last: 'c5r0', end: 'victory' },
 ])('allows the last fight and its $end or defeat without a next stop', ({ start, before, last, end }) => {
   const boss = chooseNode({ ...start, path: [before] }, last);
   expect(nextChoices(boss)).toEqual([]);
@@ -77,7 +78,7 @@ it.each([
     const finished = { ...boss, screen: { type }, fight: { ...boss.fight!, status: type === 'defeat' ? 'lost' : 'won' } };
     const loaded = loadRun(JSON.stringify(finished))!;
     expect(loaded).toEqual(finished);
-    if (type === 'transition') expect(nextChoices(enterWildwood(loaded))).toHaveLength(1);
+    if (type === 'transition') expect(nextChoices(enterNextArea(loaded))).toHaveLength(1);
   }
 });
 
@@ -85,7 +86,7 @@ it.each([
 const genuine: RunState[] = [];
 const bases = new Map<string, RunState>();
 for (let seed = 1; seed <= 12; seed++) {
-  for (const start of [newRun(seed), newWildwoodRun(seed)]) {
+  for (const start of [newRun(seed), newWildwoodRun(seed), newHouseRun(seed)]) {
     genuine.push(start);
     botRun(start, 2000, undefined, (before, after) => {
       const label = `${before.area}/${before.screen.type}`;
@@ -99,7 +100,7 @@ for (let seed = 1; seed <= 12; seed++) {
   }
 }
 
-it('accepts genuine engine saves unchanged, across seeds, screens and both areas', () => {
+it('accepts genuine engine saves unchanged, across seeds, screens and every area', () => {
   expect([...bases.keys()].some(k => k.endsWith('/trader'))).toBe(true);
   expect([...bases.keys()].some(k => k.endsWith('/rest'))).toBe(true);
   for (const save of genuine) {

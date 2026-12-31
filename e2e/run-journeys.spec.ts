@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { botTurn } from '../src/game/bot';
 import { openSlots } from '../src/game/fight';
 import {
-  HEDGE_MEND, POUCH_OFFER, STOP_NAMES, buy, chooseNode, enterWildwood, fightAction, leaveStop,
+  HEDGE_MEND, POUCH_OFFER, STOP_NAMES, buy, chooseNode, enterNextArea, fightAction, leaveStop,
   newRun, nextChoices, pricesFor, removeCard, restHeal, restUpgrade, takeCard, type FightAction, type RunState,
 } from '../src/game/run';
 import { LAYERS } from '../src/game/types';
@@ -166,10 +166,10 @@ async function visit(page: Page, run: RunState, stop: string, variant: boolean) 
     return restHeal(run);
   }
   if (screen.type === 'transition') {
-    await expect(page.locator('.stop.end h2')).toHaveText('Into the Wildwood');
+    await expect(page.locator('.stop.end h2')).toHaveText(run.area === 'The Hedge' ? 'Into the Wildwood' : 'Into the Old House');
     await summary(page, run);
     await button(page, 'Continue').click();
-    return enterWildwood(run);
+    return enterNextArea(run);
   }
   return run;
 }
@@ -183,11 +183,14 @@ test('seed 1 reduced motion leaves the opener recap behind at the next fight', a
 });
 
 // Pinned routes and totals make this independent of future route-selection changes in the bot.
-// Maps come from the seed, so a route is a list of stop ids; the Wildwood's ids follow the boss's.
+// Maps come from the seed, so a route is a list of stop ids; each area's ids follow the last one's boss.
+// Without `victory` or `defeat`, a journey ends on arriving at the Old House.
 // Seeds are chosen for the outcome they reach; re-search them when maps, prices or rewards change.
 const route = (ids: string) => ids.split(' ');
 const removal = route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0');
 const journeys = [
+  // All three acts, to the end of the run.
+  { seed: 1, stops: route('c0r0 c1r1 c2r0 c3r2 c4r0 c0r0 c1r1 c2r1 c3r1 c4r1 c5r0 c0r0 c1r1 c2r2 c3r2 c4r1 c5r0'), totals: [12, 23, 72], victory: true },
   { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r1 c2r1 c3r2 c4r1 c5r0'), totals: [8, 17, 33] },
   { seed: 2, stops: removal, totals: [8, 17, 28] },
   // Through Sunken hollow.
@@ -197,9 +200,9 @@ const journeys = [
   { seed: 2, stops: removal, totals: [8, 15, 25], variant: true },
 ];
 
-for (const [i, { seed, stops, totals, defeat, variant = false }] of journeys.entries()) {
-  test(`journey ${i + 1}: seed ${seed} from title to ${defeat ? 'defeat' : 'victory'}${variant ? ' with reduced motion, skipped reward and removal' : ''}`, async ({ page }) => {
-    test.setTimeout(90_000);
+for (const [i, { seed, stops, totals, defeat, victory, variant = false }] of journeys.entries()) {
+  test(`journey ${i + 1}: seed ${seed} from title to ${defeat ? 'defeat' : victory ? 'victory' : 'the Old House'}${variant ? ' with reduced motion, skipped reward and removal' : ''}`, async ({ page }) => {
+    test.setTimeout(victory ? 150_000 : 90_000);
     if (variant) await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     let run = await begin(page, seed);
@@ -207,9 +210,14 @@ for (const [i, { seed, stops, totals, defeat, variant = false }] of journeys.ent
       run = await test.step(stop, () => visit(page, run, stop, variant));
       await checkpoint(page, run);
     }
-    expect(run.screen.type).toBe(defeat ? 'defeat' : 'victory');
+    expect(run.screen.type).toBe(defeat ? 'defeat' : victory ? 'victory' : 'map');
     expect([run.fightsWon, run.deck.length, run.hazelnuts]).toEqual(totals);
-    await expect(page.locator('.stop.end h2')).toHaveText(defeat ? 'Burdock falls' : 'The Wildwood is safe!');
+    if (!defeat && !victory) {
+      await expect(page.locator('.map-intro h2')).toHaveText('Act 3 The Old House');
+      await expect(page.locator('.map-node.can')).toHaveCount(1);
+      return;
+    }
+    await expect(page.locator('.stop.end h2')).toHaveText(defeat ? 'Burdock falls' : 'The Old House is quiet!');
     if (defeat) await expect(page.locator('.stop.end .stop-lede')).toContainText(defeat);
     await summary(page, run);
     await button(page, 'View deck').click();

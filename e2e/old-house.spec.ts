@@ -1,0 +1,57 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseNode, newHouseRun, nextChoices, type RunState } from '../src/game/run';
+import { enemyDef } from '../src/game/enemies';
+import { createAlly } from '../src/game/fight';
+import { card, SIZES } from './support';
+
+const KEY = 'thimble-and-thorn/debug-house';
+
+async function show(page: Page, run: RunState) {
+  await page.addInitScript(([key, raw]) => localStorage.setItem(key, raw), [KEY, JSON.stringify(run)]);
+  await page.goto('/?start=house');
+  await page.evaluate(() => document.fonts.ready);
+}
+async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => {
+    const el = document.scrollingElement!;
+    return [el.scrollWidth - innerWidth, el.scrollHeight - innerHeight].map(n => Math.max(0, n));
+  })).toEqual([0, 0]);
+}
+
+for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
+  test.use({ viewport: { width, height } });
+
+  test('the house map names its act and its stops, and its first stop opens a fight', async ({ page }) => {
+    await page.goto('/?start=house&seed=7');
+    await expect(page.locator('.map-intro h2')).toHaveText('Act 3 The Old House');
+    await expect(page.locator('.map-intro p')).toContainText('stand between Burdock and Cinder');
+    await expect(page.locator('.map-svg image')).toHaveAttribute('href', /svg/);
+    await noOverflow(page);
+    await page.locator('.map-node.can').click();
+    await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 3 · The Old House');
+    await expect(page.locator('.plaque b')).toHaveText(['Rafters', 'Shelves', 'Floorboards', 'Cellar']);
+    await expect(page.locator('.plaque small')).toHaveText(['Canopy row', 'Understory row', 'Forest floor row', 'Roots row']);
+    // Every enemy has a picture, finished or stand-in.
+    expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  });
+
+  test('Cinder marks a row, then her intent names the pounce, and a webbed creature says so', async ({ page }) => {
+    const start = newHouseRun(7);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const cat = enemyDef('cinder');
+    run.fight!.encounterId = 'cindersHearth';
+    run.fight!.foes = [{ uid: 'cat', defId: 'cinder', layer: 'floor', slot: 0, attack: cat.attack, health: 30, maxHealth: cat.health, snared: false }];
+    run.fight!.allies = [{ ...createAlly('hob', card('hob', 'hob-card'), 'roots', 0), webbed: true }, createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 1)];
+    await show(page, run);
+    await expect(page.locator('[data-uid="hob"]')).toContainText('Webbed');
+    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Cellar');
+    await page.locator('.end-turn').click();
+    await page.getByRole('button', { name: 'Fast-forward' }).click();
+    await expect(page.locator('.rowlbl.is-marked')).toContainText('Cinder pounces here');
+    await expect(page.locator('#intent-cat')).toContainText('Pounces: Cellar');
+    await noOverflow(page);
+    // The sign on the marked row stays inside its row.
+    const [sign, row] = await Promise.all([page.locator('.rowlbl.is-marked .plaque').boundingBox(), page.locator('[data-uid="hob"]').boundingBox()]);
+    expect(sign!.height).toBeLessThanOrEqual(row!.height + 6);
+  });
+});

@@ -210,7 +210,7 @@ describe('screens render without errors', () => {
     expect(renderToString(<FightScreen fight={chooseNode(hedge, nextChoices(hedge)[0].id).fight!} onAction={noop} locked={false} />)).toContain('>The Hedge<');
     const wild = oldWildwoodRun(21);
     const wildMap = renderToString(<MapScreen run={wild} onChoose={noop} />).replaceAll('<!-- -->', '');
-    expect(wildMap).toContain('<h2>The Wildwood</h2>');
+    expect(wildMap).toContain('<span class="act">Act 2</span> The Wildwood</h2>');
     expect(wildMap).toContain('Choose one path through the wildwood: 2–4 fights, depending on your route, stand between Burdock and Mother Morel. At each fork, the other stops are skipped.');
     expect(wildMap).toContain('aria-label="Map of The Wildwood"');
     expect(wildMap).not.toContain('Glint');

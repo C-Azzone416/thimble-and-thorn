@@ -668,7 +668,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               headingBadge={ally.burrowed && <span className="burrow-badge" aria-label={`Burrowed: ${effectiveDef(ally.burrowed.card).name}`}>↓<span className="burrow-name"> {effectiveDef(ally.burrowed.card).name}</span></span>}
               gearSlot={ally.gear ? effectiveDef(ally.gear).name : null}
               snatchLabel={snatchLabel}
-              keywords={[...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(def.wake ? [{ label: `${TIME_NAMES[def.wake.time]}-wake`, className: def.wake.time === fight.time ? 'wake is-active' : 'wake', title: `${WAKE_HELP} +${def.wake.attack} attack at ${TIME_NAMES[def.wake.time].toLowerCase()}.` }] : []), ...(ally.guard > 0 ? [{ label: ally.guard > 1 ? `Guard ×${ally.guard}` : 'Guard', className: 'guard' }] : []), ...(ally.webbed ? [{ label: 'Webbed', className: 'webbed', title: 'Misses its next attack.' }] : [])]}
+              keywords={[...(ally.webbed ? [{ label: 'Webbed', className: 'webbed', title: 'Misses its next attack.' }] : []), ...kws.map(k => ({ label: KEYWORD_NAMES[k] })), ...(def.wake ? [{ label: `${TIME_NAMES[def.wake.time]}-wake`, className: def.wake.time === fight.time ? 'wake is-active' : 'wake', title: `${WAKE_HELP} +${def.wake.attack} attack at ${TIME_NAMES[def.wake.time].toLowerCase()}.` }] : []), ...(ally.guard > 0 ? [{ label: ally.guard > 1 ? `Guard ×${ally.guard}` : 'Guard', className: 'guard' }] : [])]}
               playback={cue(ally.uid, 'ally')}
             />
           </button>
@@ -706,7 +706,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              keywords={def.traits.map(trait => ({ label: TRAIT_NAMES[trait], title: ENEMY_TRAIT_HELP[trait] }))}
+              keywords={def.traits.map(trait => ({ label: trait === 'nineLives' && foe.returned ? 'Last life' : TRAIT_NAMES[trait], title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
                 {intent?.text}
               </span>}

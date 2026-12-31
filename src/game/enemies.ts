@@ -43,8 +43,8 @@ export const ENEMIES: Record<string, EnemyDef> = {
   deathwatch: { id: 'deathwatch', name: 'Deathwatch', species: 'Mantel clock beetle', attack: 0, health: 8, traits: ['toll'], neverStrikes: true, text: `Never strikes. Toll: every third turn, deals ${TOLL_DAMAGE} damage straight to Burdock.` },
   mousetrap: { id: 'mousetrap', name: 'Mousetrap', species: 'Old iron', attack: 0, health: 6, traits: ['snap'], neverStrikes: true, text: `Never strikes. Snap: the first creature to enter its row takes ${SNAP_DAMAGE} damage, and the trap is spent.` },
   cinder: {
-    id: 'cinder', name: 'Cinder', species: 'House cat', attack: POUNCE_DAMAGE, health: 38, traits: ['prowl', 'nineLives'], boss: true,
-    text: `Prowl: stalks your fullest row, pounces there next turn, then swipes every row. Nine lives: the first time she is beaten, she springs up again with ${NINE_LIVES_HEALTH} health.`,
+    id: 'cinder', name: 'Cinder', species: 'House cat', attack: POUNCE_DAMAGE, health: 38, traits: ['nineLives', 'prowl'], boss: true,
+    text: 'Stalks a row, pounces on it, then swipes at every row. She has to be beaten twice.',
   },
 };
 

@@ -1,0 +1,376 @@
+import { describe, expect, it } from 'vitest';
+import { playbackFrame, unitNames } from '../../ui/playback';
+import { forecastTurn } from '../../ui/forecast';
+import { balanceStats } from '../balance';
+import { botRun } from '../bot';
+import { CARDS, STARTING_DECK, cardDef } from '../cards';
+import { ENCOUNTERS, ENEMIES, NINE_LIVES_HEALTH, POUNCE_DAMAGE, SLIPPERY_MAX, SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_DAMAGE, enemyDef, rowName } from '../enemies';
+import { createAlly, endTurn, foeIntents, moveAlly, playCard, startFight } from '../fight';
+import { ENEMY_TRAIT_HELP, TRAIT_NAMES } from '../keywords';
+import { HOUSE_BOSSES, generateMap } from '../mapgen';
+import { Rng } from '../rng';
+import {
+  AREAS, POUCH_OFFER, bossName, chooseNode, enterNextArea, entryHealAmount, fightAction, loadRun, newHouseRun, newRun, newWildwoodRun, nextChoices, type RunState,
+} from '../run';
+import { LAYERS, type Ally, type CardInstance, type FightState, type Foe, type Layer } from '../types';
+import oldSaves from './saves-both-areas.json';
+
+// The scenarios of docs/act-3/design.md, run against the product code.
+
+const card = (defId: string, uid = defId): CardInstance => ({ uid, defId, upgraded: false });
+const ally = (defId: string, layer: Layer, slot = 0, over: Partial<Ally> = {}): Ally => ({ ...createAlly(`a-${defId}-${layer}${slot}`, card(defId, `${defId}-${layer}${slot}`), layer, slot), ...over });
+const foe = (defId: string, layer: Layer, slot = 0, over: Partial<Foe> = {}): Foe => {
+  const { attack, health } = enemyDef(defId);
+  return { uid: `${defId}-${layer}${slot}`, defId, layer, slot, attack, health, maxHealth: health, snared: false, ...over };
+};
+/** A fight in the house with exactly these units. A far-off tough Stalk keeps it going. */
+function board(foes: Foe[], allies: Ally[] = [], over: Partial<FightState> = {}): FightState {
+  const state = startFight({ deck: [], encounterId: 'brokenWindow', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
+  return { ...state, foes, allies, acorns: 10, ...over };
+}
+const keeper = (layer: Layer = 'roots') => foe('stalk', layer, 2, { health: 90, maxHealth: 90 });
+const kinds = (state: FightState) => state.lastTurnEvents!.map(e => e.kind);
+const byId = (state: FightState, uid: string) => state.foes.find(f => f.uid === uid);
+/** Wins the current fight at once through a real card play. */
+function winFight(run: RunState): RunState {
+  const ready = structuredClone(run);
+  ready.fight!.foes = [foe('stalk', 'floor', 0, { health: 1 })];
+  ready.fight!.hand = [card('thrownAcorn', 'finisher')];
+  ready.fight!.acorns = 1;
+  return fightAction(ready, { type: 'play', handIndex: 0, target: { foeUid: ready.fight!.foes[0].uid } });
+}
+function atBoss(run: RunState): RunState {
+  const boss = run.map.find(n => n.kind === 'boss')!;
+  const before = run.map.find(n => n.next?.includes(boss.id))!;
+  return chooseNode({ ...run, path: [before.id], screen: { type: 'map' } }, boss.id);
+}
+
+describe('the run', () => {
+  it('Beating Mother Morel leads to Act 3', () => {
+    const fight = atBoss({ ...newWildwoodRun(5), acornPouch: true, burdock: { health: 9, maxHealth: 24 } });
+    expect(fight.fight!.encounterId).toBe('morelsRing');
+    const won = winFight(fight);
+    expect(won.screen.type).toBe('transition');
+    expect(entryHealAmount(won)).toBe(12);
+    const house = enterNextArea(loadRun(JSON.stringify(won))!);
+    expect(house.area).toBe('The Old House');
+    expect(AREAS.house.act).toBe(3);
+    expect(house.screen.type).toBe('map');
+    expect(house.fight).toBeNull();
+    expect(house.path).toEqual([]);
+    expect([house.deck, house.hazelnuts, house.acornPouch]).toEqual([won.deck, won.hazelnuts, true]);
+    expect(house.burdock).toEqual({ health: 21, maxHealth: 24 });
+    expect(nextChoices(house).map(n => n.encounterId)).toEqual(['brokenWindow']);
+    expect(bossName(house)).toBe('Cinder');
+  });
+
+  it('Beating Cinder wins the run', () => {
+    const fight = atBoss(newHouseRun(5));
+    expect(fight.fight!.encounterId).toBe('cindersHearth');
+    expect(winFight(fight).screen.type).toBe('victory');
+  });
+
+  it('declines a save waiting to leave the last area', () => {
+    const run = { ...newHouseRun(5), screen: { type: 'transition' as const } };
+    expect(() => enterNextArea(run)).toThrow('Not ready to leave this area.');
+    expect(loadRun(JSON.stringify(run))).toBeNull();
+  });
+
+  it.each(oldSaves.map(save => [`${save.build.replace('-areas', '')} ${JSON.parse(save.raw).area}`, save.raw]))('A %s save still finishes', (_, raw) => {
+    const before = JSON.parse(raw);
+    const loaded = loadRun(raw)!;
+    expect(loaded).not.toBeNull();
+    expect(loaded.map).toEqual(before.map);
+    expect(botRun(loaded).screen.type).toMatch(/victory|defeat/);
+    // The bot may lose early, so also win each fight outright and visit every area that is left.
+    const areas: string[] = [loaded.area];
+    let run = loaded;
+    for (let step = 0; step < 60 && run.screen.type !== 'victory'; step++) {
+      switch (run.screen.type) {
+        case 'fight': run = winFight(run); break;
+        case 'map': run = chooseNode(run, nextChoices(run)[0].id); break;
+        case 'transition': run = enterNextArea(run); areas.push(run.area); break;
+        default: run = { ...run, fight: null, screen: { type: 'map' } };
+      }
+      if (run.screen.type !== 'victory') run = loadRun(JSON.stringify(run))!;
+      expect(run).not.toBeNull();
+    }
+    expect(run.screen.type).toBe('victory');
+    expect(areas).toEqual(['The Hedge', 'The Wildwood', 'The Old House'].slice(before.area === 'The Hedge' ? 0 : 1));
+  });
+
+  it('A saved Act 3 fight resumes', () => {
+    let webbed = 0, marked = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const points: RunState[] = [];
+      const end = botRun(newHouseRun(seed), 2000, undefined, (_, after) => {
+        if (after.screen.type !== 'fight') return;
+        const web = after.fight!.allies.some(a => a.webbed), mark = after.fight!.foes.some(f => f.mark);
+        if (web) webbed++;
+        if (mark) marked++;
+        if ((web || mark) && points.length < 3) points.push(after);
+      });
+      for (const point of points) {
+        expect(loadRun(JSON.stringify(point))).toEqual(JSON.parse(JSON.stringify(point)));
+        // The bot's own route draws start over, so compare the fight, not the rest of the run.
+        const finish = (run: RunState) => { while (run.screen.type === 'fight') run = fightAction(run, { type: 'endTurn' }); return run; };
+        expect(JSON.stringify(finish(loadRun(JSON.stringify(point))!))).toBe(JSON.stringify(finish(point)));
+      }
+      expect(['victory', 'defeat']).toContain(end.screen.type);
+    }
+    expect(webbed).toBeGreaterThan(0);
+    expect(marked).toBeGreaterThan(0);
+  });
+
+  it('declines damaged house fields in a saved fight', () => {
+    const run = atBoss(newHouseRun(5));
+    run.fight!.allies = [ally('hob', 'floor', 0, { webbed: true })];
+    run.fight!.foes[0] = { ...run.fight!.foes[0], mark: 'floor', returned: true };
+    expect(loadRun(JSON.stringify(run))).not.toBeNull();
+    for (const damage of [
+      (r: any) => { r.fight.allies[0].webbed = 'yes'; },
+      (r: any) => { r.fight.foes[0].mark = 'attic'; },
+      (r: any) => { r.fight.foes[0].returned = 1; },
+    ]) {
+      const bad = structuredClone(run);
+      damage(bad);
+      expect(loadRun(JSON.stringify(bad))).toBeNull();
+    }
+  });
+});
+
+describe('the map', () => {
+  it('The same seed gives the same map', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const map = generateMap('house', new Rng(seed), true);
+      expect(generateMap('house', new Rng(seed), true)).toEqual(map);
+      const fights = map.filter(n => n.kind === 'fight').map(n => n.encounterId!);
+      expect(new Set(fights).size).toBe(fights.length);
+      expect(map[0].encounterId).toBe('brokenWindow');
+      expect(HOUSE_BOSSES).toContain(map.at(-1)!.encounterId);
+      expect(map.some(n => n.kind === 'trader')).toBe(true);
+      expect(map.every(n => !n.encounterId || ENCOUNTERS[n.encounterId].house)).toBe(true);
+    }
+  });
+
+  it('offers the risky pantry on some maps, always with a way round, and every other fight somewhere', () => {
+    const seen = new Set<string>();
+    let pantries = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const map = generateMap('house', new Rng(seed), true);
+      map.forEach(n => n.encounterId && seen.add(n.encounterId));
+      if (!map.some(n => n.encounterId === 'lockedPantry')) continue;
+      pantries++;
+      const reaches = (id: string): boolean => {
+        const node = map.find(n => n.id === id)!;
+        return node.encounterId !== 'lockedPantry' && (node.kind === 'boss' || node.next!.some(reaches));
+      };
+      expect(reaches(map[0].id)).toBe(true);
+    }
+    expect(pantries).toBeGreaterThan(40);
+    expect([...seen].sort()).toEqual(Object.values(ENCOUNTERS).filter(e => e.house).map(e => e.id).sort());
+  });
+});
+
+describe('the enemies', () => {
+  it('Web: a struck creature misses its next attack, then attacks again', () => {
+    const start = board([foe('webSpider', 'floor', 0, { health: 50 }), keeper()], [ally('hob', 'floor', 0, { health: 20, maxHealth: 20 })]);
+    const first = endTurn(start);
+    expect(first.allies[0].webbed).toBe(true);
+    const spider = byId(first, 'webSpider-floor0')!;
+    const second = endTurn({ ...first, foes: [{ ...spider, snared: true }, first.foes[1]] });
+    expect(second.lastTurnEvents!.filter(e => e.kind === 'strike')).toEqual([]);
+    expect(kinds(second)).toContain('webbed');
+    expect(second.allies[0].webbed).toBeUndefined();
+    expect(endTurn(second).lastTurnEvents!.some(e => e.kind === 'strike' && e.source === start.allies[0].uid)).toBe(true);
+  });
+
+  it('Web: a guarded hit does not web', () => {
+    const next = endTurn(board([foe('webSpider', 'floor'), keeper()], [ally('pebble', 'floor', 0, { guard: 1 })]));
+    expect(next.allies[0].webbed).toBeUndefined();
+  });
+
+  it('Flutter: strikes the back creature of its row', () => {
+    const start = board([foe('clothesMoth', 'floor', 0, { health: 50 }), keeper()], [ally('pebble', 'floor', 0), ally('hob', 'floor', 2)]);
+    expect(foeIntents(start)[0].targetName).toBe('Hob');
+    const next = endTurn(start);
+    expect(next.allies.map(a => a.health)).toEqual([6, 2]);
+  });
+
+  it('Slippery: a hit costs at most 2 health, and a small one its full amount', () => {
+    const start = board([foe('silverfish', 'floor')], [], { hand: [card('thrownAcorn')] });
+    const uid = start.foes[0].uid;
+    expect(playCard(start, 0, { foeUid: uid }).foes[0].health).toBe(6 - SLIPPERY_MAX);
+    const struck = endTurn(board([foe('silverfish', 'floor')], [ally('fennick', 'canopy')]));
+    expect(struck.foes[0].health).toBe(5);
+  });
+
+  it('Skitter: moves to the row with the fewest of your creatures, and otherwise stays', () => {
+    const start = board([foe('houseRat', 'floor', 0, { health: 50 })], [ally('pebble', 'floor'), ally('hob', 'canopy')]);
+    const next = endTurn(start);
+    expect(next.foes[0]).toMatchObject({ layer: 'understory', slot: 0 });
+    expect(endTurn(next).foes[0].layer).toBe('understory');
+  });
+
+  it('Skitter: never enters a full row', () => {
+    const full = [0, 1, 2].map(slot => foe('stalk', 'understory', slot, { health: 90 }));
+    const next = endTurn(board([foe('houseRat', 'floor', 0, { health: 50 }), ...full], [ally('pebble', 'floor'), ally('hob', 'canopy')]));
+    expect(byId(next, 'houseRat-floor0')!.layer).toBe('roots');
+  });
+
+  it('Toll: every third enemy turn it hurts Burdock through any number of blockers', () => {
+    let state = board([foe('deathwatch', 'floor', 0, { health: 90, maxHealth: 90 })], LAYERS.map(layer => ally('pebble', layer)));
+    const health = [];
+    for (let turn = 0; turn < 6; turn++) { state = endTurn(state); health.push(state.burdock.health); }
+    expect(health).toEqual([24, 24, 24 - TOLL_DAMAGE, 24 - TOLL_DAMAGE, 24 - TOLL_DAMAGE, 24 - 2 * TOLL_DAMAGE]);
+    const last = endTurn(board([foe('deathwatch', 'floor')], [], { enemyTurns: 2, burdock: { health: TOLL_DAMAGE, maxHealth: 24, abilityUsed: false } }));
+    expect(last.status).toBe('lost');
+  });
+
+  it('Snap: the first creature played or moved into the row springs the trap', () => {
+    const traps = () => [foe('mousetrap', 'floor'), keeper()];
+    const played = playCard(board(traps(), [], { hand: [card('pebble')] }), 0, { layer: 'floor', slot: 1 });
+    expect(played.allies[0].health).toBe(6 - (SNAP_DAMAGE - 1)); // Thick skin
+    expect(played.foes.map(f => f.defId)).toEqual(['stalk']);
+    const killed = playCard(board(traps(), [], { hand: [card('fennick')] }), 0, { layer: 'floor', slot: 1 });
+    expect(killed.allies).toEqual([]);
+    expect(killed.discard.map(c => c.defId)).toEqual(['fennick']);
+    const runner = ally('wick', 'understory', 0, { guard: 1 });
+    const moved = moveAlly(board(traps(), [runner]), runner.uid, 'floor');
+    expect(moved.allies[0]).toMatchObject({ health: 2, guard: 0, layer: 'floor' });
+    expect(moved.foes.map(f => f.defId)).toEqual(['stalk']);
+    const elsewhere = playCard(board(traps(), [], { hand: [card('pebble')] }), 0, { layer: 'roots', slot: 0 });
+    expect(elsewhere.foes).toHaveLength(2);
+  });
+
+  it('Snap: burrowing under another creature does not spring it, and the last trap can win the fight', () => {
+    const host = ally('hob', 'floor');
+    const tucked = playCard(board([foe('mousetrap', 'floor', 0, { health: 9 })], [host], { hand: [card('delve')] }), 0, { allyUid: host.uid });
+    expect(tucked.foes).toHaveLength(1);
+    expect(playCard(board([foe('mousetrap', 'floor')], [], { hand: [card('pebble')] }), 0, { layer: 'floor' }).status).toBe('won');
+  });
+});
+
+describe('Cinder', () => {
+  const cinder = (over: Partial<Foe> = {}) => foe('cinder', 'floor', 0, { health: 200, maxHealth: 200, ...over });
+
+  it('announces her moves: stalks the fullest row, then pounces there, then swipes', () => {
+    const allies = [ally('pebble', 'roots', 0, { health: 60, maxHealth: 60 }), ally('hob', 'roots', 1), ally('fennick', 'canopy', 0, { health: 9, maxHealth: 9 })];
+    const start = board([cinder()], allies);
+    expect(forecastTurn(start).intents.get(start.foes[0].uid)!.text).toBe('Stalks: Cellar');
+    const stalked = endTurn(start);
+    expect(stalked.foes[0]).toMatchObject({ mark: 'roots', layer: 'floor' });
+    expect(stalked.allies.map(a => a.health)).toEqual([60, 4, 9]);
+    const intent = forecastTurn(stalked).intents.get(start.foes[0].uid)!;
+    expect(intent.text).toBe(`Pounces: Cellar · ${POUNCE_DAMAGE - 1}`);
+    expect(intent.detail).toContain('After that she swipes at every row.');
+    const pounced = endTurn(stalked);
+    expect(pounced.foes[0]).toMatchObject({ layer: 'roots', slot: 0 });
+    expect(pounced.foes[0].mark).toBeUndefined();
+    expect(pounced.allies.map(a => a.health)).toEqual([60 - (POUNCE_DAMAGE - 1), 4, 9]);
+    expect(forecastTurn(pounced).intents.get(start.foes[0].uid)!.text).toContain('Swipes every row');
+    const swiped = endTurn(pounced);
+    expect(swiped.allies.map(a => a.health)).toEqual([60 - (POUNCE_DAMAGE - 1) - (SWIPE_DAMAGE - 1), 4, 9 - SWIPE_DAMAGE]);
+    expect(swiped.burdock.health).toBe(24);
+    expect(forecastTurn(swiped).intents.get(start.foes[0].uid)!.text).toMatch(/^Stalks/);
+  });
+
+  it('carries damage beyond the front creature on to Burdock, and all of it into an empty row', () => {
+    const weak = endTurn(board([cinder({ mark: 'canopy' })], [ally('fennick', 'canopy')], { enemyTurns: 1 }));
+    expect(weak.burdock.health).toBe(24 - (POUNCE_DAMAGE - 2));
+    const empty = endTurn(board([cinder({ mark: 'canopy' })], [ally('hob', 'roots')], { enemyTurns: 1 }));
+    expect(empty.burdock.health).toBe(24 - POUNCE_DAMAGE);
+    const guarded = endTurn(board([cinder({ mark: 'canopy' })], [ally('fennick', 'canopy', 0, { guard: 1 })], { enemyTurns: 1 }));
+    expect([guarded.burdock.health, guarded.allies[0].health]).toEqual([24, 2]);
+  });
+
+  it('acts once a turn even when a pounce takes her to a later row, and loses a move to a snare', () => {
+    const next = endTurn(board([cinder({ layer: 'canopy', mark: 'roots' })], [ally('pebble', 'roots', 0, { health: 60, maxHealth: 60 })], { enemyTurns: 1 }));
+    expect(next.lastTurnEvents!.filter(e => e.source === 'cinder-floor0' && e.kind === 'strike')).toHaveLength(1);
+    const snared = endTurn(board([cinder({ mark: 'roots', snared: true })], [ally('hob', 'roots')], { enemyTurns: 1 }));
+    expect(kinds(snared)).not.toContain('pounce');
+  });
+
+  it('Nine lives: she comes back once, then is driven off', () => {
+    const start = board([cinder({ health: 1 })], [], { hand: [card('thrownAcorn', 'one')] });
+    const back = playCard(start, 0, { foeUid: start.foes[0].uid });
+    expect(back.status).toBe('player');
+    expect(back.foes[0]).toMatchObject({ health: NINE_LIVES_HEALTH, returned: true });
+    const weak = { ...back, foes: [{ ...back.foes[0], health: 1 }], hand: [card('thrownAcorn', 'two')], acorns: 1 };
+    expect(playCard(weak, 0, { foeUid: weak.foes[0].uid }).status).toBe('won');
+  });
+});
+
+describe('the new cards', () => {
+  const target = () => [foe('silverfish', 'floor', 0), foe('webSpider', 'floor', 1), foe('clothesMoth', 'canopy', 0)];
+  it('Crickle rallies its whole row', () => {
+    const next = playCard(board(target(), [ally('hob', 'floor')], { hand: [card('crickle')] }), 0, { layer: 'floor' });
+    expect(next.allies.map(a => a.bonusAttack)).toEqual([1, 1]);
+  });
+  it('Sardine Tin turns aside two hits and Dust Sheet one more', () => {
+    const start = board([keeper()], [ally('hob', 'floor')], { hand: [card('sardineTin'), card('dustSheet')] });
+    const next = playCard(playCard(start, 0, { allyUid: start.allies[0].uid }), 0, { allyUid: start.allies[0].uid });
+    expect(next.allies[0].guard).toBe(3);
+  });
+  it('Struck Match burns one row only', () => {
+    const start = board(target(), [], { hand: [card('struckMatch')] });
+    expect(playCard(start, 0, { foeUid: start.foes[1].uid }).foes.map(f => f.health)).toEqual([4, 5, 5]);
+  });
+  it('are offered only in the house, as cards, finds and trader stock', () => {
+    const house = new Set(Object.values(CARDS).filter(c => c.area === 'house').map(c => c.id));
+    expect(house.size).toBe(5);
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) botRun(newRun(seed), 2000, undefined, (_, after) => {
+      const s = after.screen;
+      const ids = s.type === 'reward' || s.type === 'lostFound' ? s.choices : s.type === 'trader' ? s.stock.flatMap(i => i.kind === 'card' ? [i.defId] : []) : [];
+      for (const id of ids) if (id !== POUCH_OFFER && house.has(id)) { seen.add(id); expect(after.area).toBe('The Old House'); }
+    });
+    expect([...seen].sort()).toEqual([...house].sort());
+  });
+});
+
+describe('what the player is told', () => {
+  it('names the rows of the house in its fights and nowhere else, and keeps the row ids', () => {
+    expect(LAYERS.map(layer => rowName('cindersHearth', layer))).toEqual(['Rafters', 'Shelves', 'Floorboards', 'Cellar']);
+    expect(LAYERS.map(layer => rowName('morelsRing', layer))).toEqual(['Canopy', 'Understory', 'Forest floor', 'Roots']);
+    const played = playCard(board([keeper()], [], { hand: [card('hob')] }), 0);
+    expect(played.log.at(-1)).toBe('Hob takes the front of the floorboards, at home.');
+  });
+  it('explains every trait and gives every enemy and act its own name', () => {
+    for (const enemy of Object.values(ENEMIES)) for (const trait of enemy.traits) {
+      expect(TRAIT_NAMES[trait]).toBeTruthy();
+      expect(ENEMY_TRAIT_HELP[trait]).toBeTruthy();
+    }
+    const names = [...Object.values(ENEMIES), ...Object.values(ENCOUNTERS), ...Object.values(CARDS), ...Object.values(AREAS)].map(x => x.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+  it('plays every turn back to the state the rules reached', () => {
+    for (let seed = 1; seed <= 60; seed++) botRun(newHouseRun(seed), 2000, (before, after) => {
+      const frame = playbackFrame({ before, after, index: after.lastTurnEvents!.length });
+      const seen = (state: FightState) => ({ burdock: state.burdock.health,
+        allies: state.allies.map(a => [a.uid, a.health, a.layer, a.slot, !!a.webbed, a.guard]).sort(),
+        // The driven-off token of a last blow stays on screen, so compare only those still standing.
+        foes: state.foes.filter(f => f.health > 0).map(f => [f.uid, f.health, f.layer, f.slot, f.mark, !!f.returned, f.snared]).sort() });
+      if (after.status === 'player') expect(seen(frame)).toEqual(seen(after));
+      expect(unitNames(before, after).size).toBeGreaterThan(1);
+    });
+  });
+});
+
+describe('balance', () => {
+  it('A basic deck can finish: without house cards, without Volley, and with the starting cards alone', () => {
+    for (const options of [{ houseCards: 'never' as const }, { volley: 'never' as const }]) {
+      const { acts } = balanceStats(150, { areas: 'all', pouch: 'take', ...options });
+      expect(acts[2].won, JSON.stringify(options)).toBeGreaterThan(0);
+      expect(acts[2].won).toBeLessThan(acts[2].reached);
+    }
+    let wins = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const run = newHouseRun(seed);
+      run.deck = STARTING_DECK.map((id, i) => ({ uid: `s${i}`, defId: id, upgraded: false }));
+      expect(run.deck.every(c => cardDef(c.defId).rarity === 'start')).toBe(true);
+      if (botRun(run).screen.type === 'victory') wins++;
+    }
+    expect(wins).toBeGreaterThan(0);
+  });
+});
