@@ -61,7 +61,7 @@ describe('fitBox', () => {
     expect(fitBox([60, 60, 60], 20, box(70, 60), 16)).toEqual({ scale: 1, fit: 3 });
   });
   it('makes the names smaller before folding any away', () => {
-    expect(fitBox([60, 60, 60], 20, box(70, 50), 16)).toEqual({ scale: .84, fit: 3 });
+    expect(fitBox([60, 60, 60], 20, box(70, 51), 16)).toEqual({ scale: .84, fit: 3 });
   });
   it('folds only what the smallest size cannot hold', () => {
     expect(fitBox([60, 60, 60], 20, box(70, 30), 16)).toEqual({ scale: .7, fit: 2 });
@@ -69,6 +69,9 @@ describe('fitBox', () => {
   it('keeps shrinking when the words fit across but their line is still too tall', () => {
     expect(fitBox([50, 30], 16, box(70, 11.4), 16)).toEqual({ scale: .7, fit: 2 });
     expect(fitBox([50, 30], 16, box(70, 7.7), 16)).toEqual({ scale: .7, fit: 0 });
+  });
+  it('keeps a fractional second line from covering the stats below it', () => {
+    expect(fitBox([37, 42, 34], 15.808, box(70, 23.75), 16)).toEqual({ scale: .7, fit: 3 });
   });
 });
 
