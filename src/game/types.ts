@@ -10,14 +10,6 @@ export const LAYER_NAMES: Record<Layer, string> = {
   roots: 'Roots',
 };
 
-/** The same four rows inside the Old House. Rules and saves use the ids, never these names. */
-export const HOUSE_LAYER_NAMES: Record<Layer, string> = {
-  canopy: 'Rafters',
-  understory: 'Shelves',
-  floor: 'Floorboards',
-  roots: 'Cellar',
-};
-
 export const TIMES = ['dawn', 'day', 'dusk', 'night'] as const;
 export type TimeOfDay = (typeof TIMES)[number];
 
@@ -91,8 +83,8 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow'
-  | 'web' | 'flutter' | 'slippery' | 'skitter' | 'toll' | 'snap' | 'prowl' | 'nineLives';
+export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow'
+  | 'web' | 'lurk' | 'flutter' | 'slippery' | 'skitter' | 'toll' | 'snap' | 'prowl' | 'nineLives';
 
 export interface EnemyDef {
   id: string;
@@ -159,7 +151,7 @@ type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
   kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow'
-    | 'web' | 'webbed' | 'slippery' | 'skitter' | 'toll' | 'stalk' | 'pounce' | 'nineLives';
+    | 'web' | 'webbed' | 'lurk' | 'slippery' | 'skitter' | 'toll' | 'stalk' | 'pounce' | 'nineLives';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */

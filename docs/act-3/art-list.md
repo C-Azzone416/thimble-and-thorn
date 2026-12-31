@@ -1,10 +1,10 @@
 # Act 3 art list
 
-Every picture Act 3 needs. All 15 are drawn and in `src/art/`; the owner has not approved them yet.
+Every picture Act 3 needs. All are drawn and in `src/art/`; the owner has not approved them yet.
 
 **To change one:** replace `src/art/<name>.svg`. The game finds it by its file name, with no code change.
 
-Setting: a tiny-hero view of an abandoned cottage at night. Dusty blue moonlight, warm ember light, ivy through broken windows. Household things tower over the animals.
+Setting: a tiny-hero view of a woodland cottage in disarray, at night, with the forest taking it back. Dusty blue moonlight, warm ember light, ivy through broken windows, moss, ferns and roots among things knocked over. Household things tower over the animals.
 
 ## Enemy portraits
 
@@ -13,6 +13,7 @@ Setting: a tiny-hero view of an abandoned cottage at night. Dusty blue moonlight
 | File | Shows |
 |---|---|
 | `webSpider.svg` | A long-legged house spider hanging in a corner web, silk between the front legs |
+| `potSpider.svg` | A stout, dark violet spider with orange knees, facing us from the mouth of a clay flowerpot tipped on its side. Must not look like the web spider: round, low and front-on, not long-legged and hanging. Exactly eight legs, each jointed and clearly joined to the body, all in view. Two large amber eyes; no clusters of eyes, eggs or dots, and no small spiders |
 | `clothesMoth.svg` | A pale, dusty gold moth in flight over a chewed woollen sleeve |
 | `silverfish.svg` | A sleek silver silverfish, three tail bristles, slipping between book pages |
 | `houseRat.svg` | A big dark house rat squeezing out of a hole in the skirting board. Must not look like the barn rat |
@@ -31,13 +32,13 @@ Same size as the enemy portraits.
 
 | File | Size | Shows |
 |---|---|---|
-| `map-house.svg` | `viewBox="0 0 1000 360"`, `preserveAspectRatio="none"` | The cottage inside, seen from above and a little aside: broken window on the left, floorboards, rug and shelves across the middle, the glowing hearth on the right behind the boss stop |
+| `map-house.svg` | `viewBox="0 0 1000 360"`, `preserveAspectRatio="none"` | The cottage inside, seen from above and a little aside, with the forest moving in: ivy pouring through the broken window on the left; a torn rug and broken floorboards with moss, seedlings and thick roots across the middle; a fallen shelf with tipped jars and books along the far wall; ferns, mushrooms and knocked-over things along the near edge; the glowing hearth on the right behind the boss stop |
 
-Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middle must be quiet and low in contrast. The first stop is near x 70, y 180 and the boss near x 930, y 180. Lines and names are drawn by the game; put no text in the picture. One file is enough: the Wildwood's second map file only serves old saves.
+Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middle must be quiet and low in contrast: keep bright greens, mushrooms and knocked-over things to the edges, and roots darker than the route lines. The first stop is near x 70, y 180 and the boss near x 930, y 180. Lines and names are drawn by the game; put no text in the picture. One file is enough: the Wildwood's second map file only serves old saves.
 
 ## Fight backgrounds
 
-`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Four bands that meet the four rows: rafters 0–200, shelves 200–418, floorboards 418–612, cellar 612–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
+`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Four bands that meet the four rows: Canopy 0–200, Understory 200–418, Forest floor 418–612, Roots 612–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
 
 | File | Used at | Shows |
 |---|---|---|
@@ -56,8 +57,4 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 | `dustSheet.svg` | Dust Sheet | A corner of a white dust sheet thrown over a small hidden animal, only its feet showing |
 | `struckMatch.svg` | Struck Match | A burning match held up like a torch, sparks flying |
 
-## Row labels
-
-The labels are text drawn by the game (Rafters, Shelves, Floorboards, Cellar). No pictures are needed.
-
-Total: 15 files.
+Total: 16 files.

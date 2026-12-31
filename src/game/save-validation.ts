@@ -25,7 +25,7 @@ const distinct = (values: unknown[]) => new Set(values).size === values.length;
 // Column and row: covers random maps and every earlier fixed shape.
 const nodeIds = [0, 1, 2, 3, 4, 5].flatMap(col => [0, 1, 2].map(row => `c${col}r${row}`));
 const events = ['emerge', 'strike', 'prickly', 'guard', 'snare', 'knockout', 'drivenOff', 'advance', 'clear', 'snatch', 'hoard', 'growth', 'summon', 'fall', 'turn', 'braced', 'spores', 'regrow',
-  'web', 'webbed', 'slippery', 'skitter', 'toll', 'stalk', 'pounce', 'nineLives'];
+  'web', 'webbed', 'lurk', 'slippery', 'skitter', 'toll', 'stalk', 'pounce', 'nineLives'];
 
 function fight(v: unknown): boolean {
   if (!object(v) || !known(ENCOUNTERS, v.encounterId) || !member(TIMES, v.time) ||

@@ -4,7 +4,7 @@ import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, t
 import { generateMap, type MapArea } from './mapgen';
 import { Rng } from './rng';
 import { validateAndRestoreSlots } from './save-validation';
-import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+import { LAYER_NAMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
 // - Each area's map takes exactly one draw from the run's RNG.
@@ -51,8 +51,12 @@ export function loadRun(raw: string): RunState | null {
   }
 }
 
-// Saved combat text spells out card names. These cards were renamed after 0.4.0; their ids were not.
-const currentNames = (text: string) => text.replace(/\b(Thistledown|Dewfall)\b/g, old => CARDS[old.toLowerCase()].name);
+// Saved combat text spells out names. Two cards were renamed after 0.4.0, and early Act 3 builds had
+// their own names for the rows. Ids never changed.
+const HOUSE_ROWS: Record<string, Layer> = { rafters: 'canopy', shelves: 'understory', floorboards: 'floor', cellar: 'roots' };
+const currentNames = (text: string) => text
+  .replace(/\b(Thistledown|Dewfall)\b/g, old => CARDS[old.toLowerCase()].name)
+  .replace(/\bthe (rafters|shelves|floorboards|cellar)\b/g, (_, old: string) => `the ${LAYER_NAMES[HOUSE_ROWS[old]].toLowerCase()}`);
 
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;

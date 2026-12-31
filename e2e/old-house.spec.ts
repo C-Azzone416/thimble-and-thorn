@@ -29,8 +29,8 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await noOverflow(page);
     await page.locator('.map-node.can').click();
     await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 3 · The Old House');
-    await expect(page.locator('.plaque b')).toHaveText(['Rafters', 'Shelves', 'Floorboards', 'Cellar']);
-    await expect(page.locator('.plaque small')).toHaveText(['Canopy row', 'Understory row', 'Forest floor row', 'Roots row']);
+    await expect(page.locator('.plaque b')).toHaveText(['Canopy', 'Understory', 'Forest floor', 'Roots']);
+    await expect(page.locator('.plaque small')).toHaveCount(0);
     // Every enemy has a picture.
     expect(await page.locator('.tok.foe img').evaluateAll(imgs => imgs.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   });
@@ -44,9 +44,32 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await show(page, run);
     await expect(page.locator('#intent-trap')).toHaveText('Snaps at first to enter · 4');
     await page.locator('.hand button.card').click({ position: { x: 18, y: 18 } });
-    await page.getByRole('button', { name: 'Floorboards, front, valid target' }).click();
+    await page.getByRole('button', { name: 'Forest floor, front, valid target' }).click();
     await expect(page.locator('.info-line')).toContainText('Mousetrap snaps on Pebble for 3. The trap is spent.');
     await expect(page.locator('[data-uid="trap"]')).toHaveCount(0);
+    await noOverflow(page);
+  });
+
+  test('a pot spider is hidden until a creature stands in its row, and a trick is not wasted on it', async ({ page }) => {
+    const start = newHouseRun(7);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const spider = enemyDef('potSpider');
+    run.fight!.foes = [{ uid: 'pot', defId: 'potSpider', layer: 'floor', slot: 0, attack: spider.attack, health: spider.health, maxHealth: spider.health, snared: false }];
+    run.fight!.hand = [card('thrownAcorn', 'acorn-card'), card('fennick', 'fennick-card')];
+    await show(page, run);
+    const pot = page.locator('[data-uid="pot"]');
+    await expect(pot).toHaveAccessibleName(/Traits: Hidden/);
+    await expect(pot.locator('.kw').first()).toHaveText('Hidden');
+    await page.locator('.hand button.card').first().click({ position: { x: 18, y: 18 } });
+    await pot.click();
+    await expect(page.locator('.info-line')).toContainText('Pot spider is hidden. Put a creature in its row first.');
+    await expect(page.locator('.hand button.card')).toHaveCount(2);
+    await page.locator('.hand button.card').nth(1).click({ position: { x: 18, y: 18 } });
+    await page.getByRole('button', { name: 'Forest floor, front, valid target' }).click();
+    await expect(pot).toHaveAccessibleName(/Traits: Lurk/);
+    await page.locator('.hand button.card').first().click({ position: { x: 18, y: 18 } });
+    await pot.click();
+    await expect(pot.locator('.hp')).toHaveText(String(spider.health - 3));
     await noOverflow(page);
   });
 
@@ -59,11 +82,11 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     run.fight!.allies = [{ ...createAlly('hob', card('hob', 'hob-card'), 'roots', 0), webbed: true }, createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 1)];
     await show(page, run);
     await expect(page.locator('[data-uid="hob"]')).toContainText('Webbed');
-    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Cellar');
+    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Roots');
     await page.locator('.end-turn').click();
     await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect(page.locator('.rowlbl.is-marked')).toContainText('Pounces here');
-    await expect(page.locator('#intent-cat')).toContainText('Pounces: Cellar');
+    await expect(page.locator('#intent-cat')).toContainText('Pounces: Roots');
     await noOverflow(page);
     // The sign on the marked row stays inside its row.
     const [sign, row] = await Promise.all([page.locator('.rowlbl.is-marked .plaque').boundingBox(), page.locator('[data-uid="hob"]').boundingBox()]);
@@ -83,7 +106,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
   test('every house enemy shows its whole name', async ({ page }) => {
     const start = newHouseRun(7);
     const run = chooseNode(start, nextChoices(start)[0].id);
-    const ids = ['webSpider', 'clothesMoth', 'silverfish', 'houseRat', 'deathwatch', 'mousetrap', 'cinder'];
+    const ids = ['webSpider', 'potSpider', 'clothesMoth', 'silverfish', 'houseRat', 'deathwatch', 'mousetrap', 'cinder'];
     run.fight!.foes = ids.map((defId, i) => {
       const def = enemyDef(defId);
       return { uid: defId, defId, layer: (['canopy', 'understory', 'floor', 'roots'] as const)[i % 4], slot: Math.floor(i / 4), attack: def.attack, health: def.health, maxHealth: def.health, snared: false };

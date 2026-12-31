@@ -4,7 +4,7 @@ import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
 import { allyAttack, allyKeywords } from '../game/fight';
 import { FOE_HINTS } from './hints';
-import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES } from '../game/keywords';
+import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES } from '../game/keywords';
 import { TIME_NAMES, type FightState } from '../game/types';
 import { enemyArtUrl } from './art';
 import { CardView } from './CardView';
@@ -69,7 +69,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
         {ally?.webbed && <p><b>Webbed:</b> misses its next attack.</p>}
         {ally && allyKeywords(ally).map(k => <p key={k}><b>{KEYWORD_NAMES[k]}:</b> {KEYWORD_HELP[k]}</p>)}
         {ally && effectiveDef(ally.card).wake && (() => { const w = effectiveDef(ally.card).wake!; return <p><b>{TIME_NAMES[w.time]}-wake:</b> +{w.attack} attack when the fight is at {TIME_NAMES[w.time].toLowerCase()}{w.time === fight.time ? ' (now)' : ''}.</p>; })()}
-        {enemy?.traits.map(t => <p key={t}><b>{t}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}
+        {enemy?.traits.map(t => <p key={t}><b>{TRAIT_NAMES[t]}:</b> {ENEMY_TRAIT_HELP[t]}</p>)}
         {enemy && FOE_HINTS[enemy.id] && <p className="foe-hint"><b>{FOE_HINTS[enemy.id]}</b></p>}
       </div>
     </div>, document.body,

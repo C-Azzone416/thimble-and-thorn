@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES, WAKE_HELP } from '../game/keywords';
-import { ENCOUNTERS, enemyDef, rowName } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
+import { ENCOUNTERS, enemyDef } from '../game/enemies';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHidden, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type EnemyTrait, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import { artUrl, enemyArtUrl, pictureUrl } from './art';
 import { CardView } from './CardView';
 import { MiniCard } from './MiniCard';
@@ -206,7 +206,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
         ? [selection.to]
         : [];
   const homeLayer = placingDef?.layer ?? null;
-  const enemyRows = LAYERS.filter(layer => fight.foes.some(f => f.layer === layer)).map(layer => rowName(fight.encounterId, layer).toLowerCase());
+  const enemyRows = LAYERS.filter(layer => fight.foes.some(f => f.layer === layer)).map(layer => LAYER_NAMES[layer].toLowerCase());
   // Shown only while choosing where to play: other details keep the whole info line.
   const showRowHint = live && (!selection || handTarget === 'slot');
 
@@ -249,7 +249,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       setMessage(
         def.cost > fight.acorns
           ? 'Not enough acorns.'
-          : `${def.keywords?.includes('burrow') ? 'Choose a spot or an ally to burrow under' : 'Choose a spot'} for ${def.name}. Any layer works; in the ${rowName(fight.encounterId, def.layer!).toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
+          : `${def.keywords?.includes('burrow') ? 'Choose a spot or an ally to burrow under' : 'Choose a spot'} for ${def.name}. Any layer works; in the ${LAYER_NAMES[def.layer!].toLowerCase()}, its home, it gets +${HOME_BONUS} attack. Enemies strike whoever stands at the front of a row.`,
       );
       setSelection({ kind: 'hand', index });
       return;
@@ -433,13 +433,13 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               live={live}
               onMove={(to) => {
                 setSelection({ kind: 'move', uid: selectedAlly.uid, to });
-                setMessage(`Choose a spot in the ${rowName(fight.encounterId, to).toLowerCase()} for ${effectiveDef(selectedAlly.card).name}.`);
+                setMessage(`Choose a spot in the ${LAYER_NAMES[to].toLowerCase()} for ${effectiveDef(selectedAlly.card).name}.`);
               }}
             />
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
-          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies strike whoever stands at the front of their row. Tap anything on the board to read it.</span> : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {fight.foes.some(strikesBack) ? 'strike the front of their row, but moths strike the back' : 'strike whoever stands at the front of their row'}. Tap anything on the board to read it.</span> : null)}
       </div>
 
       <div className={`hand-bar${locked ? ' is-playing' : ''}`} data-phase={playing ? 'enemies' : live ? 'player' : undefined}>
@@ -607,19 +607,19 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   const leave = () => setInspect(current => current?.pinned ? current : null);
   const pin = (unit: InspectUnit, anchor: HTMLElement) => setInspect({ unit, anchor, pinned: true });
   const open = new Set(openSlots(fight, layer));
-  const position = (slot: number) => `${rowName(fight.encounterId, layer)}, ${SLOT_NAMES[slot]}`;
+  const position = (slot: number) => `${LAYER_NAMES[layer]}, ${SLOT_NAMES[slot]}`;
   const targeting = selection?.kind === 'hand' || selection?.kind === 'move' || selection?.kind === 'burdock';
   const targetState = (valid: boolean) => !targeting ? '' : valid ? ', valid target' : ', invalid target';
   const frontUid = frontAlly(fight, layer)?.uid;
   const foes = foesIn(fight, layer);
-  const marker = fight.foes.find(f => f.mark === layer);
+  const marker = fight.foes.find(f => f.mark === layer && !f.snared);
   return (
     <>
       <div className={`rowlbl${marker ? ' is-marked' : ''}`}>
         <span className="plaque">
-          <b>{rowName(fight.encounterId, layer)}</b>
-          {/* Indoors the rows have other names, so say which home row each one is. */}
-          <small>{ENCOUNTERS[fight.encounterId].house ? `${LAYER_NAMES[layer]} row` : LAYER_CAPTIONS[layer]}</small>
+          <b>{LAYER_NAMES[layer]}</b>
+          {/* The captions describe the forest, so the house goes without. */}
+          {!ENCOUNTERS[fight.encounterId].house && <small>{LAYER_CAPTIONS[layer]}</small>}
           {marker && <span className="mark-tag" title={`${enemyDef(marker.defId).name} pounces here next`}>Pounces here</span>}
         </span>
       </div>
@@ -702,14 +702,14 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             aria-pressed={targeting ? undefined : selected}
             id={`foe-${foe.uid}`}
             aria-labelledby={`foe-${foe.uid} intent-${foe.uid}`}
-            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => TRAIT_NAMES[t]).join(', ')}` : ''}`}
+            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => traitLabel(fight, foe, t)).join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              keywords={def.traits.map(trait => ({ label: trait === 'nineLives' && foe.returned ? 'Last life' : TRAIT_NAMES[trait], title: ENEMY_TRAIT_HELP[trait] }))}
+              keywords={def.traits.map(trait => ({ label: traitLabel(fight, foe, trait), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
                 {intent?.text}
               </span>}
@@ -726,11 +726,19 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   );
 }
 
+/** A trait's name, or how it stands right now when that changes what the player should do. */
+const traitLabel = (fight: FightState, foe: Foe, trait: EnemyTrait) =>
+  trait === 'nineLives' && foe.returned ? 'Last life' : trait === 'lurk' && isHidden(fight, foe) ? 'Hidden' : TRAIT_NAMES[trait];
+
+const strikesBack = (foe: Foe) => enemyDef(foe.defId).traits.includes('flutter');
+
 function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState; onMove: (to: Layer) => void; live: boolean }) {
   const def = effectiveDef(ally.card);
   const idx = LAYERS.indexOf(ally.layer);
   const moves = [LAYERS[idx - 1], LAYERS[idx + 1]].filter((l): l is Layer => !!l && canMove(fight, ally.uid, l));
-  const isFront = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot)[0]?.uid === ally.uid;
+  const row = fight.allies.filter((a) => a.layer === ally.layer).sort((a, b) => a.slot - b.slot);
+  const isFront = row[0]?.uid === ally.uid, isBack = row.at(-1)?.uid === ally.uid;
+  const moths = fight.foes.some(f => f.layer === ally.layer && strikesBack(f));
   const kws = allyKeywords(ally);
   const attackParts: [string, number][] = [
     ['home', isHome(ally) ? HOME_BONUS : 0],
@@ -743,12 +751,12 @@ function AllyInfo({ ally, fight, onMove, live }: { ally: Ally; fight: FightState
     <span className="detail">
       <span className="detail-actions">{live && moves.map((to) => (
         <button key={to} type="button" className="btn small" onClick={() => onMove(to)}>
-          Scurry to {rowName(fight.encounterId, to).toLowerCase()}
+          Scurry to {LAYER_NAMES[to].toLowerCase()}
         </button>
       ))}</span>{' '}
-      <span className="detail-copy"><b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {rowName(fight.encounterId, ally.layer).toLowerCase()}
-      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${rowName(fight.encounterId, def.layer!).toLowerCase()})`}
-      {isFront ? ', taking the hits for this row' : ''}. {def.text}
+      <span className="detail-copy"><b>{def.name}</b> ({def.species}), at the {SLOT_NAMES[ally.slot]} of the {LAYER_NAMES[ally.layer].toLowerCase()}
+      {isHome(ally) ? ` (home, +${HOME_BONUS} attack)` : ` (home is the ${LAYER_NAMES[def.layer!].toLowerCase()})`}
+      {isFront ? `, taking the hits for this row${moths && !isBack ? ', except from moths' : ''}` : moths && isBack ? ', where moths strike' : ''}. {def.text}
       {' '}<span>Attack {allyAttack(fight, ally)}: base {ally.baseAttack}{attackParts.filter(([, amount]) => amount !== 0).map(([name, amount]) => ` ${amount < 0 ? '-' : '+'} ${name} ${Math.abs(amount)}`)}.</span>
       {ally.burrowed && <> {effectiveDef(ally.burrowed.card).name} is burrowed underneath. It comes out if this ally is knocked out.</>}
       {ally.gear && <> Carrying {effectiveDef(ally.gear).name}: {effectiveDef(ally.gear).text.replace('Equip a creature. ', '')}</>}

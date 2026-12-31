@@ -6,14 +6,7 @@ Status: draft for the owner. Theme and art are not approved yet. Exact numbers l
 
 Past the Wildwood stands an empty cottage. The thimbles, buttons and pins the band fights with all came from here. Everything is huge: a teacup is a bath, a hearthrug is a field. Dusty moonlight comes through broken panes with ivy in them, and one ember still glows in the grate.
 
-| Row id (unchanged) | Name in Acts 1 and 2 | Name in the house |
-|---|---|---|
-| `canopy` | Canopy | Rafters |
-| `understory` | Understory | Shelves |
-| `floor` | Forest floor | Floorboards |
-| `roots` | Roots | Cellar |
-
-The four rows keep their rules. Cards keep their home rows, so each house label shows the forest name under it ("Rafters", small "Canopy row"). Otherwise a player holding Tansy could not tell where her home is.
+The four rows are the same as in the first two acts: Canopy, Understory, Forest floor and Roots. Only the picture behind them changes. A card that says "Roots" must match the sign on the row. The house rows carry no small caption yet; captions wait until the owner has chosen how many rows the game has.
 
 ## How the run changes
 
@@ -31,6 +24,7 @@ Each asks the deck one new question.
 | Enemy | Rule on the card | The question |
 |---|---|---|
 | Web spider | Web: a creature it strikes misses its next attack. | Can you win when your front creature does not hit back? |
+| Pot spider | Lurk: takes no damage unless one of your creatures is in its row. | Will you put a creature in harm's way to reach it? |
 | Clothes moth | Flutter: strikes the creature at the back of its row. | Is your back spot safe? |
 | Silverfish | Slippery: takes at most 2 damage from each hit. | Have you more than one big hitter? (Braced asks the opposite.) |
 | House rat | Skitter: after each enemy turn, moves to the row with the fewest of your creatures. | Can you cover every row? |
@@ -41,7 +35,7 @@ Each asks the deck one new question.
 
 Cinder repeats three moves. Her intent shows the move for this turn and names the one after it.
 
-1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it.
+1. **Stalk.** She does not strike. She picks the row with the most of your creatures and marks it; between equal rows, the topmost.
 2. **Pounce.** She lands in the marked row and hits its front creature for 6. Damage left over carries on to Burdock. The player has a whole turn to put someone sturdy there, use a guard or move the weak away.
 3. **Swipe.** The front creature of every row takes 2. If her own row is empty, Burdock takes it.
 
@@ -55,8 +49,8 @@ All appear only in the Old House.
 
 | Card | Kind | Text | Why it earns a place |
 |---|---|---|---|
-| Crickle, house cricket | Creature, shelves, 2 | When played, every creature in its row gets +1 attack for this fight. | Turns many small creatures into an answer to silverfish. |
-| Umber, long-eared bat | Creature, rafters, 3 | Scurry. Pierce. | Chases rats and cuts through screens. |
+| Crickle, house cricket | Creature, understory, 2 | When played, every creature in its row gets +1 attack for this fight. | Turns many small creatures into an answer to silverfish. |
+| Umber, long-eared bat | Creature, canopy, 3 | Scurry. Pierce. | Chases rats and cuts through screens. |
 | Sardine Tin | Gear, 2 | Ignores the first 2 hits it takes. | Holds the row Cinder marks. |
 | Dust Sheet | Trick, 1 | A creature ignores the next hit it takes. | A direct reply to an announced pounce. |
 | Struck Match | Trick, 2 | Deal 2 damage to an enemy and every other enemy in its row. | Clears crowded rows; full value against silverfish. |
@@ -79,6 +73,12 @@ Given a save written by the 0.3.0 or 0.4.0 rules in the Hedge or in the Wildwood
 **A saved Act 3 fight resumes**
 Given an Act 3 fight with a webbed creature or a marked row, when it is saved, loaded and played on, then it goes exactly as it would have without the save.
 
+**An Act 3 run from before the second spider still finishes**
+Given a save written in an Act 3 fight by build `8436c0d`, when it is loaded, then it is the same run, with today's row names in its combat text, and it can be played on to victory. (`saves-old-house.test.ts`)
+
+**Rows keep one name in every act**
+Given a fight in any act, when the board, a message, the combat log or an enemy's intent names a row, then it says Canopy, Understory, Forest floor or Roots.
+
 **The same seed gives the same map**
 Given one seed, when two runs reach Act 3 by the same play, then their maps are identical. The Hedge and Wildwood maps for a seed do not change.
 
@@ -91,6 +91,12 @@ Given two creatures in a moth's row, when it strikes, then the back one takes th
 **Slippery**
 Given a silverfish, when a hit of 5 lands, then it loses 2. A hit of 1 costs it 1.
 
+**Lurk**
+Given a pot spider in a row where you have no creature, when anything hits it, then it takes no damage and the log says why. Once a creature of yours stands in its row, however it got there, every hit counts in full. When the last one there is knocked out, it is safe again. Its card says Hidden or Lurk to match, and a damage trick aimed at it while it hides is refused, so the card is not wasted.
+
+**Spiders are met often**
+Given the house's fights, then more than half have a spider, and each kind is in at least three.
+
 **Skitter**
 Given a rat in a row you hold and an empty row, when the enemy turn ends, then the rat is in the emptier row. It stays if no other row has fewer of your creatures.
 
@@ -102,6 +108,9 @@ Given a mousetrap, when a creature is played or moved into its row, then it take
 
 **Cinder announces her moves**
 Given Cinder, when she stalks, then she marks the row with the most of your creatures, and the next turn's intent names that row. When she pounces, damage beyond the front creature's health reaches Burdock.
+
+**A snared pounce is lost**
+Given a marked row, when Cinder is snared, then the mark goes, she loses the pounce, and no row is marked while she swipes and then stalks.
 
 **Nine lives**
 Given Cinder at 1 health, when she is hit, then she is back with part of her health and the fight goes on. When that is gone too, she is driven off.

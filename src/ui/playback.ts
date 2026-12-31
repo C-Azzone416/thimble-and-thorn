@@ -46,7 +46,7 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
       else if (event.target === 'burdock') state.burdock.health += event.amount;
     }
     if (event.kind === 'guard' && ally) ally.guard--;
-    if (event.kind === 'snare' && foe) foe.snared = false;
+    if (event.kind === 'snare' && foe) { foe.snared = false; delete foe.mark; }
     if (event.kind === 'snatch' && ally) removeGear(ally);
     if (event.kind === 'hoard' && foe) foe.attack++;
     if (event.kind === 'growth' && foe) foe.maxHealth++;
@@ -171,6 +171,7 @@ function summaryText(event: TurnEvent, from: string, to: string, gear: string | 
     case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
     case 'spores': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)} (spores)`;
     case 'braced': return `${to} braces`;
+    case 'lurk': return `${to} stays hidden`;
     case 'slippery': return `${to} slips aside`;
     case 'toll': return `${from} tolls ${event.shown ?? 0}`;
     case 'web': return `${from} webs ${to}`;
