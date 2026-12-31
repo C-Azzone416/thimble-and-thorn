@@ -187,17 +187,16 @@ test('seed 1 reduced motion leaves the opener recap behind at the next fight', a
 // Without `victory` or `defeat`, a journey ends on arriving at the Old House.
 // Seeds are chosen for the outcome they reach; re-search them when maps, prices or rewards change.
 const route = (ids: string) => ids.split(' ');
-const removal = route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0');
 const journeys = [
   // All three acts, to the end of the run.
   { seed: 1, stops: route('c0r0 c1r1 c2r0 c3r2 c4r0 c0r0 c1r1 c2r1 c3r1 c4r1 c5r0 c0r0 c1r1 c2r2 c3r2 c4r1 c5r0'), totals: [12, 23, 72], victory: true },
   { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r1 c2r1 c3r2 c4r1 c5r0'), totals: [8, 17, 33] },
-  { seed: 2, stops: removal, totals: [8, 17, 28] },
+  { seed: 2, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0'), totals: [8, 17, 28] },
   // Through Sunken hollow.
   { seed: 2, stops: route('c0r0 c1r0 c2r1 c3r1 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0'), totals: [7, 19, 42] },
-  { seed: 7, stops: route('c0r0 c1r1 c2r0 c3r0 c4r0'), totals: [3, 13, 36], defeat: 'Glint' },
-  { seed: 3, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r1 c3r1'), totals: [6, 16, 56], defeat: 'Spore ring' },
-  { seed: 2, stops: removal, totals: [8, 15, 25], variant: true },
+  { seed: 3, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0'), totals: [4, 14, 48], defeat: 'Glint' },
+  { seed: 7, stops: route('c0r0 c1r1 c2r1 c3r1 c4r0 c0r0 c1r1 c2r1 c3r1 c4r0'), totals: [6, 17, 58], defeat: 'Spore ring' },
+  { seed: 2, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r0 c4r0 c5r0'), totals: [8, 16, 1], variant: true },
 ];
 
 for (const [i, { seed, stops, totals, defeat, victory, variant = false }] of journeys.entries()) {
