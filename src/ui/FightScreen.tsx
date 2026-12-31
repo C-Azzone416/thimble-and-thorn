@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES, WAKE_HELP } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHidden, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
-import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
+import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type EnemyTrait, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import { artUrl, enemyArtUrl, pictureUrl } from './art';
 import { CardView } from './CardView';
 import { MiniCard } from './MiniCard';
@@ -702,14 +702,14 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             aria-pressed={targeting ? undefined : selected}
             id={`foe-${foe.uid}`}
             aria-labelledby={`foe-${foe.uid} intent-${foe.uid}`}
-            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => TRAIT_NAMES[t]).join(', ')}` : ''}`}
+            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => traitLabel(fight, foe, t)).join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}
               artUrl={enemyArtUrl(foe.defId)}
               attack={foe.attack}
               hp={foe.health}
-              keywords={def.traits.map(trait => ({ label: trait === 'nineLives' && foe.returned ? 'Last life' : TRAIT_NAMES[trait], title: ENEMY_TRAIT_HELP[trait] }))}
+              keywords={def.traits.map(trait => ({ label: traitLabel(fight, foe, trait), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>
                 {intent?.text}
               </span>}
@@ -725,6 +725,10 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
     </>
   );
 }
+
+/** A trait's name, or how it stands right now when that changes what the player should do. */
+const traitLabel = (fight: FightState, foe: Foe, trait: EnemyTrait) =>
+  trait === 'nineLives' && foe.returned ? 'Last life' : trait === 'lurk' && isHidden(fight, foe) ? 'Hidden' : TRAIT_NAMES[trait];
 
 const strikesBack = (foe: Foe) => enemyDef(foe.defId).traits.includes('flutter');
 

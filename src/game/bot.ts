@@ -1,6 +1,6 @@
 import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
-import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
+import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, isHidden, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
 import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
@@ -52,9 +52,9 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
       });
       if (hosts[0]) return { allyUid: hosts[0].uid };
     }
-    // Home layer if there's room, else the first other layer with room (enemies' rows first).
+    // A row where a foe hides comes first: nothing else can reach it. Then the home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
-    const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
+    const layers = [...LAYERS.filter(l => foesIn(fight, l).some(f => isHidden(fight, f))), def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
     const layer = layers.find((l) => openSlots(fight, l).length > 0);
     if (!layer) return null;
     const open = openSlots(fight, layer);
@@ -62,7 +62,7 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   }
   if (kind === 'foe') {
     const intents = foeIntents(fight);
-    const sorted = [...fight.foes].sort((a, b) => {
+    const sorted = fight.foes.filter(f => def.trick?.type !== 'damageEnemy' || !isHidden(fight, f)).sort((a, b) => {
       if (def.trick?.type === 'snare') {
         const da = intents.find((i) => i.foeUid === a.uid)?.damage ?? 0;
         const db = intents.find((i) => i.foeUid === b.uid)?.damage ?? 0;

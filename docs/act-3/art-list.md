@@ -1,6 +1,6 @@
 # Act 3 art list
 
-Every picture Act 3 needs. All 15 are drawn and in `src/art/`; the owner has not approved them yet.
+Every picture Act 3 needs. All but one are drawn and in `src/art/`; the owner has not approved them yet. `potSpider.svg` is a plain stand-in and still has to be drawn.
 
 **To change one:** replace `src/art/<name>.svg`. The game finds it by its file name, with no code change.
 
@@ -13,6 +13,7 @@ Setting: a tiny-hero view of an abandoned cottage at night. Dusty blue moonlight
 | File | Shows |
 |---|---|
 | `webSpider.svg` | A long-legged house spider hanging in a corner web, silk between the front legs |
+| `potSpider.svg` | **To draw.** A stout, short-legged dark spider looking out from under a raised, upturned clay flowerpot. Must not look like the web spider: round and low, not long-legged and hanging. Exactly eight legs, each jointed and clearly joined to the body, all in view. Two large eyes; no clusters of eyes, eggs or dots, and no small spiders |
 | `clothesMoth.svg` | A pale, dusty gold moth in flight over a chewed woollen sleeve |
 | `silverfish.svg` | A sleek silver silverfish, three tail bristles, slipping between book pages |
 | `houseRat.svg` | A big dark house rat squeezing out of a hole in the skirting board. Must not look like the barn rat |
@@ -56,4 +57,4 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 | `dustSheet.svg` | Dust Sheet | A corner of a white dust sheet thrown over a small hidden animal, only its feet showing |
 | `struckMatch.svg` | Struck Match | A burning match held up like a torch, sparks flying |
 
-Total: 15 files.
+Total: 16 files.

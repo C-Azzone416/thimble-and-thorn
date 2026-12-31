@@ -171,6 +171,7 @@ function summaryText(event: TurnEvent, from: string, to: string, gear: string | 
     case 'strike': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)}`;
     case 'spores': return `${from} → ${to} ${event.shown ?? -(event.amount ?? 0)} (spores)`;
     case 'braced': return `${to} braces`;
+    case 'lurk': return `${to} stays hidden`;
     case 'slippery': return `${to} slips aside`;
     case 'toll': return `${from} tolls ${event.shown ?? 0}`;
     case 'web': return `${from} webs ${to}`;

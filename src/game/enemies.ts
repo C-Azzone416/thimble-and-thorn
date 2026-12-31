@@ -37,6 +37,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
   // The Old House: each asks something the first two areas did not.
   webSpider: { id: 'webSpider', name: 'Web spider', species: 'House spider', attack: 2, health: 7, traits: ['web'], text: 'Web: a creature it strikes misses its next attack.' },
+  potSpider: { id: 'potSpider', name: 'Pot spider', species: 'Flowerpot spider', attack: 3, health: 8, traits: ['lurk'], text: 'Lurk: takes no damage unless one of your creatures is in its row.' },
   clothesMoth: { id: 'clothesMoth', name: 'Clothes moth', species: 'Moth', attack: 2, health: 5, traits: ['flutter'], text: 'Flutter: strikes the creature at the back of its row, not the front.' },
   silverfish: { id: 'silverfish', name: 'Silverfish', species: 'Silverfish', attack: 2, health: 6, traits: ['slippery'], text: `Slippery: takes at most ${SLIPPERY_MAX} damage from each hit.` },
   houseRat: { id: 'houseRat', name: 'House rat', species: 'Raider', attack: 3, health: 6, traits: ['skitter'], text: 'Skitter: after each enemy turn, moves to the row with the fewest of your creatures.' },
@@ -125,20 +126,20 @@ export const ENCOUNTERS: Record<string, Encounter> = {
     { defId: 'clothesMoth', layer: 'understory', slot: 0 }, { defId: 'silverfish', layer: 'floor', slot: 0 },
   ] },
   skirtingRun: { id: 'skirtingRun', name: 'Skirting run', hazelnuts: 16, house: true, enemies: [
-    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'houseRat', layer: 'roots', slot: 0 },
+    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'potSpider', layer: 'roots', slot: 0 },
     { defId: 'mousetrap', layer: 'understory', slot: 0 },
   ] },
   mothWardrobe: { id: 'mothWardrobe', name: 'Moth wardrobe', hazelnuts: 16, house: true, enemies: [
     { defId: 'clothesMoth', layer: 'canopy', slot: 0 }, { defId: 'clothesMoth', layer: 'understory', slot: 0 },
-    { defId: 'silverfish', layer: 'floor', slot: 0 },
+    { defId: 'webSpider', layer: 'floor', slot: 0 },
   ] },
   cobwebStair: { id: 'cobwebStair', name: 'Cobweb stair', hazelnuts: 16, house: true, enemies: [
-    { defId: 'webSpider', layer: 'canopy', slot: 0 }, { defId: 'webSpider', layer: 'floor', slot: 0 },
+    { defId: 'webSpider', layer: 'canopy', slot: 0 }, { defId: 'potSpider', layer: 'floor', slot: 0 },
     { defId: 'silverfish', layer: 'roots', slot: 0 },
   ] },
   stoppedClock: { id: 'stoppedClock', name: 'Stopped clock', hazelnuts: 18, house: true, enemies: [
     { defId: 'silverfish', layer: 'understory', slot: 0 }, { defId: 'deathwatch', layer: 'understory', slot: 2 },
-    { defId: 'houseRat', layer: 'floor', slot: 0 }, { defId: 'clothesMoth', layer: 'canopy', slot: 0 },
+    { defId: 'potSpider', layer: 'floor', slot: 0 }, { defId: 'clothesMoth', layer: 'canopy', slot: 0 },
   ] },
   baitedCellar: { id: 'baitedCellar', name: 'Baited cellar', hazelnuts: 18, house: true, enemies: [
     { defId: 'mousetrap', layer: 'roots', slot: 0 }, { defId: 'webSpider', layer: 'roots', slot: 1 },

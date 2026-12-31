@@ -80,3 +80,10 @@ it('counts down to a toll in plain words, and gives a toll its own defeat hint',
   expect(end(tolled)).not.toContain('place sturdy creatures in front');
   expect(end(dying)).toContain('place sturdy creatures in front');
 });
+
+it('shows whether a pot spider can be hurt right now, on its card and to a screen reader', () => {
+  const spider = (fight: FightState) => open(fight).root.find(n => n.type === 'button' && n.props['data-uid'] === 'potSpider');
+  const look = (fight: FightState) => { const token = spider(fight); return [token.props['aria-label'].match(/Traits: (.+)$/)[1], words(token.findAll(n => n.props['data-kw'] === '').map(n => n.props.children))]; };
+  expect(look(board([foe('potSpider', 'canopy')]))).toEqual(['Hidden', expect.stringContaining('Hidden')]);
+  expect(look(board([foe('potSpider', 'floor')]))).toEqual(['Lurk', expect.stringContaining('Lurk')]);
+});

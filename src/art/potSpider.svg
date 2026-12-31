@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" role="img">
+<title>Pot spider (placeholder)</title><desc>A stout dark spider looks out from under a raised clay flowerpot. Stand-in until the finished picture is drawn.</desc>
+<rect width="200" height="150" fill="#2d3352"/>
+<path d="M0 118H200V150H0Z" fill="#3a2c2c"/>
+<path d="M52 66L62 18H138L148 66Z" fill="#a85f3f" stroke="#4b2a22" stroke-width="2" stroke-linejoin="round"/>
+<path d="M44 58H156V76H44Z" fill="#bd7049" stroke="#4b2a22" stroke-width="2" stroke-linejoin="round"/>
+<path d="M84 88L62 74L50 104M82 94L52 86L34 114M82 100L56 100L42 124M86 105L72 110L66 131M116 88L138 74L150 104M118 94L148 86L166 114M118 100L144 100L158 124M114 105L128 110L134 131" fill="none" stroke="#15121f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M84 88L62 74L50 104M82 94L52 86L34 114M82 100L56 100L42 124M86 105L72 110L66 131M116 88L138 74L150 104M118 94L148 86L166 114M118 100L144 100L158 124M114 105L128 110L134 131" fill="none" stroke="#54476b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="100" cy="94" rx="27" ry="21" fill="#54476b" stroke="#15121f" stroke-width="2"/>
+<circle cx="91" cy="96" r="5" fill="#f0c36a"/><circle cx="109" cy="96" r="5" fill="#f0c36a"/>
+<circle cx="91" cy="97" r="2.2" fill="#15121f"/><circle cx="109" cy="97" r="2.2" fill="#15121f"/>
+</svg>

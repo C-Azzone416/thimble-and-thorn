@@ -83,8 +83,8 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow'
-  | 'web' | 'flutter' | 'slippery' | 'skitter' | 'toll' | 'snap' | 'prowl' | 'nineLives';
+export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow'
+  | 'web' | 'lurk' | 'flutter' | 'slippery' | 'skitter' | 'toll' | 'snap' | 'prowl' | 'nineLives';
 
 export interface EnemyDef {
   id: string;
@@ -151,7 +151,7 @@ type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
   kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow'
-    | 'web' | 'webbed' | 'slippery' | 'skitter' | 'toll' | 'stalk' | 'pounce' | 'nineLives';
+    | 'web' | 'webbed' | 'lurk' | 'slippery' | 'skitter' | 'toll' | 'stalk' | 'pounce' | 'nineLives';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */

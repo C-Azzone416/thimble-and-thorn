@@ -140,8 +140,16 @@ function damageToAlly(ally: Ally, raw: number): number {
   return allyKeywords(ally).includes('thickSkin') ? Math.max(0, raw - 1) : raw;
 }
 
+/** Lurk: out of reach while the player has nobody in its row. */
+export const isHidden = (state: FightState, foe: Foe) => enemyDef(foe.defId).traits.includes('lurk') && !alliesIn(state, foe.layer).length;
+
 function damageFoe(state: FightState, foe: Foe, raw: number, recording = false): number {
   const { name, traits } = enemyDef(foe.defId);
+  if (isHidden(state, foe)) {
+    const text = `${name} stays under its pot. Lurk: no damage.`;
+    if (recording) event(state, 'lurk', foe.uid, foe.uid, text); else log(state, text);
+    return 0;
+  }
   const braced = traits.includes('braced');
   const damage = Math.min(Math.max(0, raw - (braced ? 1 : 0)), traits.includes('slippery') ? SLIPPERY_MAX : Infinity);
   if (traits.includes('slippery') && raw > damage) {
@@ -345,7 +353,11 @@ export function cannotPlayReason(state: FightState, handIndex: number, target: T
     if (!ally) return 'Choose one of your creatures.';
     if (def.kind === 'gear' && ally.gear) return 'That creature already carries gear.';
   }
-  if (kind === 'foe' && !state.foes.some((f) => f.uid === target.foeUid)) return 'Choose an enemy.';
+  if (kind === 'foe') {
+    const foe = state.foes.find((f) => f.uid === target.foeUid);
+    if (!foe) return 'Choose an enemy.';
+    if (def.trick?.type === 'damageEnemy' && isHidden(state, foe)) return `${enemyDef(foe.defId).name} is hidden. Put a creature in its row first.`;
+  }
   return null;
 }
 

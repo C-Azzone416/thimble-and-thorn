@@ -9,7 +9,7 @@ import { balanceStats } from '../balance';
 import { botRun } from '../bot';
 import { CARDS, STARTING_DECK, cardDef } from '../cards';
 import { ENCOUNTERS, ENEMIES, NINE_LIVES_HEALTH, POUNCE_DAMAGE, SLIPPERY_MAX, SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_DAMAGE, enemyDef } from '../enemies';
-import { createAlly, endTurn, foeIntents, moveAlly, playCard, startFight } from '../fight';
+import { cannotPlayReason, createAlly, endTurn, foeIntents, isHidden, moveAlly, playCard, startFight } from '../fight';
 import { ENEMY_TRAIT_HELP, TRAIT_NAMES } from '../keywords';
 import { HOUSE_BOSSES, generateMap } from '../mapgen';
 import { Rng } from '../rng';
@@ -215,6 +215,47 @@ describe('the enemies', () => {
     expect(playCard(start, 0, { foeUid: uid }).foes[0].health).toBe(6 - SLIPPERY_MAX);
     const struck = endTurn(board([foe('silverfish', 'floor')], [ally('fennick', 'canopy')]));
     expect(struck.foes[0].health).toBe(5);
+  });
+
+  it('Lurk: nothing hurts it from another row, and the log says why', () => {
+    const start = board([foe('potSpider', 'floor'), foe('silverfish', 'floor', 1)], [ally('hob', 'understory', 0, { baseAttack: 9 })], { hand: [card('struckMatch'), card('thrownAcorn')] });
+    const spider = (state: FightState) => byId(state, 'potSpider-floor0')!.health;
+    const full = spider(start);
+    const burned = playCard(start, 0, { foeUid: 'silverfish-floor1' });
+    expect([spider(burned), byId(burned, 'silverfish-floor1')!.health]).toEqual([full, 4]);
+    expect(burned.log).toContain('Pot spider stays under its pot. Lurk: no damage.');
+    // A trick aimed at it is refused, so the card is not wasted.
+    expect(cannotPlayReason(start, 1, { foeUid: 'potSpider-floor0' })).toBe('Pot spider is hidden. Put a creature in its row first.');
+    expect(cannotPlayReason(start, 1, { foeUid: 'silverfish-floor1' })).toBeNull();
+    const struck = endTurn(start);
+    expect(spider(struck)).toBe(full);
+    expect(struck.lastTurnEvents!.slice(0, 2)).toMatchObject([{ kind: 'lurk', target: 'potSpider-floor0' }, { kind: 'strike', shown: 0 }]);
+  });
+
+  it('Lurk: a creature in its row opens it to every hit, until the last one there is knocked out', () => {
+    const start = board([foe('potSpider', 'floor', 0, { health: 50 }), keeper()], [ally('wick', 'understory'), ally('hob', 'canopy', 0, { baseAttack: 5 })], { hand: [card('thrownAcorn'), card('fennick')] });
+    const spider = (state: FightState) => byId(state, 'potSpider-floor0')!.health;
+    for (const open of [moveAlly(start, start.allies[0].uid, 'floor'), playCard(start, 1, { layer: 'floor' })]) {
+      const hit = playCard(open, 0, { foeUid: 'potSpider-floor0' });
+      expect(spider(hit)).toBe(50 - 3);
+      expect(spider(endTurn(hit))).toBeLessThanOrEqual(50 - 3 - 5);
+    }
+    const alone = endTurn(board([foe('potSpider', 'floor', 0, { health: 50, attack: 9 }), keeper()], [ally('hob', 'floor', 0, { baseAttack: 1 })], { hand: [card('thrownAcorn')], drawPile: [card('thrownAcorn', 'next')] }));
+    expect([alone.allies.length, isHidden(alone, alone.foes[0])]).toEqual([0, true]);
+  });
+
+  it('Lurk: works whichever row it stands in, and its strike still lands', () => {
+    for (const layer of LAYERS) {
+      expect(endTurn(board([foe('potSpider', layer), keeper()])).burdock.health).toBe(24 - ENEMIES.potSpider.attack);
+      expect(isHidden(board([foe('potSpider', layer)], [ally('hob', layer)]), foe('potSpider', layer))).toBe(false);
+    }
+  });
+
+  it('spiders stand in most of the house fights, and both kinds are met', () => {
+    const house = Object.values(ENCOUNTERS).filter(e => e.house);
+    const withSpider = house.filter(e => e.enemies.some(x => /Spider$/.test(x.defId)));
+    expect(withSpider.length).toBeGreaterThan(house.length / 2);
+    for (const id of ['webSpider', 'potSpider']) expect(house.filter(e => e.enemies.some(x => x.defId === id)).length).toBeGreaterThanOrEqual(3);
   });
 
   it('Skitter: moves to the row with the fewest of your creatures, and otherwise stays', () => {

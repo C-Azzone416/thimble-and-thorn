@@ -92,7 +92,10 @@ Given two creatures in a moth's row, when it strikes, then the back one takes th
 Given a silverfish, when a hit of 5 lands, then it loses 2. A hit of 1 costs it 1.
 
 **Lurk**
-Given a pot spider in a row where you have no creature, when anything hits it, then it takes no damage and the log says why. Once a creature of yours stands in its row, however it got there, every hit counts in full. When the last one there is knocked out, it is safe again.
+Given a pot spider in a row where you have no creature, when anything hits it, then it takes no damage and the log says why. Once a creature of yours stands in its row, however it got there, every hit counts in full. When the last one there is knocked out, it is safe again. Its card says Hidden or Lurk to match, and a damage trick aimed at it while it hides is refused, so the card is not wasted.
+
+**Spiders are met often**
+Given the house's fights, then more than half have a spider, and each kind is in at least three.
 
 **Skitter**
 Given a rat in a row you hold and an empty row, when the enemy turn ends, then the rat is in the emptier row. It stays if no other row has fewer of your creatures.

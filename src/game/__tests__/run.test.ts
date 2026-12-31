@@ -37,7 +37,7 @@ const eventKinds: [RegExp, string][] = [
   [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
   [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
   [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
-  [/ webs .+ misses its next attack/, 'web'], [/ tears free of the web/, 'webbed'], [/ slips aside/, 'slippery'], [/ skitters to /, 'skitter'],
+  [/ webs .+ misses its next attack/, 'web'], [/ tears free of the web/, 'webbed'], [/ slips aside/, 'slippery'], [/ stays under its pot/, 'lurk'], [/ skitters to /, 'skitter'],
   [/ tolls the hour/, 'toll'], [/ stalks the /, 'stalk'], [/ pounces on the /, 'pounce'], [/ springs up again /, 'nineLives'],
 ];
 
