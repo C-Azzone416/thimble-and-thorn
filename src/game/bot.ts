@@ -6,6 +6,8 @@ import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNex
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
+  /** Test-only planner: tries one action, then greedy play through the next enemy turn. */
+  player?: 'greedy' | 'lookahead';
   volley?: 'normal' | 'never';
   pouch?: 'take' | 'never';
   route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
@@ -83,6 +85,34 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
+// Bounded one-turn rollout; no future draws, rewards or route decisions are searched.
+function plannedAction(run: RunState, strategy: BotStrategy): FightAction {
+  const fight = run.fight!;
+  const actions: FightAction[] = [{ type: 'endTurn' }];
+  if (!fight.burdock.abilityUsed) for (const a of fight.allies) actions.push({ type: 'burdock', allyUid: a.uid });
+  fight.hand.forEach((card, handIndex) => {
+    if (strategy.volley === 'never' && isVolley(card.defId)) return;
+    const kind = targetKindFor(card);
+    const targets: Target[] = kind === 'slot'
+      ? [...LAYERS.flatMap(layer => openSlots(fight, layer).map(slot => ({ layer, slot }))),
+        ...fight.allies.map(a => ({ allyUid: a.uid }))]
+      : kind === 'foe' ? fight.foes.map(f => ({ foeUid: f.uid }))
+      : kind === 'ally' ? fight.allies.map(a => ({ allyUid: a.uid })) : [{}];
+    for (const target of targets) if (!cannotPlayReason(fight, handIndex, target)) actions.push({ type: 'play', handIndex, target });
+  });
+  let best = actions[0], value = -Infinity;
+  for (const action of actions) {
+    let next = fightAction(run, action);
+    if (action.type !== 'endTurn' && next.screen.type === 'fight') next = botTurn(next, undefined, undefined, { ...strategy, player: 'greedy' });
+    const f = next.fight!;
+    const score = (f.status === 'won' ? 10000 : f.status === 'lost' ? -10000 : 0)
+      + 12 * f.burdock.health + f.allies.reduce((n, a) => n + 3 * allyAttack(f, a) + a.health, 0)
+      - f.foes.reduce((n, foe) => n + foe.health + 2 * foe.attack, 0);
+    if (score > value) { value = score; best = action; }
+  }
+  return best;
+}
+
 // Expose the decision so browser journeys can replay it without guessing from hand or board changes.
 type ActionObserver = (before: FightState, after: FightState, action: FightAction) => void;
 
@@ -90,6 +120,13 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
+    if (strategy.player === 'lookahead') {
+      const action = plannedAction(run, strategy);
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
+      if (action.type === 'endTurn') { onEndTurn?.(fight, run.fight!); return run; }
+      continue;
+    }
     if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
       const action: FightAction = { type: 'burdock', allyUid: fight.allies[0].uid };
       run = fightAction(run, action);

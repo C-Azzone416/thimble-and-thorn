@@ -428,9 +428,9 @@ describe('Cinder', () => {
 
     it('Given the Canopy is marked, when she pounces, then the card gives the row and the damage, and only that row lights up', () => {
       const start = board([cinder({ mark: 'canopy' })], [tough('canopy'), tough('roots')], { enemyTurns: 1 });
-      expect(card(start)).toEqual({ move: 'Pounces on Canopy · 6 Swipes every row next turn', attack: '6' });
+      expect(card(start)).toEqual({ move: `Pounces on Canopy · ${POUNCE_DAMAGE} Swipes every row next turn`, attack: String(POUNCE_DAMAGE) });
       const pounced = endTurn(start);
-      expect(lines(pounced)).toEqual(['Cinder pounces on the canopy.', 'Cinder strikes Wick for 6.']);
+      expect(lines(pounced)).toEqual(['Cinder pounces on the canopy.', `Cinder strikes Wick for ${POUNCE_DAMAGE}.`]);
       const at = pounced.lastTurnEvents!.findIndex(e => e.kind === 'pounce');
       expect([at, at + 1, at + 2].map(index => litRows({ before: start, after: pounced, index }))).toEqual([[], ['canopy'], ['canopy']]);
       expect(litRows({ before: start, after: pounced, index: pounced.lastTurnEvents!.length })).toEqual([]);
@@ -440,23 +440,23 @@ describe('Cinder', () => {
       const guarded = endTurn(board([cinder({ mark: 'canopy' })], [tough('canopy', { guard: 1 })], { enemyTurns: 1 }));
       expect(lines(guarded)).toEqual(['Cinder pounces on the canopy.', "Wick's guard turns aside Cinder."]);
       const empty = endTurn(board([cinder({ mark: 'canopy' })], [tough('roots')], { enemyTurns: 1 }));
-      expect(lines(empty)).toEqual(['Cinder pounces on the canopy.', 'Cinder reaches Burdock for 6.']);
+      expect(lines(empty)).toEqual(['Cinder pounces on the canopy.', `Cinder reaches Burdock for ${POUNCE_DAMAGE}.`]);
     });
 
     it('Given a guard in one row and nobody in another, when she swipes, then the log opens with the swipe, words every hit as part of it, and all three rows light up', () => {
       const start = board([cinder()], [tough('canopy', { guard: 1 }), tough('undergrowth')], { enemyTurns: 2 });
-      expect(card(start)).toEqual({ move: 'Swipes every row · 2 Marks a new row next turn', attack: '2' });
+      expect(card(start)).toEqual({ move: `Swipes every row · ${SWIPE_DAMAGE} Marks a new row next turn`, attack: String(SWIPE_DAMAGE) });
       expect(lit(start)).toEqual([]);
       const swiped = endTurn(start);
       // Nobody stands in the Roots, and it is not her own row, so nothing happens there.
-      expect(lines(swiped)).toEqual(['Cinder swipes every row.', "Wick's guard turns aside the swipe.", 'The swipe hits Wick for 2.']);
-      expect(turnSummary(start, swiped).map(l => l.text)).toEqual(expect.arrayContaining(['Cinder swipes every row', "Cinder's swipe → Wick (guarded)", "Cinder's swipe → Wick 2"]));
+      expect(lines(swiped)).toEqual(['Cinder swipes every row.', "Wick's guard turns aside the swipe.", `The swipe hits Wick for ${SWIPE_DAMAGE}.`]);
+      expect(turnSummary(start, swiped).map(l => l.text)).toEqual(expect.arrayContaining(['Cinder swipes every row', "Cinder's swipe → Wick (guarded)", `Cinder's swipe → Wick ${SWIPE_DAMAGE}`]));
       const at = swiped.lastTurnEvents!.findIndex(e => e.kind === 'swipe');
       expect([at + 1, at + 2, at + 3].map(index => litRows({ before: start, after: swiped, index }))).toEqual([[...LAYERS], [...LAYERS], [...LAYERS]]);
       expect(html(start, { locked: true, playedFrom: start, litRows: LAYERS }).match(/row-light is-lit/g)).toHaveLength(3);
       // Her own row is the one that lets a swipe through to Burdock.
       const open = endTurn(board([cinder()], [tough('canopy')], { enemyTurns: 2 }));
-      expect(lines(open)).toEqual(['Cinder swipes every row.', 'The swipe hits Wick for 2.', 'The swipe finds the undergrowth empty and reaches Burdock for 2.']);
+      expect(lines(open)).toEqual(['Cinder swipes every row.', `The swipe hits Wick for ${SWIPE_DAMAGE}.`, `The swipe finds the undergrowth empty and reaches Burdock for ${SWIPE_DAMAGE}.`]);
     });
 
     it('Given she is snared, when the turn is announced, then the card says so and still names her next move', () => {
