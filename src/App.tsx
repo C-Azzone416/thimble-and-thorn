@@ -38,11 +38,16 @@ import { FallingLeaves } from './ui/FallingLeaves';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
-export function debugStart(search: string): RunState | null {
+/** A new run: from the first act, or for `?start=` from the area it names, so that area can be played again. */
+export function freshRun(search: string, seed: number): RunState {
   const start = startRequested(search);
-  if (!start) return null;
+  return (start === 'house' ? newHouseRun : start === 'wildwood' ? newWildwoodRun : newRun)(seed);
+}
+
+export function debugStart(search: string): RunState | null {
+  if (!startRequested(search)) return null;
   const seed = new URLSearchParams(search).get('seed');
-  return (start === 'house' ? newHouseRun : newWildwoodRun)(seed ? seedFromText(seed) : randomSeed());
+  return freshRun(search, seed ? seedFromText(seed) : randomSeed());
 }
 
 export function App({ slot }: { slot?: SaveSlot }) {
@@ -84,7 +89,7 @@ export function App({ slot }: { slot?: SaveSlot }) {
         onContinue={() => { resetPlayback(); resume(); }}
         onStart={(seed) => {
           resetPlayback();
-          setRun(newRun(seed));
+          setRun(freshRun(save.search, seed));
         }}
       />
     );
@@ -173,7 +178,7 @@ export function App({ slot }: { slot?: SaveSlot }) {
             won={screen.type === 'victory'}
             run={run}
             onViewDeck={() => setShowDeck(true)}
-            onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
+            onAgain={() => { resetPlayback(); setRun(freshRun(save.search, randomSeed())); }}
             onMenu={() => {
               resetPlayback();
               menu();

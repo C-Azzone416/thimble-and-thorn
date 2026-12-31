@@ -1,7 +1,7 @@
 import { act, create } from 'react-test-renderer';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { App, EndScreen, debugStart } from '../../App';
+import { App, EndScreen, debugStart, freshRun } from '../../App';
 import { botRun, botTurn } from '../../game/bot';
 import { seedFromText } from '../../game/rng';
 import { STOP_NAMES, chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type MapNode, type RunState } from '../../game/run';
@@ -38,6 +38,7 @@ describe('screens render without errors', () => {
     expect(debugStart('?start=wildwood&seed=abc')!.seed).toBe(seedFromText('abc'));
     expect(debugStart('?start=wildwood&seed=%2012')!.seed).toBe(12);
     expect(debugStart('?seed=123')).toBeNull();
+    expect(['?start=house', '?start=wildwood', '', '?seed=5'].map(search => freshRun(search, 5).area)).toEqual(['The Old House', 'The Wildwood', 'The Hedge', 'The Hedge']);
     const victory = renderToString(<EndScreen won run={run} onAgain={noop} onMenu={noop} onViewDeck={noop} />);
     expect(victory).toContain('The Wildwood is safe!');
     expect(victory).toContain('Run summary');

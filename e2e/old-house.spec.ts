@@ -70,6 +70,16 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     expect(sign!.height).toBeLessThanOrEqual(row!.height + 6);
   });
 
+  test('a new run after starting in the house starts in the house again, with the seed typed', async ({ page }) => {
+    await page.goto('/?start=house&seed=7');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.locator('#seed').fill('61');
+    await page.getByRole('button', { name: 'Start a new run' }).click();
+    await page.getByRole('button', { name: 'Replace run' }).click();
+    await expect(page.locator('.map-intro h2')).toHaveText('Act 3 The Old House');
+    await expect(page.locator('.seed')).toHaveText('Seed 61');
+  });
+
   test('every house enemy shows its whole name', async ({ page }) => {
     const start = newHouseRun(7);
     const run = chooseNode(start, nextChoices(start)[0].id);
