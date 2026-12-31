@@ -331,3 +331,17 @@ for (const [width, height] of sizes) {
     expect(seen.length).toBeGreaterThan(0);
   });
 }
+
+// Given a short window, when the hand crops the card pictures, then creature cards keep their
+// heads in frame and gear and trick drawings stay centred.
+test('a short hand frame crops creature pictures from lower down, not item pictures', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const run = firstFight(7);
+  run.fight!.hand = [card('pebble', 'crop-1'), card('pinLance', 'crop-2'), card('gust', 'crop-3')];
+  await loadRunWithFonts(page, run);
+  const position = (name: string) => page.locator('.hand .card', { hasText: name }).locator('.art img')
+    .evaluate(img => getComputedStyle(img).objectPosition);
+  expect(await position('Pebble')).toBe('50% 15%');
+  expect(await position('Pin Lance')).toBe('50% 50%');
+  expect(await position('Gust')).toBe('50% 50%');
+});
