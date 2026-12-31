@@ -620,7 +620,7 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
           <b>{rowName(fight.encounterId, layer)}</b>
           {/* Indoors the rows have other names, so say which home row each one is. */}
           <small>{ENCOUNTERS[fight.encounterId].house ? `${LAYER_NAMES[layer]} row` : LAYER_CAPTIONS[layer]}</small>
-          {marker && <span className="mark-tag">{enemyDef(marker.defId).name} pounces here</span>}
+          {marker && <span className="mark-tag" title={`${enemyDef(marker.defId).name} pounces here next`}>Pounces here</span>}
         </span>
       </div>
       {Array.from({ length: ROW_SLOTS }, (_, i) => {

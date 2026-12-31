@@ -62,7 +62,7 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     await expect(page.locator('#intent-cat')).toHaveText('Stalks: Cellar');
     await page.locator('.end-turn').click();
     await page.getByRole('button', { name: 'Fast-forward' }).click();
-    await expect(page.locator('.rowlbl.is-marked')).toContainText('Cinder pounces here');
+    await expect(page.locator('.rowlbl.is-marked')).toContainText('Pounces here');
     await expect(page.locator('#intent-cat')).toContainText('Pounces: Cellar');
     await noOverflow(page);
     // The sign on the marked row stays inside its row.
