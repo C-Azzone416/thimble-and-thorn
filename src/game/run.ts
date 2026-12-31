@@ -2,10 +2,9 @@ import { CARDS, STARTING_DECK, draftableCards } from './cards';
 import { ENCOUNTERS, enemyDef } from './enemies';
 import { ACORNS_PER_TURN, endTurn, moveAlly, playCard, startFight, useBurdock, type Target } from './fight';
 import { generateMap, type MapArea } from './mapgen';
-import { fitThreeRows, hasOldRows } from './old-rows';
 import { Rng } from './rng';
-import { validateAndRestoreSlots } from './save-validation';
-import { LAYER_NAMES, type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
+import { isOlderRun, isValidRun, RUN_VERSION } from './save-validation';
+import { type CardInstance, type FightState, type Layer, type TimeOfDay } from './types';
 
 // Run invariants:
 // - Each area's map takes exactly one draw from the run's RNG.
@@ -16,7 +15,7 @@ import { LAYER_NAMES, type CardInstance, type FightState, type Layer, type TimeO
 export function loadRun(raw: string): RunState | null {
   try {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
-    if (!validateAndRestoreSlots(run)) return null;
+    if (!isValidRun(run)) return null;
     delete run.saveRevision;
     // Counters only grow in play. Keep an outsized one far enough below the largest
     // safe number that later checkpoints still load.
@@ -33,32 +32,20 @@ export function loadRun(raw: string): RunState | null {
       (run.screen.type === 'fight' && !ENCOUNTERS[run.fight!.encounterId].boss);
     if (returnsToMap && !nextChoices(run).length) return null;
     if (run.screen.type === 'transition' && !nextArea(run)) return null;
-    run.acornPouch ??= false;
-    if (run.screen.type === 'trader') {
-      const stock = run.screen.stock as (StockItem | { defId: string; price: number; sold: boolean; kind?: undefined })[];
-      run.screen.stock = stock.map(item => item.kind ? item : { ...item, kind: 'card' });
-    }
-    if (run.fight) {
-      for (const ally of run.fight.allies) {
-        if (ally.burrowed?.card) ally.burrowed = { uid: ally.burrowed.uid, card: ally.burrowed.card };
-        else delete ally.burrowed;
-      }
-      run.fight.log = run.fight.log.map(currentNames);
-      for (const e of run.fight.lastTurnEvents ?? []) e.text = currentNames(e.text);
-      if (hasOldRows(run.fight)) fitThreeRows(run.fight);
-    }
     return run;
   } catch {
     return null;
   }
 }
 
-// Saved combat text spells out names. Two cards were renamed after 0.4.0, early Act 3 builds had their own
-// names for the rows, and two rows became the Undergrowth. Card ids never changed.
-const OLD_ROWS: Record<string, Layer> = { rafters: 'canopy', shelves: 'undergrowth', floorboards: 'undergrowth', understory: 'undergrowth', 'forest floor': 'undergrowth', cellar: 'roots' };
-const currentNames = (text: string) => text
-  .replace(/\b(Thistledown|Dewfall)\b/g, old => CARDS[old.toLowerCase()].name)
-  .replace(/\bthe (rafters|shelves|floorboards|cellar|understory|forest floor)\b/g, (_, old: string) => `the ${LAYER_NAMES[OLD_ROWS[old]].toLowerCase()}`);
+/** True for a run saved before the current rules. It can't be continued, and the player is told so. */
+export function savedByOlderVersion(raw: string): boolean {
+  try {
+    return isOlderRun(JSON.parse(raw));
+  } catch {
+    return false;
+  }
+}
 
 const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;
@@ -123,7 +110,7 @@ export type Screen =
   | { type: 'defeat' };
 
 export interface RunState {
-  version: 1;
+  version: typeof RUN_VERSION;
   seed: number;
   rng: number;
   area: string;
@@ -235,7 +222,7 @@ function makeCard(run: RunState, defId: string): CardInstance {
 export function newRun(seed: number): RunState {
   const rng = new Rng(seed);
   const run: RunState = {
-    version: 1,
+    version: RUN_VERSION,
     seed,
     rng: 0,
     area: 'The Hedge',

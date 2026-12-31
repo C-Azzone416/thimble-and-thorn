@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import saves040 from '../src/game/__tests__/saves-0.4.0.json' with { type: 'json' };
+import savesOldHouse from '../src/game/__tests__/saves-old-house.json' with { type: 'json' };
 import { chooseNode, newRun } from '../src/game/run';
 import { plantRun as load, SAVE_KEY as key } from './support';
 
@@ -226,6 +228,23 @@ for (const changed of [true, false]) {
     if (changed) expect(await raw(page)).toBe(replacement);
     else expect(await snapshot(page)).toMatchObject({ seed: 42, screen: { type: 'fight' } });
     await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+}
+
+for (const { build, raw: old, screen } of [...saves040, ...savesOldHouse]) {
+  test(`Given an unfinished ${screen} from ${build}, when the game opens, then it says so and a new run starts and resumes`, async ({ page }) => {
+    await load(page, JSON.parse(old));
+    await expect(page.getByRole('alert')).toHaveText('Your unfinished run is from an older version and cannot be continued. Please start a new run.');
+    await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Begin a run' }).click();
+    await expect(page.locator('.map-screen')).toBeVisible();
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'map' } });
+    await enter(page);
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'fight' } });
+    await page.reload();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await resume(page);
+    await expect(page.locator('.fight')).toBeVisible();
   });
 }
 

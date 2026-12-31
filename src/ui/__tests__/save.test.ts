@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { chooseNode, enterNextArea, loadRun, newRun, newWildwoodRun } from '../../game/run';
 import { commitCheckpoint, readCheckpoint } from '../useRunSave';
-import legacyWildwood from '../../game/__tests__/wildwood-9953517-save.json';
 
 const key = 'run';
 beforeEach(() => {
@@ -33,7 +32,7 @@ it('distinguishes identical restarts and never resurrects a run after a clear', 
   expect(readCheckpoint(key).raw).toBeNull();
 });
 
-it('compares legacy snapshots byte for byte and preserves the latest valid save after a rejected write', () => {
+it('compares snapshots byte for byte and preserves the latest valid save after a rejected write', () => {
   const run = newRun(42);
   localStorage.setItem(key, JSON.stringify(run));
   const previous = readCheckpoint(key);
@@ -75,28 +74,23 @@ it('declines fight saves with missing or malformed piles or log, keeping the ori
   }
 });
 
-it('still resumes valid current and legacy fight saves, and legacy map saves', () => {
+it('resumes a fight save with or without a revision', () => {
   const fight = chooseNode(newRun(42), 'c0r0');
   expect(fight.fight!.discard).toEqual([]);
-  // Current saves carry a revision; legacy saves predate it. Both resume unchanged.
   localStorage.setItem(key, JSON.stringify({ ...fight, saveRevision: 'r1' }));
   expect(readCheckpoint(key).run).toEqual(fight);
-  const legacy = JSON.stringify(fight);
-  localStorage.setItem(key, legacy);
-  expect(readCheckpoint(key)).toEqual({ raw: legacy, run: fight });
-  const map = JSON.stringify(legacyWildwood);
-  localStorage.setItem(key, map);
-  expect(readCheckpoint(key).run).not.toBeNull();
+  const plain = JSON.stringify(fight);
+  localStorage.setItem(key, plain);
+  expect(readCheckpoint(key)).toEqual({ raw: plain, run: fight });
 });
 
-it('loads and continues an older save that carries a run log, and stops storing the log', async () => {
+it('loads and continues a save that carries a run log, and stops storing the log', async () => {
   vi.stubGlobal('window', { location: { search: '' }, addEventListener: vi.fn(), removeEventListener: vi.fn(),
     navigator: { locks: { request: async (_key: string, save: () => void) => save() } } });
   const slot = 'thimble-and-thorn/run';
-  // Older builds stored the log written on entering the Wildwood.
   const old = enterNextArea({ ...newRun(42), screen: { type: 'transition' } });
   expect(old.log).toHaveLength(1);
-  localStorage.setItem(slot, JSON.stringify({ ...old, saveRevision: 'older-build' }));
+  localStorage.setItem(slot, JSON.stringify({ ...old, saveRevision: 'with-log' }));
   const stored = () => JSON.parse(localStorage.getItem(slot)!);
   const continueRun = async () => {
     let view!: ReturnType<typeof create>;

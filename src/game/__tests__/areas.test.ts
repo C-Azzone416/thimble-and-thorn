@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './hedge-maps.json';
-import legacyWildwood from './wildwood-9953517-save.json';
 import { ENCOUNTERS } from '../enemies';
 import { startFight } from '../fight';
 import { Rng } from '../rng';
@@ -71,20 +70,6 @@ describe('area maps', () => {
 });
 
 describe('runs through every area', () => {
-  it('loads and finishes a mid-Wildwood 9953517 save on its original map', () => {
-    const run = loadRun(JSON.stringify(legacyWildwood))!;
-    expect(run.version).toBe(1);
-    expect(run.path).toHaveLength(2);
-    expect(new Set(run.map.map(n => n.col)).size).toBe(4);
-    expect(run.map.every(n => !('next' in n) && !('lane' in n))).toBe(true);
-    expect(nextChoices(run).map(n => n.id)).toEqual(run.map.filter(n => n.col === 2).map(n => n.id));
-    const result = botRun(run, 2000, undefined, undefined, undefined, 'both');
-    expect(result.screen.type).toBe('transition');
-    expect(result.fight?.encounterId).toBe('morelsRing');
-    expect(result.map).toEqual(run.map);
-    expect(result.path).toHaveLength(4);
-  });
-
   it('carries the run through the transition and replays after saves', () => {
     const play = (start: RunState, checkpoints: RunState[] = []) => botRun(start, 2000, undefined, (before, after) => {
       if ((after.screen.type === 'transition' && before.screen.type === 'fight') ||

@@ -270,7 +270,7 @@ describe('a run through The Hedge', () => {
     expect(loadRun(JSON.stringify(raw))).toBeNull();
   });
 
-  it('migrates an old nested burrow save and emerges from the card', () => {
+  it('keeps a burrowed creature through a save, and it emerges from its card', () => {
     const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
     let fight = run.fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: true }];
@@ -279,8 +279,6 @@ describe('a run through The Hedge', () => {
     fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
     const host = fight.allies[0];
     const hidden = host.burrowed!;
-    // Recreate the legacy full Ally, including stale fields that must not survive migration.
-    Object.assign(hidden, { layer: 'roots', slot: 2, health: 1, maxHealth: 1, baseAttack: 99, gear: null });
     host.health = 1;
     host.baseAttack = 0;
     fight.foes.forEach(f => { f.health = 30; f.attack = 2; });

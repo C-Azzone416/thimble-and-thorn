@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { chooseNode, nextChoices, type RunState } from '../src/game/run';
 import { createAlly } from '../src/game/fight';
-import type { StoredRun } from './legacy-save';
 import { effectiveDef } from '../src/game/cards';
 import type { Layer } from '../src/game/types';
 import { card, firstFight, loadRunWithFonts as load } from './support';
@@ -318,11 +317,11 @@ test('Space skip returns focus to End turn on release', async ({ page }) => {
 
 // Desktop non-fight screens should use the available space without hiding actions or card copy.
 const desktopSizes = [[1280, 600], [1440, 900], [1920, 1080], [2560, 1440], [2956, 1644]];
-const stops: { name: string; screen: StoredRun['screen']; action: string }[] = [
+const stops: { name: string; screen: RunState['screen']; action: string }[] = [
   { name: 'map', screen: { type: 'map' }, action: '.map-node.can' },
   { name: 'reward', screen: { type: 'reward', nodeId: 'c0r0', choices: ['delve', 'thimbleHelm', 'dewfall'], hazelnuts: 6 }, action: '.stop > button' },
   { name: 'rest', screen: { type: 'rest', nodeId: 'c0r0' }, action: '.stop-actions .primary' },
-  { name: 'trader', screen: { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'delve', price: 3, sold: false }, { defId: 'dewfall', price: 3, sold: false }], removed: false }, action: '.stop-actions .primary' },
+  { name: 'trader', screen: { type: 'trader', nodeId: 'c0r0', stock: [{ kind: 'card', defId: 'delve', price: 3, sold: false }, { kind: 'card', defId: 'dewfall', price: 3, sold: false }], removed: false }, action: '.stop-actions .primary' },
   { name: 'lost and found', screen: { type: 'lostFound', nodeId: 'c0r0', choices: ['thimbleHelm', 'pinLance', 'dewfall'] }, action: '.stop > button' },
   { name: 'defeat', screen: { type: 'defeat' }, action: '.stop-actions .primary' },
   { name: 'victory', screen: { type: 'victory' }, action: '.stop-actions .primary' },
@@ -355,7 +354,7 @@ for (const [width, height] of desktopSizes) {
   for (const stop of stops) {
     test(`desktop ${width}x${height}: ${stop.name} and deck`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      const run: StoredRun = oldRun(21);
+      const run: RunState = oldRun(21);
       run.screen = stop.screen;
       await load(page, run);
       await desktopFit(page, stop.name === 'map' ? '.map-screen' : '.stop', stop.name === 'map' ? '.map-intro p' : '.stop-lede', stop.action, width);
@@ -858,8 +857,8 @@ for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 16
 for (const [width, height] of desktopSizes) {
   test(`desktop ${width}x${height}: long card names fit on trader and reward cards`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const trader: StoredRun = oldRun(21);
-    trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }, { defId: 'bottlecapBuckler', price: 3, sold: false }], removed: false };
+    const trader: RunState = oldRun(21);
+    trader.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ kind: 'card', defId: 'thistledown', price: 3, sold: false }, { kind: 'card', defId: 'delve', price: 3, sold: false }, { kind: 'card', defId: 'bottlecapBuckler', price: 3, sold: false }], removed: false };
     await load(page, trader);
     await expect(page.locator('.offer .card .name').first()).toBeVisible();
     // The name and its layer badge each stay inside the card and inside their own row.

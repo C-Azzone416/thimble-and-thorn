@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
 import { buy, chooseNode, enterNextArea, fightAction, leaveStop, loadRun, newHouseRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
-import realWildwood from './wildwood-9953517-save.json';
+import { oldRun } from './oldMaps';
 
 function withSpots(spots: (number | undefined)[]) {
   const save = chooseNode(newRun(3), 'c0r0');
@@ -16,28 +16,17 @@ function withSpots(spots: (number | undefined)[]) {
 
 it.each([
   { label: 'shared spots', spots: [0, 0] },
-  { label: 'four allies with distinct inferred spots', spots: [0, 1, 2, undefined] },
-  { label: 'four allies without spots', spots: [undefined, undefined, undefined, undefined] },
-  { label: 'a missing spot that conflicts with explicit spot 0', spots: [undefined, 0] },
-  { label: 'a stored front spot before a missing spot', spots: [0, undefined] },
-  { label: 'a stored middle spot between missing spots', spots: [undefined, 1, undefined] },
-  { label: 'a clash after two stored spots', spots: [0, 1, undefined] },
+  { label: 'a spot beyond the row', spots: [0, 3] },
+  { label: 'four allies', spots: [0, 1, 2, 2] },
+  { label: 'a missing spot', spots: [undefined] },
 ])('declines a hand-edited ally row with $label', ({ spots }) => {
   expect(loadRun(JSON.stringify(withSpots(spots)))).toBeNull();
-});
-
-it('numbers only missing ally spots in storage order, independently in each row', () => {
-  const save = withSpots([undefined, 1, 2, undefined, undefined, 2]);
-  save.fight!.allies.forEach((ally, i) => { if (i % 2) ally.layer = 'roots'; });
-  const loaded = loadRun(JSON.stringify(save))!;
-  expect(loaded.fight!.allies.map(a => a.slot)).toEqual([0, 1, 2, 0, 1, 2]);
-  expect(loadRun(JSON.stringify(loaded))).toEqual(loaded);
 });
 
 it.each([
   { name: 'Hedge', start: newRun(3), last: 'c4r0' },
   { name: 'linked Wildwood', start: newWildwoodRun(3), last: 'c5r0' },
-  { name: 'old Wildwood', start: loadRun(JSON.stringify(realWildwood))!, last: 'c3r0' },
+  { name: 'unlinked Hedge', start: oldRun(3), last: 'c4r0' },
 ])('requires a next stop for every screen returning to the $name map', ({ start, last }) => {
   const active = chooseNode({ ...start, path: [], screen: { type: 'map' } }, 'c0r0');
   const won = { ...active.fight!, status: 'won' as const, foes: [] };
@@ -125,7 +114,7 @@ it('declines one-field damage throughout the complete save shape', () => {
     const visit = (value: unknown, path: (string | number)[] = []) => {
       if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'string') {
         for (const bad of [null, {}, []]) {
-          if (bad === null && (path.join('.') === 'acornPouch' || /^fight\.lastTurnEvents\.\d+\.(source|target)$/.test(path.join('.')))) continue;
+          if (bad === null && /^fight\.lastTurnEvents\.\d+\.(source|target)$/.test(path.join('.'))) continue;
           const copy = structuredClone(base) as any;
           let at = copy;
           for (const key of path.slice(0, -1)) at = at[key];
@@ -163,10 +152,7 @@ it.each([
   expect(loadRun(JSON.stringify(save))).toBeNull();
 });
 
-it('preserves pouch sentinels, nullable equipment and the established legacy defaults', () => {
-  const save = chooseNode(newRun(42), 'c0r0') as any;
-  delete save.acornPouch;
-  expect(loadRun(JSON.stringify(save))?.acornPouch).toBe(false);
+it('preserves a pouch offered at a lost and found', () => {
   for (const original of genuine) {
     if (original.screen.type === 'lostFound') {
       const pouch = structuredClone(original); if (pouch.screen.type !== 'lostFound') continue;

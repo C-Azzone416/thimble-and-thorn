@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { loadRun, type RunState } from '../game/run';
+import { loadRun, savedByOlderVersion, type RunState } from '../game/run';
 
 interface Checkpoint {
-  // Exact bytes protect legacy saves too. Undefined means we couldn't read the slot.
+  // Exact bytes protect saves that can't be read too. Undefined means we couldn't read the slot.
   raw: string | null | undefined;
   run: RunState | null;
 }
@@ -11,6 +11,7 @@ const waiting = 'Autosave pending. Stay in this tab until it finishes.';
 const blocked = 'Autosave unavailable. Progress in this tab may be lost on reload.';
 const conflict = 'The save changed in another tab. This tab is not saving. Use Menu to continue the latest run.';
 const invalid = 'This save cannot be resumed. Starting a new run will replace it.';
+const older = 'Your unfinished run is from an older version and cannot be continued. Please start a new run.';
 
 export function readCheckpoint(key: string): Checkpoint {
   try {
@@ -23,7 +24,8 @@ export function readCheckpoint(key: string): Checkpoint {
 
 function readNotice({ raw, run }: Checkpoint) {
   if (raw === undefined) return blocked;
-  return raw !== null && !run ? invalid : null;
+  if (raw === null || run) return null;
+  return savedByOlderVersion(raw) ? older : invalid;
 }
 
 // Invariant: only the tab still owning the observed revision may advance or clear it.
@@ -36,7 +38,7 @@ export function commitCheckpoint(key: string, previous: Checkpoint, run: RunStat
   }
   // Restarting the same seed can recreate identical game state. Keep the revision
   // independent of the seeded RNG and out of the engine's state.
-  // The run log is only read by tests, so it is left out, including one an older save carried.
+  // The run log is only read by tests, so it is left out.
   const raw = JSON.stringify({ ...run, log: undefined, saveRevision: crypto.randomUUID() });
   localStorage.setItem(key, raw);
   return { raw, run };
