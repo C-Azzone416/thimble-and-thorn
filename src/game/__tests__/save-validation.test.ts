@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { createAlly } from '../fight';
-import { chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
+import { buy, chooseNode, enterWildwood, fightAction, leaveStop, loadRun, newRun, newWildwoodRun, nextChoices, restHeal, takeCard, type RunState } from '../run';
 import realWildwood from './wildwood-9953517-save.json';
 
 function withSpots(spots: (number | undefined)[]) {
@@ -173,4 +173,71 @@ it('preserves pouch sentinels, nullable equipment and the established legacy def
       expect(loadRun(JSON.stringify(pouch))).toEqual(pouch);
     }
   }
+});
+
+it('declines a map that lists the same link twice', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  const stop = save.map.find((n: { next?: string[] }) => n.next?.length);
+  stop.next.push(stop.next[0]);
+  expect(loadRun(JSON.stringify(save))).toBeNull();
+});
+
+it('never reuses a card id when a saved counter lags behind the deck', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = 0;
+  let run = loadRun(JSON.stringify(save))!;
+  run = chooseNode(run, nextChoices(run)[0].id);
+  run.fight!.status = 'won';
+  run.screen = { type: 'reward', nodeId: run.path[run.path.length - 1], choices: ['hedgeMend'], hazelnuts: 0 };
+  run.fight = null;
+  run = takeCard(run, 'hedgeMend');
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
+
+it('keeps a save loadable when its counters sit at the largest safe number', () => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = save.hazelnuts = save.fightsWon = Number.MAX_SAFE_INTEGER;
+  let run = loadRun(JSON.stringify(save))!;
+  run = chooseNode(run, nextChoices(run)[0].id);
+  run.fight!.status = 'won';
+  run.screen = { type: 'reward', nodeId: run.path[run.path.length - 1], choices: ['hedgeMend'], hazelnuts: 0 };
+  run.fight = null;
+  run = takeCard(run, 'hedgeMend');
+  run.hazelnuts += 100;
+  run.fightsWon += 1;
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(run.deck.length);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
+
+it.each([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER])('buys a card after a saved card counter of %d', (counter) => {
+  const save = JSON.parse(JSON.stringify(newRun(7)));
+  save.nextCardUid = counter;
+  save.hazelnuts = 100;
+  const stop = save.map.find((n: { col: number }) => n.col > 0);
+  save.screen = { type: 'trader', nodeId: stop.id, removed: false, stock: [{ kind: 'card', defId: 'wick', price: 1, sold: false }, { kind: 'card', defId: 'hush', price: 1, sold: false }] };
+  let run = loadRun(JSON.stringify(save))!;
+  run = buy(run, 0);
+  run = buy(loadRun(JSON.stringify(run))!, 1);
+  expect(new Set(run.deck.map(c => c.uid)).size).toBe(save.deck.length + 2);
+  for (const c of run.deck) expect(Number.isSafeInteger(Number(c.uid.slice(1)))).toBe(true);
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
+});
+
+it.each([false, true])('never reuses a unit id across a reload when a saved fight counter is above the cap (burrowed: %s)', (burrowed) => {
+  const save = chooseNode(newRun(42), 'c0r0');
+  const fight = save.fight!;
+  fight.nextUid = Number.MAX_SAFE_INTEGER - 1;
+  fight.acorns = 100;
+  const plain = (n: number) => ({ uid: `play-${n}`, defId: 'hob', upgraded: false });
+  fight.hand = [burrowed ? { ...plain(0), defId: 'delve' } : plain(0), plain(1)];
+  if (burrowed) fight.allies = [createAlly('host', plain(2), 'roots', 0)];
+  let run = loadRun(JSON.stringify(save))!;
+  run = fightAction(run, { type: 'play', handIndex: 0, target: burrowed ? { allyUid: 'host' } : { layer: 'floor', slot: 0 } });
+  run = loadRun(JSON.stringify(run))!;
+  run = fightAction(run, { type: 'play', handIndex: 0, target: { layer: 'floor', slot: 1 } });
+  const ids = [...run.fight!.allies.flatMap(a => a.burrowed ? [a.uid, a.burrowed.uid] : [a.uid]), ...run.fight!.foes.map(f => f.uid)];
+  expect(new Set(ids).size).toBe(fight.foes.length + (burrowed ? 3 : 2));
+  expect(ids).toHaveLength(fight.foes.length + (burrowed ? 3 : 2));
+  expect(loadRun(JSON.stringify(run))).not.toBeNull();
 });

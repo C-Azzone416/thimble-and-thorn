@@ -17,6 +17,16 @@ export function loadRun(raw: string): RunState | null {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
     if (!validateAndRestoreSlots(run)) return null;
     delete run.saveRevision;
+    // Counters only grow in play. Keep an outsized one far enough below the largest
+    // safe number that later checkpoints still load.
+    const cap = (n: number) => Math.min(n, COUNTER_MAX);
+    run.hazelnuts = cap(run.hazelnuts);
+    run.fightsWon = cap(run.fightsWon);
+    if (run.fight) {
+      run.fight.turn = cap(run.fight.turn);
+      run.fight.enemyTurns = cap(run.fight.enemyTurns);
+      run.fight.nextUid = cap(run.fight.nextUid);
+    }
     // A boss win leaves the area. Every other fight needs a route after its reward.
     const returnsToMap = ['map', 'reward', 'lostFound', 'rest', 'trader'].includes(run.screen.type) ||
       (run.screen.type === 'fight' && !ENCOUNTERS[run.fight!.encounterId].boss);
@@ -38,6 +48,7 @@ export function loadRun(raw: string): RunState | null {
   }
 }
 
+const COUNTER_MAX = 1e12;
 const BURDOCK_MAX = 24;
 export const REST_HEAL = 8;
 const WILDWOOD_HEAL = 6;
@@ -162,7 +173,11 @@ export function nextChoices(run: RunState): MapNode[] {
 // ---------- setup ----------
 
 function makeCard(run: RunState, defId: string): CardInstance {
-  run.nextCardUid += 1;
+  // A loaded save's counter can lag behind its deck, or sit at the largest safe
+  // number: never reuse a card id, and never store a counter a reload declines.
+  const used = new Set(run.deck.map(c => c.uid));
+  do run.nextCardUid = run.nextCardUid < Number.MAX_SAFE_INTEGER ? run.nextCardUid + 1 : 1;
+  while (used.has(`k${run.nextCardUid}`));
   return { uid: `k${run.nextCardUid}`, defId, upgraded: false };
 }
 
