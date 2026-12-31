@@ -16,7 +16,7 @@ function fixture(): RunState {
   const fightRun = chooseNode(run, nextChoices(run)[0].id);
   const fight = fightRun.fight!;
   fight.hand = ['tansy', 'fennick', 'pebble', 'pinLance', 'dewfall'].map((id, i) => card(id, `hand-${i}`));
-  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'undergrowth', 0], ['hob', 'undergrowth', 0], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
+  const placements: [string, Layer, number][] = [['tansy', 'canopy', 0], ['fennick', 'canopy', 1], ['sloe', 'undergrowth', 0], ['hob', 'undergrowth', 1], ['pebble', 'roots', 0], ['wick', 'roots', 1]];
   fight.allies = placements.map(([id, layer, slot], i) => createAlly(`ally-${i}`, card(id, `card-${i}`), layer, slot));
   fight.allies[0].gear = card('pinLance', 'gear');
   fight.allies[4].burrowed = { uid: 'burrowed', card: card('delve', 'burrowed-card') };

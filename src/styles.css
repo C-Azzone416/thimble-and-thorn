@@ -521,7 +521,7 @@ dialog.log-full::backdrop { background: rgba(8,12,10,.65); }
   .board { min-width: 0; padding: 5px; }
   .board-grid { gap: 2px; grid-template-columns: 20px repeat(3, minmax(0, 1fr)) 3px repeat(3, minmax(0, 1fr)); }
   .board-heads { padding: 0 3px; }
-  .board-rows { padding: 3px; grid-template-rows: repeat(4, minmax(76px, auto)); }
+  .board-rows { padding: 3px; grid-template-rows: repeat(3, minmax(76px, auto)); }
   .spot-head { font-size: .52rem; letter-spacing: 0; overflow: hidden; color: #d1d7c8; }
   .spot-head.front { color: #f2c87e; }
   .den .btn:disabled { opacity: 1; color: #c5cbbd; border-color: #718077; }
@@ -1097,21 +1097,20 @@ dialog.help-backdrop::backdrop { background: transparent; }
     /* The portrait bleeds into the top/right padding. The intent gets the full
        width below it: "Strikes Sedge · 12" is wider than the text column at 1280. */
     grid-template-rows: auto auto minmax(0, 1fr) auto;
-    grid-template-areas: "head art" "kw art" "stats art" "cue cue";
+    grid-template-areas: "head head" "kw art" "stats art" "cue cue";
     /* Leave the text column enough room for the name and both stat pills. */
     grid-template-columns: minmax(0, 1fr) clamp(24px, 100% - 4rem, 55%);
     padding-left: 6px;
   }
-  .board .inspect-slot > .tok.foe > .tok-heading { margin-right: 0; }
-  .board .inspect-slot > .tok.foe > .tok-art { margin: -2px -5px 0 0; }
-  .board .inspect-slot > .tok.foe:not(:has(> .tok-art)) > .tok-heading { margin-right: 22px; }
+  .board .inspect-slot > .tok.foe > .tok-art { margin: 0 -5px 0 0; }
   .board .inspect-slot > .tok > :is(.tok-heading, .tok-kw, .snatch-cue, .intent, .tok-stats) { zoom: var(--cz); min-width: 0; }
 
   .board .inspect-slot > .tok > .tok-heading { grid-area: head; display: flex; align-items: center; gap: 3px; margin-right: 22px; background: none; }
-  .board .inspect-slot > .tok .tok-name { flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none; }
-  /* Long enemy names (Mother Morel) step down a size so the whole name shows beside the portrait. */
-  .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: clamp(.6rem, 4.2cqw, 1.2rem); letter-spacing: -.01em; }
-  .board .inspect-slot > .tok.foe .tok-name[data-snug] { letter-spacing: -.05em; }
+  /* A name is never cut off: it has the width of the card beside the "i", and takes a second line if it must. */
+  .board .inspect-slot > .tok .tok-name {
+    flex: 0 1 auto; font-size: clamp(.84rem, 5.8cqw, 1.6rem); line-height: 1.25; background: none;
+    white-space: normal; overflow: visible; text-overflow: clip;
+  }
 
   /* fb3: one line of readable keyword names; blank (no outline) when there are none. */
   .board .inspect-slot > .tok > .tok-kw {
@@ -1181,7 +1180,6 @@ dialog.help-backdrop::backdrop { background: transparent; }
   }
   @container (max-height: 80px) and (min-width: 170px) {
     .board .inspect-slot > .tok .tok-name { font-size: .78rem; }
-    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .62rem; }
     .board .inspect-slot > .tok > .tok-kw { font-size: .62rem; }
     .board .inspect-slot > .tok > .intent { font-size: .64rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .7rem; }
@@ -1189,7 +1187,6 @@ dialog.help-backdrop::backdrop { background: transparent; }
   /* Narrow cards also need the compact type when the intent takes two lines. */
   @container (max-height: 4.125rem) or (max-width: 7.25rem) {
     .board .inspect-slot > .tok .tok-name { font-size: .76rem; line-height: 1.25; }
-    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .6rem; }
     .board .inspect-slot > .tok > .tok-kw { font-size: .6rem; line-height: 1.25; }
     .board .inspect-slot > .tok > .intent { font-size: .62rem; line-height: 1.25; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; line-height: 1.15; }
@@ -1419,12 +1416,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .tok-kw .wake.is-active { color: var(--amber); opacity: 1; font-weight: 700; }
 
 /* ---------- three rows ---------- */
-/* Each row shows its own part of the painted four-band background: canopy, bushes with leaf litter, soil. */
-.board-rows { position: relative; isolation: isolate; }
-.board-bands { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-rows: repeat(3, 1fr); border-radius: inherit; overflow: hidden; }
-.board-bands i { background-repeat: no-repeat; background-size: 100% 400%; background-position: 0 0; }
-.board-bands .band-undergrowth { background-size: 100% 233.9%; background-position: 0 58.95%; }
-.board-bands .band-roots { background-size: 100% 425.5%; background-position: 0 100%; }
+/* One painting stands behind all three rows and is always shown whole. */
+.board-rows { background-size: 100% 100%; background-repeat: no-repeat; }
 .plaque { padding-inline: 7px; }
 .plaque b { font-size: .88rem; letter-spacing: .02em; }
 
@@ -1445,23 +1438,20 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .info-row .log ol { top: 0; left: 12px; padding-left: 1.4em; padding-right: 74px; }
   .hand-bar { grid-template-columns: auto minmax(0, 1fr) auto; }
 
-  /* Words on the left, the portrait on the right from edge to edge. The rule names get all the
+  /* The name across the top, words on the left, the portrait on the right to the edge. The rule names get all the
      height the name and the numbers leave, and shrink before any would fold into a count. */
   .board .inspect-slot > .tok.ally {
     grid-template-columns: minmax(0, 1fr) clamp(24px, 100% - 4.6rem, 53%);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "head art" "kw art" "cue art" "stats art";
+    grid-template-areas: "head head" "kw art" "cue art" "stats art";
   }
   .board .inspect-slot > .tok.foe {
     grid-template-columns: minmax(0, 1fr) clamp(24px, 100% - 4.6rem, 53%);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
   .board .inspect-slot > .tok.ally:has(> .tok-kw > .kw:nth-child(4)) { grid-template-columns: minmax(0, 1fr) 38%; }
-  .board .inspect-slot > .tok.ally > .tok-heading { margin-right: 0; }
-  .board .inspect-slot > .tok.ally > .tok-art { margin: -3px -5px -4px 0; }
-  .board .inspect-slot > .tok.foe > .tok-art { margin: -3px -5px 0 0; }
+  .board .inspect-slot > .tok.ally > .tok-art { margin: 0 -5px -4px 0; }
   .board .inspect-slot > .tok:not(:has(> .tok-art)) { grid-template-columns: minmax(0, 1fr) 0; }
-  .board .inspect-slot > .tok:not(:has(> .tok-art)) > .tok-heading { margin-right: 22px; }
   /* The picture shrinks until the creature's own width fits, and stands on the foot of the box. It never gets
      smaller than 68% of the height; past that, the side with the face stays: right for allies, left for enemies. */
   .board .inspect-slot > .tok > .tok-art {
@@ -1488,7 +1478,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .board .inspect-slot > .tok .tok-kw > .kw + .kw::before { content: none; }
   .board .inspect-slot > .tok .tok-stats > .home-attack { font-size: .85rem; }
   /* What a creature carries, on a ribbon below its portrait, so no feet or held things are covered. */
-  .board .inspect-slot > .tok.ally:has(> .tok-gear) { grid-template-areas: "head art" "kw art" "cue art" "stats gear"; }
+  .board .inspect-slot > .tok.ally:has(> .tok-gear) { grid-template-areas: "head head" "kw art" "cue art" "stats gear"; }
   .board .inspect-slot > .tok.ally:has(> .tok-gear) > .tok-art { margin-bottom: -4px; }
   .board .inspect-slot > .tok .tok-gear {
     display: grid; align-content: center; grid-area: gear; z-index: 1; min-width: 0; margin: 0 -5px -4px 0; padding: 1px 5px;
@@ -1500,7 +1490,6 @@ dialog.help-backdrop::backdrop { background: transparent; }
   /* Small laptop. */
   @container (min-height: 76px) {
     .board .inspect-slot > .tok .tok-name { font-size: .95rem; line-height: 1.15; }
-    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .72rem; }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: .76rem; line-height: 1.12; }
     .board .inspect-slot > .tok > .intent { font-size: .8rem; line-height: 1.2; }
     .board .inspect-slot > .tok .tok-gear { font-size: .72rem; }
@@ -1508,18 +1497,14 @@ dialog.help-backdrop::backdrop { background: transparent; }
   }
   @container (min-height: 96px) {
     .board .inspect-slot > .tok .tok-name { font-size: 1.05rem; }
-    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: .76rem; }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: .82rem; line-height: 1.2; }
     .board .inspect-slot > .tok > .intent { font-size: .86rem; }
     .board .inspect-slot > .tok .tok-gear { font-size: .78rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: 1rem; }
   }
-  /* Normal laptop and up: type grows with the card, and a long enemy name takes two lines. */
+  /* Normal laptop and up: type grows with the card. */
   @container (min-height: 124px) {
     .board .inspect-slot > .tok .tok-name { font-size: clamp(1.1rem, 7.6cqw, 2.1rem); }
-    .board .inspect-slot > .tok.foe .tok-name { font-size: clamp(.98rem, 6.7cqw, 1.85rem); }
-    .board .inspect-slot > .tok.foe .tok-name[data-snug] { font-size: clamp(.84rem, 5.7cqw, 1.6rem); letter-spacing: -.01em; }
-    .board .inspect-slot > .tok.foe .tok-name[data-long] { font-size: clamp(.98rem, 6.7cqw, 1.85rem); line-height: 1; letter-spacing: 0; white-space: normal; }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: clamp(.88rem, 6cqw, 1.65rem); }
     .board .inspect-slot > .tok > .intent { font-size: clamp(.92rem, 6.2cqw, 1.7rem); }
     .board .inspect-slot > .tok .tok-gear { font-size: clamp(.82rem, 5.4cqw, 1.5rem); }

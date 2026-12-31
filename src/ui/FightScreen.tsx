@@ -389,9 +389,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
             <div className="spot-head" style={{ gridColumn: 7 }}>Middle</div>
             <div className="spot-head" style={{ gridColumn: 8 }}>Back</div>
           </div>
-          <div className="board-grid board-rows">
-          {/* The painted backgrounds have four bands. Each row shows its own part of the picture, so none needs redrawing. */}
-          <div className="board-bands" aria-hidden="true">{LAYERS.map(layer => <i key={layer} className={`band-${layer}`} style={{ backgroundImage: `url("${pictureUrl(boardBackground) ?? pictureUrl('forest-tiers')}")` }} />)}</div>
+          <div className="board-grid board-rows" style={{ backgroundImage: `url("${pictureUrl(boardBackground) ?? pictureUrl('forest-tiers')}")` }}>
           {LAYERS.map((layer) => (
             <Row
               key={layer}
