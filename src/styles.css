@@ -1535,3 +1535,42 @@ dialog.help-backdrop::backdrop { background: transparent; }
 @media (min-width: 641px) and (min-height: 760px) {
   .info-line { height: 4.5em; }
 }
+
+/* A short hand uses the width of the window: a whole picture beside the rules,
+   rather than a cropped strip above a single line of text. */
+@media (min-width: 641px) and (max-height: 800px) {
+  .hand .card { max-width: 184px; }
+  .hand .card .inner {
+    display: grid; grid-template-columns: 38% minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "name name" "art text" "stats text";
+    gap: 2px 4px; padding: 2px;
+  }
+  .hand .card .name { grid-area: name; flex-wrap: nowrap; min-height: 20px; padding: 1px 2px 1px 25px; font-size: .78rem; }
+  .hand .card .name > span { min-width: 0; }
+  .hand .card .name small { flex: none; }
+  .hand .card .art {
+    grid-area: art; align-self: center; width: 100%; height: auto; min-height: 0;
+    margin: 0; aspect-ratio: 4 / 3; border-radius: 3px;
+  }
+  .hand .card .art img, .hand .card .art svg { object-fit: contain; }
+  .hand .card .text {
+    grid-area: text; min-height: 0; padding: 0 2px 1px 0; font-size: 11px; line-height: 1.15;
+    white-space: normal; text-overflow: clip; overflow: auto;
+  }
+  .hand .card .stats { grid-area: stats; padding: 0; align-self: end; }
+  .hand .card .stat { min-width: 0; padding-inline: 4px; }
+}
+
+/* Stop cards retain their short-window height, while fitting the entire painting inside it. */
+.stop .offer .card .art { border-radius: 4px; }
+.stop .offer .card .art img, .stop .offer .card .art svg { object-fit: contain; }
+
+/* Hover and keyboard focus show the whole card, including seasoned rules that
+   need more space than the compact hand. The preview never moves the hand. */
+.hand-card-preview { position: fixed; z-index: 19; pointer-events: none; max-height: calc(100dvh - 16px); }
+.hand-card-preview .card { width: 200px; aspect-ratio: auto; }
+.hand-card-preview .card .inner { min-height: auto; }
+.hand-card-preview .card .art { flex: none; border-radius: 4px; }
+.hand-card-preview .card .art img { object-fit: contain; }
+.hand-card-preview .card .text { overflow: visible; }

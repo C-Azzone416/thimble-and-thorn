@@ -14,4 +14,4 @@ Rules for every creature, enemy and equipment picture, in every act.
 
 Each fight background is one painting for all three rows. The board shows it whole, stretched to fit, never cut into strips.
 
-On the board a portrait is narrower than its 4:3 picture. `src/ui/framing.ts` lists the left and right edge of each creature with its face, ears, tail and whatever it holds, and the board keeps that part in view. A short card shows only a strip of the picture, and the same file says where the face is. Add a line there for every new creature or enemy.
+On the board a portrait is narrower than its 4:3 picture. `src/ui/framing.ts` lists the left and right edge of each creature with its face, ears, tail and whatever it holds, and the board keeps that part in view. Add a line there for every new creature or enemy. Short desktop hand cards fit the whole picture beside their rules; trader and reward frames also fit the whole painting. Hovering or focusing a hand card opens a full-size copy with all its rules.
