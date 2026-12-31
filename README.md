@@ -12,13 +12,13 @@ Play creatures into forest-layer rows, equip them with gear and use tricks. Acor
 
 The game saves to this browser's local storage when storage and Web Locks are available. Continue loads the latest save; if another tab changes it, return to the menu and continue there. If autosave is unavailable, progress stays in the current tab and may be lost on reload.
 
-Runs saved in versions 0.3.0 and 0.4.0 still open, and go on into the Old House. Two cards have new names, Sedge (was Thistledown) and Morning Dew (was Dewfall); they work as before, and an old save shows the new names.
+Fights now have three rows instead of four, so an unfinished run from version 0.4.0 or earlier can't be continued. The title screen says so, and you start a new run. Two cards have new names, Sedge (was Thistledown) and Morning Dew (was Dewfall); they work as before.
 
 If you have a run you can resume, **Start a new run** asks before replacing it. Press Escape or choose **Cancel** to keep your progress. A damaged save is declined with a notice, and you can start a fresh run. If the game cannot be displayed, an error screen lets you reload or start a new run.
 
 The default build exports feedback as a text-only JSON file; it does not send it. Use the Feedback button and choose **Save to file**.
 
-See the [0.4.0 release notes](docs/releases/0.4.0.md) for what changed.
+See the [0.4.0 release notes](docs/releases/0.4.0.md) for what changed last, and the [notes for the next release](docs/releases/next.md) for what is coming.
 
 ## Run locally
 

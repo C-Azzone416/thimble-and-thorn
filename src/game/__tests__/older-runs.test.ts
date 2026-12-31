@@ -5,7 +5,7 @@ import savesBothAreas from './saves-both-areas.json';
 import savesOldHouse from './saves-old-house.json';
 import wildwoodMap from './wildwood-9953517-save.json';
 
-// Genuine saves: scripts/generate-historical-saves.mjs plays each older build's own rules. All have four rows.
+// Genuine saves: scripts/generate-historical-saves.mjs plays each older build's own rules. All are from when fights had four rows.
 const older = [
   ...[...saves040, ...savesBothAreas, ...savesOldHouse].map(s => [`a ${s.screen} saved by ${s.build}, seed ${s.seed}`, s.raw] as const),
   ['a map saved by 9953517', JSON.stringify(wildwoodMap)] as const,

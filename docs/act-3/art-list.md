@@ -38,7 +38,7 @@ Stops can sit almost anywhere, as on `map-wildwood-open.svg`, so the whole middl
 
 ## Fight backgrounds
 
-`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Four bands that meet the four rows: Canopy 0–200, Understory 200–418, Forest floor 418–612, Roots 612–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
+`viewBox="0 0 1200 800"`, `preserveAspectRatio="none"`, like `forest-tiers-wildwood.svg`. Three equal bands that meet the three rows: Canopy 0–267, Undergrowth 267–533, Roots 533–800. Cards cover the middle, so keep it dark and calm and put detail at the band edges.
 
 | File | Used at | Shows |
 |---|---|---|

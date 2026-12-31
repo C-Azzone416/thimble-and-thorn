@@ -6,7 +6,7 @@ Status: draft for the owner. Theme and art are not approved yet. Exact numbers l
 
 Past the Wildwood stands an empty cottage. The thimbles, buttons and pins the band fights with all came from here. Everything is huge: a teacup is a bath, a hearthrug is a field. Dusty moonlight comes through broken panes with ivy in them, and one ember still glows in the grate.
 
-The four rows are the same as in the first two acts: Canopy, Understory, Forest floor and Roots. Only the picture behind them changes. A card that says "Roots" must match the sign on the row. The house rows carry no small caption yet; captions wait until the owner has chosen how many rows the game has.
+The three rows are the same as in the first two acts: Canopy, Undergrowth and Roots. Only the picture behind them and the small captions on the signs change: "Ivy in the rafters", "Ferns and moss through the floor" and "Roots in the cellar". A card that says "Roots" must match the sign on the row.
 
 ## How the run changes
 
@@ -41,7 +41,7 @@ Cinder repeats three moves. Her intent shows the move for this turn and names th
 
 **Nine lives:** the first time she is beaten she springs up again with 18 health. Glint grows bolder and Mother Morel regrows; Cinder has to be beaten twice.
 
-Two more bosses can join later. The house keeps a list of boss fights (`HOUSE_BOSSES` in `src/game/mapgen.ts`) and the map picks one; the map stores its choice, so saved runs are not affected. This work adds only Cinder.
+Two more bosses can join later. The house keeps a list of boss fights (`HOUSE_BOSSES` in `src/game/mapgen.ts`) and the map picks one; the map stores its choice, so a saved run keeps its boss. This work adds only Cinder.
 
 ## New cards
 
@@ -49,7 +49,7 @@ All appear only in the Old House.
 
 | Card | Kind | Text | Why it earns a place |
 |---|---|---|---|
-| Crickle, house cricket | Creature, understory, 2 | When played, every creature in its row gets +1 attack for this fight. | Turns many small creatures into an answer to silverfish. |
+| Crickle, house cricket | Creature, undergrowth, 2 | When played, every creature in its row gets +1 attack for this fight. | Turns many small creatures into an answer to silverfish. |
 | Umber, long-eared bat | Creature, canopy, 3 | Scurry. Pierce. | Chases rats and cuts through screens. |
 | Sardine Tin | Gear, 2 | Ignores the first 2 hits it takes. | Holds the row Cinder marks. |
 | Dust Sheet | Trick, 1 | A creature ignores the next hit it takes. | A direct reply to an announced pounce. |
@@ -67,17 +67,17 @@ Given a run in the Wildwood's boss fight, when the last enemy is driven off, the
 **Beating Cinder wins the run**
 Given a run in the house's boss fight, when the last enemy is driven off, then the run ends in victory.
 
-**A 0.3.0 or 0.4.0 save still finishes**
-Given a save written by the 0.3.0 or 0.4.0 rules in the Hedge or in the Wildwood, when it is loaded and played on, then it keeps its map and can go through every later act to victory.
+**An unfinished run from an older version is set aside**
+Given an unfinished run saved while fights had four rows, when the game opens, then no part of it loads, the title screen says it is from an older version, and a new run can be started. (`older-runs.test.ts`, `e2e/save.spec.ts`)
+
+**A three-row run saves and resumes**
+Given a run in any act, when it is saved, loaded and played on, then everyone stands where they stood and it ends as it would have without the save. (`three-rows-saves.test.ts`)
 
 **A saved Act 3 fight resumes**
 Given an Act 3 fight with a webbed creature or a marked row, when it is saved, loaded and played on, then it goes exactly as it would have without the save.
 
-**An Act 3 run from before the second spider still finishes**
-Given a save written in an Act 3 fight by build `8436c0d`, when it is loaded, then it is the same run, with today's row names in its combat text, and it can be played on to victory. (`saves-old-house.test.ts`)
-
 **Rows keep one name in every act**
-Given a fight in any act, when the board, a message, the combat log or an enemy's intent names a row, then it says Canopy, Understory, Forest floor or Roots.
+Given a fight in any act, when the board, a message, the combat log or an enemy's intent names a row, then it says Canopy, Undergrowth or Roots.
 
 **The same seed gives the same map**
 Given one seed, when two runs reach Act 3 by the same play, then their maps are identical. The Hedge and Wildwood maps for a seed do not change.
