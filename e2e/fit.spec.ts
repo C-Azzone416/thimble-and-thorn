@@ -204,7 +204,8 @@ test('token chips remain visible as the viewport grows', async ({ page }) => {
       expect.soft(chips[i], `token ${i}: chips from ${previousSize} must remain at ${size}`).toEqual(expect.arrayContaining(previous[i]));
     }
     if (width >= 1920) {
-      await expect.soft(page.locator('.tok.ally .gear-icon').first(), `gear helmet at ${size}`).toBeVisible();
+      await expect.soft(page.locator('.tok.ally .tok-gear').first(), `named gear at ${size}`).toHaveText('Pin Lance');
+      await expect.soft(page.locator('.tok.ally .tok-gear').first()).toBeVisible();
     }
     previous = chips;
     previousSize = size;
@@ -779,31 +780,33 @@ for (const key of ['Enter', 'Space']) {
 }
 
 for (const [width, height] of [[1280, 600], [1280, 720], [1920, 1080], [2956, 1644]]) {
-  test(`gear helmets fit at ${width}x${height}`, async ({ page }) => {
+  test(`named gear ribbons fit at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const run = fixture();
     run.fight!.allies[1].layer = 'undergrowth';
+    run.fight!.allies[1].slot = 2;
     run.fight!.allies[1].gear = { uid: 'gear-f', defId: 'pinLance', upgraded: false };
     run.fight!.allies[3].gear = { uid: 'gear-h', defId: 'thimbleHelm', upgraded: false };
     await load(page, run);
     for (const name of ['Fennick', 'Hob']) {
       const slot = page.getByRole('button', { name: new RegExp(`^${name},`) }).locator('..');
-      await expect(slot.locator('.gear-icon')).toBeVisible();
-      if (width === 1280 && height === 720) expect((await slot.locator('.gear-icon').boundingBox())!.height).toBeGreaterThanOrEqual(14);
+      const label = slot.locator('.tok-gear');
+      await expect(label).toBeVisible();
+      await expect(label).toHaveText(name === 'Fennick' ? 'Pin Lance' : 'Thimble Helm');
       const errors = await slot.evaluate(slot => {
-        const helmet = slot.querySelector('.gear-icon')!.getBoundingClientRect();
-        void slot.querySelector('.tok')!.getBoundingClientRect();
+        const gear = slot.querySelector('.tok-gear') as HTMLElement;
+        const helmet = gear.getBoundingClientRect();
+        const token = slot.querySelector('.tok')!.getBoundingClientRect();
+        const clippedGear = gear.scrollWidth > gear.clientWidth + 1 || gear.scrollHeight > gear.clientHeight + 1 || helmet.left < token.left - 1 || helmet.right > token.right + 1 || helmet.top < token.top - 1 || helmet.bottom > token.bottom + 1;
         const items = [...slot.querySelectorAll('.tok-name, .tok-kw span, .atk, .hp, .home-attack, .inspect-pin')];
         const intersects = (a: DOMRect, b: DOMRect) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
         const marker = slot.querySelector('.home-attack')!, attack = slot.querySelector('.atk')!;
         const m = marker.getBoundingClientRect(), a = attack.getBoundingClientRect();
         const obstacles = [...slot.querySelectorAll('.tok-name, .hp, .inspect-pin')];
-        const image = slot.querySelector('.mini-card-portrait') as HTMLImageElement;
-        const box = image.getBoundingClientRect();
-        const drawnWidth = Math.min(box.width, box.height * image.naturalWidth / image.naturalHeight);
-        const portrait = new DOMRect(box.left + (box.width - drawnWidth) / 2, box.top, drawnWidth, box.height);
-        return { helmet: items.filter(el => intersects(helmet, el.getBoundingClientRect())).map(el => el.className), gap: m.left - a.right, font: [getComputedStyle(marker).fontSize, getComputedStyle(attack).fontSize], obstacles: [...obstacles.filter(el => intersects(m, el.getBoundingClientRect())).map(el => el.className), ...(intersects(m, portrait) ? ['portrait'] : [])] };
+        const portrait = slot.querySelector('.tok-art')!.getBoundingClientRect();
+        return { clippedGear, helmet: items.filter(el => intersects(helmet, el.getBoundingClientRect())).map(el => el.className), gap: m.left - a.right, font: [getComputedStyle(marker).fontSize, getComputedStyle(attack).fontSize], obstacles: [...obstacles.filter(el => intersects(m, el.getBoundingClientRect())).map(el => el.className), ...(intersects(m, portrait) ? ['portrait'] : [])] };
       });
+      expect(errors.clippedGear).toBe(false);
       expect(errors.helmet).toEqual([]);
       expect(errors.obstacles).toEqual([]);
       expect(errors.gap).toBeGreaterThanOrEqual(-1);

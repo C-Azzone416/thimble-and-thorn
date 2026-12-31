@@ -43,7 +43,9 @@ for (const upgraded of [false, true]) test(`1280x600: ${upgraded ? 'seasoned' : 
     await test.step(`Given a five-card hand starting with ${defs[0].name}`, async () => {
       const run = firstFight(7);
       run.fight!.hand = defs.map((def, i) => ({ ...card(def.id, `read-${i}`), upgraded }));
-      run.fight!.acorns = 99;
+      run.acornPouch = true;
+      run.fight!.maxAcorns = 4;
+      run.fight!.acorns = 4;
       await loadRunWithFonts(page, run);
     });
     const hand = page.locator('.hand .card');

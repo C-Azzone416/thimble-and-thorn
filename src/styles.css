@@ -1574,3 +1574,36 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .hand-card-preview .card .art { flex: none; border-radius: 4px; }
 .hand-card-preview .card .art img { object-fit: contain; }
 .hand-card-preview .card .text { overflow: visible; }
+
+/* The display face's letters extend beyond a tight line box. Reserve their
+   full height so names and numbers never touch the next row of words. */
+@media (min-width: 481px) {
+  .board .inspect-slot > .tok .tok-name { line-height: 1.4; overflow-wrap: anywhere; }
+  .board .inspect-slot > .tok > .tok-kw { line-height: 1.4; }
+  .board .inspect-slot > .tok .tok-stats > .atk,
+  .board .inspect-slot > .tok .tok-stats > .hp { line-height: 1.4; }
+  .board .inspect-slot > .tok > .snatch-cue { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+@media (min-width: 641px) {
+  .board-rows { min-height: calc(3 * (3.75rem + 8px) + 32px); }
+  /* The log has its own column; long help and selected-creature copy must stay
+     in theirs, with the move buttons above the independently scrolling copy. */
+  .info-line:has(.fight-help) { height: auto; }
+  .info-line:has(.detail-actions button) .detail { display: flex; flex-direction: column; align-items: stretch; height: 100%; gap: 0; }
+  .info-line .detail-actions { flex: none; display: flex; gap: 4px; }
+  .info-line:has(.detail-actions button) .detail-copy { display: block; min-height: 0; flex: 1; overflow: auto; }
+  @container (max-width: 9rem) {
+    .board .inspect-slot > .tok .tok-name { font-size: .76rem; }
+    .board .inspect-slot > .tok > .tok-kw { --kw-size: .6rem; }
+    .board .inspect-slot > .tok > .intent { font-size: .62rem; }
+    .board .inspect-slot > .tok .tok-stats > .atk,
+    .board .inspect-slot > .tok .tok-stats > .hp { font-size: .66rem; }
+  }
+  @container fight (width <= 58rem) {
+    .board-rows { min-height: calc(3 * (4.625rem + 8px) + 32px); }
+  }
+}
+@media (min-width: 641px) and (max-height: 680px) {
+  /* These controls share the short hand's height, including their caption. */
+  .phone-turn-bar .end-turn { padding-block: 9px; }
+}
