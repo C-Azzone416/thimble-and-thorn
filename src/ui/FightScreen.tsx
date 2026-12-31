@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { effectiveDef } from '../game/cards';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES, WAKE_HELP } from '../game/keywords';
 import { ENCOUNTERS, enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords, canMove, cannotPlayReason, foesIn, frontAlly, isHidden, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
+import { allyAttack, allyKeywords, canMove, cannotPlayReason, foeAttack, foesIn, frontAlly, isHidden, isHome, openSlots, targetKindFor, BURDOCK_BOOST, HOME_BONUS, SLOT_NAMES } from '../game/fight';
 import type { FightAction } from '../game/run';
 import { LAYERS, LAYER_NAMES, ROW_SLOTS, TIME_NAMES, type Ally, type CardInstance, type EnemyTrait, type FightState, type Foe, type Layer, type TurnEvent } from '../game/types';
 import { artUrl, enemyArtUrl, pictureUrl } from './art';
@@ -47,6 +47,9 @@ interface Props {
   onAction: (action: FightAction) => void;
   locked: boolean;
   event?: TurnEvent;
+  /** While a turn plays back: the board it started from, and the rows a prowling boss is acting on right now. */
+  playedFrom?: FightState;
+  litRows?: readonly Layer[];
   onSkip?: () => void;
   skipLabel?: string;
   highlightLog?: boolean;
@@ -83,7 +86,7 @@ export function playbackClasses(attr: Attribution | null, uid: string, nudging: 
 
 const GEAR_FULL = 'That creature already carries gear.';
 
-export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary, firstFight }: Props) {
+export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName = 'The Hedge', carriedOver, onAction, locked, event, onSkip, skipLabel = 'Fast-forward', highlightLog, onHelpChange, reducedMotion, summary, firstFight, playedFrom, litRows = [] }: Props) {
   const [inspect, setInspect] = useState<InspectState | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const attr = event ? attribution(event) : null;
@@ -188,6 +191,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
   const winRuleBoss = ({ morelsRing: 'Mother Morel', cindersHearth: 'Cinder' } as Record<string, string>)[fight.encounterId];
   const live = fight.status === 'player' && !locked;
   const forecast = useMemo(() => live ? forecastTurn(fight) : null, [fight, live]);
+  // A prowling boss says what she is doing while the turn plays, too.
+  const announced = useMemo(() => playedFrom && new Map([...forecastTurn(playedFrom).intents].filter(([, intent]) => intent.after)), [playedFrom]);
   const playing = locked && skipLabel !== 'Continue';
 
   const unspent = live && fight.hand.some(card => effectiveDef(card).cost <= fight.acorns) ? fight.acorns : 0;
@@ -395,7 +400,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
               key={layer}
               layer={layer}
               fight={fight}
-              intents={forecast?.intents}
+              intents={forecast?.intents ?? announced}
+              lit={litRows.includes(layer)}
               selection={selection}
               placing={placingLayers.includes(layer)}
               home={homeLayer === layer}
@@ -425,7 +431,8 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
       <div className="info-row">
       <div ref={infoLine} className="info-line" aria-live="polite" tabIndex={infoOverflows ? 0 : undefined}
         role={infoOverflows ? 'region' : undefined} aria-label={infoOverflows ? 'Selected enemy details' : undefined}>
-        {!locked && knockedOut.length > 0 && <span className="ko-note" role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
+        {/* Out of sight, but still mounted, while a card is being placed: its text needs the room. */}
+        {!locked && knockedOut.length > 0 && <span className={`ko-note${selection?.kind === 'hand' ? ' is-quiet' : ''}`} role="status"><b>Knocked out last turn:</b> {knockedOut.join(', ')}.</span>}
         {snapped && <span className="ko-note" role="status"><b>{snapped}</b></span>}
         {/* Stays mounted so the live region does not announce it again every turn. */}
         {firstFight && enemyRows.length > 0 && <span className={`row-hint${showRowHint ? '' : ' is-quiet'}`} aria-atomic="true">Enemies are in the {new Intl.ListFormat('en-GB').format(enemyRows)} {enemyRows.length === 1 ? 'row' : 'rows'}.</span>}
@@ -580,6 +587,7 @@ interface RowProps {
   layer: Layer;
   fight: FightState;
   intents?: ReadonlyMap<string, ForecastIntent>;
+  lit: boolean;
   selection: Selection;
   placing: boolean;
   home: boolean;
@@ -601,7 +609,7 @@ interface RowProps {
   setInspect: React.Dispatch<React.SetStateAction<InspectState | null>>;
 }
 
-function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAlly, allyTargets, foeTargets, rejected, onBadSlot, hostTargets, wantsFoe, onAlly, onFoe, event, attr, nudging, number, locked, setInspect }: RowProps) {
+function Row({ layer, fight, intents, lit, selection, placing, home, onSlot, wantsAlly, allyTargets, foeTargets, rejected, onBadSlot, hostTargets, wantsFoe, onAlly, onFoe, event, attr, nudging, number, locked, setInspect }: RowProps) {
   /** The cue drawn over the target's upper portrait: the number, "Guarded" or the KO mark. */
   const cue = (uid: string, side: 'ally' | 'foe') => {
     if (!event || event.target !== uid) return null;
@@ -620,13 +628,17 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
   const frontUid = frontAlly(fight, layer)?.uid;
   const foes = foesIn(fight, layer);
   const marker = fight.foes.find(f => f.mark === layer && !f.snared);
+  const marking = fight.foes.find(f => intents?.get(f.uid)?.marks === layer);
+  const sign = marker ? { text: 'Pounces here', title: `${enemyDef(marker.defId).name} pounces here next` }
+    : marking ? { text: 'Marks this row', title: `${enemyDef(marking.defId).name} marks this row at the end of the turn. She does not attack this turn.` } : null;
   return (
     <>
-      <div className={`rowlbl${marker ? ' is-marked' : ''}`}>
+      {(sign || lit) && <i className={`row-light${lit ? ' is-lit' : marker ? ' is-marked' : ''}`} style={{ gridRow: `${LAYERS.indexOf(layer) + 1} / span 1` }} aria-hidden="true" />}
+      <div className={`rowlbl${marker ? ' is-marked' : marking ? ' is-marking' : ''}`}>
         <span className="plaque">
           <b>{LAYER_NAMES[layer]}</b>
           <small>{(ENCOUNTERS[fight.encounterId].house ? HOUSE_CAPTIONS : LAYER_CAPTIONS)[layer]}</small>
-          {marker && <span className="mark-tag" title={`${enemyDef(marker.defId).name} pounces here next`}>Pounces here</span>}
+          {sign && <span className="mark-tag" title={sign.title}>{sign.text}</span>}
         </span>
       </div>
       {Array.from({ length: ROW_SLOTS }, (_, i) => {
@@ -709,13 +721,13 @@ function Row({ layer, fight, intents, selection, placing, home, onSlot, wantsAll
             aria-pressed={targeting ? undefined : selected}
             id={`foe-${foe.uid}`}
             aria-labelledby={`foe-${foe.uid} intent-${foe.uid}`}
-            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foe.attack} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => traitLabel(fight, foe, t)).join(', ')}` : ''}`}
+            aria-label={`${def.name}, ${position(i)}${targetState(valid)}, ${foeAttack(fight, foe)} attack, ${foe.health} health${def.traits.length ? `. Traits: ${def.traits.map(t => traitLabel(fight, foe, t)).join(', ')}` : ''}`}
           >
             <MiniCard
               def={def}
               artUrl={enemyArtUrl(foe.defId)}
               frame={frameOf(foe.defId)}
-              attack={foe.attack}
+              attack={foeAttack(fight, foe)}
               hp={foe.health}
               keywords={def.traits.map(trait => ({ label: traitLabel(fight, foe, trait), title: ENEMY_TRAIT_HELP[trait] }))}
               intent={<span id={`intent-${foe.uid}`} className={`intent${intent?.targetsBurdock ? ' at-burdock' : ''}`} title={intent?.detail}>

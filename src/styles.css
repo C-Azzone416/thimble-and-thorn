@@ -264,7 +264,15 @@ p { margin: 0; }
 .plaque b { font-family: var(--display-sc); font-weight: 400; font-size: .95rem; letter-spacing: .04em; }
 .plaque small { font-family: var(--display); font-style: italic; font-size: .72rem; color: #6a5236; }
 .rowlbl:nth-child(odd) .plaque { transform: rotate(1.2deg); }
-/* The row a stalking boss will pounce on. */
+/* The row a prowling boss is about to mark (dashed), has marked (solid), or is striking right now (bright). */
+.board-rows { position: relative; }
+.row-light {
+  position: absolute; inset: -3px 0; grid-column: 1 / -1; pointer-events: none; border-radius: 12px;
+  border: 2px dashed rgba(240,150,110,.75);
+}
+.row-light.is-marked { border: 3px solid #e8623b; background: rgba(217,83,47,.26); }
+.row-light.is-lit { border: 4px solid #ffd36b; background: rgba(255,150,70,.3); animation: row-light .35s ease-out; }
+@keyframes row-light { from { opacity: 0; } }
 .rowlbl.is-marked .plaque { border-color: #a8321f; box-shadow: 0 0 0 2px #d9532f, 0 4px 10px rgba(0,0,0,.45); }
 .mark-tag { white-space: nowrap; font-family: var(--body); font-size: .72rem; font-weight: 700; line-height: 1.1; color: #8f2414; }
 .slot {
@@ -1238,7 +1246,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .row-hint { margin-right: 8px; color: var(--parchment); font-weight: 700; }
 /* Mother Morel fight: the win rule sits in the enemies' heading, so it adds no row and stays through playback. */
 .win-rule { margin-left: 10px; color: var(--parchment); font-family: 'Alegreya Sans', system-ui, sans-serif; font-size: .8rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
-.row-hint.is-quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.row-hint.is-quiet, .ko-note.is-quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .log .key-event, .log-full .key-event { color: #ffd98a; font-weight: 700; }
 .log .key-event::marker, .log-full .key-event::marker { content: '★ '; }
 .key-count { color: #ffd98a; font-weight: 400; }
@@ -1425,7 +1433,10 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .info-row { display: grid; min-width: 0; }
 .info-row .log ol { gap: 1px; }
 .info-row .log li { line-height: 1.22; }
-.tok-gear, .intent-after { display: none; }
+.tok-gear { display: none; }
+/* What a prowling boss does after this move is on show at every size. */
+.intent-after { display: block; font-size: 1em; opacity: .9; }
+.board .inspect-slot > .tok.foe > .intent:has(> .intent-after) { text-wrap: wrap; letter-spacing: -.01em; }
 /* Rule names on parchment need darker ink than on the dark enemy cards. */
 .tok.ally .tok-kw .wake { color: #7d6638; }
 .tok.ally .tok-kw .wake.is-active { color: #a85a08; }
@@ -1449,6 +1460,10 @@ dialog.help-backdrop::backdrop { background: transparent; }
     grid-template-columns: minmax(0, 1fr) clamp(24px, 100% - 4.6rem, 53%);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }
+  /* Two lines of moves (Cinder) leave little height for the picture, so it also takes the space beside her short name. */
+  .board .inspect-slot > .tok.foe:has(> .intent > .intent-after) { grid-template-areas: "head art" "kw art" "stats art" "cue cue"; }
+  .board .inspect-slot > .tok.foe:has(> .intent > .intent-after) > .tok-heading { margin-right: 0; }
+  .board .inspect-slot > .tok.foe:has(> .intent > .intent-after) > .tok-art { margin-top: -3px; }
   .board .inspect-slot > .tok.ally:has(> .tok-kw > .kw:nth-child(4)) { grid-template-columns: minmax(0, 1fr) 38%; }
   .board .inspect-slot > .tok.ally > .tok-art { margin: 0 -5px -4px 0; }
   .board .inspect-slot > .tok:not(:has(> .tok-art)) { grid-template-columns: minmax(0, 1fr) 0; }
@@ -1471,7 +1486,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
   /* Any room above the picture carries on the colours of its top edge. */
   .board .inspect-slot > .tok .portrait-sky { background-size: 100% 100%; transform-origin: top; transform: translateY(2px) scaleY(-20); }
   .board .inspect-slot > .tok > .tok-kw {
-    align-self: stretch; min-height: 0; flex-wrap: wrap; align-content: start;
+    align-self: stretch; min-height: 0; flex-wrap: wrap; align-content: start; row-gap: 0;
     font-size: calc(var(--kw-size, .68rem) * var(--kw-scale, 1));
   }
   .board .inspect-slot > .tok .tok-kw > .kw { padding-right: .5em; }
@@ -1492,6 +1507,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
     .board .inspect-slot > .tok .tok-name { font-size: .95rem; line-height: 1.15; }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: .76rem; line-height: 1.12; }
     .board .inspect-slot > .tok > .intent { font-size: .8rem; line-height: 1.2; }
+    .board .inspect-slot > .tok.foe > .intent:has(> .intent-after) { font-size: .72rem; }
     .board .inspect-slot > .tok .tok-gear { font-size: .72rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: .88rem; line-height: 1.2; }
   }
@@ -1499,6 +1515,7 @@ dialog.help-backdrop::backdrop { background: transparent; }
     .board .inspect-slot > .tok .tok-name { font-size: 1.05rem; }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: .82rem; line-height: 1.2; }
     .board .inspect-slot > .tok > .intent { font-size: .86rem; }
+    .board .inspect-slot > .tok.foe > .intent:has(> .intent-after) { font-size: .76rem; }
     .board .inspect-slot > .tok .tok-gear { font-size: .78rem; }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: 1rem; }
   }
@@ -1507,10 +1524,10 @@ dialog.help-backdrop::backdrop { background: transparent; }
     .board .inspect-slot > .tok .tok-name { font-size: clamp(1.1rem, 7.6cqw, 2.1rem); }
     .board .inspect-slot > .tok > .tok-kw { --kw-size: clamp(.88rem, 6cqw, 1.65rem); }
     .board .inspect-slot > .tok > .intent { font-size: clamp(.92rem, 6.2cqw, 1.7rem); }
+    .board .inspect-slot > .tok.foe > .intent:has(> .intent-after) { font-size: clamp(.78rem, 5.2cqw, 1.45rem); }
     .board .inspect-slot > .tok .tok-gear { font-size: clamp(.82rem, 5.4cqw, 1.5rem); }
     .board .inspect-slot > .tok .tok-stats > .atk, .board .inspect-slot > .tok .tok-stats > .hp { font-size: clamp(.98rem, 6.5cqw, 1.8rem); padding: 0 4px; }
     .board .inspect-slot > .tok .tok-stats { gap: 2px; }
-    .intent-after { display: block; font-size: .84em; opacity: .85; }
   }
 }
 @media (min-width: 641px) and (min-height: 760px) {

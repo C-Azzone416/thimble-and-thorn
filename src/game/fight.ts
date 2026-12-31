@@ -557,6 +557,12 @@ function strikeTarget(state: FightState, foe: Foe): Ally | undefined {
 export const PROWL_MOVES = ['stalk', 'pounce', 'swipe'] as const;
 export const prowlMove = (state: FightState, ahead = 0) => PROWL_MOVES[(state.enemyTurns + ahead) % PROWL_MOVES.length];
 
+/** What a foe's blow is worth on the coming enemy turn: a prowler deals nothing while she stalks and less when she swipes. */
+export function foeAttack(state: FightState, foe: Foe): number {
+  if (!enemyDef(foe.defId).traits.includes('prowl')) return foe.attack;
+  return { stalk: 0, pounce: foe.attack, swipe: SWIPE_DAMAGE }[prowlMove(state)];
+}
+
 /** Current targets, before strikes or knockouts can change the front creature. */
 export function foeIntents(state: FightState): Intent[] {
   return state.foes.flatMap((foe): Intent[] => {
@@ -651,17 +657,17 @@ function damageBurdock(state: FightState, foe: Foe, damage: number, kind: 'strik
 }
 
 /** One blow on a creature, with everything it sets off. Returns the damage beyond its health. */
-function strikeAlly(state: FightState, foe: Foe, ally: Ally, attack: number): number {
+function strikeAlly(state: FightState, foe: Foe, ally: Ally, attack: number, swipe = false): number {
   const def = enemyDef(foe.defId);
   const name = effectiveDef(ally.card).name;
   const guarded = ally.guard > 0;
   if (guarded) {
     ally.guard -= 1;
-    event(state, 'guard', foe.uid, ally.uid, `${name}'s guard turns aside ${def.name}.`);
+    event(state, 'guard', foe.uid, ally.uid, `${name}'s guard turns aside ${swipe ? 'the swipe' : def.name}.`);
   } else {
     const dmg = damageToAlly(ally, attack);
     ally.health -= dmg;
-    event(state, 'strike', foe.uid, ally.uid, `${def.name} strikes ${name} for ${dmg}.${dmg < attack ? ' Thick skin: 1 less damage.' : ''}`, -dmg, dmg);
+    event(state, 'strike', foe.uid, ally.uid, `${swipe ? 'The swipe hits' : `${def.name} strikes`} ${name} for ${dmg}.${dmg < attack ? ' Thick skin: 1 less damage.' : ''}`, -dmg, dmg);
   }
   const leftOver = Math.max(0, -ally.health);
   if (allyKeywords(ally).includes('prickly')) {
@@ -697,7 +703,7 @@ function prowl(state: FightState, foe: Foe) {
     const counts = LAYERS.map(layer => ({ layer, size: alliesIn(state, layer).length }));
     const fullest = Math.max(...counts.map(c => c.size));
     foe.mark = fullest > 0 ? counts.find(c => c.size === fullest)!.layer : foe.layer;
-    event(state, 'stalk', foe.uid, foe.uid, `${def.name} stalks the ${rowIn(foe.mark)}. She pounces there next turn.`);
+    event(state, 'stalk', foe.uid, foe.uid, `${def.name} marks the ${rowIn(foe.mark)}. She pounces there next turn.`);
     return;
   }
   if (move === 'pounce') {
@@ -711,11 +717,12 @@ function prowl(state: FightState, foe: Foe) {
     if (leftOver > 0 && state.status === 'player') damageBurdock(state, foe, leftOver, 'strike', `${def.name} carries on to Burdock for ${leftOver}.`);
     return;
   }
+  event(state, 'swipe', foe.uid, foe.uid, `${def.name} swipes every row.`);
   for (const layer of LAYERS) {
     if (state.status !== 'player' || !state.foes.includes(foe)) return;
     const ally = frontAlly(state, layer);
-    if (ally) strikeAlly(state, foe, ally, SWIPE_DAMAGE);
-    else if (layer === foe.layer) damageBurdock(state, foe, SWIPE_DAMAGE, 'strike', `${def.name} reaches Burdock for ${SWIPE_DAMAGE}.`);
+    if (ally) strikeAlly(state, foe, ally, SWIPE_DAMAGE, true);
+    else if (layer === foe.layer) damageBurdock(state, foe, SWIPE_DAMAGE, 'strike', `The swipe finds the ${rowIn(layer)} empty and reaches Burdock for ${SWIPE_DAMAGE}.`);
   }
 }
 

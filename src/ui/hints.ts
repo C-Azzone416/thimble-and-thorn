@@ -9,8 +9,8 @@ export const FOE_HINTS: Record<string, string> = {
   houseRat: 'It goes where you are fewest. Keep one creature in every row.',
   deathwatch: 'Blocking does not stop it. Beat it before the clock tolls.',
   mousetrap: 'Send in someone sturdy or cheap first, or break it with an attack.',
-  cinder: 'When she stalks a row, put a guard or a sturdy creature in front there.',
+  cinder: 'When she marks a row, put a guard or a sturdy creature in front there.',
 };
 
 /** Log lines worth keeping in view: snatches, growth, magpie calls, knockouts and falls. */
-export const isKeyEvent = (line: string) => /snatches|\bgrows\b|calls a magpie|The trap is spent|stalks|tolls|springs up|is knocked out|driven off|falls\./.test(line);
+export const isKeyEvent = (line: string) => /snatches|\bgrows\b|calls a magpie|The trap is spent|marks the|swipes every row|tolls|springs up|is knocked out|driven off|falls\./.test(line);

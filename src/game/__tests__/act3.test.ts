@@ -3,7 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { FightScreen } from '../../ui/FightScreen';
 import { RestScreen } from '../../ui/StopScreens';
-import { playbackFrame, unitNames } from '../../ui/playback';
+import { litRows, playbackFrame, turnSummary, unitNames } from '../../ui/playback';
 import { forecastTurn } from '../../ui/forecast';
 import { balanceStats } from '../balance';
 import { botRun } from '../bot';
@@ -335,13 +335,13 @@ describe('Cinder', () => {
   it('announces her moves: stalks the fullest row, then pounces there, then swipes', () => {
     const allies = [ally('pebble', 'roots', 0, { health: 60, maxHealth: 60 }), ally('hob', 'roots', 1), ally('fennick', 'canopy', 0, { health: 9, maxHealth: 9 })];
     const start = board([cinder()], allies);
-    expect(forecastTurn(start).intents.get(start.foes[0].uid)!.text).toBe('Stalks: Roots');
+    expect(forecastTurn(start).intents.get(start.foes[0].uid)!.text).toBe('Marks Roots · no attack');
     const stalked = endTurn(start);
     expect(stalked.foes[0]).toMatchObject({ mark: 'roots', layer: 'undergrowth' });
     expect(stalked.allies.map(a => a.health)).toEqual([60, 4, 9]);
     const intent = forecastTurn(stalked).intents.get(start.foes[0].uid)!;
-    expect(intent.text).toBe(`Pounces: Roots · ${POUNCE_DAMAGE - 1}`);
-    expect(intent.detail).toContain('After that she swipes at every row.');
+    expect(intent.text).toBe(`Pounces on Roots · ${POUNCE_DAMAGE - 1}`);
+    expect(intent.detail).toContain('Next turn she swipes every row.');
     const pounced = endTurn(stalked);
     expect(pounced.foes[0]).toMatchObject({ layer: 'roots', slot: 0 });
     expect(pounced.foes[0].mark).toBeUndefined();
@@ -350,7 +350,7 @@ describe('Cinder', () => {
     const swiped = endTurn(pounced);
     expect(swiped.allies.map(a => a.health)).toEqual([60 - (POUNCE_DAMAGE - 1) - (SWIPE_DAMAGE - 1), 4, 9 - SWIPE_DAMAGE]);
     expect(swiped.burdock.health).toBe(24);
-    expect(forecastTurn(swiped).intents.get(start.foes[0].uid)!.text).toMatch(/^Stalks/);
+    expect(forecastTurn(swiped).intents.get(start.foes[0].uid)!.text).toMatch(/^Marks /);
   });
 
   it('carries damage beyond the front creature on to Burdock, and all of it into an empty row', () => {
@@ -364,7 +364,7 @@ describe('Cinder', () => {
 
   it('shows the size of one hit: a pounce that carries on is not counted twice, and a swipe is per row', () => {
     const over = board([cinder({ mark: 'canopy' })], [ally('fennick', 'canopy')], { enemyTurns: 1 });
-    expect(forecastTurn(over).intents.get(over.foes[0].uid)!.text).toBe(`Pounces: Canopy · ${POUNCE_DAMAGE}`);
+    expect(forecastTurn(over).intents.get(over.foes[0].uid)!.text).toBe(`Pounces on Canopy · ${POUNCE_DAMAGE}`);
     const swipe = board([cinder()], [ally('hob', 'canopy'), ally('hob', 'roots')], { enemyTurns: 2 });
     expect(forecastTurn(swipe).intents.get(swipe.foes[0].uid)!.text).toBe(`Swipes every row · ${SWIPE_DAMAGE}`);
   });
@@ -381,7 +381,7 @@ describe('Cinder', () => {
     const text = (state: FightState) => forecastTurn(state).intents.get(state.foes[0].uid)!.text;
     const sturdy = (layer: Layer) => ally('pebble', layer, 0, { health: 60, maxHealth: 60 });
     const stalked = endTurn(board([cinder()], [sturdy('roots'), ally('hob', 'roots', 1), sturdy('canopy')], { hand: [], drawPile: [] }));
-    expect([stalked.foes[0].mark, signs(stalked), text(stalked)]).toEqual(['roots', 1, `Pounces: Roots · ${POUNCE_DAMAGE - 1}`]);
+    expect([stalked.foes[0].mark, signs(stalked), text(stalked)]).toEqual(['roots', 1, `Pounces on Roots · ${POUNCE_DAMAGE - 1}`]);
 
     const snared = playCard({ ...stalked, hand: [card('brambleSnare')], acorns: 5 }, 0, { foeUid: stalked.foes[0].uid });
     expect([snared.foes[0].snared, signs(snared)]).toEqual([true, 0]);
@@ -394,7 +394,7 @@ describe('Cinder', () => {
     expect(foeIntents({ ...swiping, allies: [sturdy('undergrowth')] }).map(i => i.target)).toEqual(['a-pebble-undergrowth0']);
     const stalking = endTurn(swiping);
     expect([stalking.foes[0].mark, signs(stalking)]).toEqual([undefined, 0]);
-    expect(text(stalking)).toMatch(/^Stalks: /);
+    expect(text(stalking)).toMatch(/^Marks /);
     const marked = endTurn(stalking);
     expect([marked.foes[0].mark, signs(marked)]).toEqual(['roots', 1]);
   });
@@ -403,6 +403,66 @@ describe('Cinder', () => {
     const swiped = endTurn(board([cinder()], [ally('hob', 'canopy')], { enemyTurns: 2 }));
     expect([swiped.burdock.health, swiped.allies[0].health]).toEqual([24 - SWIPE_DAMAGE, 4 - SWIPE_DAMAGE]);
     expect(endTurn(board([cinder()], [ally('hob', 'roots'), ally('hob', 'undergrowth')])).foes[0].mark).toBe('undergrowth');
+  });
+
+  describe('says what she is doing, on her card and in the log', () => {
+    const lines = (state: FightState) => state.lastTurnEvents!.filter(e => e.source?.startsWith('cinder')).map(e => e.text);
+    const tough = (layer: Layer, over: Partial<Ally> = {}) => ally('wick', layer, 0, { health: 60, maxHealth: 60, ...over });
+    const html = (state: FightState, props = {}) => renderToString(createElement(FightScreen, { fight: state, locked: false, onAction: () => {}, ...props }));
+    const card = (state: FightState) => {
+      const token = html(state).split(`id="foe-${state.foes[0].uid}"`)[1].split('</button>')[0];
+      const words = (part: string) => part.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      return { move: words(token.slice(token.indexOf('class="intent')).split('>').slice(1).join('>').split('<span class="tok-')[0]), attack: token.match(/class="atk">(\d+)</)![1] };
+    };
+    const lit = (state: FightState) => (html(state).match(/row-light[^"]*/g) ?? []);
+
+    it('Given two creatures in the Canopy, when she stalks, then the card says she marks it and does not attack, the row is outlined, and the log has no hit', () => {
+      const start = board([cinder()], [tough('canopy'), ally('hob', 'canopy', 1), tough('roots')]);
+      expect(card(start)).toEqual({ move: 'Marks Canopy · no attack Pounces there next turn', attack: '0' });
+      expect(lit(start)).toEqual(['row-light']);
+      const stalked = endTurn(start);
+      expect(lines(stalked)).toEqual(['Cinder marks the canopy. She pounces there next turn.']);
+      expect(lit(stalked)).toEqual(['row-light is-marked']);
+      expect(litRows({ before: start, after: stalked, index: 1 + stalked.lastTurnEvents!.findIndex(e => e.kind === 'stalk') })).toEqual(['canopy']);
+    });
+
+    it('Given the Canopy is marked, when she pounces, then the card gives the row and the damage, and only that row lights up', () => {
+      const start = board([cinder({ mark: 'canopy' })], [tough('canopy'), tough('roots')], { enemyTurns: 1 });
+      expect(card(start)).toEqual({ move: 'Pounces on Canopy · 6 Swipes every row next turn', attack: '6' });
+      const pounced = endTurn(start);
+      expect(lines(pounced)).toEqual(['Cinder pounces on the canopy.', 'Cinder strikes Wick for 6.']);
+      const at = pounced.lastTurnEvents!.findIndex(e => e.kind === 'pounce');
+      expect([at, at + 1, at + 2].map(index => litRows({ before: start, after: pounced, index }))).toEqual([[], ['canopy'], ['canopy']]);
+      expect(litRows({ before: start, after: pounced, index: pounced.lastTurnEvents!.length })).toEqual([]);
+    });
+
+    it('Given a guard on the marked row, or nobody there, when she pounces, then the log says the guard turned her aside, or that she reached Burdock', () => {
+      const guarded = endTurn(board([cinder({ mark: 'canopy' })], [tough('canopy', { guard: 1 })], { enemyTurns: 1 }));
+      expect(lines(guarded)).toEqual(['Cinder pounces on the canopy.', "Wick's guard turns aside Cinder."]);
+      const empty = endTurn(board([cinder({ mark: 'canopy' })], [tough('roots')], { enemyTurns: 1 }));
+      expect(lines(empty)).toEqual(['Cinder pounces on the canopy.', 'Cinder reaches Burdock for 6.']);
+    });
+
+    it('Given a guard in one row and nobody in another, when she swipes, then the log opens with the swipe, words every hit as part of it, and all three rows light up', () => {
+      const start = board([cinder()], [tough('canopy', { guard: 1 }), tough('undergrowth')], { enemyTurns: 2 });
+      expect(card(start)).toEqual({ move: 'Swipes every row · 2 Marks a new row next turn', attack: '2' });
+      expect(lit(start)).toEqual([]);
+      const swiped = endTurn(start);
+      // Nobody stands in the Roots, and it is not her own row, so nothing happens there.
+      expect(lines(swiped)).toEqual(['Cinder swipes every row.', "Wick's guard turns aside the swipe.", 'The swipe hits Wick for 2.']);
+      expect(turnSummary(start, swiped).map(l => l.text)).toEqual(expect.arrayContaining(['Cinder swipes every row', "Cinder's swipe → Wick (guarded)", "Cinder's swipe → Wick 2"]));
+      const at = swiped.lastTurnEvents!.findIndex(e => e.kind === 'swipe');
+      expect([at + 1, at + 2, at + 3].map(index => litRows({ before: start, after: swiped, index }))).toEqual([[...LAYERS], [...LAYERS], [...LAYERS]]);
+      expect(html(start, { locked: true, playedFrom: start, litRows: LAYERS }).match(/row-light is-lit/g)).toHaveLength(3);
+      // Her own row is the one that lets a swipe through to Burdock.
+      const open = endTurn(board([cinder()], [tough('canopy')], { enemyTurns: 2 }));
+      expect(lines(open)).toEqual(['Cinder swipes every row.', 'The swipe hits Wick for 2.', 'The swipe finds the undergrowth empty and reaches Burdock for 2.']);
+    });
+
+    it('Given she is snared, when the turn is announced, then the card says so and still names her next move', () => {
+      expect(card(board([cinder({ snared: true, mark: 'canopy' })], [tough('canopy')], { enemyTurns: 1 })).move).toBe('Snared · no attack Swipes every row next turn');
+      expect(card(board([cinder({ snared: true })], [tough('canopy')])).move).toBe('Snared · no attack Pounces on her own row next turn');
+    });
   });
 
   it('Nine lives: she comes back once, then is driven off', () => {
@@ -452,8 +512,8 @@ describe('what the player is told', () => {
     expect(played.log.at(-1)).toBe('Hob takes the front of the undergrowth, at home.');
     LAYERS.forEach((layer, i) => {
       const stalked = endTurn(board([foe('cinder', 'undergrowth')], [ally('hob', layer)]));
-      expect(stalked.lastTurnEvents!.find(e => e.kind === 'stalk')!.text).toBe(`Cinder stalks the ${names[i].toLowerCase()}. She pounces there next turn.`);
-      expect(forecastTurn(stalked).intents.get(stalked.foes[0].uid)!.text).toContain(`Pounces: ${names[i]} ·`);
+      expect(stalked.lastTurnEvents!.find(e => e.kind === 'stalk')!.text).toBe(`Cinder marks the ${names[i].toLowerCase()}. She pounces there next turn.`);
+      expect(forecastTurn(stalked).intents.get(stalked.foes[0].uid)!.text).toContain(`Pounces on ${names[i]} ·`);
     });
   });
   it('rests indoors in the house and under the hedge elsewhere', () => {

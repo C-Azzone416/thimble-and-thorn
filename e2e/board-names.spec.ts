@@ -3,7 +3,7 @@ import { CARDS, effectiveDef } from '../src/game/cards';
 import { ENEMIES } from '../src/game/enemies';
 import { createAlly } from '../src/game/fight';
 import { chooseNode, newHouseRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../src/game/run';
-import { LAYERS, type Ally, type Foe } from '../src/game/types';
+import { LAYERS, LAYER_NAMES, type Ally, type Foe } from '../src/game/types';
 import { loadRunWithFonts } from './support';
 
 // Every creature and enemy in the game, nine a side, carrying as much text as a card can hold.
@@ -41,6 +41,8 @@ const cutOff = (page: Page) => page.locator('.board .inspect-slot').evaluateAll(
         if (line.left < r.left - 1 || line.right > r.right + 1 || line.top < r.top - 3 || line.bottom > r.bottom + 3) { say(`is cut off by .${box.classList[0]}`); break; }
       }
       for (const cover of covers) {
+        // The gear ribbon lies over the foot of the portrait, on its own dark strip.
+        if (el.matches('.tok-gear') && cover.matches('.tok-art')) continue;
         const r = cover.getBoundingClientRect();
         if (line.left < r.right - 1 && line.right > r.left + 1 && line.top < r.bottom - 2 && line.bottom > r.top + 2) say(`runs under .${cover.classList[0]}`);
       }
@@ -64,3 +66,53 @@ for (const [width, height] of [[1440, 900], [1280, 600], [1280, 720], [2956, 164
     }
   });
 }
+
+// Cinder says the most of anyone: her move now, her move next, and the row it lands on.
+for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${height}: Cinder's move, her next move and her row are plain in all three moves`, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width, height });
+  const cat = ENEMIES.cinder, light = page.locator('.row-light'), intent = page.locator('#intent-cat'), attack = page.locator('[data-uid="cat"] .atk');
+  const at = (layer: Ally['layer'], enemyTurns: number, marked = false): RunState => {
+    const map = newHouseRun(7), run = chooseNode(map, nextChoices(map)[0].id);
+    Object.assign(run.fight!, {
+      encounterId: 'cindersHearth', enemyTurns,
+      allies: [0, 1].map(slot => createAlly(`pebble-${slot}`, { uid: `card-${slot}`, defId: 'pebble', upgraded: false }, layer, slot)),
+      foes: [{ uid: 'cat', defId: 'cinder', layer: 'undergrowth', slot: 0, attack: cat.attack, health: cat.health, maxHealth: cat.health, snared: false, ...(marked && { mark: layer }) }],
+    });
+    return run;
+  };
+  for (const layer of LAYERS) {
+    const row = LAYER_NAMES[layer];
+    const sign = page.locator('.rowlbl').filter({ hasText: row });
+    const overRow = async () => {
+      const [glow, plaque] = [(await light.boundingBox())!, (await sign.boundingBox())!];
+      expect(Math.abs(glow.y + glow.height / 2 - plaque.y - plaque.height / 2), `the light is on ${row}`).toBeLessThan(4);
+    };
+    await loadRunWithFonts(page, at(layer, 0));
+    await expect(intent).toHaveText(`Marks ${row} · no attack Pounces there next turn`);
+    await expect(attack).toHaveText('0');
+    await expect(sign).toContainText('Marks this row');
+    await overRow();
+    expect(await cutOff(page)).toEqual([]);
+
+    await loadRunWithFonts(page, at(layer, 1, true));
+    await expect(intent).toHaveText(`Pounces on ${row} · 5 Swipes every row next turn`);
+    await expect(attack).toHaveText('6');
+    await expect(sign).toContainText('Pounces here');
+    await expect(light).toHaveClass('row-light is-marked');
+    await overRow();
+    expect(await cutOff(page)).toEqual([]);
+  }
+  await loadRunWithFonts(page, at('canopy', 2));
+  await expect(intent).toHaveText('Swipes every row · 2 Marks a new row next turn');
+  await expect(attack).toHaveText('2');
+  await expect(light).toHaveCount(0);
+  expect(await cutOff(page)).toEqual([]);
+  await page.locator('.end-turn').click();
+  // All three rows light up while she swipes, without any movement here, and go dark again.
+  await expect(page.locator('.row-light.is-lit')).toHaveCount(3, { timeout: 10000 });
+  expect(await light.first().evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  await expect(page.locator('.log')).toContainText('Cinder swipes every row.');
+  await expect(page.locator('.row-light.is-lit')).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('.log')).toContainText('The swipe finds the undergrowth empty and reaches Burdock for 2.');
+});

@@ -30,7 +30,7 @@ function verifyState(before: FightState, after: FightState) {
 }
 
 const eventKinds: [RegExp, string][] = [
-  [/ digs out of /, 'emerge'], [/ strikes | (?:reaches|carries on to) Burdock for /, 'strike'],
+  [/ digs out of /, 'emerge'], [/ strikes |^The swipe hits | (?:reaches|carries on to) Burdock for /, 'strike'],
   [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
   [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
   [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
@@ -38,7 +38,7 @@ const eventKinds: [RegExp, string][] = [
   [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
   [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
   [/ webs .+ misses its next attack/, 'web'], [/ tears free of the web/, 'webbed'], [/ slips aside/, 'slippery'], [/ stays in its pot/, 'lurk'], [/ skitters to /, 'skitter'],
-  [/ tolls the hour/, 'toll'], [/ stalks the /, 'stalk'], [/ pounces on the /, 'pounce'], [/ springs up again /, 'nineLives'],
+  [/ tolls the hour/, 'toll'], [/ marks the /, 'stalk'], [/ swipes every row/, 'swipe'], [/ pounces on the /, 'pounce'], [/ springs up again /, 'nineLives'],
 ];
 
 function verifyEventLog(before: FightState, after: FightState) {

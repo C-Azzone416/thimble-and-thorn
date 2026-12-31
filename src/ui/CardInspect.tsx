@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
-import { allyAttack, allyKeywords } from '../game/fight';
+import { allyAttack, allyKeywords, foeAttack } from '../game/fight';
 import { FOE_HINTS } from './hints';
 import { ENEMY_TRAIT_HELP, KEYWORD_HELP, KEYWORD_NAMES, TRAIT_NAMES } from '../game/keywords';
 import { TIME_NAMES, type FightState } from '../game/types';
@@ -62,7 +62,7 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
       </div>}
       <div className="inspect-details">
         <p className="inspect-title"><b>{ally ? effectiveDef(ally.card).name : enemy?.name}</b>: {ally ? effectiveDef(ally.card).text : enemy?.text}</p>
-        <strong>Now: attack {ally ? allyAttack(fight, ally) : foe?.attack} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
+        <strong>Now: attack {ally ? allyAttack(fight, ally) : foe && foeAttack(fight, foe)} · health {ally ? ally.health : foe?.health}/{ally ? ally.maxHealth : foe?.maxHealth}</strong>
         {snatch && <p className="snatch-note"><b>Snatched:</b> {snatch.text.replace(/\.$/, '')}. The gear is back in your deck; draw it to re-equip.</p>}
         {ally && <p>Gear: {ally.gear ? `${effectiveDef(ally.gear).name} (1/1 slot)` : "none (0/1 slot)"}</p>}
         {ally && ally.guard > 0 && <p><b>Guard:</b> turns aside the next {ally.guard > 1 ? `${ally.guard} hits` : 'hit'}.</p>}

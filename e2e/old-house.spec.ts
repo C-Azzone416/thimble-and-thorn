@@ -86,11 +86,11 @@ for (const [width, height] of SIZES) test.describe(`${width}x${height}`, () => {
     run.fight!.allies = [{ ...createAlly('hob', card('hob', 'hob-card'), 'roots', 0), webbed: true }, createAlly('pebble', card('pebble', 'pebble-card'), 'roots', 1)];
     await show(page, run);
     await expect(page.locator('[data-uid="hob"]')).toContainText('Webbed');
-    await expect(page.locator('#intent-cat')).toHaveText('Stalks: Roots Then pounces there');
+    await expect(page.locator('#intent-cat')).toHaveText('Marks Roots · no attack Pounces there next turn');
     await page.locator('.end-turn').click();
     await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect(page.locator('.rowlbl.is-marked')).toContainText('Pounces here');
-    await expect(page.locator('#intent-cat')).toContainText('Pounces: Roots');
+    await expect(page.locator('#intent-cat')).toContainText('Pounces on Roots');
     await noOverflow(page);
     // The sign on the marked row stays inside its row.
     const [sign, row] = await Promise.all([page.locator('.rowlbl.is-marked .plaque').boundingBox(), page.locator('[data-uid="hob"]').boundingBox()]);

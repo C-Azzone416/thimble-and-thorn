@@ -1,7 +1,7 @@
 import { effectiveDef } from '../game/cards';
 import { enemyDef } from '../game/enemies';
 import { createAlly, removeGear } from '../game/fight';
-import type { FightState, TurnEvent } from '../game/types';
+import { LAYERS, type FightState, type Layer, type TurnEvent } from '../game/types';
 
 export interface Playback {
   before: FightState;
@@ -66,6 +66,21 @@ export function playbackFrame({ before, after, index }: Playback): FightState {
     state.log.push(event.text);
   }
   return state;
+}
+
+/** The rows a prowling boss is acting on in this step: the one she marks or pounces on, or all of them while she swipes. */
+export function litRows({ before, after, index }: Playback): readonly Layer[] {
+  const seen = (after.lastTurnEvents ?? []).slice(0, index);
+  const at = seen.map(e => e.kind === 'stalk' || e.kind === 'pounce' || e.kind === 'swipe').lastIndexOf(true);
+  if (at < 0) return [];
+  const { kind, source } = seen[at];
+  // Over once another enemy acts, or the enemy turn moves on.
+  const over = seen.slice(at + 1).some(e => e.kind === 'turn' || e.kind === 'growth' || (e.source !== source && before.foes.some(f => f.uid === e.source)));
+  if (over) return [];
+  if (kind === 'swipe') return LAYERS;
+  const foe = before.foes.find(f => f.uid === source);
+  const row = kind === 'pounce' ? foe?.mark ?? foe?.layer : after.foes.find(f => f.uid === source)?.mark;
+  return row ? [row] : [];
 }
 
 export function playbackNumber(event: TurnEvent | undefined): string | null {
@@ -158,8 +173,11 @@ export function turnSummary(before: FightState, after: FightState): SummaryLine[
   const gear = new Map<string, string>();
   for (const ally of before.allies) if (ally.gear) gear.set(ally.uid, effectiveDef(ally.gear).name);
   const lines: SummaryLine[] = [];
+  let swiper: string | null = null;
   (after.lastTurnEvents ?? []).forEach((event, index) => {
-    const from = name(event.source), to = name(event.target);
+    if (event.kind === 'swipe') swiper = event.source;
+    // Her hits read as part of the swipe, not as separate attacks.
+    const from = name(event.source) + (swiper === event.source && (event.kind === 'strike' || event.kind === 'guard') ? "'s swipe" : ''), to = name(event.target);
     const text = summaryText(event, from, to, gear.get(event.target ?? ''));
     if (text) lines.push({ index, text });
   });
@@ -178,7 +196,8 @@ function summaryText(event: TurnEvent, from: string, to: string, gear: string | 
     case 'webbed': return `${to} tears free of the web`;
     case 'skitter':
     case 'stalk':
-    case 'pounce': return event.text.replace(/\..*$/, '');
+    case 'pounce':
+    case 'swipe': return event.text.replace(/\..*$/, '');
     case 'nineLives': return `${to} springs up again`;
     case 'regrow': return `${from} grows a Stalk`;
     case 'prickly': return `${from} → ${to} ${-(event.amount ?? 0)} (prickles)`;

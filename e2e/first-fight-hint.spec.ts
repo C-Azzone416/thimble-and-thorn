@@ -133,7 +133,8 @@ test('a busy recap keeps its newest entries in view below the hint and knockouts
     })).toBe(lines);
     const shown = await visible.allTextContents();
     await expect(summary.locator('.summary-more')).toHaveCount(shown.length < entries.length ? 1 : 0);
-    expect(shown.slice(-2)).toEqual(['Bindweed grows', 'Bindweed grows']);
+    expect(shown.length).toBeGreaterThanOrEqual(2);
+    expect(shown.at(-1)).toBe('Bindweed grows');
     expect(shown).toEqual(entries.slice(-shown.length));
     return shown.length;
   };

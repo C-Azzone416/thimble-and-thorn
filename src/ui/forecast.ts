@@ -1,6 +1,6 @@
-import { SNAP_DAMAGE, TOLL_EVERY, enemyDef } from '../game/enemies';
+import { SNAP_DAMAGE, SWIPE_DAMAGE, TOLL_EVERY, enemyDef } from '../game/enemies';
 import { endTurn, prowlMove, REGROW_EVERY } from '../game/fight';
-import { LAYER_NAMES, type FightState } from '../game/types';
+import { LAYER_NAMES, type FightState, type Layer } from '../game/types';
 import { unitNames } from './playback';
 
 export interface ForecastIntent {
@@ -9,6 +9,8 @@ export interface ForecastIntent {
   targetsBurdock: boolean;
   /** Prowl: the move after this one, in a few words. */
   after?: string;
+  /** Prowl: the row this foe marks on the coming enemy turn. */
+  marks?: Layer;
 }
 
 /** End turn on the resolver's private copy, before any run-level victory healing. */
@@ -20,20 +22,24 @@ export function forecastTurn(fight: FightState) {
   for (const foe of fight.foes) {
     const def = enemyDef(foe.defId);
     const events = (after.lastTurnEvents ?? []).filter(e => e.source === foe.uid);
-    const effects = events.filter(e => ['regrow', 'strike', 'spores', 'guard', 'toll', 'web', 'stalk', 'pounce', 'skitter', 'nineLives'].includes(e.kind));
+    const effects = events.filter(e => ['regrow', 'strike', 'spores', 'guard', 'toll', 'web', 'stalk', 'pounce', 'swipe', 'skitter', 'nineLives'].includes(e.kind));
     const hits = effects.filter(e => ['strike', 'spores', 'guard', 'toll'].includes(e.kind));
     const first = hits[0];
-    let text: string, later = '', next: string | undefined;
-    if (def.traits.includes('prowl') && effects.some(e => ['stalk', 'pounce', 'strike', 'guard'].includes(e.kind))) {
+    let text: string, later = '', next: string | undefined, marks: Layer | undefined;
+    const prowls = def.traits.includes('prowl'), move = prowlMove(fight);
+    if (prowls) {
       // Her next move is always on show as well: she never surprises.
-      const move = prowlMove(fight), marked = after.foes.find(f => f.uid === foe.uid)?.mark;
-      // The hardest single hit: a pounce that carries on to Burdock is still one hit, and a swipe is one for each row.
+      next = { stalk: 'Pounces there next turn', pounce: 'Swipes every row next turn', swipe: 'Marks a new row next turn' }[move];
+      later = { stalk: '', pounce: ' Next turn she swipes every row.', swipe: ' Next turn she marks a new row.' }[move];
+    }
+    if (effects.some(e => ['stalk', 'pounce', 'swipe'].includes(e.kind))) {
+      // A pounce that carries on to Burdock is still one hit. A swipe hits every row, so it gives its full strength.
       const damage = Math.max(0, ...hits.map(hit => hit.shown ?? 0));
-      if (move === 'stalk') text = marked ? `Stalks: ${LAYER_NAMES[marked]}` : 'Stalks';
-      else if (move === 'pounce') text = `Pounces: ${LAYER_NAMES[foe.mark ?? foe.layer]} · ${damage}`;
-      else text = `Swipes every row · ${damage}`;
-      next = { stalk: 'Then pounces there', pounce: 'Then swipes every row', swipe: 'Then stalks a new row' }[move];
-      later = { stalk: '', pounce: ' After that she swipes at every row.', swipe: ' After that she stalks a new row.' }[move];
+      if (move === 'stalk') {
+        marks = after.foes.find(f => f.uid === foe.uid)?.mark ?? foe.layer;
+        text = `Marks ${LAYER_NAMES[marks]} · no attack`;
+      } else if (move === 'pounce') text = `Pounces on ${LAYER_NAMES[foe.mark ?? foe.layer]} · ${damage}`;
+      else text = `Swipes every row · ${SWIPE_DAMAGE}`;
     } else if (first?.kind === 'toll') {
       text = `Tolls Burdock · ${first.shown ?? 0}`;
     } else if (def.traits.includes('toll') && after.foes.some(f => f.uid === foe.uid)) {
@@ -50,10 +56,14 @@ export function forecastTurn(fight: FightState) {
       const action = first.kind === 'guard' ? 'Guard:' : first.kind === 'spores' ? 'Spores:' : 'Strikes';
       text = `${action} ${names.get(first.target) ?? 'ally'} · ${first.shown ?? 0}`;
     } else if (events.some(e => e.kind === 'drivenOff')) {
+      next = undefined;
       text = def.neverStrikes ? 'Beaten first' : 'Beaten before it attacks';
     } else if (events.some(e => e.kind === 'snare')) {
-      text = 'Snared';
+      text = prowls ? 'Snared · no attack' : 'Snared';
+      // With no row marked, she pounces where she stands.
+      if (move === 'stalk') next = prowls ? 'Pounces on her own row next turn' : undefined;
     } else if (after.status === 'lost') {
+      next = undefined;
       text = 'Fight ends first';
     } else if (def.traits.includes('regrow') && after.enemyTurns % REGROW_EVERY !== 0) {
       text = `Never strikes · Regrows in ${REGROW_EVERY - fight.enemyTurns % REGROW_EVERY}`;
@@ -65,6 +75,7 @@ export function forecastTurn(fight: FightState) {
       detail: effects.map(effect => effect.text).join(' ') + later || text,
       targetsBurdock: hits.some(hit => hit.target === 'burdock'),
       ...(next && { after: next }),
+      ...(marks && { marks }),
     });
   }
   return {
