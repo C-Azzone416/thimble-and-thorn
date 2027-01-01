@@ -153,10 +153,12 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
           {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${bossName(run)}. At each fork, the other stops are skipped.`}
             </p>
       </div>
+      <div className="map-decision">
       <p className="map-health"><b>Burdock: {run.burdock.health} / {run.burdock.maxHealth} health.</b> {bossName(run)}: {TIME_NAMES[run.map.find(n => n.kind === 'boss')?.time ?? 'night']}. Rests are marked on every route.</p>
       <ul className="map-choice-effects" aria-label="Next stop effects">
         {nextChoices(run).map(n => <li key={n.id}><b>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}:</b> {stopEffect(n)}</li>)}
       </ul>
+      </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}
         tabIndex={readOnly && (edges.left || edges.right) ? 0 : undefined}

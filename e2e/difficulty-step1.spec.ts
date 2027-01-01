@@ -48,8 +48,11 @@ for (const [width,height] of [[1280,600],[1440,900]]) test.describe(`${width}x${
     await page.getByRole('button',{name:'Remove a card free',exact:true}).click();
     await page.getByRole('button',{name:'Remove Tansy',exact:true}).click();
     await expect(page.locator('.map-screen')).toBeVisible();
-    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!),SAVE_KEY);
-    expect(saved.deck).toHaveLength(9); expect(saved.paidRemovals).toBe(0);
+    // The map paints before the queued autosave finishes; reload only after the checkpoint is durable.
+    await expect.poll(() => page.evaluate(key => {
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      return { deckSize: saved.deck.length, paidRemovals: saved.paidRemovals };
+    }, SAVE_KEY)).toEqual({ deckSize: 9, paidRemovals: 0 });
     await page.reload(); await page.getByRole('button',{name:'Continue run',exact:true}).click();
     await expect(page.locator('.map-screen')).toBeVisible();
   });

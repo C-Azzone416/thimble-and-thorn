@@ -1632,3 +1632,29 @@ dialog.help-backdrop::backdrop { background: transparent; }
   /* These controls share the short hand's height, including their caption. */
   .phone-turn-bar .end-turn { padding-block: 9px; }
 }
+
+
+/* Keep whole hand paintings at taller desktop sizes too. */
+@media (min-width: 641px) {
+  .hand .card .art { border-radius: 4px; }
+  .hand .card .art img, .hand .card .art svg { object-fit: contain; }
+}
+
+/* Step 1 adds decision details. Beside the map they leave its labels, key and
+   travel hint readable together, including on a short laptop. */
+.map-decision { display: grid; gap: 8px; }
+@media (min-width: 1000px) {
+  .map-screen, .map-screen.tall-map {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 24%);
+    grid-template-areas: "intro intro" "map decision" "key key" "effects effects" "hint hint";
+    column-gap: 16px; row-gap: 8px; align-items: start;
+  }
+  .map-intro { grid-area: intro; max-width: none; }
+  .map-decision { grid-area: decision; }
+  .map-frame-wrap { grid-area: map; }
+  .map-key { grid-area: key; }
+  .map-stop-effects { grid-area: effects; }
+  .map-hint { grid-area: hint; }
+  .view-map-panel .map-frame-wrap, .view-map-panel .tall-map .map-frame-wrap { width: 100%; }
+}
