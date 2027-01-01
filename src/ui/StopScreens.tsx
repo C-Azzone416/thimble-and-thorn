@@ -88,10 +88,12 @@ export function TraderScreen({ run, screen, onBuy, onRemove, onLeave }: TraderPr
   const fullHealth = run.burdock.health >= run.burdock.maxHealth;
   return (
     <section className="stop trader">
-      <span className="eyebrow">Trader</span>
+      <div className="stop-kicker">
+        <span className="eyebrow">Trader</span>
+        <span className="stop-time-effect">{stopEffect(run.map.find(n => n.id === screen.nodeId) ?? {id:screen.nodeId,col:0,kind:'trader',time:'day'})}</span>
+      </div>
       <h2>A vole with a barrow of odds and ends</h2>
       <p className="stop-lede">You have <b>{run.hazelnuts}</b> hazelnuts. Remove a card permanently from your deck to draw your other cards more often.</p>
-      <p className="stop-time-effect">{stopEffect(run.map.find(n => n.id === screen.nodeId) ?? {id:screen.nodeId,col:0,kind:'trader',time:'day'})}</p>
       {!removing ? (
         <>
           <div className="offer">

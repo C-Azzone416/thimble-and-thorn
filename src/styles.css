@@ -1580,6 +1580,8 @@ dialog.help-backdrop::backdrop { background: transparent; }
 
 /* Travel decisions stay readable outside the painted map, including short windows. */
 .map-health, .stop-time-effect { margin: 0; line-height: 1.4; }
+/* The trader's time effect shares the eyebrow's line, so it costs short windows no row. */
+.stop-kicker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .map-choice-effects { margin: 0; padding-left: 1.3rem; line-height: 1.4; }
 .map-choice-effects li, .map-stop-effects li { margin-block: .25rem; overflow-wrap: anywhere; }
 .map-stop-effects summary { cursor: pointer; }
@@ -1640,22 +1642,20 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .hand .card .art img, .hand .card .art svg { object-fit: contain; }
 }
 
-/* Step 1 adds decision details. Beside the map, with the stop effects and travel
-   hint under them, they fit a short laptop without shrinking the map or its key. */
-.map-decision { display: grid; gap: 8px; }
+/* Step 1's decision details follow the map, so they never move or shrink it.
+   On desktop they sit beside the key and hint, in a row that may be wider than a short window's map. */
+.map-below, .map-decision { display: grid; gap: 8px; align-content: start; min-width: 0; }
 @media (min-width: 1000px) {
-  .map-screen, .map-screen.tall-map {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 24%);
-    grid-template-areas: "intro intro" "map decision" "map effects" "map hint" "key key";
-    grid-template-rows: auto auto auto 1fr auto;
-    column-gap: 16px; row-gap: 8px; align-items: start;
-  }
-  .map-intro { grid-area: intro; max-width: none; }
-  .map-decision { grid-area: decision; }
-  .map-frame-wrap { grid-area: map; }
-  .map-key { grid-area: key; }
-  .map-stop-effects { grid-area: effects; }
-  .map-hint { grid-area: hint; }
-  .view-map-panel .map-frame-wrap, .view-map-panel .tall-map .map-frame-wrap { width: 100%; }
+  .map-below { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); grid-template-areas: "key decision" "hint decision"; grid-template-rows: auto 1fr; gap: 4px 16px; align-items: start; width: min(94vw, 2600px); margin-inline: calc((100% - min(94vw, 2600px)) / 2); }
+  .map-decision { gap: 2px; margin-top: 6px; font-size: clamp(14px, .8vw, 20px); }
+  .map-below > .map-key { grid-area: key; }
+  .map-below > .map-decision { grid-area: decision; }
+  .map-below > .map-hint { grid-area: hint; margin: 0; }
+  .view-map-panel .map-below { width: min(88vw, 1800px); margin-inline: calc((100% - min(88vw, 1800px)) / 2); }
+}
+/* The narrower key keeps Route status on one line, so it stays short. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .map-screen .map-below .map-key-cols { grid-template-columns: minmax(0, 1fr) auto; }
+  .map-below .map-key .key-node { width: 22px; height: 22px; }
+  .map-screen .map-below .map-key { padding-bottom: 4px; }
 }

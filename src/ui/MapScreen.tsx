@@ -153,12 +153,6 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
           {`Choose one path through the ${area.place}: `}{minFights === maxFights ? `${minFights} fights` : `${minFights}–${maxFights} fights, depending on your route,`}{` stand between Burdock and ${bossName(run)}. At each fork, the other stops are skipped.`}
             </p>
       </div>
-      <div className="map-decision">
-      <p className="map-health"><b>Burdock: {run.burdock.health} / {run.burdock.maxHealth} health.</b> {bossName(run)}: {TIME_NAMES[run.map.find(n => n.kind === 'boss')?.time ?? 'night']}. Rests are marked on every route.</p>
-      <ul className="map-choice-effects" aria-label="Next stop effects">
-        {nextChoices(run).map(n => <li key={n.id}><b>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}:</b> {stopEffect(n)}</li>)}
-      </ul>
-      </div>
       <div className={`map-frame-wrap${edges.left ? ' has-left' : ''}${edges.right ? ' has-right' : ''}`}>
       <div className="map-frame" ref={mapFrame}
         tabIndex={readOnly && (edges.left || edges.right) ? 0 : undefined}
@@ -257,46 +251,54 @@ export function MapScreen({ run, onChoose, readOnly = false }: { run: RunState; 
         </svg>
       </div>
       </div>
-      <div className="map-key" role="group" aria-label="Map key">
-        <h3 className="map-key-title">Map key</h3>
-        <div className="map-key-cols">
-          <section className="map-key-group map-key-stops" aria-label="Stops">
-            <h4>Stops</h4>
-            <ul>
-              {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
-                <li key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</li>
-              ))}
-            </ul>
-            <p className="map-key-note">
-              {run.map.some((node) => node.kind === 'rest') && `Rest · ${REST_NOTE}.`}
-            </p>
-          </section>
-          <div className="map-key-side">
-            <section className="map-key-group" aria-label="Time of day">
-              <h4>Time of day</h4>
+      <div className="map-below">
+        <div className="map-key" role="group" aria-label="Map key">
+          <h3 className="map-key-title">Map key</h3>
+          <div className="map-key-cols">
+            <section className="map-key-group map-key-stops" aria-label="Stops">
+              <h4>Stops</h4>
               <ul>
-                {TIMES.map((time) => <li key={time} className={`t-${time}`}><TimeIcon time={time} /> {TIME_NAMES[time]}</li>)}
+                {(['fight', 'trader', 'rest', 'lostFound', 'boss'] as const).filter((kind) => run.map.some((node) => node.kind === kind)).map((kind) => (
+                  <li key={kind}><StopIcon kind={kind} /> {STOP_NAMES[kind]}</li>
+                ))}
               </ul>
+              <p className="map-key-note">
+                {run.map.some((node) => node.kind === 'rest') && `Rest · ${REST_NOTE}.`}
+              </p>
             </section>
-            <section className="map-key-group" aria-label="Route status">
-              <h4>Route status</h4>
-              <ul>
-                <li><KeyNode state="avail" /> Open</li>
-                <li><KeyNode state="visited" /> Visited</li>
-                <li><KeyNode state="locked" /> Not yet</li>
-                {linked && <li className="key-skipped"><KeyNode state="skipped" /> Skipped</li>}
-              </ul>
-            </section>
+            <div className="map-key-side">
+              <section className="map-key-group" aria-label="Time of day">
+                <h4>Time of day</h4>
+                <ul>
+                  {TIMES.map((time) => <li key={time} className={`t-${time}`}><TimeIcon time={time} /> {TIME_NAMES[time]}</li>)}
+                </ul>
+              </section>
+              <section className="map-key-group" aria-label="Route status">
+                <h4>Route status</h4>
+                <ul>
+                  <li><KeyNode state="avail" /> Open</li>
+                  <li><KeyNode state="visited" /> Visited</li>
+                  <li><KeyNode state="locked" /> Not yet</li>
+                  {linked && <li className="key-skipped"><KeyNode state="skipped" /> Skipped</li>}
+                </ul>
+              </section>
+            </div>
           </div>
+          {risky && <p className="key-risky"><i className="swatch risky" aria-hidden="true" />{` Risky · ${stopLabel(risky, area.id)} (${TIME_NAMES[risky.time]}) · ${riskNote(risky)}`}</p>}
         </div>
-        {risky && <p className="key-risky"><i className="swatch risky" aria-hidden="true" />{` Risky · ${stopLabel(risky, area.id)} (${TIME_NAMES[risky.time]}) · ${riskNote(risky)}`}</p>}
+        <div className="map-decision">
+          <p className="map-health"><b>Burdock: {run.burdock.health} / {run.burdock.maxHealth} health.</b> {bossName(run)}: {TIME_NAMES[run.map.find(n => n.kind === 'boss')?.time ?? 'night']}. Rests are marked on every route.</p>
+          <ul className="map-choice-effects" aria-label="Next stop effects">
+            {nextChoices(run).map(n => <li key={n.id}><b>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}:</b> {stopEffect(n)}</li>)}
+          </ul>
+          <details className="map-stop-effects"><summary>Effects at every stop</summary><ul>
+            {run.map.map(n => <li key={n.id}>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}: {stopEffect(n)}</li>)}
+          </ul></details>
+        </div>
+        <p className="map-hint">
+          {readOnly ? 'Map only. Choose your next stop after you leave.' : choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
+        </p>
       </div>
-      <details className="map-stop-effects"><summary>Effects at every stop</summary><ul>
-        {run.map.map(n => <li key={n.id}>{stopLabel(n, area.id)} · {TIME_NAMES[n.time]}: {stopEffect(n)}</li>)}
-      </ul></details>
-      <p className="map-hint">
-        {readOnly ? 'Map only. Choose your next stop after you leave.' : choices.size > 0 ? 'Gold ring = open stop: pick one to travel. Time of day sets when wake bonuses apply.' : 'The path ends here. Time of day sets when wake bonuses apply.'}
-      </p>
     </section>
   );
 }
