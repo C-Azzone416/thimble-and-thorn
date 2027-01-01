@@ -30,13 +30,15 @@ function verifyState(before: FightState, after: FightState) {
 }
 
 const eventKinds: [RegExp, string][] = [
-  [/ digs out of /, 'emerge'], [/ strikes | reaches Burdock for /, 'strike'],
+  [/ digs out of /, 'emerge'], [/ strikes |^The swipe hits | (?:reaches|carries on to) Burdock for /, 'strike'],
   [/ braces against the hit/, 'braced'], [/ spores (?:hit|reach) /, 'spores'], [/ grows a Stalk/, 'regrow'],
   [/faceful of prickles/, 'prickly'], [/guard turns aside/, 'guard'],
   [/struggles in the snare/, 'snare'], [/is knocked out/, 'knockout'],
   [/is driven off/, 'drivenOff'], [/ steps up to the front of /, 'advance'], [/^The way is clear/, 'clear'],
   [/ snatches the /, 'snatch'], [/ grows bolder/, 'hoard'], [/ grows\.$/, 'growth'],
   [/ calls a magpie /, 'summon'], [/^Burdock falls/, 'fall'], [/^Turn \d+/, 'turn'],
+  [/ webs .+ misses its next attack/, 'web'], [/ tears free of the web/, 'webbed'], [/ slips aside/, 'slippery'], [/ stays in its pot/, 'lurk'], [/ skitters to /, 'skitter'],
+  [/ tolls the hour/, 'toll'], [/ marks the /, 'stalk'], [/ swipes every row/, 'swipe'], [/ pounces on the /, 'pounce'], [/ springs up again /, 'nineLives'],
 ];
 
 function verifyEventLog(before: FightState, after: FightState) {
@@ -138,7 +140,7 @@ describe('a run through The Hedge', () => {
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
     // Seeded maps and stock rolls decide what each run meets, so this pins the measured outcome.
-    expect(stats.wins).toBe(83);
+    expect(stats.wins).toBe(95);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);
@@ -192,8 +194,9 @@ describe('a run through The Hedge', () => {
 
   it('preserves fight invariants during 300 seeded random legal fights', () => {
     let burrows = 0, emergences = 0, scurries = 0, gear = 0;
-    const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn'];
-    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats', 'scatteredThieves', 'brambleScreen'];
+    const ids = ['tansy', 'wick', 'ash', 'fennick', 'hob', 'pebble', 'delve', 'delve', 'pinLance', 'thimbleHelm', 'dewfall', 'thrownAcorn', 'crickle', 'umber', 'sardineTin', 'dustSheet', 'struckMatch'];
+    const encounters = ['creep', 'magpieRaid', 'tangleThief', 'glintsHoard', 'chokedHollow', 'barnRats', 'scatteredThieves', 'brambleScreen',
+      'brokenWindow', 'skirtingRun', 'mothWardrobe', 'cobwebStair', 'stoppedClock', 'baitedCellar', 'linenChest', 'lockedPantry', 'cindersHearth'];
     for (let seed = 1; seed <= 300; seed++) {
       const rng = new Rng(seed);
       const deck = [...ids, ...(seed % 2 ? ['delve', 'delve', 'delve'] : [])].map((defId, i) => ({ uid: `card${i}`, defId, upgraded: false }));
@@ -267,7 +270,7 @@ describe('a run through The Hedge', () => {
     expect(loadRun(JSON.stringify(raw))).toBeNull();
   });
 
-  it('migrates an old nested burrow save and emerges from the card', () => {
+  it('keeps a burrowed creature through a save, and it emerges from its card', () => {
     const run = chooseNode(newRun(1), nextChoices(newRun(1))[0].id);
     let fight = run.fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: true }];
@@ -276,8 +279,6 @@ describe('a run through The Hedge', () => {
     fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
     const host = fight.allies[0];
     const hidden = host.burrowed!;
-    // Recreate the legacy full Ally, including stale fields that must not survive migration.
-    Object.assign(hidden, { layer: 'roots', slot: 2, health: 1, maxHealth: 1, baseAttack: 99, gear: null });
     host.health = 1;
     host.baseAttack = 0;
     fight.foes.forEach(f => { f.health = 30; f.attack = 2; });
@@ -294,12 +295,12 @@ describe('a run through The Hedge', () => {
     let fight = run.fight!;
     fight.hand = ['fennick', 'hob', 'tansy', 'delve'].map((defId, i) => ({ uid: `test${i}`, defId, upgraded: false }));
     fight.acorns = 20;
-    fight = playCard(fight, 0, { layer: 'floor', slot: 0 });
+    fight = playCard(fight, 0, { layer: 'undergrowth', slot: 0 });
     fight = playCard(fight, 0, { layer: 'roots', slot: 0 });
     fight = playCard(fight, 0, { layer: 'roots', slot: 1 });
     const [weak, front, back] = fight.allies;
     fight.foes = [
-      { ...fight.foes[0], uid: 'threat1', layer: 'floor', attack: 1 },
+      { ...fight.foes[0], uid: 'threat1', layer: 'undergrowth', attack: 1 },
       { ...fight.foes[0], uid: 'threat2', layer: 'roots', attack: 4 },
       { ...fight.foes[0], uid: 'threat3', layer: 'roots', attack: 3 },
     ];
@@ -338,7 +339,7 @@ describe('a run through The Hedge', () => {
     let fight = chooseNode(newRun(1), nextChoices(newRun(1))[0].id).fight!;
     fight.hand = [{ uid: 'host', defId: 'fennick', upgraded: false }, { uid: 'hidden', defId: 'delve', upgraded: false }];
     fight.acorns = 10;
-    fight = playCard(fight, 0, { layer: 'floor' });
+    fight = playCard(fight, 0, { layer: 'undergrowth' });
     fight = playCard(fight, 0, { allyUid: fight.allies[0].uid });
     fight.allies[0].health = 1;
     fight.foes.forEach(f => { f.health = 30; f.attack = 3; });

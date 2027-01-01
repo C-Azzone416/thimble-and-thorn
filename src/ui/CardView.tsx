@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { effectiveDef } from '../game/cards';
 import { KEYWORD_HELP, KEYWORD_NAMES, WAKE_HELP } from '../game/keywords';
 import { LAYER_NAMES, type CardInstance } from '../game/types';
@@ -56,27 +57,47 @@ type Props = {
   note?: string;
   /** A trader's use-on-purchase offer: no acorn cost, card type or card rules text, only the note. */
   instant?: boolean;
+  /** A noninteractive copy in the hand preview. */
+  previewOnly?: boolean;
 } & ({ onClick?: () => void; action?: never } | { onClick?: never; action: OfferAction });
 
-export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note, instant }: Props) {
+export function CardView({ card, size = 'hand', selected, disabled, onClick, action, unaffordable, note, instant, previewOnly }: Props) {
   const def = effectiveDef(card);
   const helpId = useId();
+  const [preview, setPreview] = useState<{ left: number; bottom: number } | null>(null);
+  useEffect(() => {
+    if (!preview) return;
+    const dismiss = (event: KeyboardEvent) => { if (event.key === 'Escape') setPreview(null); };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [preview]);
+  const hasPreview = size === 'hand' && !!onClick;
+  const showPreview = (element: HTMLElement) => {
+    if (!hasPreview) return;
+    const rect = element.getBoundingClientRect();
+    setPreview({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 216)), bottom: 8 });
+  };
   const tag = instant ? 'Instant heal' : def.kind === 'creature' ? LAYER_NAMES[def.layer!] : def.kind === 'gear' ? 'Gear' : 'Trick';
   const Tag = onClick ? 'button' : 'div';
   return (
-    <Tag
+    <><Tag
       className={`card ${frameClass(card)} card-${size}${selected ? ' is-selected' : ''}${disabled ? ' is-disabled' : ''}${card.upgraded ? ' is-upgraded' : ''}${instant ? ' is-instant' : ''}`}
       onClick={onClick}
       disabled={onClick ? disabled : undefined}
       aria-pressed={onClick ? !!selected : undefined}
       type={onClick ? 'button' : undefined}
       title={action ? undefined : `${def.name}: ${def.text}`}
+      aria-describedby={hasPreview && preview ? `${helpId}-preview` : undefined}
+      onMouseEnter={event => showPreview(event.currentTarget)}
+      onMouseLeave={() => setPreview(null)}
+      onFocus={event => showPreview(event.currentTarget)}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null); }}
     >
       <span className="inner">
         {!instant && <Acorn value={def.cost} unaffordable={unaffordable} />}
         <span className="name">
           <span>{def.name}</span>
-          <small data-short={def.layer === 'understory' ? 'Under' : def.layer === 'floor' ? 'Floor' : instant ? 'Heal' : tag}>{tag}</small>
+          <small data-short={def.layer === 'undergrowth' ? 'Under' : instant ? 'Heal' : tag}>{tag}</small>
         </span>
         <span className="art">
           <CardArt def={def} />
@@ -86,7 +107,7 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
           {!instant && def.text.split(/(Thick skin|Den|Volley|Scurry|Pierce|Prickly|Burrow|(?:Dawn|Day|Dusk|Night)-wake)/gi).map((part, index) => {
             const keyword = Object.entries(KEYWORD_NAMES).find(([, name]) => name.toLowerCase() === part.toLowerCase());
             const help = keyword ? KEYWORD_HELP[keyword[0] as keyof typeof KEYWORD_HELP] : /^(dawn|day|dusk|night)-wake$/i.test(part) ? WAKE_HELP : undefined;
-            if (!help) return part;
+            if (!help || previewOnly) return part;
             const id = `${helpId}-${index}`;
             const tooltip = <span role="tooltip" id={id}>{help}</span>;
             return action ? (
@@ -114,5 +135,10 @@ export function CardView({ card, size = 'hand', selected, disabled, onClick, act
       </span>
       {action && <CardAction {...action} name={def.name} disabled={disabled} describedBy={note ? `${helpId}-note` : undefined} />}
     </Tag>
+    {hasPreview && preview && createPortal(
+      <div className="hand-card-preview" id={`${helpId}-preview`} role="tooltip" style={preview}>
+        <CardView card={card} size="large" previewOnly />
+      </div>, document.body,
+    )}</>
   );
 }

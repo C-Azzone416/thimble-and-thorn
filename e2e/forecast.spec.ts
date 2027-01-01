@@ -17,7 +17,7 @@ function lastTurn(seed: number) {
   return { ...start, fight, burdock: { ...start.burdock, health: fight.burdock.health } };
 }
 
-for (const [seed, hp, height] of [[44, 4, 720], [65, 4, 720], [240, 1, 600]]) {
+for (const [seed, hp, turn, height] of [[13, 7, 1, 720], [19, 3, 2, 720], [57, 4, 2, 600]]) {
   test(`seed ${seed}: lethal spores are visible before End turn and clear on playback`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });
     await page.clock.install({ time: new Date('2025-01-01T00:00:00Z') });
@@ -39,6 +39,6 @@ for (const [seed, hp, height] of [[44, 4, 720], [65, 4, 720], [240, 1, 600]]) {
     await page.getByRole('button', { name: 'Fast-forward' }).click();
     await expect(page.locator('.den-hp')).toHaveText('0 / 24');
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await expect(page.getByText(/Felled by Puffcap at .*turn 2/)).toBeVisible();
+    await expect(page.getByText(new RegExp(`Felled by Puffcap at .*turn ${turn}`))).toBeVisible();
   });
 }

@@ -239,11 +239,16 @@ test.describe('1280x720 combat attribution', () => {
     // At most two lines: the latest events, with earlier ones folded into "…" (the log keeps them).
     for (const s of samples) expect(s.summaryLines, `summary lines at ${s.t}ms: ${s.summary}`).toBeLessThanOrEqual(2);
     expect(last.summary).toMatch(/^This turn: …/);
-    for (const line of ['Glint snatches Thimble Helm from Hob', 'Glint grows bolder', 'Hob → Magpie 1 (prickles)', 'Barn rat → Burdock 2', 'Bindweed grows', 'Glint calls a magpie']) expect(last.summary).toContain(line);
+    for (const line of ['Glint snatches Thimble Helm from Hob', 'Glint grows bolder', 'Hob → Magpie 1 (prickles)', 'Bindweed grows', 'Glint calls a magpie']) expect(last.summary).toContain(line);
     expect(last.summary!.trim().endsWith('Glint calls a magpie')).toBe(true);
     // Mid-turn the summary shows effects too, in order, never an attacker outline for them.
     const growth = samples.find(s => s.summary?.includes('Bindweed grows'))!;
     expect(growth.attackers).toEqual([]);
+    // Older strikes may fold into the ellipsis in the narrower three-row info column.
+    // The full log must retain them.
+    await page.locator('.log-expand').click();
+    await expect(page.getByRole('dialog', { name: 'Combat log' })).toContainText('Barn rat reaches Burdock for 2.');
+    await page.getByRole('dialog', { name: 'Combat log' }).getByRole('button', { name: 'Close', exact: true }).click();
     // Still there after the turn, until the next action.
     await page.clock.runFor(2000);
     await expect(page.locator('.turn-summary')).toBeVisible();

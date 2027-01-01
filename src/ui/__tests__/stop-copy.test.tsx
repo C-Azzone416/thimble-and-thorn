@@ -203,8 +203,8 @@ it('orders the displayed deck by kind, cost and name while preserving the run or
 
 it.each([
   ['tansy', 'canopy', 'Canopy', 'Canopy', '2', '2'],
-  ['sloe', 'understory', 'Understory', 'Under', '3', '3'],
-  ['hob', 'floor', 'Forest floor', 'Floor', '2', '4'],
+  ['sloe', 'undergrowth', 'Undergrowth', 'Under', '3', '3'],
+  ['hob', 'undergrowth', 'Undergrowth', 'Under', '2', '4'],
   ['pebble', 'roots', 'Roots', 'Roots', '1', '6'],
   ['pinLance', 'gear', 'Gear', 'Gear', '+2', ''],
   ['thimbleHelm', 'gear', 'Gear', 'Gear', '', '+3'],

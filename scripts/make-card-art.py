@@ -3,6 +3,9 @@
 card-layers.json holds the shared drawing in back-to-front order. Each part
 has a closed fill path, an optional open outline for joins, and optional
 patches and detail lines. Keep shading and strokes in the renderer.
+
+A drawing with "mirror": true is drawn facing left and turned round here, so
+allies face right and enemies left.
 """
 import json
 import re
@@ -98,8 +101,11 @@ def render(name, drawing):
     end = '.4' if creature else '1'
     defs += (f'<linearGradient id="{prefix}bg" x1="0" y1="0" x2="{end}" y2="1">'
              f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{low}"/></linearGradient>')
+    picture = f'<rect width="200" height="150" fill="url(#{prefix}bg)"/>{scene}{body}'
+    if drawing.get('mirror'):
+        picture = f'<g transform="matrix(-1 0 0 1 200 0)">{picture}</g>'
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">'
-            f'<defs>{defs}</defs><rect width="200" height="150" fill="url(#{prefix}bg)"/>{scene}{body}</svg>\n')
+            f'<defs>{defs}</defs>{picture}</svg>\n')
 
 
 def output_path(art, name):

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import fixture from './hedge-maps.json';
-import legacyWildwood from './wildwood-9953517-save.json';
 import { ENCOUNTERS } from '../enemies';
 import { startFight } from '../fight';
 import { Rng } from '../rng';
@@ -9,7 +8,7 @@ import { botRun } from '../bot';
 import { generateMap } from '../mapgen';
 import { oldRun } from './oldMaps';
 import { balanceStats } from '../balance';
-import { AREAS, chooseNode, enterWildwood, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
+import { AREAS, chooseNode, enterNextArea, fightAction, loadRun, newRun, newWildwoodRun, nextChoices, type RunState } from '../run';
 
 describe('area maps', () => {
   it('keeps the stored map of a run saved before random maps', () => {
@@ -29,7 +28,7 @@ describe('area maps', () => {
       if (run.map.some(n => n.kind === 'trader')) continue;
       without++;
       run.screen = { type: 'transition' };
-      expect(enterWildwood(run).map.some(n => n.kind === 'trader')).toBe(true);
+      expect(enterNextArea(run).map.some(n => n.kind === 'trader')).toBe(true);
     }
     expect(without).toBeGreaterThan(0);
   });
@@ -70,39 +69,25 @@ describe('area maps', () => {
   });
 });
 
-describe('two-area runs', () => {
-  it('loads and finishes a mid-Wildwood 9953517 save on its original map', () => {
-    const run = loadRun(JSON.stringify(legacyWildwood))!;
-    expect(run.version).toBe(1);
-    expect(run.path).toHaveLength(2);
-    expect(new Set(run.map.map(n => n.col)).size).toBe(4);
-    expect(run.map.every(n => !('next' in n) && !('lane' in n))).toBe(true);
-    expect(nextChoices(run).map(n => n.id)).toEqual(run.map.filter(n => n.col === 2).map(n => n.id));
-    const result = botRun(run);
-    expect(result.screen.type).toBe('victory');
-    expect(result.fight?.encounterId).toBe('morelsRing');
-    expect(result.map).toEqual(run.map);
-    expect(result.path).toHaveLength(4);
-  });
-
+describe('runs through every area', () => {
   it('carries the run through the transition and replays after saves', () => {
-    const checkpoints: RunState[] = [];
-    const play = (start: RunState) => botRun(start, 2000, undefined, (before, after) => {
+    const play = (start: RunState, checkpoints: RunState[] = []) => botRun(start, 2000, undefined, (before, after) => {
       if ((after.screen.type === 'transition' && before.screen.type === 'fight') ||
-          (after.area === AREAS.wildwood.name && before.screen.type === 'map' && after.screen.type === 'fight')) {
+          (after.area !== AREAS.hedge.name && before.screen.type === 'map' && after.screen.type === 'fight')) {
         checkpoints.push(after);
       }
     });
     const seed = Array.from({ length: 120 }, (_, i) => i + 1).find(n => botRun(newRun(n)).screen.type === 'victory');
     expect(seed).toBeDefined();
-    const result = play(newRun(seed!));
+    const checkpoints: RunState[] = [];
+    const result = play(newRun(seed!), checkpoints);
     expect(result.screen.type).toBe('victory');
-    expect(result.fight?.encounterId).toBe('morelsRing');
+    expect(result.fight?.encounterId).toBe('cindersHearth');
     expect(play(newRun(seed!))).toEqual(result);
     const transition = checkpoints.find(r => r.screen.type === 'transition')!;
     expect(transition).toBeDefined();
     const savedTransition = loadRun(JSON.stringify(transition))!;
-    const next = enterWildwood(savedTransition);
+    const next = enterNextArea(savedTransition);
     const rng = new Rng(transition.rng);
     expect(next.map).toEqual(generateMap('wildwood', rng, !transition.map.some(n => n.kind === 'trader')));
     expect(next.rng).toBe(rng.state);
@@ -114,9 +99,11 @@ describe('two-area runs', () => {
     expect(next.path).toEqual([]);
     expect(next.fight).toBeNull();
     expect(JSON.stringify(botRun(savedTransition))).toBe(JSON.stringify(result));
-    const wildwood = checkpoints.find(r => r.area === AREAS.wildwood.name && r.screen.type === 'fight')!;
-    expect(wildwood).toBeDefined();
-    expect(JSON.stringify(botRun(loadRun(JSON.stringify(wildwood))!))).toBe(JSON.stringify(result));
+    for (const area of [AREAS.wildwood, AREAS.house]) {
+      const fight = checkpoints.find(r => r.area === area.name && r.screen.type === 'fight')!;
+      expect(fight).toBeDefined();
+      expect(JSON.stringify(botRun(loadRun(JSON.stringify(fight))!))).toBe(JSON.stringify(result));
+    }
   });
 
   it('heals at the transition, caps at maximum, and records the actual amount', () => {
@@ -124,9 +111,9 @@ describe('two-area runs', () => {
       const run = newRun(1);
       run.screen = { type: 'transition' };
       run.burdock.health = health;
-      const next = enterWildwood(run);
+      const next = enterNextArea(run);
       expect(next.burdock.health).toBe(health + healed);
-      expect(() => enterWildwood(next)).toThrow('Not ready to enter the Wildwood.');
+      expect(() => enterNextArea(next)).toThrow('Not ready to leave this area.');
       expect(next.log?.at(-1)).toBe(`Burdock rests before the deep woods: +${healed} health`);
       expect(loadRun(JSON.stringify(next))?.log).toEqual(next.log);
     }
@@ -195,14 +182,14 @@ describe('encounter slots', () => {
   it('reserves explicit slots and fills unspecified slots front-first', () => {
     const id = 'testSlots';
     ENCOUNTERS[id] = { id, name: 'Slots', hazelnuts: 0, enemies: [
-      { defId: 'magpie', layer: 'floor' },
-      { defId: 'bindweed', layer: 'floor', slot: 0 },
-      { defId: 'barnRat', layer: 'floor', slot: 2 },
+      { defId: 'magpie', layer: 'undergrowth' },
+      { defId: 'bindweed', layer: 'undergrowth', slot: 0 },
+      { defId: 'barnRat', layer: 'undergrowth', slot: 2 },
       { defId: 'magpie', layer: 'roots', slot: 2 },
     ] };
     try {
       const fight = startFight({ encounterId: id, deck: [], time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
-      expect(fight.foes.filter(f => f.layer === 'floor').map(f => [f.defId, f.slot])).toEqual([
+      expect(fight.foes.filter(f => f.layer === 'undergrowth').map(f => [f.defId, f.slot])).toEqual([
         ['bindweed', 0], ['magpie', 1], ['barnRat', 2],
       ]);
       expect(fight.foes.find(f => f.layer === 'roots')?.slot).toBe(2);
@@ -212,7 +199,7 @@ describe('encounter slots', () => {
   it('rejects duplicate explicit slots', () => {
     const id = 'duplicateSlots';
     ENCOUNTERS[id] = { id, name: 'Slots', hazelnuts: 0, enemies: [
-      { defId: 'magpie', layer: 'floor', slot: 1 }, { defId: 'barnRat', layer: 'floor', slot: 1 },
+      { defId: 'magpie', layer: 'undergrowth', slot: 1 }, { defId: 'barnRat', layer: 'undergrowth', slot: 1 },
     ] };
     try {
       expect(() => startFight({ encounterId: id, deck: [], time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 })).toThrow('duplicate enemy slot');

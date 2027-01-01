@@ -41,7 +41,7 @@ export const card = (defId: string, uid: string): CardInstance => ({ uid, defId,
 
 export function morelAndStalk(base: Foe, stalkSlot: number, morelSlot: number): [Foe, Foe] {
   return [
-    { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'understory', slot: stalkSlot, attack: 0, health: 5, maxHealth: 5 },
-    { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'understory', slot: morelSlot, attack: 0, health: 18, maxHealth: 18 },
+    { ...base, uid: 'stalk-1', defId: 'stalk', layer: 'undergrowth', slot: stalkSlot, attack: 0, health: 5, maxHealth: 5 },
+    { ...base, uid: 'morel-1', defId: 'motherMorel', layer: 'undergrowth', slot: morelSlot, attack: 0, health: 18, maxHealth: 18 },
   ];
 }

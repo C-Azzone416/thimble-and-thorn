@@ -150,10 +150,10 @@ describe('combat attribution', () => {
     const { before, after } = turns[turns.length - 1];
     const lines = turnSummary(before, after).map(l => l.text);
     expect(lines).toEqual([
-      'Tansy → Bindweed 3', 'Fennick → Barn rat 2', 'Fennick → Barn rat 2', 'Barn rat driven off', 'Barn rat steps up',
-      'Hob → Glint 3', 'Magpie → Tansy 3', 'Tansy knocked out', 'Bindweed → Burdock 2', 'Barn rat → Fennick 3',
+      'Tansy → Bindweed 3', 'Fennick → Barn rat 2', 'Fennick → Barn rat 1', 'Barn rat driven off', 'Barn rat steps up',
+      'Hob → Glint 2', 'Magpie → Tansy 3', 'Tansy knocked out', 'Barn rat → Burdock 2', 'Bindweed → Burdock 2', 'Barn rat → Fennick 3',
       'Fennick knocked out', 'Glint → Hob (guarded)', 'Hob → Glint 1 (prickles)', 'Glint snatches Thimble Helm from Hob',
-      'Glint grows bolder', 'Magpie → Hob 3', 'Hob → Magpie 1 (prickles)', 'Barn rat → Burdock 2', 'Bindweed grows',
+      'Glint grows bolder', 'Magpie → Hob 3', 'Hob → Magpie 1 (prickles)', 'Bindweed grows',
       'Glint calls a magpie',
     ]);
     const html = renderToString(<FightScreen fight={after} locked={false} summary={lines} onAction={noop} />);

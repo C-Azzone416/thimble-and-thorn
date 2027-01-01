@@ -1,14 +1,16 @@
 import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
-import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, openSlots, targetKindFor, type Target } from './fight';
+import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, isHidden, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
-import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, chooseNode, enterWildwood, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
   volley?: 'normal' | 'never';
   pouch?: 'take' | 'never';
   route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
+  /** 'never': no card that only the Old House offers. */
+  houseCards?: 'normal' | 'never';
 }
 
 function routeChoice(choices: MapNode[], policy: BotStrategy['route'], rng: Rng): MapNode {
@@ -29,6 +31,9 @@ function isVolley(defId: string): boolean {
   return !!def && (def.keywords?.includes('volley') || def.gear?.keywords?.includes('volley')) === true;
 }
 
+const allowed = (id: string, strategy: BotStrategy) =>
+  (strategy.volley !== 'never' || !isVolley(id)) && (strategy.houseCards !== 'never' || CARDS[id]?.area !== 'house');
+
 // A simple greedy player. Used by tests to check that runs finish and to watch balance.
 // It is not smart, so a human should do better than its win rate.
 
@@ -47,9 +52,9 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
       });
       if (hosts[0]) return { allyUid: hosts[0].uid };
     }
-    // Home layer if there's room, else the first other layer with room (enemies' rows first).
+    // A row where a foe hides comes first: nothing else can reach it. Then the home layer if there's room, else the first other layer with room (enemies' rows first).
     // Sturdy creatures (4+ health) take the front-most open spot, small ones the back-most.
-    const layers = [def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
+    const layers = [...LAYERS.filter(l => foesIn(fight, l).some(f => isHidden(fight, f))), def.layer!, ...LAYERS.filter((l) => l !== def.layer).sort((x, y) => foesIn(fight, y).length - foesIn(fight, x).length)];
     const layer = layers.find((l) => openSlots(fight, l).length > 0);
     if (!layer) return null;
     const open = openSlots(fight, layer);
@@ -57,7 +62,7 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   }
   if (kind === 'foe') {
     const intents = foeIntents(fight);
-    const sorted = [...fight.foes].sort((a, b) => {
+    const sorted = fight.foes.filter(f => def.trick?.type === 'snare' || !isHidden(fight, f)).sort((a, b) => {
       if (def.trick?.type === 'snare') {
         const da = intents.find((i) => i.foeUid === a.uid)?.damage ?? 0;
         const db = intents.find((i) => i.foeUid === b.uid)?.damage ?? 0;
@@ -118,7 +123,10 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   return run;
 }
 
-export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: 'hedge' | 'both' = 'both', strategy: BotStrategy = {}): RunState {
+/** How far to play: to the end of the Hedge, of the Wildwood, or of the run. */
+export type Areas = 'hedge' | 'both' | 'all';
+
+export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: Areas = 'all', strategy: BotStrategy = {}): RunState {
   let run = start;
   // Route draws are independent of the game's RNG and deterministic for this seed.
   const routeRng = new Rng(start.seed ^ 0x726f7574);
@@ -127,15 +135,15 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
     const s = run.screen;
     if (s.type === 'victory' || s.type === 'defeat') return run;
     if (s.type === 'transition') {
-      if (areas === 'hedge') return run;
-      run = enterWildwood(run);
+      if (areas !== 'all' && areaFor(run).act === (areas === 'hedge' ? 1 : 2)) return run;
+      run = enterNextArea(run);
     }
     else if (s.type === 'map') run = chooseNode(run, routeChoice(nextChoices(run), strategy.route, routeRng).id);
     else if (s.type === 'fight') run = botTurn(run, onEndTurn, onAction, strategy);
     else if (s.type === 'reward' || s.type === 'lostFound') {
       const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
       const choice = pouch ? POUCH_OFFER : s.choices.find(id =>
-        (id !== POUCH_OFFER || strategy.pouch !== 'never') && (strategy.volley !== 'never' || !isVolley(id)));
+        (id !== POUCH_OFFER || strategy.pouch !== 'never') && allowed(id, strategy));
       run = takeCard(run, choice ?? null);
     }
     else if (s.type === 'rest') {
@@ -145,7 +153,7 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
       // Hedge Mend is a heal, not a card: worth buying only when none of it would be wasted.
       const hurt = run.burdock.maxHealth - run.burdock.health >= HEDGE_MEND_HEAL;
-      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (it.defId !== HEDGE_MEND || hurt) && (strategy.volley !== 'never' || !isVolley(it.defId)));
+      const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (it.defId !== HEDGE_MEND || hurt) && allowed(it.defId, strategy));
       run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);

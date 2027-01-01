@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { newRun, type RunState } from '../src/game/run';
-import type { StoredRun } from './legacy-save';
 import { loadRunWithFonts as load } from './support';
 
 test('trader card names stay whole at 1280x720', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  const run: StoredRun = newRun(21);
-  run.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ defId: 'thistledown', price: 3, sold: false }, { defId: 'delve', price: 3, sold: false }], removed: false };
+  const run = newRun(21);
+  run.screen = { type: 'trader', nodeId: 'c0r0', stock: [{ kind: 'card', defId: 'thistledown', price: 3, sold: false }, { kind: 'card', defId: 'delve', price: 3, sold: false }], removed: false };
   await load(page, run);
   const names = page.locator('.offer .card .name');
   await expect(names).toHaveCount(2);

@@ -1,12 +1,14 @@
 import { act, create } from 'react-test-renderer';
 import { afterEach, expect, it, vi } from 'vitest';
 import { chooseNode, newRun, newWildwoodRun, type RunState } from '../../game/run';
+import saves040 from '../../game/__tests__/saves-0.4.0.json';
 import { openSaveSlot, useRunSave } from '../useRunSave';
 
 const saved = JSON.stringify(newRun(42));
 const waiting = 'Autosave pending. Stay in this tab until it finishes.';
 const blocked = 'Autosave unavailable. Progress in this tab may be lost on reload.';
 const damaged = 'This save cannot be resumed. Starting a new run will replace it.';
+const older = 'Your unfinished run is from an older version and cannot be continued. Please start a new run.';
 const denied = () => { throw new Error('denied'); };
 let view: ReturnType<typeof create>;
 afterEach(() => {
@@ -58,6 +60,23 @@ it('does not auto-start over a damaged Wildwood save', () => {
   expect(s.debugStart).not.toHaveBeenCalled();
   expect(s.request).not.toHaveBeenCalled();
   expect(s.disk.raw).toBe('broken');
+});
+
+it.each(['', '?start=house'])('Given an unfinished 0.4.0 run, when the game opens%s, then it says so plainly, and a new run saves over it', async search => {
+  const old = saves040.find(s => s.screen === 'fight')!.raw;
+  const s = mount(old, false, search);
+  expect(s.game.notice).toBe(older);
+  expect(s.game.run).toBeNull();
+  expect(s.game.saved).toBeNull();
+  expect(s.disk.raw).toBe(old);
+  const run = newRun(7);
+  s.show(run);
+  await s.settle();
+  expect(s.game.notice).toBeNull();
+  expect(s.game.saved).toBe(run);
+  s.menu();
+  s.resume();
+  expect(s.game.run).toMatchObject({ seed: 7, version: run.version });
 });
 
 it.each(['victory', 'defeat'] as const)('cannot resume a finished %s if requesting the lock throws', type => {

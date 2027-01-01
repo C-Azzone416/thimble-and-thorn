@@ -4,28 +4,32 @@ import { ENCOUNTERS, enemyDef } from './game/enemies';
 import { STARTING_DECK } from './game/cards';
 import { randomSeed, seedFromText } from './game/rng';
 import {
+  ACTS,
   buy,
+  actTitle,
   areaFor,
   chooseNode,
-  enterWildwood,
+  enterNextArea,
+  entryHealAmount,
   fightAction,
   leaveStop,
+  newHouseRun,
   newRun,
   newWildwoodRun,
+  nextArea,
   removeCard,
   restHeal,
   restUpgrade,
   takeCard,
-  wildwoodHealAmount,
   type FightAction,
   type RunState,
 } from './game/run';
 import type { CardInstance } from './game/types';
-import { openSaveSlot, useRunSave, wildwoodStartRequested, type SaveSlot } from './ui/useRunSave';
+import { openSaveSlot, startRequested, useRunSave, type SaveSlot } from './ui/useRunSave';
 import { artUrl } from './ui/art';
 import { CardView } from './ui/CardView';
 import { FightScreen } from './ui/FightScreen';
-import { playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
+import { litRows, playbackFrame, startPlayback, stepDelay, turnSummary, type Playback, type SummaryLine } from './ui/playback';
 import { MapScreen } from './ui/MapScreen';
 import { Modal } from './ui/Modal';
 import { ViewMapOverlay } from './ui/ViewMapOverlay';
@@ -34,10 +38,16 @@ import { FallingLeaves } from './ui/FallingLeaves';
 import { DeckOverlay, RestScreen, RewardScreen, TraderScreen } from './ui/StopScreens';
 import { FeedbackButton, FeedbackNotice } from './feedback/Feedback';
 
+/** A new run: from the first act, or for `?start=` from the area it names, so that area can be played again. */
+export function freshRun(search: string, seed: number): RunState {
+  const start = startRequested(search);
+  return (start === 'house' ? newHouseRun : start === 'wildwood' ? newWildwoodRun : newRun)(seed);
+}
+
 export function debugStart(search: string): RunState | null {
-  if (!wildwoodStartRequested(search)) return null;
+  if (!startRequested(search)) return null;
   const seed = new URLSearchParams(search).get('seed');
-  return newWildwoodRun(seed ? seedFromText(seed) : randomSeed());
+  return freshRun(search, seed ? seedFromText(seed) : randomSeed());
 }
 
 export function App({ slot }: { slot?: SaveSlot }) {
@@ -79,13 +89,14 @@ export function App({ slot }: { slot?: SaveSlot }) {
         onContinue={() => { resetPlayback(); resume(); }}
         onStart={(seed) => {
           resetPlayback();
-          setRun(newRun(seed));
+          setRun(freshRun(save.search, seed));
         }}
       />
     );
   }
 
   const screen = run.screen;
+  const area = areaFor(run), next = nextArea(run);
   const shownFight = playback ? playbackFrame(playback) : run.fight;
   const currentEvent = playback?.after.lastTurnEvents?.[playback.index - 1];
   const ended = screen.type === 'victory' || screen.type === 'defeat';
@@ -120,7 +131,7 @@ export function App({ slot }: { slot?: SaveSlot }) {
       <main className="stage">
         {screen.type === 'map' && <MapScreen run={run} onChoose={(id) => update((r) => chooseNode(r, id))} />}
         {(screen.type === 'fight' || playback || reviewResult) && shownFight && (
-          <FightScreen onHelpChange={setHelpOpen} firstFight={run.fightsWon === 0} fight={shownFight} boardBackground={areaFor(run).boardBackground} areaName={areaFor(run).name} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
+          <FightScreen onHelpChange={setHelpOpen} firstFight={run.fightsWon === 0} fight={shownFight} playedFrom={playback?.before} litRows={playback ? litRows(playback) : undefined} boardBackground={(['dusk', 'night'].includes(shownFight.time) && area.nightBackground) || area.boardBackground} areaName={actTitle(area)} carriedOver={run.fightsWon > 0 || run.burdock.health < run.burdock.maxHealth} locked={!!playback || reviewResult} event={currentEvent} reducedMotion={!!playback?.reduced}
             summary={summary?.filter(line => !playback || line.index < playback.index).map(line => line.text)}
             highlightLog={highlightLog} onSkip={playback ? () => setPlayback(null) : reviewResult ? resetPlayback : undefined} skipLabel={playback ? 'Fast-forward' : 'Continue'}
             onAction={(a: FightAction) => {
@@ -137,14 +148,14 @@ export function App({ slot }: { slot?: SaveSlot }) {
               setRun(next);
             }} />
         )}
-        {!playback && !reviewResult && screen.type === 'transition' && (
+        {!playback && !reviewResult && screen.type === 'transition' && next?.entry && (
           <section className="stop end">
-            <span className="eyebrow">The Hedge is safe!</span>
-            <h2>Into the Wildwood</h2>
-            <p className="stop-lede">Glint flees the hedge. The journey continues.</p>
+            <span className="eyebrow">Act {area.act} complete · {area.victoryTitle}</span>
+            <h2>{next.entry.title}</h2>
+            <p className="stop-lede">{area.victoryText} The journey continues: act {next.act} of {ACTS}.</p>
             <RunSummary run={run} />
-            <p>{wildwoodHealAmount(run) > 0 ? `Burdock rests before the deep woods: ${run.burdock.health} → ${run.burdock.health + wildwoodHealAmount(run)} health (+${wildwoodHealAmount(run)})` : 'Burdock is rested and ready.'}</p>
-            <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterWildwood)}>Continue</button></div>
+            <p>{entryHealAmount(run) > 0 ? `Burdock rests before ${next.entry.rest}: ${run.burdock.health} → ${run.burdock.health + entryHealAmount(run)} health (+${entryHealAmount(run)})` : 'Burdock is rested and ready.'}</p>
+            <div className="stop-actions"><button type="button" className="btn primary" onClick={() => update(enterNextArea)}>Continue</button></div>
           </section>
         )}
         {!playback && !reviewResult && (screen.type === 'reward' || screen.type === 'lostFound') && (
@@ -167,7 +178,7 @@ export function App({ slot }: { slot?: SaveSlot }) {
             won={screen.type === 'victory'}
             run={run}
             onViewDeck={() => setShowDeck(true)}
-            onAgain={() => { resetPlayback(); setRun(newRun(randomSeed())); }}
+            onAgain={() => { resetPlayback(); setRun(freshRun(save.search, randomSeed())); }}
             onMenu={() => {
               resetPlayback();
               menu();
@@ -284,7 +295,7 @@ export function EndScreen({ won, run, onAgain, onMenu, onViewDeck }: { won: bool
         {won ? 'Burdock and friends have saved the forest.' : defeat}
       </p>
       <RunSummary run={run} />
-      {!won && <p>Hint: place sturdy creatures in front to protect Burdock.</p>}
+      {!won && <p>{foe && enemyDef(foe.defId).traits.includes('toll') ? `Hint: nothing blocks a toll. Drive off ${enemyDef(foe.defId).name} before it tolls.` : 'Hint: place sturdy creatures in front to protect Burdock.'}</p>}
       <div className="stop-actions">
         <button type="button" className="btn" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); onViewDeck(); }}>View deck</button>
         <button type="button" className="btn primary" onClick={onAgain}>New run</button>

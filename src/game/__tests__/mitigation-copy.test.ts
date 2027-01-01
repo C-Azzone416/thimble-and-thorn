@@ -38,7 +38,7 @@ describe('mitigation in combat logs', () => {
     state.allies[0] = createAlly('tansy', card('tansy'), 'roots', 0);
     state.allies[0].gear = card('pinLance');
     state.foes = [{ ...foe('weasel'), health: 1 }, { ...foe('magpie'), slot: 2, health: 1 },
-      { ...foe('bindweed'), layer: 'floor' }];
+      { ...foe('bindweed'), layer: 'undergrowth' }];
     const after = endTurn(state);
     expect(after.log).toContain('Tansy strikes Magpie for 1. Pierce carries 3 damage to Weasel.');
     expect(after.log).toContain('Tansy strikes Weasel for 1. No enemy left in this row for Pierce. 2 damage unused.');

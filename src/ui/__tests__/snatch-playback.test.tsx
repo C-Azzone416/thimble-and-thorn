@@ -10,14 +10,14 @@ for (const reduced of [false, true]) {
   describe(`two snatches in playback (reduced motion: ${reduced})`, () => {
     it('keeps each seen cue on its own ally until playback ends', () => {
       let before = startFight({ deck: [card('thimbleHelm', 'g2')], encounterId: 'creep', time: 'day', burdockHealth: 24, burdockMax: 24, seed: 1 });
-      const hob = createAlly('hob', card('hob', 'c1'), 'floor', 0);
+      const hob = createAlly('hob', card('hob', 'c1'), 'undergrowth', 0);
       const pebble = createAlly('pebble', card('pebble', 'c2'), 'roots', 0);
       hob.gear = card('pinLance', 'g1');
       hob.baseAttack = pebble.baseAttack = -10;
       before.allies = [hob, pebble];
       before = playCard(before, 0, { allyUid: pebble.uid });
       before.foes = [
-        { uid: 'magpie1', defId: 'magpie', layer: 'floor', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
+        { uid: 'magpie1', defId: 'magpie', layer: 'undergrowth', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
         { uid: 'magpie2', defId: 'magpie', layer: 'roots', slot: 0, attack: 1, health: 4, maxHealth: 4, snared: false },
       ];
       before.lastTurnEvents = [{ kind: 'snatch', source: 'magpie1', target: 'hob', text: 'Magpie snatches the old gear.' }];

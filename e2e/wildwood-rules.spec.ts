@@ -13,7 +13,7 @@ function wildwoodBoard() {
     const def = enemyDef(defId);
     return { uid: defId, defId, layer, attack: def.attack, health: def.health, maxHealth: def.health, snared: false };
   };
-  fight.fight!.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'understory'), foe('stalk', 'floor'), foe('motherMorel', 'roots')];
+  fight.fight!.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'undergrowth'), foe('stalk', 'undergrowth'), foe('motherMorel', 'roots')];
   fight.fight!.enemyTurns = 1;
   return fight;
 }
@@ -46,10 +46,10 @@ for (const [width, height] of [[1280, 720], [2956, 1644]]) {
     expect(overlaps, 'Morel labels and stats do not overlap').toBe(false);
     if (shots) await page.screenshot({ path: `captures/wildwood-rules/board-${width}x${height}.png` });
 
-    for (const [name, trait] of [['Shieldback', 'braced'], ['Puffcap', 'spores'], ['Mother Morel', 'regrow']]) {
+    for (const [name, trait] of [['Shieldback', 'Braced:'], ['Puffcap', 'Spores:'], ['Mother Morel', 'Regrow:']]) {
       await page.getByRole('button', { name: `Inspect ${name}` }).click();
       const preview = page.getByRole('region', { name: 'Unit preview' });
-      await expect(preview.locator('.inspect-details')).toContainText(trait);
+      await expect(preview.locator('.inspect-details').getByText(trait, { exact: true })).toBeVisible();
       await page.keyboard.press('Escape');
     }
     await page.getByRole('button', { name: 'Help', exact: true }).click();

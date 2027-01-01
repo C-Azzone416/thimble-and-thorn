@@ -41,6 +41,7 @@ import stalk from '../art/stalk.svg';
 import magpie from '../art/magpie.svg';
 import motherMorel from '../art/motherMorel.svg';
 import type { CardDef, Layer } from '../game/types';
+import { lookOf } from './framing';
 
 // Painted art is keyed by card id (or a card's `art` key). Everything else gets a
 // quiet layered placeholder so the frame still reads; real paintings replace these later.
@@ -54,29 +55,34 @@ const ART: Record<string, string> = {
   moss, fern, quill, rowan, windfall,
 };
 
+// Act 3's pictures are found by file name: `name.svg` in src/art.
+const files = import.meta.glob<string>('../art/*.svg', { eager: true, query: '?url', import: 'default' });
+export function pictureUrl(name: string): string | null {
+  return files[`../art/${name}.svg`] ?? null;
+}
+
 // Enemy art is keyed by enemy def id. Fight tokens show it; enemies without an entry have no portrait.
 const ENEMY_ART: Record<string, string> = { barnRat, bindweed, glint, magpie, weasel, shieldback, puffcap, stalk, motherMorel };
 
 export function artUrl(key: string | undefined): string | null {
-  return key ? (ART[key] ?? null) : null;
+  return key ? (ART[key] ?? pictureUrl(key)) : null;
 }
 
 export function enemyArtUrl(defId: string): string | null {
-  return ENEMY_ART[defId] ?? null;
+  return ENEMY_ART[defId] ?? pictureUrl(defId);
 }
 
 const SKIES: Record<Layer | 'gear' | 'trick', [string, string, string]> = {
   canopy: ['#f0dcae', '#a9c09a', '#5d7d59'],
-  understory: ['#d9c995', '#7f9a5c', '#33472a'],
-  floor: ['#e0bd86', '#9a7a4c', '#4a3720'],
+  undergrowth: ['#d9c995', '#7f9a5c', '#33472a'],
   roots: ['#b49a7c', '#6a5240', '#2a1f18'],
   gear: ['#d8d6cc', '#9a988e', '#4f4d47'],
   trick: ['#e9d9bf', '#9fb7b8', '#45606b'],
 };
 
 export function CardArt({ def }: { def: CardDef }) {
-  const url = artUrl(def.art ?? def.id);
-  if (url) return <img src={url} alt="" draggable={false} />;
+  const url = artUrl(def.art ?? def.id), look = lookOf(def.art ?? def.id);
+  if (url) return <img src={url} alt="" draggable={false} data-art={def.art ?? def.id} style={look === undefined ? undefined : { objectPosition: `50% ${look}%` }} />;
   const key = def.kind === 'creature' ? def.layer! : def.kind;
   const [top, mid, low] = SKIES[key];
   const id = `sky-${def.id}`;

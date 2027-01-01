@@ -30,7 +30,7 @@ function trader(): RunState {
 }
 // Real, reachable end states from the bot, so the route, fights won and screen agree with the rules.
 function realEnd(type: 'victory' | 'defeat' | 'transition'): RunState {
-  const areas = type === 'victory' ? 'both' : 'hedge';
+  const areas = type === 'victory' ? 'all' : 'hedge';
   for (let seed = 1; seed < 400; seed++) {
     const end = botRun(newRun(seed), 2000, undefined, undefined, undefined, areas);
     if (end.screen.type === type) return end;

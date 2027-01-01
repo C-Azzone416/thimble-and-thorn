@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { botRun } from '../bot';
 import { CARDS } from '../cards';
 import { endTurn } from '../fight';
-import { ACORN_POUCH_PRICE, POUCH_OFFER, takeCard, buy, chooseNode, loadRun, newRun, nextChoices } from '../run';
+import { ACORN_POUCH_PRICE, POUCH_OFFER, takeCard, buy, chooseNode, newRun, nextChoices } from '../run';
 
 function atStop(kind: 'rest' | 'trader' | 'lostFound', owned = false, seed = 1) {
   const run = newRun(seed);
@@ -78,17 +78,6 @@ describe('acorn pouch', () => {
       expect(endTurn({ ...run.fight!, acorns: 0 }).acorns).toBe(4);
       run.screen = { type: 'map' };
     }
-  });
-
-  it('migrates old run and trader stock shapes', () => {
-    const old = JSON.parse(JSON.stringify(atStop('trader')));
-    delete old.acornPouch;
-    old.screen.stock = [{ defId: 'wick', price: 6, sold: false }];
-    const loaded = loadRun(JSON.stringify(old))!;
-    expect(loaded.acornPouch).toBe(false);
-    expect(loaded.screen.type === 'trader' && loaded.screen.stock).toEqual([{ kind: 'card', defId: 'wick', price: 6, sold: false }]);
-    loaded.hazelnuts = 6;
-    expect(buy(loaded, 0).deck.at(-1)?.defId).toBe('wick');
   });
 
   it('bot buys the pouch before cards', () => {

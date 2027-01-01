@@ -1,12 +1,11 @@
 // Shared types for the rules engine. Nothing in src/game touches the DOM.
 
-export const LAYERS = ['canopy', 'understory', 'floor', 'roots'] as const;
+export const LAYERS = ['canopy', 'undergrowth', 'roots'] as const;
 export type Layer = (typeof LAYERS)[number];
 
 export const LAYER_NAMES: Record<Layer, string> = {
   canopy: 'Canopy',
-  understory: 'Understory',
-  floor: 'Forest floor',
+  undergrowth: 'Undergrowth',
   roots: 'Roots',
 };
 
@@ -43,9 +42,11 @@ type TrickEffect =
   | { type: 'draw'; amount: number }
   | { type: 'rallyRow'; amount: number }
   | { type: 'snare' }
-  | { type: 'mendBurdock'; amount: number };
+  | { type: 'mendBurdock'; amount: number }
+  | { type: 'guardAlly' }
+  | { type: 'damageFoeRow'; amount: number };
 
-type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number };
+type PlayEffect = { type: 'draw'; amount: number } | { type: 'damageLayers'; amount: number; layers: Layer[] } | { type: 'damageRear'; amount: number } | { type: 'rallyRow'; amount: number };
 
 export interface CardDef {
   id: string;
@@ -59,7 +60,7 @@ export interface CardDef {
   /** start = only in the starting deck; common/uncommon = can be drafted. */
   rarity: 'start' | 'common' | 'uncommon';
   art?: string;
-  area?: 'wildwood';
+  area?: 'wildwood' | 'house';
   // creatures
   /** Home layer: the creature can stand in any layer, but gets +1 attack here. */
   layer?: Layer;
@@ -81,7 +82,8 @@ export interface CardInstance {
   upgraded: boolean;
 }
 
-type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow';
+export type EnemyTrait = 'creeping' | 'snatch' | 'captain' | 'hoard' | 'braced' | 'spores' | 'regrow'
+  | 'web' | 'lurk' | 'flutter' | 'slippery' | 'skitter' | 'toll' | 'snap' | 'prowl' | 'nineLives';
 
 export interface EnemyDef {
   id: string;
@@ -103,6 +105,10 @@ export interface Encounter {
   boss?: boolean;
   rewardPool?: string[];
   rewardLabel?: string;
+  /** Burdock heals up to this much on winning, instead of the usual amount. */
+  winHeal?: number;
+  /** Fought indoors: the rows show the house's names. */
+  house?: boolean;
 }
 
 export interface Ally {
@@ -120,6 +126,8 @@ export interface Ally {
   /** Fight-long bonus from tricks like Rally Call. */
   bonusAttack: number;
   movedThisTurn: boolean;
+  /** Caught by a Web: misses its next attack. Absent when free. */
+  webbed?: boolean;
 }
 
 export interface Foe {
@@ -132,12 +140,17 @@ export interface Foe {
   health: number;
   maxHealth: number;
   snared: boolean;
+  /** Prowl: the row this foe will pounce on next. */
+  mark?: Layer;
+  /** Nine lives: it has already come back once. */
+  returned?: boolean;
 }
 
 type FightStatus = 'player' | 'won' | 'lost';
 
 export interface TurnEvent {
-  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow';
+  kind: 'emerge' | 'strike' | 'prickly' | 'guard' | 'snare' | 'knockout' | 'drivenOff' | 'advance' | 'clear' | 'snatch' | 'hoard' | 'growth' | 'summon' | 'fall' | 'turn' | 'braced' | 'spores' | 'regrow'
+    | 'web' | 'webbed' | 'lurk' | 'slippery' | 'skitter' | 'toll' | 'stalk' | 'pounce' | 'swipe' | 'nineLives';
   source: string | null;
   target: string | null;
   /** Signed health change, including overkill and health lost when gear is removed. */

@@ -32,7 +32,7 @@ test('Wildwood boss fight shows Mother Morel art on the Wildwood board', async (
   const morel = page.getByRole('button', { name: /^Mother Morel,/ });
   await expect(morel).toBeVisible();
   await expect(morel.locator('img')).toHaveCount(1);
-  await expect(page.locator('.fight-title .eyebrow')).toHaveText('The Wildwood');
+  await expect(page.locator('.fight-title .eyebrow')).toHaveText('Act 2 · The Wildwood');
   const name = morel.locator('.tok-name');
   await expect(name).toHaveText('Mother Morel');
   expect(await name.evaluate((el) => {
