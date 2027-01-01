@@ -111,16 +111,16 @@ for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${heigh
     expect(await cutOff(page)).toEqual([]);
 
     await loadRunWithFonts(page, at(layer, 1, true));
-    await expect(intent).toHaveText(`Pounces on ${row} · 5 Swipes every row next turn`);
-    await expect(attack).toHaveText('6');
+    await expect(intent).toHaveText(`Pounces on ${row} · 6 Swipes every row next turn`);
+    await expect(attack).toHaveText('7');
     await expect(sign).toContainText('Pounces here');
     await expect(light).toHaveClass('row-light is-marked');
     await overRow();
     expect(await cutOff(page)).toEqual([]);
   }
   await loadRunWithFonts(page, at('canopy', 2));
-  await expect(intent).toHaveText('Swipes every row · 2 Marks a new row next turn');
-  await expect(attack).toHaveText('2');
+  await expect(intent).toHaveText('Swipes every row · 3 Marks a new row next turn');
+  await expect(attack).toHaveText('3');
   await expect(light).toHaveCount(0);
   expect(await cutOff(page)).toEqual([]);
   await page.locator('.end-turn').click();
@@ -129,5 +129,5 @@ for (const [width, height] of [[1440, 900], [1280, 600]]) test(`${width}x${heigh
   expect(await light.first().evaluate(el => getComputedStyle(el).animationName)).toBe('none');
   await expect(page.locator('.log')).toContainText('Cinder swipes every row.');
   await expect(page.locator('.row-light.is-lit')).toHaveCount(0, { timeout: 10000 });
-  await expect(page.locator('.log')).toContainText('The swipe finds the undergrowth empty and reaches Burdock for 2.');
+  await expect(page.locator('.log')).toContainText('The swipe finds the undergrowth empty and reaches Burdock for 3.');
 });
