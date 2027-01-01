@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import saves040 from '../src/game/__tests__/saves-0.4.0.json' with { type: 'json' };
 import savesOldHouse from '../src/game/__tests__/saves-old-house.json' with { type: 'json' };
 import { chooseNode, newRun } from '../src/game/run';
+import { RUN_VERSION } from '../src/game/save-validation';
 import { plantRun as load, SAVE_KEY as key } from './support';
 
 const raw = (page: Page) => page.evaluate(k => localStorage.getItem(k), key);
@@ -238,9 +239,9 @@ for (const { build, seed, raw: old, screen } of [...saves040, ...savesOldHouse])
     await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Begin a run' }).click();
     await expect(page.locator('.map-screen')).toBeVisible();
-    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'map' } });
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: RUN_VERSION, screen: { type: 'map' } });
     await enter(page);
-    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'fight' } });
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: RUN_VERSION, screen: { type: 'fight' } });
     await page.reload();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await resume(page);

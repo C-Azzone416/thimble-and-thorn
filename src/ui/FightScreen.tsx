@@ -451,7 +451,7 @@ export function FightScreen({ fight, boardBackground = 'forest-tiers', areaName 
           ) : null) ??
           (selectedFoe ? <FoeInfo foe={selectedFoe} intent={forecast?.intents.get(selectedFoe.uid)} /> : null) ??
           (summary ? <TurnSummary lines={summary} latest={locked} /> : null) ??
-          (fight.status === 'player' ? <span className="fight-help">Play creatures into any spot. Each gets +{HOME_BONUS} attack in its home layer, and enemies {whoIsStruck(fight)}. Tap anything on the board to read it.</span> : null)}
+          (fight.status === 'player' ? <span className="fight-help">Play creatures anywhere: +{HOME_BONUS} attack at home; enemies {whoIsStruck(fight)}. Select to inspect.</span> : null)}
       </div>
       {/* Three rows leave room to keep the log in view all the time. */}
       <details className={`log${highlightLog ? ' playback-log' : ''}`} open>
@@ -794,9 +794,9 @@ function FoeInfo({ foe, intent }: { foe: Foe; intent?: ForecastIntent }) {
   const def = enemyDef(foe.defId);
   return (
     <span className="detail">
+      {FOE_HINTS[def.id] && <><b className="foe-hint">{FOE_HINTS[def.id]}</b>{' '}</>}
       <b>{def.name}</b> ({def.species}). {def.text}
       {def.traits.map(t => <span key={t} className="kw-help"> {TRAIT_NAMES[t]}: {ENEMY_TRAIT_HELP[t]}</span>)}
-      {FOE_HINTS[def.id] && <> <b className="foe-hint">{FOE_HINTS[def.id]}</b></>}
       {intent && <span className="foe-intent-detail"> <b>Next:</b> {intent.detail}{/[.!?]$/.test(intent.detail) ? '' : '.'}</span>}
     </span>
   );

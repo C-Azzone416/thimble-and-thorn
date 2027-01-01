@@ -20,7 +20,7 @@ test('hand stays put, log aligns, and one click ends the turn', async ({ page })
   await log.evaluate(el => { el.scrollTop = 40; });
   await expect.poll(async () => log.evaluate(el => {
     const bounds = el.getBoundingClientRect();
-    return [...el.children].every(child => { const r = child.getBoundingClientRect(); return r.bottom <= bounds.top + 1 || r.top >= bounds.bottom - 1 || (r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1); });
+    return [...el.children].every(child => { if (getComputedStyle(child).visibility === 'hidden') return true; const r = child.getBoundingClientRect(); return r.bottom <= bounds.top + 1 || r.top >= bounds.bottom - 1 || (r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1); });
   })).toBe(true);
   await page.getByRole('button', { name: 'End turn' }).click();
   await expect(page.getByRole('button', { name: 'Fast-forward', exact: true })).toBeVisible();
@@ -86,7 +86,8 @@ for (const [width, height] of [[960, 540], [1280, 600], [1920, 1080]]) {
           range.selectNodeContents(el);
           const line = range.getClientRects()[0];
           const hit = document.elementFromPoint(line.right - 1, (line.top + line.bottom) / 2);
-          return button.bottom <= pane.top && line.top >= pane.top - 1 && el.contains(hit);
+          const apart = button.right <= line.left || button.left >= line.right || button.bottom <= line.top || button.top >= line.bottom;
+          return apart && line.top >= pane.top - 1 && line.bottom <= pane.bottom + 1 && el.contains(hit);
         })).toBe(true);
         await expand.click({ trial: true });
       }
@@ -97,7 +98,7 @@ for (const [width, height] of [[960, 540], [1280, 600], [1920, 1080]]) {
 test('an enlarged combat log entry is readable from its first line to its last', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   const run = firstFight(21);
-  const message = "Mother Morel's spores hit Sedge for 0. Thick skin: 1 less damage.";
+  const message = "Mother Morel's spores hit Sedge for 0. Thick skin: 1 less damage. ".repeat(4).trim();
   run.fight!.log = ['Turn 1.', message, 'Turn 2.'];
   await loadRunWithFonts(page, run);
   await page.addStyleTag({ content: 'html { font-size: 20px }' });

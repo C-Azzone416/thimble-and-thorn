@@ -9,7 +9,9 @@ const chips = (view: ReactTestRenderer) => view.root.findAll(n => typeof n.props
 const visible = (view: ReactTestRenderer) => chips(view).filter(n => !n.props.className.includes('is-folded')).map(n => n.children.join(''));
 const more = (view: ReactTestRenderer) => view.root.findAll(n => n.props.className === 'tok-more');
 
-const rect = (width: number) => ({ getBoundingClientRect: () => ({ width }) });
+// These width-fitting examples have one 16px line. Browser rects supply both
+// dimensions; omitting height makes the vertical fit meaningless.
+const rect = (width: number) => ({ getBoundingClientRect: () => ({ width, height: 16 }) });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 /**
@@ -59,10 +61,17 @@ describe('fitBox', () => {
     expect(fitBox([60, 60, 60], 20, box(70, 60), 16)).toEqual({ scale: 1, fit: 3 });
   });
   it('makes the names smaller before folding any away', () => {
-    expect(fitBox([60, 60, 60], 20, box(70, 50), 16)).toEqual({ scale: .84, fit: 3 });
+    expect(fitBox([60, 60, 60], 20, box(70, 51), 16)).toEqual({ scale: .84, fit: 3 });
   });
   it('folds only what the smallest size cannot hold', () => {
     expect(fitBox([60, 60, 60], 20, box(70, 30), 16)).toEqual({ scale: .7, fit: 2 });
+  });
+  it('keeps shrinking when the words fit across but their line is still too tall', () => {
+    expect(fitBox([50, 30], 16, box(70, 11.4), 16)).toEqual({ scale: .7, fit: 2 });
+    expect(fitBox([50, 30], 16, box(70, 7.7), 16)).toEqual({ scale: .7, fit: 0 });
+  });
+  it('keeps a fractional second line from covering the stats below it', () => {
+    expect(fitBox([37, 42, 34], 15.808, box(70, 23.75), 16)).toEqual({ scale: .7, fit: 3 });
   });
 });
 

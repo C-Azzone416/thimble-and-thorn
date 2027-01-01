@@ -57,9 +57,9 @@ const KEYWORD_SCALES = [1, .92, .84, .76, .7];
 export function fitBox(widths: number[], lineHeight: number, box: { width: number; height: number }, moreWidth: number): { scale: number; fit: number } {
   let scale = 1, fit = 0;
   for (scale of KEYWORD_SCALES) {
-    // Half a pixel of slack, so rounding never costs a line.
-    const lines = Math.max(1, Math.floor((box.height + .5) / (lineHeight * scale)));
-    fit = fitLines(widths.map(w => w * scale), box.width, moreWidth * scale, lines);
+    // Even a fraction of an extra line can cover the stats below the row.
+    const lines = Math.max(0, Math.floor(box.height / (lineHeight * scale)));
+    fit = lines ? fitLines(widths.map(w => w * scale), box.width, moreWidth * scale, lines) : 0;
     if (fit === widths.length) break;
   }
   return { scale, fit };
