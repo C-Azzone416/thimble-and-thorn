@@ -54,8 +54,8 @@ describe('mitigation in combat logs', () => {
   it('records Braced and Thick skin where their reductions happen', () => {
     const after = endTurn(fight('shieldback'));
     expect(after.log).toContain('Shieldback braces against the hit. Braced: 1 less damage.');
-    expect(after.log).toContain('Shieldback strikes Moss for 1. Thick skin: 1 less damage.');
-    expect(after.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'strike', target: 'moss', amount: -1, text: 'Shieldback strikes Moss for 1. Thick skin: 1 less damage.' }));
+    expect(after.log).toContain('Shieldback strikes Moss for 2. Thick skin: 1 less damage.');
+    expect(after.lastTurnEvents).toContainEqual(expect.objectContaining({ kind: 'strike', target: 'moss', amount: -2, text: 'Shieldback strikes Moss for 2. Thick skin: 1 less damage.' }));
   });
   it('records Thick skin on spores, including damage reduced to zero', () => {
     const after = endTurn(fight('puffcap'));

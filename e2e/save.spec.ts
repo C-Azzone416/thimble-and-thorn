@@ -22,6 +22,8 @@ async function start(page: Page, seed: number) {
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
 }
 
+for (const [width, height] of [[1280, 600], [1440, 900]]) test.describe(`${width}x${height}`, () => {
+  test.use({ viewport: { width, height } });
 test('only explicit confirmation replaces a saved run, with the chosen seed', async ({ page }) => {
   await start(page, 21); // No prompt on an empty slot.
   await enter(page);
@@ -259,4 +261,6 @@ test('a damaged card is declined and a fresh run still starts', async ({ page })
   await page.getByRole('button', { name: 'Begin a run' }).click();
   await expect(page.locator('.map-screen')).toBeVisible();
   await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
+});
+
 });

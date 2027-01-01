@@ -88,9 +88,9 @@ describe('a run through The Hedge', () => {
     }
   });
 
-  it('heals exactly the post-fight amount after a normal win', () => {
+  it('does not heal after a normal win', () => {
     const result = winningFight(10);
-    expect(POST_FIGHT_HEAL).toBeGreaterThan(0);
+    expect(POST_FIGHT_HEAL).toBe(0);
     expect(result.burdock.health).toBe(10 + POST_FIGHT_HEAL);
     expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(POST_FIGHT_HEAL);
   });
@@ -102,8 +102,8 @@ describe('a run through The Hedge', () => {
     expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(0);
   });
 
-  it('heals up to eight health after Sunken hollow and records the actual amount', () => {
-    for (const [health, recovered] of [[10, 8], [21, 3], [24, 0]]) {
+  it('heals up to three health after Sunken hollow and records the actual amount', () => {
+    for (const [health, recovered] of [[10, 3], [23, 1], [24, 0]]) {
       const result = winningFight(health, 'sunkenHollow');
       expect(result.burdock.health).toBe(health + recovered);
       expect(result.screen.type === 'reward' && result.screen.healthRecovered).toBe(recovered);
@@ -140,7 +140,7 @@ describe('a run through The Hedge', () => {
     });
     expect(stats.wins + Object.values(stats.lossesByEncounter).reduce((a, b) => a + b, 0)).toBe(stats.runs);
     // Seeded maps and stock rolls decide what each run meets, so this pins the measured outcome.
-    expect(stats.wins).toBe(95);
+    expect(stats.wins).toBe(94);
   });
   it('starts with the ten-card deck and full health', () => {
     const run = newRun(5);

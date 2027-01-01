@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { newRun, newWildwoodRun } from '../src/game/run';
 import { loadRun } from './support';
 
-for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
+for (const [width, height] of [[1280, 600], [1440, 900], [1280, 720], [2956, 1644]]) {
   for (const kind of ['trader', 'lostFound'] as const) {
     test(`${kind} map contains Tab and returns focus at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -38,9 +38,9 @@ for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
   }
 }
 
-for (const size of [{ width: 1280, height: 720 }, { width: 2956, height: 1644 }]) {
+for (const size of [{ width: 1280, height: 600 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 2956, height: 1644 }]) {
   for (const kind of ['trader', 'lostFound'] as const) {
-    test(`${kind} map fits at ${size.width}`, async ({ page }, testInfo) => {
+    test(`${kind} map fits at ${size.width}x${size.height}`, async ({ page }, testInfo) => {
       await page.setViewportSize(size);
       const run = newRun(21);
       const node = run.map.find(n => n.kind === kind) ?? run.map[1];

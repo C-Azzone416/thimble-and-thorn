@@ -39,7 +39,7 @@ it('gives the reason on the button when Burdock is at full health', () => {
   expect(onBuy).not.toHaveBeenCalled();
 });
 
-it('shows the Wildwood removal price', () => {
+it('shows the initial run-wide removal price in Wildwood', () => {
   const { view } = show(newWildwoodRun(3));
-  expect(view.root.findAllByType('button').some(b => b.children.join('').includes('25 hazelnuts'))).toBe(true);
+  expect(view.root.findAllByType('button').some(b => b.children.join('').includes('8 hazelnuts'))).toBe(true);
 });

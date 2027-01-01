@@ -8,7 +8,8 @@ import {
 import { LAYERS } from '../src/game/types';
 import { SAVE_KEY as key } from './support';
 
-test.use({ viewport: { width: 1280, height: 720 } });
+for (const [width, height] of [[1280, 600], [1440, 900]]) test.describe(`${width}x${height}`, () => {
+test.use({ viewport: { width, height } });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -189,14 +190,13 @@ test('seed 1 reduced motion leaves the opener recap behind at the next fight', a
 const route = (ids: string) => ids.split(' ');
 const journeys = [
   // All three acts, to the end of the run.
-  { seed: 1, stops: route('c0r0 c1r1 c2r0 c3r2 c4r0 c0r0 c1r1 c2r1 c3r1 c4r1 c5r0 c0r0 c1r1 c2r2 c3r2 c4r1 c5r0'), totals: [12, 23, 72], victory: true },
-  { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r1 c2r1 c3r2 c4r1 c5r0'), totals: [8, 17, 33] },
-  { seed: 2, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0'), totals: [8, 17, 28] },
+  { seed: 2, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r1 c2r1 c3r1 c4r0 c5r0 c0r0 c1r0 c2r0 c3r0 c4r0 c5r0'), totals: [11, 21, 58], victory: true },
+  { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r0 c2r0 c3r0 c4r0 c5r0'), totals: [6, 16, 4] },
   // Through Sunken hollow.
-  { seed: 2, stops: route('c0r0 c1r0 c2r1 c3r1 c4r0 c0r0 c1r0 c2r0 c3r1 c4r1 c5r0'), totals: [7, 19, 42] },
-  { seed: 3, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0'), totals: [4, 14, 48], defeat: 'Glint' },
-  { seed: 7, stops: route('c0r0 c1r1 c2r1 c3r1 c4r0 c0r0 c1r1 c2r1 c3r1 c4r0'), totals: [6, 17, 58], defeat: 'Spore ring' },
-  { seed: 2, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0 c0r0 c1r0 c2r0 c3r0 c4r0 c5r0'), totals: [8, 16, 1], variant: true },
+  { seed: 2, stops: route('c0r0 c1r0 c2r1 c3r1 c4r0 c0r0 c1r0 c2r0 c3r1 c4r0 c5r0'), totals: [7, 16, 60] },
+  { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r0 c4r0'), totals: [3, 13, 36], defeat: 'Glint' },
+  { seed: 3, stops: route('c0r0 c1r1 c2r1 c3r1 c4r0 c0r0 c1r0 c2r0'), totals: [4, 15, 12], defeat: 'Spore ring' },
+  { seed: 1, stops: route('c0r0 c1r0 c2r0 c3r1 c4r0 c0r0 c1r0 c2r0 c3r0 c4r0 c5r0'), totals: [6, 13, 18], variant: true },
 ];
 
 for (const [i, { seed, stops, totals, defeat, victory, variant = false }] of journeys.entries()) {
@@ -228,3 +228,5 @@ for (const [i, { seed, stops, totals, defeat, victory, variant = false }] of jou
     await expect(page.locator('.map-node.can')).toHaveCount(1);
   });
 }
+
+});

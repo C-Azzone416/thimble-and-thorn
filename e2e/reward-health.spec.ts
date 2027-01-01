@@ -17,10 +17,14 @@ function hurtOpenerWin(): RunState {
   throw new Error(`No seed from ${FIRST_SEED} to ${LAST_SEED} gave an opening fight that the bot won within ${MAX_TURNS} turns with Burdock hurt.`);
 }
 
+for (const [width, height] of [[1280, 600], [1440, 900]]) test.describe(`${width}x${height}`, () => {
+  test.use({ viewport: { width, height } });
 test('Given an ordinary win, then the reward header keeps fight health without a heal', async ({ page }) => {
   const run = hurtOpenerWin();
   expect(run.screen.type).toBe('reward');
   expect(run.burdock.health).toBe(run.fight!.burdock.health);
   await loadRun(page, run);
   await expect(page.locator('.run-bar .stat-pill').first()).toContainText(`Burdock ${run.burdock.health}/${run.burdock.maxHealth}`);
+});
+
 });

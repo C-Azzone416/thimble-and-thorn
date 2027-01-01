@@ -3,10 +3,11 @@ import { chooseNode, newRun, nextChoices, type RunState } from '../src/game/run'
 import { loadRunWithFonts } from './support';
 
 async function load(page: Page, run: RunState) {
-  await page.setViewportSize({ width: 1280, height: 720 });
   await loadRunWithFonts(page, run);
 }
 
+for (const [width, height] of [[1280, 600], [1440, 900]]) test.describe(`${width}x${height}`, () => {
+  test.use({ viewport: { width, height } });
 test('full health explains rest and offers improvement', async ({ page }, testInfo) => {
   const run = newRun(21);
   run.screen = { type: 'rest', nodeId: 'c0r0' };
@@ -16,7 +17,7 @@ test('full health explains rest and offers improvement', async ({ page }, testIn
   await expect(page.locator('.stop-lede')).toContainText('Ordinary fights do not heal Burdock');
   await expect(page.getByRole('button', { name: 'Rest: already at full health' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Improve a card' })).toBeEnabled();
-  await page.screenshot({ path: testInfo.outputPath('rest-1280x720.png') });
+  await page.screenshot({ path: testInfo.outputPath('rest.png') });
 });
 
 test('injured rest explains the healing amount', async ({ page }) => {
@@ -37,7 +38,7 @@ test('reward explains the payout and recovery', async ({ page }, testInfo) => {
   await expect(page.locator('.stop-lede')).toContainText('You gather 6 hazelnuts.');
   await expect(page.locator('.stop-lede')).toContainText('Hazelnuts are run money for the trader');
   await expect(page.locator('.stop-lede')).toContainText('Ordinary fights do not heal Burdock');
-  await page.screenshot({ path: testInfo.outputPath('reward-1280x720.png') });
+  await page.screenshot({ path: testInfo.outputPath('reward.png') });
 });
 
 
@@ -46,5 +47,7 @@ test('Help capitalizes the Snatch explanation', async ({ page }, testInfo) => {
   await load(page, chooseNode(run, nextChoices(run)[0].id));
   await page.getByRole('button', { name: 'Help' }).click();
   await expect(page.getByRole('dialog', { name: 'Help' }).locator('dd').filter({ hasText: 'When it strikes a creature that survives' })).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('help-1280x720.png') });
+  await page.screenshot({ path: testInfo.outputPath('help.png') });
+});
+
 });

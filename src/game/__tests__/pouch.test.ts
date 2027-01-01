@@ -12,6 +12,15 @@ function atStop(kind: 'rest' | 'trader' | 'lostFound', owned = false, seed = 1) 
   return chooseNode(run, 'c0r0');
 }
 
+// Stock draws change as shops evolve; buying tests need an actual offered pouch.
+function traderWithPouch() {
+  for (let seed = 1; seed <= 200; seed++) {
+    const run = atStop('trader', false, seed);
+    if (run.screen.type === 'trader' && run.screen.stock.some(item => item.kind === 'pouch')) return run;
+  }
+  throw new Error('No pouch offered in 200 seeded shops');
+}
+
 describe('acorn pouch', () => {
   it('offers seeded finds sometimes, never when owned', () => {
     for (const kind of ['trader', 'lostFound'] as const) {
@@ -34,7 +43,7 @@ describe('acorn pouch', () => {
     }
   });
   it('offers one pouch only when unowned and charges for it', () => {
-    const trader = atStop('trader');
+    const trader = traderWithPouch();
     if (trader.screen.type !== 'trader') throw Error();
     const index = trader.screen.stock.findIndex(item => item.kind === 'pouch');
     expect(index).toBeGreaterThanOrEqual(0);
@@ -51,7 +60,7 @@ describe('acorn pouch', () => {
   });
 
   it('rejects a second pouch even if a forged save still offers one', () => {
-    const forged = atStop('trader');
+    const forged = traderWithPouch();
     if (forged.screen.type !== 'trader') throw Error();
     const index = forged.screen.stock.findIndex(item => item.kind === 'pouch');
     forged.acornPouch = true;
@@ -64,7 +73,7 @@ describe('acorn pouch', () => {
   it('starts every subsequent fight at four acorns and earlier fights at three', () => {
     let run = newRun(1);
     expect(chooseNode(run, nextChoices(run)[0].id).fight).toMatchObject({ acorns: 3, maxAcorns: 3 });
-    const trader = atStop('trader');
+    const trader = traderWithPouch();
     if (trader.screen.type !== 'trader') throw Error();
     trader.hazelnuts = ACORN_POUCH_PRICE;
     run = buy(trader, trader.screen.stock.findIndex(item => item.kind === 'pouch'));
@@ -81,7 +90,7 @@ describe('acorn pouch', () => {
   });
 
   it('bot buys the pouch before cards', () => {
-    const trader = atStop('trader');
+    const trader = traderWithPouch();
     trader.hazelnuts = ACORN_POUCH_PRICE;
     expect(botRun(trader, 1).acornPouch).toBe(true);
   });
