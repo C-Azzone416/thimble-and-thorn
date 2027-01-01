@@ -30,7 +30,7 @@ test('Wildwood transition shows the health change before and after', async ({ pa
   await page.setViewportSize({ width: 1280, height: 720 });
   await load(page, transitionRun(2));
   const line = page.locator('.stop.end p').nth(1);
-  await expect(line).toHaveText('Burdock rests before the deep woods: 2 → 8 health (+6)');
+  await expect(line).toHaveText('Burdock rests before the deep woods: 2 → 5 health (+3)');
   await page.screenshot({ path: testInfo.outputPath('transition-wildwood-heal-1280x720.png') });
 });
 
@@ -47,7 +47,7 @@ test('Rest copy says heals up to 8 and the button shows the capped amount', asyn
   run.burdock.health = 20;
   run.screen = { type: 'rest', nodeId: 'c0r0' };
   await load(page, run);
-  await expect(page.locator('.stop-lede')).toContainText('and up to 8 at a rest stop');
+  await expect(page.locator('.stop-lede')).toContainText('Ordinary fights do not heal Burdock; a rest can heal up to 8.');
   await expect(page.getByRole('button', { name: 'Rest: heal 4' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('rest-capped-1280x720.png') });
 });

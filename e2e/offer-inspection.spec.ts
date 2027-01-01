@@ -8,10 +8,10 @@ import { oldRun, oldWildwoodRun } from '../src/game/__tests__/oldMaps';
 // A Wildwood trader that stocks Fern, captured before the bot buys anything.
 function boardwalkTrader(): RunState {
   let trader: RunState | undefined;
-  botRun(oldRun(1), 2000, undefined, (_, after) => {
+  botRun(oldRun(48), 2000, undefined, (_, after) => {
     if (!trader && after.area === 'The Wildwood' && after.screen.type === 'trader') trader = after;
   }, undefined, 'both', { route: 'random', pouch: 'take' });
-  if (!trader) throw new Error('Seed 1 did not reach the Wildwood trader');
+  if (!trader) throw new Error('Seed 48 did not reach the Wildwood trader');
   return trader;
 }
 
@@ -76,7 +76,7 @@ for (const mode of ['pointer', 'keyboard', 'tablet', 'phone'] as const) {
         await expect(removal.getByRole('tooltip')).toHaveText(KEYWORD_HELP.volley);
       }
       await expectSave(page, bought);
-      await activate(removal.getByRole('button', { name: /^Remove Tansy.*25 hazelnuts$/ }));
+      await activate(removal.getByRole('button', { name: /^Remove Tansy.*8 hazelnuts$/ }));
       await expect(page.getByRole('button', { name: 'Card already removed' })).toBeDisabled();
       await expectSave(page, removeCard(bought, run.deck[tansy].uid));
     });
