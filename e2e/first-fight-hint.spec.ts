@@ -23,7 +23,7 @@ const measure = (page: Page) => page.locator('.info-line').evaluate(el => {
   return { withHint, withoutHint, box: el.clientHeight };
 });
 
-for (const [width, height] of [[1280, 600], [1280, 720], [2956, 1644]]) {
+for (const [width, height] of [[1280, 600], [1440, 900], [1280, 720], [2956, 1644]]) {
   test(`first fight names the enemy rows while placing at ${width}x${height}`, async ({ page }) => {
     const run = chooseNode(oldRun(21), 'c0r0');
     const fight = run.fight!;
@@ -60,7 +60,7 @@ function twoAboutToFall() {
   return run;
 }
 
-for (const [width, height] of [[1280, 600], [1280, 720]]) {
+for (const [width, height] of [[1280, 600], [1440, 900], [1280, 720]]) {
   test(`the hint stays in place next to knockouts and the recap at ${width}x${height}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await resume(page, width, height, twoAboutToFall());
@@ -158,7 +158,7 @@ test('the hint is gone after a real first win, also after reload', async ({ page
 
   await page.locator('.hand button.card').click();
   await page.getByRole('button', { name: /^Bindweed, Undergrowth.*valid target/ }).click();
-  await page.getByRole('button', { name: 'Take nothing' }).click();
+  await page.getByRole('button', { name: 'Skip card: gain 2 hazelnuts' }).click();
   await page.locator('.map-node.can[role=button]').first().click();
   await expect(page.locator('.end-turn')).toBeVisible();
   await expect(hint).toHaveCount(0);

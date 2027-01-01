@@ -43,11 +43,11 @@ describe('End turn forecast', () => {
     expect(result.intents.get(foeUid)?.text).toBe('Beaten before it attacks');
     expect(fightAction(run, { type: 'endTurn' }).fight!.burdock.health).toBe(run.burdock.health - result.damage);
 
-    // Leave only the wounded Bindweed and confirm victory healing stays outside the forecast.
+    // Leave only the wounded Bindweed and confirm an ordinary victory does not heal.
     run.fight.foes = run.fight.foes.filter(foe => foe.uid === foeUid);
     run.burdock.health = run.fight.burdock.health = 20;
     const win = fightAction(run, { type: 'endTurn' });
-    expect(win.burdock.health).toBe(21);
+    expect(win.burdock.health).toBe(20);
     expect(win.fight!.burdock.health).toBe(20);
     expect(forecastTurn(run.fight).damage).toBe(0);
   });
@@ -134,20 +134,35 @@ describe('End turn forecast', () => {
     });
   });
 
-  it.each([[19, 3], [57, 4], [58, 4]])('seed %i forecasts every turn through lethal Puffcap spores', (seed, hp) => {
+  it.each([19, 57, 58])('seed %i forecasts every turn through defeat', seed => {
+    let turns = 0;
     const run = botRun(newRun(seed), 2000, (before, after) => {
+      turns++;
       const snapshot = structuredClone(before);
-      const { damage, lethal, intents } = forecastTurn(before);
+      const { damage, lethal } = forecastTurn(before);
       expect(before).toEqual(snapshot);
       expect(before.burdock.health - damage).toBe(after.burdock.health);
       expect(lethal).toBe(after.status === 'lost');
-      if (!lethal) return;
-      expect(before.turn).toBe(2);
-      expect(damage).toBe(hp);
-      const puffcap = before.foes.find(foe => foe.defId === 'puffcap')!;
-      expect(intents.get(puffcap.uid)).toMatchObject({ targetsBurdock: true, text: 'Spores: Burdock · 1' });
-      expect(after.lastTurnEvents?.at(-1)).toMatchObject({ kind: 'fall', source: puffcap.uid });
     }, undefined, undefined, 'both', { route: 'first', pouch: 'take' });
+    expect(turns).toBeGreaterThan(0);
     expect(run.screen.type).toBe('defeat');
+  });
+
+  it.each([1, 2, 4])('forecasts every turn through lethal Puffcap spores from %i health', hp => {
+    let fight = startFight({ seed: 1, encounterId: 'sporeRing', time: 'day', burdockHealth: hp, burdockMax: 24, deck: [] });
+    fight.foes = fight.foes.filter(foe => foe.defId === 'puffcap');
+    const puffcap = fight.foes[0];
+    for (let turn = 0; turn < hp; turn++) {
+      const before = structuredClone(fight);
+      const { damage, lethal, intents } = forecastTurn(fight);
+      expect(fight).toEqual(before);
+      expect(damage).toBe(1);
+      expect(lethal).toBe(turn === hp - 1);
+      expect(intents.get(puffcap.uid)).toMatchObject({ targetsBurdock: true, text: 'Spores: Burdock · 1' });
+      fight = endTurn(fight);
+      expect(before.burdock.health - damage).toBe(fight.burdock.health);
+      expect(lethal).toBe(fight.status === 'lost');
+    }
+    expect(fight.lastTurnEvents?.at(-1)).toMatchObject({ kind: 'fall', source: puffcap.uid });
   });
 });

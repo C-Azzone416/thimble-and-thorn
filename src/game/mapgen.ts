@@ -2,7 +2,7 @@
 // throw the map away if a rule is broken, then nudge the stops off the grid.
 import { ENCOUNTERS } from './enemies';
 import { Rng } from './rng';
-import { TIMES } from './types';
+import { TIMES, type TimeOfDay } from './types';
 import type { MapNode, StopKind } from './run';
 
 export type MapArea = 'hedge' | 'wildwood' | 'house';
@@ -20,7 +20,7 @@ const ENDS: Record<MapArea, { opener: string; bosses: string[] }> = {
 /** Fights by column: early is columns 1 and 2, late the harder rest. Without late ones, all columns share one pool. */
 const POOLS: Record<MapArea, { early: string[]; late?: string[]; risky?: string }> = {
   hedge: { early: ['magpieRaid', 'barnRats', 'scatteredThieves'], late: ['tangleThief', 'chokedHollow', 'brambleScreen'] },
-  wildwood: { early: ['sporeRing', 'beetleWall', 'weaselRun'], risky: 'sunkenHollow' },
+  wildwood: { early: ['sporeRing', 'weaselRun'], late: ['beetleWall'], risky: 'sunkenHollow' },
   house: { early: ['skirtingRun', 'mothWardrobe', 'cobwebStair'], late: ['stoppedClock', 'baitedCellar', 'linenChest'], risky: 'lockedPantry' },
 };
 type SideKind = 'lostFound' | 'rest' | 'trader';
@@ -128,6 +128,8 @@ function fill(area: MapArea, cols: Draft[][], rng: Rng, needTrader: boolean): bo
   if (new Set(routes.map(r => r.map(n => n.kind).join())).size < 2) return false;
   const fights = routes.map(r => r.slice(1, -1).filter(n => n.kind === 'fight').length);
   if (fights.some(f => f < FIGHTS.min || f > FIGHTS.max) || Math.min(...fights) > FIGHTS.easiest) return false;
+  // Every route offers a rest after the first stretch, not just after the opener.
+  if (routes.some(r => !r.some(n => n.kind === 'rest' && n.col >= 2))) return false;
   // The risky fight is a detour: there is always a way round it.
   if (pools.risky && routes.every(r => r.some(n => n.encounterId === pools.risky))) return false;
   // The first fork closes something off: each way has a stop the other ways never reach.
@@ -243,6 +245,44 @@ function layout(area: MapArea, cols: Draft[][], rng: Rng): Map<Draft, Placed> | 
   return blocked ? null : at;
 }
 
+/** Draw weights before the distinct-fork constraint. */
+export function ordinaryTime(rng: Rng): TimeOfDay {
+  const roll = rng.int(10);
+  return roll < 5 ? 'day' : roll < 7 ? 'dawn' : roll < 9 ? 'dusk' : 'night';
+}
+
+/** Colour destinations of every fork differently, including shortcut forks. */
+function assignTimes(area: MapArea, map: MapNode[], rng: Rng): boolean {
+  const neighbours = new Map(map.map(n => [n.id, new Set<string>()]));
+  for (const n of map) for (const a of n.next ?? []) for (const b of n.next ?? []) if (a !== b) neighbours.get(a)!.add(b);
+  const assigned = new Map<string, TimeOfDay>();
+  for (const n of map) {
+    if (n.col === 0) assigned.set(n.id, 'dawn'); // Keep the familiar opening fight.
+    if (n.kind === 'boss') assigned.set(n.id, { hedge: 'day', wildwood: 'dusk', house: 'night' }[area] as TimeOfDay);
+  }
+  const variables = map.filter(n => !assigned.has(n.id)).sort((a,b) => neighbours.get(b.id)!.size - neighbours.get(a.id)!.size);
+  const candidates = new Map(variables.map(n => {
+    const times: TimeOfDay[] = [];
+    for (let draws = 0; draws < 24 && times.length < 4; draws++) { const t = ordinaryTime(rng); if (!times.includes(t)) times.push(t); }
+    for (const t of rng.shuffle([...TIMES])) if (!times.includes(t)) times.push(t);
+    return [n.id, times];
+  }));
+  const visit = (i: number): boolean => {
+    if (i === variables.length) return true;
+    const node = variables[i];
+    for (const time of candidates.get(node.id)!) {
+      if ([...neighbours.get(node.id)!].some(id => assigned.get(id) === time)) continue;
+      assigned.set(node.id,time);
+      if (visit(i + 1)) return true;
+      assigned.delete(node.id);
+    }
+    return false;
+  };
+  if (!visit(0)) return false;
+  for (const n of map) n.time = assigned.get(n.id)!;
+  return true;
+}
+
 function attempt(area: MapArea, rng: Rng, needTrader: boolean): MapNode[] | null {
   for (let tries = 0; tries < ATTEMPTS; tries++) {
     const cols = shape(area, rng);
@@ -255,10 +295,11 @@ function attempt(area: MapArea, rng: Rng, needTrader: boolean): MapNode[] | null
     const id = (n: Draft) => `c${n.col}r${cols[n.col].indexOf(n)}`;
     const map: MapNode[] = cols.flat().map(n => ({
       id: id(n), col: n.col, lane: LANES[n.row], kind: n.kind,
-      time: n.col === 0 ? 'dawn' : n.kind === 'boss' ? 'night' : rng.pick(TIMES),
+      time: 'day',
       ...(n.encounterId ? { encounterId: n.encounterId } : {}),
       next: n.next.map(id), x: at.get(n)!.x, y: at.get(n)!.y,
     }));
+    if (!assignTimes(area, map, rng)) continue;
     if (timeSpots(area, map as Parameters<typeof timeSpots>[1])) return map;
   }
   return null;

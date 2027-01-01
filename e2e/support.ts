@@ -7,6 +7,7 @@ export const SAVE_KEY = 'thimble-and-thorn/run';
 export const DEBUG_SAVE_KEY = 'thimble-and-thorn/debug-wildwood';
 export const SIZES = Object.freeze([
   Object.freeze([1280, 600] as const),
+  Object.freeze([1440, 900] as const),
   Object.freeze([1280, 720] as const),
   Object.freeze([2956, 1644] as const),
 ]);

@@ -1,0 +1,2322 @@
+{
+  "greedy": {
+    "routes": [
+      {
+        "route": "safe",
+        "runs": 60,
+        "wins": 31,
+        "reached": [
+          60,
+          50,
+          38
+        ],
+        "beat": [
+          50,
+          38,
+          31
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 120,
+            "creatures": 0,
+            "turns": 131,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 5,
+            "health": 18,
+            "creatures": 0,
+            "turns": 10,
+            "deck": 55
+          },
+          "1:2:magpieRaid": {
+            "n": 19,
+            "health": 84,
+            "creatures": 16,
+            "turns": 42,
+            "deck": 225
+          },
+          "1:boss:glintsHoard": {
+            "n": 60,
+            "health": 599,
+            "creatures": 191,
+            "turns": 268,
+            "deck": 821
+          },
+          "2:0:mossyHollow": {
+            "n": 50,
+            "health": 114,
+            "creatures": 0,
+            "turns": 86,
+            "deck": 682
+          },
+          "2:2:beetleWall": {
+            "n": 8,
+            "health": 41,
+            "creatures": 3,
+            "turns": 25,
+            "deck": 122
+          },
+          "2:boss:morelsRing": {
+            "n": 49,
+            "health": 415,
+            "creatures": 40,
+            "turns": 187,
+            "deck": 857
+          },
+          "3:0:brokenWindow": {
+            "n": 38,
+            "health": 84,
+            "creatures": 16,
+            "turns": 88,
+            "deck": 658
+          },
+          "3:2:mothWardrobe": {
+            "n": 11,
+            "health": 46,
+            "creatures": 1,
+            "turns": 30,
+            "deck": 209
+          },
+          "3:boss:cindersHearth": {
+            "n": 35,
+            "health": 232,
+            "creatures": 79,
+            "turns": 194,
+            "deck": 752
+          },
+          "1:3:brambleScreen": {
+            "n": 9,
+            "health": 64,
+            "creatures": 7,
+            "turns": 27,
+            "deck": 113
+          },
+          "2:2:weaselRun": {
+            "n": 9,
+            "health": 39,
+            "creatures": 4,
+            "turns": 21,
+            "deck": 137
+          },
+          "2:4:sporeRing": {
+            "n": 8,
+            "health": 30,
+            "creatures": 3,
+            "turns": 24,
+            "deck": 132
+          },
+          "3:2:cobwebStair": {
+            "n": 7,
+            "health": 34,
+            "creatures": 4,
+            "turns": 23,
+            "deck": 128
+          },
+          "3:4:stoppedClock": {
+            "n": 6,
+            "health": 35,
+            "creatures": 2,
+            "turns": 21,
+            "deck": 120
+          },
+          "1:1:scatteredThieves": {
+            "n": 6,
+            "health": 30,
+            "creatures": 4,
+            "turns": 15,
+            "deck": 66
+          },
+          "1:2:barnRats": {
+            "n": 8,
+            "health": 30,
+            "creatures": 0,
+            "turns": 16,
+            "deck": 96
+          },
+          "2:3:sporeRing": {
+            "n": 10,
+            "health": 39,
+            "creatures": 2,
+            "turns": 28,
+            "deck": 159
+          },
+          "3:2:skirtingRun": {
+            "n": 3,
+            "health": 24,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 58
+          },
+          "2:2:sporeRing": {
+            "n": 4,
+            "health": 26,
+            "creatures": 0,
+            "turns": 12,
+            "deck": 63
+          },
+          "2:4:beetleWall": {
+            "n": 7,
+            "health": 40,
+            "creatures": 5,
+            "turns": 20,
+            "deck": 113
+          },
+          "3:3:baitedCellar": {
+            "n": 6,
+            "health": 47,
+            "creatures": 3,
+            "turns": 20,
+            "deck": 118
+          },
+          "1:3:chokedHollow": {
+            "n": 14,
+            "health": 78,
+            "creatures": 15,
+            "turns": 47,
+            "deck": 175
+          },
+          "2:3:weaselRun": {
+            "n": 7,
+            "health": 21,
+            "creatures": 3,
+            "turns": 13,
+            "deck": 114
+          },
+          "1:3:tangleThief": {
+            "n": 9,
+            "health": 73,
+            "creatures": 11,
+            "turns": 26,
+            "deck": 112
+          },
+          "2:1:sporeRing": {
+            "n": 2,
+            "health": 11,
+            "creatures": 0,
+            "turns": 6,
+            "deck": 28
+          },
+          "2:3:beetleWall": {
+            "n": 6,
+            "health": 26,
+            "creatures": 3,
+            "turns": 19,
+            "deck": 94
+          },
+          "3:3:stoppedClock": {
+            "n": 6,
+            "health": 26,
+            "creatures": 6,
+            "turns": 21,
+            "deck": 121
+          },
+          "1:2:scatteredThieves": {
+            "n": 14,
+            "health": 57,
+            "creatures": 10,
+            "turns": 30,
+            "deck": 161
+          },
+          "2:4:weaselRun": {
+            "n": 3,
+            "health": 12,
+            "creatures": 1,
+            "turns": 6,
+            "deck": 50
+          },
+          "3:1:cobwebStair": {
+            "n": 2,
+            "health": 13,
+            "creatures": 4,
+            "turns": 7,
+            "deck": 39
+          },
+          "3:1:skirtingRun": {
+            "n": 2,
+            "health": 12,
+            "creatures": 0,
+            "turns": 6,
+            "deck": 38
+          },
+          "3:1:mothWardrobe": {
+            "n": 2,
+            "health": 6,
+            "creatures": 1,
+            "turns": 5,
+            "deck": 33
+          },
+          "3:3:linenChest": {
+            "n": 1,
+            "health": 2,
+            "creatures": 1,
+            "turns": 3,
+            "deck": 17
+          },
+          "3:4:baitedCellar": {
+            "n": 2,
+            "health": 8,
+            "creatures": 1,
+            "turns": 5,
+            "deck": 41
+          },
+          "1:1:magpieRaid": {
+            "n": 2,
+            "health": 12,
+            "creatures": 2,
+            "turns": 5,
+            "deck": 22
+          },
+          "3:4:linenChest": {
+            "n": 3,
+            "health": 22,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 61
+          },
+          "2:4:sunkenHollow": {
+            "n": 1,
+            "health": 3,
+            "creatures": 0,
+            "turns": 3,
+            "deck": 17
+          },
+          "3:4:lockedPantry": {
+            "n": 3,
+            "health": 30,
+            "creatures": 2,
+            "turns": 11,
+            "deck": 60
+          },
+          "2:1:weaselRun": {
+            "n": 1,
+            "health": 3,
+            "creatures": 0,
+            "turns": 1,
+            "deck": 14
+          },
+          "3:3:lockedPantry": {
+            "n": 1,
+            "health": 12,
+            "creatures": 1,
+            "turns": 4,
+            "deck": 19
+          }
+        }
+      },
+      {
+        "route": "random",
+        "runs": 60,
+        "wins": 15,
+        "reached": [
+          60,
+          44,
+          30
+        ],
+        "beat": [
+          44,
+          30,
+          15
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 120,
+            "creatures": 0,
+            "turns": 131,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 14,
+            "health": 54,
+            "creatures": 0,
+            "turns": 28,
+            "deck": 154
+          },
+          "1:2:magpieRaid": {
+            "n": 15,
+            "health": 72,
+            "creatures": 10,
+            "turns": 32,
+            "deck": 179
+          },
+          "1:boss:glintsHoard": {
+            "n": 60,
+            "health": 579,
+            "creatures": 170,
+            "turns": 250,
+            "deck": 831
+          },
+          "2:0:mossyHollow": {
+            "n": 44,
+            "health": 114,
+            "creatures": 0,
+            "turns": 82,
+            "deck": 608
+          },
+          "2:2:weaselRun": {
+            "n": 7,
+            "health": 27,
+            "creatures": 1,
+            "turns": 14,
+            "deck": 105
+          },
+          "2:4:sporeRing": {
+            "n": 8,
+            "health": 29,
+            "creatures": 2,
+            "turns": 21,
+            "deck": 139
+          },
+          "2:boss:morelsRing": {
+            "n": 38,
+            "health": 267,
+            "creatures": 26,
+            "turns": 138,
+            "deck": 682
+          },
+          "3:0:brokenWindow": {
+            "n": 30,
+            "health": 62,
+            "creatures": 13,
+            "turns": 66,
+            "deck": 530
+          },
+          "3:3:lockedPantry": {
+            "n": 4,
+            "health": 39,
+            "creatures": 4,
+            "turns": 13,
+            "deck": 78
+          },
+          "3:4:stoppedClock": {
+            "n": 5,
+            "health": 28,
+            "creatures": 4,
+            "turns": 16,
+            "deck": 104
+          },
+          "3:boss:cindersHearth": {
+            "n": 21,
+            "health": 122,
+            "creatures": 46,
+            "turns": 102,
+            "deck": 460
+          },
+          "2:2:beetleWall": {
+            "n": 6,
+            "health": 27,
+            "creatures": 7,
+            "turns": 18,
+            "deck": 98
+          },
+          "2:3:weaselRun": {
+            "n": 7,
+            "health": 27,
+            "creatures": 3,
+            "turns": 15,
+            "deck": 117
+          },
+          "3:1:mothWardrobe": {
+            "n": 6,
+            "health": 26,
+            "creatures": 2,
+            "turns": 19,
+            "deck": 112
+          },
+          "3:2:skirtingRun": {
+            "n": 3,
+            "health": 15,
+            "creatures": 0,
+            "turns": 8,
+            "deck": 62
+          },
+          "3:3:linenChest": {
+            "n": 7,
+            "health": 52,
+            "creatures": 11,
+            "turns": 24,
+            "deck": 146
+          },
+          "1:1:scatteredThieves": {
+            "n": 13,
+            "health": 45,
+            "creatures": 12,
+            "turns": 27,
+            "deck": 143
+          },
+          "1:2:barnRats": {
+            "n": 11,
+            "health": 36,
+            "creatures": 1,
+            "turns": 22,
+            "deck": 132
+          },
+          "2:1:beetleWall": {
+            "n": 2,
+            "health": 11,
+            "creatures": 2,
+            "turns": 8,
+            "deck": 30
+          },
+          "2:3:sporeRing": {
+            "n": 4,
+            "health": 12,
+            "creatures": 1,
+            "turns": 8,
+            "deck": 64
+          },
+          "2:1:sporeRing": {
+            "n": 5,
+            "health": 21,
+            "creatures": 0,
+            "turns": 12,
+            "deck": 75
+          },
+          "2:3:beetleWall": {
+            "n": 9,
+            "health": 43,
+            "creatures": 5,
+            "turns": 29,
+            "deck": 144
+          },
+          "2:4:weaselRun": {
+            "n": 3,
+            "health": 15,
+            "creatures": 2,
+            "turns": 8,
+            "deck": 53
+          },
+          "2:2:sporeRing": {
+            "n": 5,
+            "health": 15,
+            "creatures": 2,
+            "turns": 14,
+            "deck": 78
+          },
+          "2:4:beetleWall": {
+            "n": 4,
+            "health": 19,
+            "creatures": 2,
+            "turns": 11,
+            "deck": 67
+          },
+          "3:2:mothWardrobe": {
+            "n": 6,
+            "health": 23,
+            "creatures": 2,
+            "turns": 15,
+            "deck": 116
+          },
+          "1:3:brambleScreen": {
+            "n": 13,
+            "health": 91,
+            "creatures": 11,
+            "turns": 42,
+            "deck": 164
+          },
+          "3:3:stoppedClock": {
+            "n": 5,
+            "health": 32,
+            "creatures": 3,
+            "turns": 19,
+            "deck": 101
+          },
+          "1:3:chokedHollow": {
+            "n": 17,
+            "health": 127,
+            "creatures": 16,
+            "turns": 58,
+            "deck": 218
+          },
+          "2:1:weaselRun": {
+            "n": 6,
+            "health": 24,
+            "creatures": 1,
+            "turns": 11,
+            "deck": 88
+          },
+          "1:2:scatteredThieves": {
+            "n": 9,
+            "health": 36,
+            "creatures": 6,
+            "turns": 19,
+            "deck": 105
+          },
+          "1:1:magpieRaid": {
+            "n": 7,
+            "health": 36,
+            "creatures": 9,
+            "turns": 18,
+            "deck": 77
+          },
+          "3:4:lockedPantry": {
+            "n": 3,
+            "health": 31,
+            "creatures": 0,
+            "turns": 7,
+            "deck": 64
+          },
+          "3:2:cobwebStair": {
+            "n": 7,
+            "health": 40,
+            "creatures": 4,
+            "turns": 25,
+            "deck": 132
+          },
+          "3:4:linenChest": {
+            "n": 1,
+            "health": 2,
+            "creatures": 0,
+            "turns": 3,
+            "deck": 20
+          },
+          "1:3:tangleThief": {
+            "n": 12,
+            "health": 94,
+            "creatures": 15,
+            "turns": 36,
+            "deck": 152
+          },
+          "3:1:cobwebStair": {
+            "n": 5,
+            "health": 26,
+            "creatures": 6,
+            "turns": 17,
+            "deck": 93
+          },
+          "3:4:baitedCellar": {
+            "n": 4,
+            "health": 30,
+            "creatures": 1,
+            "turns": 11,
+            "deck": 87
+          },
+          "3:1:skirtingRun": {
+            "n": 4,
+            "health": 24,
+            "creatures": 2,
+            "turns": 13,
+            "deck": 77
+          },
+          "2:4:sunkenHollow": {
+            "n": 1,
+            "health": 0,
+            "creatures": 1,
+            "turns": 2,
+            "deck": 17
+          },
+          "2:3:sunkenHollow": {
+            "n": 3,
+            "health": 9,
+            "creatures": 0,
+            "turns": 6,
+            "deck": 47
+          },
+          "3:3:baitedCellar": {
+            "n": 3,
+            "health": 15,
+            "creatures": 0,
+            "turns": 9,
+            "deck": 63
+          }
+        }
+      },
+      {
+        "route": "risky",
+        "runs": 60,
+        "wins": 14,
+        "reached": [
+          60,
+          35,
+          22
+        ],
+        "beat": [
+          35,
+          22,
+          14
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 120,
+            "creatures": 0,
+            "turns": 131,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 16,
+            "health": 63,
+            "creatures": 0,
+            "turns": 32,
+            "deck": 176
+          },
+          "1:2:magpieRaid": {
+            "n": 14,
+            "health": 75,
+            "creatures": 14,
+            "turns": 35,
+            "deck": 167
+          },
+          "1:boss:glintsHoard": {
+            "n": 59,
+            "health": 540,
+            "creatures": 157,
+            "turns": 223,
+            "deck": 826
+          },
+          "2:0:mossyHollow": {
+            "n": 35,
+            "health": 87,
+            "creatures": 0,
+            "turns": 63,
+            "deck": 488
+          },
+          "2:1:sporeRing": {
+            "n": 9,
+            "health": 40,
+            "creatures": 1,
+            "turns": 25,
+            "deck": 134
+          },
+          "2:3:weaselRun": {
+            "n": 3,
+            "health": 18,
+            "creatures": 1,
+            "turns": 7,
+            "deck": 51
+          },
+          "2:boss:morelsRing": {
+            "n": 30,
+            "health": 235,
+            "creatures": 22,
+            "turns": 107,
+            "deck": 555
+          },
+          "3:0:brokenWindow": {
+            "n": 22,
+            "health": 36,
+            "creatures": 8,
+            "turns": 49,
+            "deck": 405
+          },
+          "3:1:skirtingRun": {
+            "n": 6,
+            "health": 30,
+            "creatures": 2,
+            "turns": 18,
+            "deck": 117
+          },
+          "3:3:stoppedClock": {
+            "n": 3,
+            "health": 25,
+            "creatures": 5,
+            "turns": 13,
+            "deck": 70
+          },
+          "3:4:baitedCellar": {
+            "n": 2,
+            "health": 18,
+            "creatures": 0,
+            "turns": 6,
+            "deck": 49
+          },
+          "1:3:brambleScreen": {
+            "n": 18,
+            "health": 162,
+            "creatures": 14,
+            "turns": 57,
+            "deck": 231
+          },
+          "2:2:weaselRun": {
+            "n": 8,
+            "health": 33,
+            "creatures": 5,
+            "turns": 20,
+            "deck": 120
+          },
+          "2:3:beetleWall": {
+            "n": 12,
+            "health": 54,
+            "creatures": 8,
+            "turns": 38,
+            "deck": 196
+          },
+          "3:2:cobwebStair": {
+            "n": 6,
+            "health": 29,
+            "creatures": 8,
+            "turns": 20,
+            "deck": 124
+          },
+          "3:4:stoppedClock": {
+            "n": 6,
+            "health": 35,
+            "creatures": 3,
+            "turns": 21,
+            "deck": 132
+          },
+          "3:boss:cindersHearth": {
+            "n": 16,
+            "health": 98,
+            "creatures": 43,
+            "turns": 86,
+            "deck": 370
+          },
+          "1:1:scatteredThieves": {
+            "n": 19,
+            "health": 72,
+            "creatures": 16,
+            "turns": 43,
+            "deck": 209
+          },
+          "1:2:barnRats": {
+            "n": 14,
+            "health": 54,
+            "creatures": 1,
+            "turns": 28,
+            "deck": 168
+          },
+          "2:4:weaselRun": {
+            "n": 2,
+            "health": 9,
+            "creatures": 1,
+            "turns": 5,
+            "deck": 35
+          },
+          "1:2:scatteredThieves": {
+            "n": 12,
+            "health": 54,
+            "creatures": 5,
+            "turns": 25,
+            "deck": 141
+          },
+          "2:4:sporeRing": {
+            "n": 4,
+            "health": 15,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 70
+          },
+          "1:3:chokedHollow": {
+            "n": 17,
+            "health": 121,
+            "creatures": 18,
+            "turns": 61,
+            "deck": 219
+          },
+          "3:2:mothWardrobe": {
+            "n": 3,
+            "health": 10,
+            "creatures": 2,
+            "turns": 8,
+            "deck": 57
+          },
+          "3:3:lockedPantry": {
+            "n": 5,
+            "health": 51,
+            "creatures": 2,
+            "turns": 19,
+            "deck": 106
+          },
+          "2:2:sporeRing": {
+            "n": 7,
+            "health": 30,
+            "creatures": 2,
+            "turns": 19,
+            "deck": 107
+          },
+          "2:3:sunkenHollow": {
+            "n": 5,
+            "health": 6,
+            "creatures": 1,
+            "turns": 13,
+            "deck": 81
+          },
+          "3:4:linenChest": {
+            "n": 2,
+            "health": 14,
+            "creatures": 2,
+            "turns": 7,
+            "deck": 43
+          },
+          "1:1:magpieRaid": {
+            "n": 12,
+            "health": 60,
+            "creatures": 12,
+            "turns": 29,
+            "deck": 132
+          },
+          "1:3:tangleThief": {
+            "n": 9,
+            "health": 76,
+            "creatures": 8,
+            "turns": 27,
+            "deck": 111
+          },
+          "2:1:beetleWall": {
+            "n": 5,
+            "health": 12,
+            "creatures": 2,
+            "turns": 16,
+            "deck": 76
+          },
+          "3:3:linenChest": {
+            "n": 4,
+            "health": 33,
+            "creatures": 4,
+            "turns": 11,
+            "deck": 84
+          },
+          "3:1:cobwebStair": {
+            "n": 5,
+            "health": 24,
+            "creatures": 12,
+            "turns": 17,
+            "deck": 94
+          },
+          "2:1:weaselRun": {
+            "n": 4,
+            "health": 20,
+            "creatures": 0,
+            "turns": 7,
+            "deck": 59
+          },
+          "3:1:mothWardrobe": {
+            "n": 3,
+            "health": 12,
+            "creatures": 2,
+            "turns": 8,
+            "deck": 58
+          },
+          "3:3:baitedCellar": {
+            "n": 5,
+            "health": 23,
+            "creatures": 4,
+            "turns": 15,
+            "deck": 104
+          },
+          "2:4:beetleWall": {
+            "n": 2,
+            "health": 8,
+            "creatures": 2,
+            "turns": 6,
+            "deck": 34
+          },
+          "3:4:lockedPantry": {
+            "n": 3,
+            "health": 34,
+            "creatures": 4,
+            "turns": 9,
+            "deck": 59
+          },
+          "2:2:beetleWall": {
+            "n": 3,
+            "health": 16,
+            "creatures": 1,
+            "turns": 7,
+            "deck": 49
+          },
+          "2:3:sporeRing": {
+            "n": 5,
+            "health": 25,
+            "creatures": 0,
+            "turns": 13,
+            "deck": 81
+          },
+          "3:2:skirtingRun": {
+            "n": 2,
+            "health": 6,
+            "creatures": 0,
+            "turns": 6,
+            "deck": 42
+          },
+          "2:4:sunkenHollow": {
+            "n": 3,
+            "health": 3,
+            "creatures": 1,
+            "turns": 6,
+            "deck": 53
+          }
+        }
+      }
+    ],
+    "fixed": [
+      {
+        "act": 1,
+        "id": "creep",
+        "samples": 40,
+        "health": 2,
+        "creatures": 0,
+        "turns": 2.225,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "magpieRaid",
+        "samples": 40,
+        "health": 3.975,
+        "creatures": 1.05,
+        "turns": 2.225,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "barnRats",
+        "samples": 40,
+        "health": 3.6,
+        "creatures": 0.025,
+        "turns": 2.05,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "scatteredThieves",
+        "samples": 40,
+        "health": 3.45,
+        "creatures": 0.7,
+        "turns": 2.075,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "tangleThief",
+        "samples": 40,
+        "health": 6.1,
+        "creatures": 1.5,
+        "turns": 3,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "chokedHollow",
+        "samples": 40,
+        "health": 4.875,
+        "creatures": 1.275,
+        "turns": 3.575,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "brambleScreen",
+        "samples": 40,
+        "health": 6.65,
+        "creatures": 0.925,
+        "turns": 3.2,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "glintsHoard",
+        "samples": 40,
+        "health": 7.6,
+        "creatures": 4.6,
+        "turns": 5,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "mossyHollow",
+        "samples": 40,
+        "health": 2.325,
+        "creatures": 0,
+        "turns": 1.775,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "sporeRing",
+        "samples": 40,
+        "health": 6,
+        "creatures": 0.025,
+        "turns": 2.875,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "beetleWall",
+        "samples": 40,
+        "health": 5.075,
+        "creatures": 0.35,
+        "turns": 3.2,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "weaselRun",
+        "samples": 40,
+        "health": 4.5,
+        "creatures": 0.3,
+        "turns": 2.05,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "sunkenHollow",
+        "samples": 40,
+        "health": 2.3,
+        "creatures": 0.025,
+        "turns": 2.45,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "morelsRing",
+        "samples": 40,
+        "health": 11.55,
+        "creatures": 0.7,
+        "turns": 4.4,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "brokenWindow",
+        "samples": 40,
+        "health": 2.9,
+        "creatures": 0.225,
+        "turns": 2.6,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "skirtingRun",
+        "samples": 40,
+        "health": 5.7,
+        "creatures": 0.3,
+        "turns": 3.075,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "mothWardrobe",
+        "samples": 40,
+        "health": 5.15,
+        "creatures": 0.35,
+        "turns": 3.075,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "cobwebStair",
+        "samples": 40,
+        "health": 5.55,
+        "creatures": 1.1,
+        "turns": 3.8,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "stoppedClock",
+        "samples": 40,
+        "health": 9,
+        "creatures": 0.85,
+        "turns": 3.875,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "baitedCellar",
+        "samples": 40,
+        "health": 8.75,
+        "creatures": 0.375,
+        "turns": 3.7,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "linenChest",
+        "samples": 40,
+        "health": 9.25,
+        "creatures": 0.65,
+        "turns": 3.7,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "lockedPantry",
+        "samples": 40,
+        "health": 15.65,
+        "creatures": 0.525,
+        "turns": 4.275,
+        "won": 37
+      },
+      {
+        "act": 3,
+        "id": "cindersHearth",
+        "samples": 40,
+        "health": 7.425,
+        "creatures": 2.575,
+        "turns": 6.175,
+        "won": 40
+      }
+    ]
+  },
+  "lookahead": {
+    "routes": [
+      {
+        "route": "safe",
+        "runs": 60,
+        "wins": 60,
+        "reached": [
+          60,
+          60,
+          60
+        ],
+        "beat": [
+          60,
+          60,
+          60
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 20,
+            "creatures": 2,
+            "turns": 123,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 5,
+            "health": 0,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 55
+          },
+          "1:2:magpieRaid": {
+            "n": 19,
+            "health": 6,
+            "creatures": 12,
+            "turns": 40,
+            "deck": 225
+          },
+          "1:boss:glintsHoard": {
+            "n": 60,
+            "health": 209,
+            "creatures": 149,
+            "turns": 277,
+            "deck": 821
+          },
+          "2:0:mossyHollow": {
+            "n": 60,
+            "health": 12,
+            "creatures": 0,
+            "turns": 79,
+            "deck": 821
+          },
+          "2:2:beetleWall": {
+            "n": 8,
+            "health": 16,
+            "creatures": 1,
+            "turns": 23,
+            "deck": 123
+          },
+          "2:boss:morelsRing": {
+            "n": 60,
+            "health": 180,
+            "creatures": 48,
+            "turns": 232,
+            "deck": 1052
+          },
+          "3:0:brokenWindow": {
+            "n": 60,
+            "health": 24,
+            "creatures": 11,
+            "turns": 132,
+            "deck": 1052
+          },
+          "3:2:mothWardrobe": {
+            "n": 16,
+            "health": 40,
+            "creatures": 2,
+            "turns": 40,
+            "deck": 305
+          },
+          "3:boss:cindersHearth": {
+            "n": 60,
+            "health": 132,
+            "creatures": 80,
+            "turns": 318,
+            "deck": 1319
+          },
+          "1:3:brambleScreen": {
+            "n": 9,
+            "health": 14,
+            "creatures": 14,
+            "turns": 30,
+            "deck": 113
+          },
+          "2:2:weaselRun": {
+            "n": 12,
+            "health": 39,
+            "creatures": 1,
+            "turns": 23,
+            "deck": 184
+          },
+          "2:4:sporeRing": {
+            "n": 8,
+            "health": 9,
+            "creatures": 1,
+            "turns": 19,
+            "deck": 133
+          },
+          "3:2:cobwebStair": {
+            "n": 10,
+            "health": 18,
+            "creatures": 6,
+            "turns": 31,
+            "deck": 186
+          },
+          "3:4:stoppedClock": {
+            "n": 9,
+            "health": 20,
+            "creatures": 3,
+            "turns": 29,
+            "deck": 181
+          },
+          "1:1:scatteredThieves": {
+            "n": 6,
+            "health": 18,
+            "creatures": 1,
+            "turns": 12,
+            "deck": 66
+          },
+          "1:2:barnRats": {
+            "n": 8,
+            "health": 0,
+            "creatures": 2,
+            "turns": 16,
+            "deck": 96
+          },
+          "2:3:sporeRing": {
+            "n": 12,
+            "health": 7,
+            "creatures": 2,
+            "turns": 27,
+            "deck": 191
+          },
+          "3:4:lockedPantry": {
+            "n": 4,
+            "health": 12,
+            "creatures": 4,
+            "turns": 14,
+            "deck": 81
+          },
+          "3:2:skirtingRun": {
+            "n": 7,
+            "health": 6,
+            "creatures": 4,
+            "turns": 20,
+            "deck": 137
+          },
+          "2:2:sporeRing": {
+            "n": 4,
+            "health": 3,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 63
+          },
+          "2:4:beetleWall": {
+            "n": 8,
+            "health": 16,
+            "creatures": 9,
+            "turns": 25,
+            "deck": 130
+          },
+          "3:3:baitedCellar": {
+            "n": 8,
+            "health": 34,
+            "creatures": 0,
+            "turns": 25,
+            "deck": 163
+          },
+          "1:3:chokedHollow": {
+            "n": 14,
+            "health": 36,
+            "creatures": 16,
+            "turns": 48,
+            "deck": 175
+          },
+          "2:3:weaselRun": {
+            "n": 9,
+            "health": 21,
+            "creatures": 1,
+            "turns": 17,
+            "deck": 149
+          },
+          "2:1:beetleWall": {
+            "n": 2,
+            "health": 2,
+            "creatures": 1,
+            "turns": 6,
+            "deck": 29
+          },
+          "1:3:tangleThief": {
+            "n": 9,
+            "health": 28,
+            "creatures": 9,
+            "turns": 24,
+            "deck": 112
+          },
+          "2:1:sporeRing": {
+            "n": 3,
+            "health": 0,
+            "creatures": 2,
+            "turns": 9,
+            "deck": 43
+          },
+          "2:3:beetleWall": {
+            "n": 6,
+            "health": 20,
+            "creatures": 4,
+            "turns": 16,
+            "deck": 94
+          },
+          "3:3:stoppedClock": {
+            "n": 8,
+            "health": 14,
+            "creatures": 3,
+            "turns": 24,
+            "deck": 160
+          },
+          "1:2:scatteredThieves": {
+            "n": 14,
+            "health": 39,
+            "creatures": 3,
+            "turns": 28,
+            "deck": 161
+          },
+          "3:4:linenChest": {
+            "n": 7,
+            "health": 24,
+            "creatures": 5,
+            "turns": 25,
+            "deck": 153
+          },
+          "3:1:mothWardrobe": {
+            "n": 3,
+            "health": 6,
+            "creatures": 1,
+            "turns": 7,
+            "deck": 55
+          },
+          "3:3:linenChest": {
+            "n": 9,
+            "health": 30,
+            "creatures": 10,
+            "turns": 32,
+            "deck": 183
+          },
+          "3:3:lockedPantry": {
+            "n": 3,
+            "health": 12,
+            "creatures": 5,
+            "turns": 11,
+            "deck": 61
+          },
+          "3:1:skirtingRun": {
+            "n": 3,
+            "health": 3,
+            "creatures": 0,
+            "turns": 7,
+            "deck": 56
+          },
+          "2:3:sunkenHollow": {
+            "n": 2,
+            "health": 0,
+            "creatures": 0,
+            "turns": 4,
+            "deck": 31
+          },
+          "2:4:weaselRun": {
+            "n": 5,
+            "health": 15,
+            "creatures": 0,
+            "turns": 8,
+            "deck": 82
+          },
+          "3:1:cobwebStair": {
+            "n": 3,
+            "health": 4,
+            "creatures": 4,
+            "turns": 10,
+            "deck": 58
+          },
+          "3:4:baitedCellar": {
+            "n": 5,
+            "health": 14,
+            "creatures": 1,
+            "turns": 15,
+            "deck": 103
+          },
+          "1:1:magpieRaid": {
+            "n": 2,
+            "health": 0,
+            "creatures": 0,
+            "turns": 4,
+            "deck": 22
+          },
+          "2:4:sunkenHollow": {
+            "n": 1,
+            "health": 0,
+            "creatures": 0,
+            "turns": 2,
+            "deck": 17
+          },
+          "2:1:weaselRun": {
+            "n": 1,
+            "health": 3,
+            "creatures": 0,
+            "turns": 2,
+            "deck": 14
+          }
+        }
+      },
+      {
+        "route": "random",
+        "runs": 60,
+        "wins": 60,
+        "reached": [
+          60,
+          60,
+          60
+        ],
+        "beat": [
+          60,
+          60,
+          60
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 20,
+            "creatures": 2,
+            "turns": 123,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 14,
+            "health": 0,
+            "creatures": 4,
+            "turns": 28,
+            "deck": 154
+          },
+          "1:2:magpieRaid": {
+            "n": 15,
+            "health": 9,
+            "creatures": 10,
+            "turns": 32,
+            "deck": 179
+          },
+          "1:boss:glintsHoard": {
+            "n": 60,
+            "health": 212,
+            "creatures": 150,
+            "turns": 282,
+            "deck": 831
+          },
+          "2:0:mossyHollow": {
+            "n": 60,
+            "health": 36,
+            "creatures": 1,
+            "turns": 90,
+            "deck": 831
+          },
+          "2:2:weaselRun": {
+            "n": 10,
+            "health": 21,
+            "creatures": 3,
+            "turns": 20,
+            "deck": 153
+          },
+          "2:4:sporeRing": {
+            "n": 9,
+            "health": 6,
+            "creatures": 1,
+            "turns": 21,
+            "deck": 157
+          },
+          "2:boss:morelsRing": {
+            "n": 60,
+            "health": 178,
+            "creatures": 42,
+            "turns": 228,
+            "deck": 1091
+          },
+          "3:0:brokenWindow": {
+            "n": 60,
+            "health": 18,
+            "creatures": 10,
+            "turns": 130,
+            "deck": 1091
+          },
+          "3:3:lockedPantry": {
+            "n": 7,
+            "health": 33,
+            "creatures": 14,
+            "turns": 29,
+            "deck": 144
+          },
+          "3:4:stoppedClock": {
+            "n": 6,
+            "health": 22,
+            "creatures": 4,
+            "turns": 21,
+            "deck": 129
+          },
+          "3:boss:cindersHearth": {
+            "n": 60,
+            "health": 124,
+            "creatures": 75,
+            "turns": 318,
+            "deck": 1373
+          },
+          "2:2:beetleWall": {
+            "n": 7,
+            "health": 12,
+            "creatures": 3,
+            "turns": 21,
+            "deck": 114
+          },
+          "2:3:weaselRun": {
+            "n": 13,
+            "health": 30,
+            "creatures": 2,
+            "turns": 26,
+            "deck": 213
+          },
+          "3:1:mothWardrobe": {
+            "n": 10,
+            "health": 18,
+            "creatures": 4,
+            "turns": 25,
+            "deck": 191
+          },
+          "3:2:skirtingRun": {
+            "n": 12,
+            "health": 12,
+            "creatures": 9,
+            "turns": 33,
+            "deck": 244
+          },
+          "3:3:linenChest": {
+            "n": 10,
+            "health": 32,
+            "creatures": 15,
+            "turns": 34,
+            "deck": 210
+          },
+          "1:1:scatteredThieves": {
+            "n": 13,
+            "health": 33,
+            "creatures": 2,
+            "turns": 26,
+            "deck": 143
+          },
+          "1:2:barnRats": {
+            "n": 11,
+            "health": 3,
+            "creatures": 1,
+            "turns": 22,
+            "deck": 132
+          },
+          "2:1:beetleWall": {
+            "n": 4,
+            "health": 6,
+            "creatures": 5,
+            "turns": 14,
+            "deck": 59
+          },
+          "2:3:sporeRing": {
+            "n": 4,
+            "health": 0,
+            "creatures": 0,
+            "turns": 10,
+            "deck": 64
+          },
+          "3:2:cobwebStair": {
+            "n": 10,
+            "health": 24,
+            "creatures": 9,
+            "turns": 32,
+            "deck": 196
+          },
+          "3:4:linenChest": {
+            "n": 12,
+            "health": 40,
+            "creatures": 13,
+            "turns": 41,
+            "deck": 262
+          },
+          "2:1:sporeRing": {
+            "n": 9,
+            "health": 3,
+            "creatures": 4,
+            "turns": 23,
+            "deck": 135
+          },
+          "2:3:beetleWall": {
+            "n": 11,
+            "health": 22,
+            "creatures": 7,
+            "turns": 32,
+            "deck": 179
+          },
+          "2:4:weaselRun": {
+            "n": 7,
+            "health": 18,
+            "creatures": 3,
+            "turns": 14,
+            "deck": 125
+          },
+          "3:1:skirtingRun": {
+            "n": 10,
+            "health": 9,
+            "creatures": 4,
+            "turns": 27,
+            "deck": 195
+          },
+          "3:2:mothWardrobe": {
+            "n": 12,
+            "health": 28,
+            "creatures": 1,
+            "turns": 32,
+            "deck": 238
+          },
+          "3:3:stoppedClock": {
+            "n": 8,
+            "health": 21,
+            "creatures": 4,
+            "turns": 25,
+            "deck": 167
+          },
+          "2:2:sporeRing": {
+            "n": 8,
+            "health": 2,
+            "creatures": 1,
+            "turns": 19,
+            "deck": 126
+          },
+          "2:4:beetleWall": {
+            "n": 4,
+            "health": 6,
+            "creatures": 2,
+            "turns": 12,
+            "deck": 67
+          },
+          "1:3:brambleScreen": {
+            "n": 13,
+            "health": 20,
+            "creatures": 26,
+            "turns": 46,
+            "deck": 164
+          },
+          "1:3:chokedHollow": {
+            "n": 17,
+            "health": 57,
+            "creatures": 17,
+            "turns": 57,
+            "deck": 218
+          },
+          "3:3:baitedCellar": {
+            "n": 8,
+            "health": 27,
+            "creatures": 3,
+            "turns": 23,
+            "deck": 170
+          },
+          "2:3:sunkenHollow": {
+            "n": 8,
+            "health": 3,
+            "creatures": 0,
+            "turns": 17,
+            "deck": 132
+          },
+          "3:4:baitedCellar": {
+            "n": 8,
+            "health": 27,
+            "creatures": 2,
+            "turns": 24,
+            "deck": 175
+          },
+          "2:1:weaselRun": {
+            "n": 7,
+            "health": 21,
+            "creatures": 0,
+            "turns": 14,
+            "deck": 103
+          },
+          "2:4:sunkenHollow": {
+            "n": 3,
+            "health": 0,
+            "creatures": 0,
+            "turns": 7,
+            "deck": 52
+          },
+          "1:2:scatteredThieves": {
+            "n": 9,
+            "health": 21,
+            "creatures": 3,
+            "turns": 18,
+            "deck": 105
+          },
+          "3:1:cobwebStair": {
+            "n": 8,
+            "health": 20,
+            "creatures": 7,
+            "turns": 25,
+            "deck": 150
+          },
+          "1:1:magpieRaid": {
+            "n": 7,
+            "health": 0,
+            "creatures": 4,
+            "turns": 15,
+            "deck": 77
+          },
+          "3:4:lockedPantry": {
+            "n": 5,
+            "health": 20,
+            "creatures": 6,
+            "turns": 19,
+            "deck": 108
+          },
+          "1:3:tangleThief": {
+            "n": 12,
+            "health": 32,
+            "creatures": 14,
+            "turns": 32,
+            "deck": 152
+          }
+        }
+      },
+      {
+        "route": "risky",
+        "runs": 60,
+        "wins": 60,
+        "reached": [
+          60,
+          60,
+          60
+        ],
+        "beat": [
+          60,
+          60,
+          60
+        ],
+        "costs": {
+          "1:0:creep": {
+            "n": 60,
+            "health": 20,
+            "creatures": 2,
+            "turns": 123,
+            "deck": 600
+          },
+          "1:1:barnRats": {
+            "n": 16,
+            "health": 0,
+            "creatures": 3,
+            "turns": 32,
+            "deck": 176
+          },
+          "1:2:magpieRaid": {
+            "n": 14,
+            "health": 3,
+            "creatures": 12,
+            "turns": 32,
+            "deck": 167
+          },
+          "1:boss:glintsHoard": {
+            "n": 60,
+            "health": 198,
+            "creatures": 136,
+            "turns": 275,
+            "deck": 840
+          },
+          "2:0:mossyHollow": {
+            "n": 60,
+            "health": 15,
+            "creatures": 1,
+            "turns": 80,
+            "deck": 840
+          },
+          "2:1:sporeRing": {
+            "n": 12,
+            "health": 3,
+            "creatures": 1,
+            "turns": 30,
+            "deck": 179
+          },
+          "2:3:weaselRun": {
+            "n": 7,
+            "health": 15,
+            "creatures": 1,
+            "turns": 13,
+            "deck": 118
+          },
+          "2:boss:morelsRing": {
+            "n": 60,
+            "health": 216,
+            "creatures": 54,
+            "turns": 237,
+            "deck": 1126
+          },
+          "3:0:brokenWindow": {
+            "n": 60,
+            "health": 24,
+            "creatures": 11,
+            "turns": 131,
+            "deck": 1126
+          },
+          "3:1:skirtingRun": {
+            "n": 12,
+            "health": 12,
+            "creatures": 4,
+            "turns": 29,
+            "deck": 235
+          },
+          "3:3:stoppedClock": {
+            "n": 11,
+            "health": 24,
+            "creatures": 11,
+            "turns": 35,
+            "deck": 241
+          },
+          "3:4:baitedCellar": {
+            "n": 6,
+            "health": 21,
+            "creatures": 3,
+            "turns": 18,
+            "deck": 135
+          },
+          "3:boss:cindersHearth": {
+            "n": 60,
+            "health": 137,
+            "creatures": 97,
+            "turns": 330,
+            "deck": 1421
+          },
+          "1:3:brambleScreen": {
+            "n": 18,
+            "health": 34,
+            "creatures": 41,
+            "turns": 64,
+            "deck": 231
+          },
+          "2:2:weaselRun": {
+            "n": 13,
+            "health": 39,
+            "creatures": 2,
+            "turns": 26,
+            "deck": 198
+          },
+          "2:3:beetleWall": {
+            "n": 17,
+            "health": 32,
+            "creatures": 13,
+            "turns": 52,
+            "deck": 280
+          },
+          "3:2:cobwebStair": {
+            "n": 11,
+            "health": 33,
+            "creatures": 13,
+            "turns": 33,
+            "deck": 231
+          },
+          "3:4:stoppedClock": {
+            "n": 8,
+            "health": 26,
+            "creatures": 2,
+            "turns": 27,
+            "deck": 176
+          },
+          "1:1:scatteredThieves": {
+            "n": 19,
+            "health": 45,
+            "creatures": 4,
+            "turns": 38,
+            "deck": 209
+          },
+          "1:2:barnRats": {
+            "n": 14,
+            "health": 3,
+            "creatures": 2,
+            "turns": 28,
+            "deck": 168
+          },
+          "2:4:sunkenHollow": {
+            "n": 7,
+            "health": 0,
+            "creatures": 1,
+            "turns": 16,
+            "deck": 123
+          },
+          "3:3:baitedCellar": {
+            "n": 10,
+            "health": 26,
+            "creatures": 11,
+            "turns": 31,
+            "deck": 216
+          },
+          "2:4:weaselRun": {
+            "n": 9,
+            "health": 24,
+            "creatures": 3,
+            "turns": 18,
+            "deck": 163
+          },
+          "3:2:mothWardrobe": {
+            "n": 10,
+            "health": 20,
+            "creatures": 4,
+            "turns": 27,
+            "deck": 203
+          },
+          "1:2:scatteredThieves": {
+            "n": 12,
+            "health": 33,
+            "creatures": 3,
+            "turns": 24,
+            "deck": 141
+          },
+          "2:4:sporeRing": {
+            "n": 5,
+            "health": 0,
+            "creatures": 1,
+            "turns": 12,
+            "deck": 88
+          },
+          "3:2:skirtingRun": {
+            "n": 13,
+            "health": 6,
+            "creatures": 6,
+            "turns": 32,
+            "deck": 271
+          },
+          "1:3:chokedHollow": {
+            "n": 17,
+            "health": 59,
+            "creatures": 18,
+            "turns": 60,
+            "deck": 219
+          },
+          "3:3:lockedPantry": {
+            "n": 7,
+            "health": 27,
+            "creatures": 12,
+            "turns": 27,
+            "deck": 147
+          },
+          "2:1:beetleWall": {
+            "n": 16,
+            "health": 24,
+            "creatures": 6,
+            "turns": 47,
+            "deck": 240
+          },
+          "3:4:lockedPantry": {
+            "n": 12,
+            "health": 59,
+            "creatures": 9,
+            "turns": 46,
+            "deck": 269
+          },
+          "2:2:sporeRing": {
+            "n": 10,
+            "health": 2,
+            "creatures": 1,
+            "turns": 26,
+            "deck": 155
+          },
+          "3:1:mothWardrobe": {
+            "n": 17,
+            "health": 44,
+            "creatures": 3,
+            "turns": 42,
+            "deck": 337
+          },
+          "3:4:linenChest": {
+            "n": 9,
+            "health": 34,
+            "creatures": 14,
+            "turns": 31,
+            "deck": 204
+          },
+          "2:3:sunkenHollow": {
+            "n": 9,
+            "health": 0,
+            "creatures": 0,
+            "turns": 21,
+            "deck": 150
+          },
+          "1:1:magpieRaid": {
+            "n": 12,
+            "health": 3,
+            "creatures": 8,
+            "turns": 25,
+            "deck": 132
+          },
+          "3:1:cobwebStair": {
+            "n": 14,
+            "health": 22,
+            "creatures": 23,
+            "turns": 46,
+            "deck": 277
+          },
+          "2:3:sporeRing": {
+            "n": 8,
+            "health": 6,
+            "creatures": 2,
+            "turns": 21,
+            "deck": 134
+          },
+          "2:1:weaselRun": {
+            "n": 5,
+            "health": 9,
+            "creatures": 1,
+            "turns": 10,
+            "deck": 74
+          },
+          "2:2:beetleWall": {
+            "n": 8,
+            "health": 16,
+            "creatures": 3,
+            "turns": 24,
+            "deck": 130
+          },
+          "2:4:beetleWall": {
+            "n": 4,
+            "health": 6,
+            "creatures": 0,
+            "turns": 10,
+            "deck": 67
+          },
+          "1:3:tangleThief": {
+            "n": 9,
+            "health": 15,
+            "creatures": 15,
+            "turns": 26,
+            "deck": 111
+          },
+          "3:3:linenChest": {
+            "n": 9,
+            "health": 38,
+            "creatures": 15,
+            "turns": 36,
+            "deck": 201
+          }
+        }
+      }
+    ],
+    "fixed": [
+      {
+        "act": 1,
+        "id": "creep",
+        "samples": 40,
+        "health": 0.45,
+        "creatures": 0.025,
+        "turns": 2.025,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "magpieRaid",
+        "samples": 40,
+        "health": 0,
+        "creatures": 0.65,
+        "turns": 2.075,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "barnRats",
+        "samples": 40,
+        "health": 0.225,
+        "creatures": 0.25,
+        "turns": 2,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "scatteredThieves",
+        "samples": 40,
+        "health": 2.55,
+        "creatures": 0.125,
+        "turns": 2,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "tangleThief",
+        "samples": 40,
+        "health": 3.075,
+        "creatures": 0.95,
+        "turns": 2.625,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "chokedHollow",
+        "samples": 40,
+        "health": 2.725,
+        "creatures": 1.325,
+        "turns": 3.3,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "brambleScreen",
+        "samples": 40,
+        "health": 1.6,
+        "creatures": 1.825,
+        "turns": 3.25,
+        "won": 40
+      },
+      {
+        "act": 1,
+        "id": "glintsHoard",
+        "samples": 40,
+        "health": 2.925,
+        "creatures": 2.675,
+        "turns": 4.625,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "mossyHollow",
+        "samples": 40,
+        "health": 0.375,
+        "creatures": 0,
+        "turns": 1.45,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "sporeRing",
+        "samples": 40,
+        "health": 0.45,
+        "creatures": 0.225,
+        "turns": 2.8,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "beetleWall",
+        "samples": 40,
+        "health": 2.3,
+        "creatures": 0.25,
+        "turns": 2.975,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "weaselRun",
+        "samples": 40,
+        "health": 3.3,
+        "creatures": 0.025,
+        "turns": 2,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "sunkenHollow",
+        "samples": 40,
+        "health": 0,
+        "creatures": 0.025,
+        "turns": 2.1,
+        "won": 40
+      },
+      {
+        "act": 2,
+        "id": "morelsRing",
+        "samples": 40,
+        "health": 3.325,
+        "creatures": 0.95,
+        "turns": 4.1,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "brokenWindow",
+        "samples": 40,
+        "health": 0.35,
+        "creatures": 0.225,
+        "turns": 2.325,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "skirtingRun",
+        "samples": 40,
+        "health": 0.825,
+        "creatures": 0.225,
+        "turns": 2.5,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "mothWardrobe",
+        "samples": 40,
+        "health": 2.25,
+        "creatures": 0.35,
+        "turns": 2.725,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "cobwebStair",
+        "samples": 40,
+        "health": 2.35,
+        "creatures": 0.95,
+        "turns": 3.15,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "stoppedClock",
+        "samples": 40,
+        "health": 3.25,
+        "creatures": 0.925,
+        "turns": 3.525,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "baitedCellar",
+        "samples": 40,
+        "health": 3.3,
+        "creatures": 0.675,
+        "turns": 3.2,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "linenChest",
+        "samples": 40,
+        "health": 2.95,
+        "creatures": 0.975,
+        "turns": 3.45,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "lockedPantry",
+        "samples": 40,
+        "health": 4.125,
+        "creatures": 1.2,
+        "turns": 3.7,
+        "won": 40
+      },
+      {
+        "act": 3,
+        "id": "cindersHearth",
+        "samples": 40,
+        "health": 1.95,
+        "creatures": 1.35,
+        "turns": 5.4,
+        "won": 40
+      }
+    ]
+  }
+}

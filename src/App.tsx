@@ -19,6 +19,7 @@ import {
   nextArea,
   removeCard,
   restHeal,
+  restRemove,
   restUpgrade,
   takeCard,
   type FightAction,
@@ -162,7 +163,7 @@ export function App({ slot }: { slot?: SaveSlot }) {
           <RewardScreen screen={screen} onTake={(id) => update((r) => takeCard(r, id))} />
         )}
         {screen.type === 'rest' && (
-          <RestScreen run={run} onHeal={() => update(restHeal)} onUpgrade={(uid) => update((r) => restUpgrade(r, uid))} />
+          <RestScreen run={run} onHeal={() => update(restHeal)} onRemove={(uid) => update(r => restRemove(r, uid))} onUpgrade={(uid) => update((r) => restUpgrade(r, uid))} />
         )}
         {screen.type === 'trader' && (
           <TraderScreen

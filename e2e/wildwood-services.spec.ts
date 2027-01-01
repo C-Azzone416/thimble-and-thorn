@@ -4,8 +4,8 @@ import { oldWildwoodRun } from '../src/game/__tests__/oldMaps';
 
 async function checkDecision(page: Page, time: string) {
   await expect(page.locator('.map-key-note')).toBeVisible();
-  await expect(page.locator('.map-key-note')).toContainText('restore up to 8 health or improve a card');
-  await expect(page.locator('.key-risky')).toHaveText(`Risky · Sunken hollow (${time}) · extra fight · uncommon card · on win · up to 8 health · 16 hazelnuts`);
+  await expect(page.locator('.map-key-note')).toContainText('restore up to 8 health, improve a card, or remove one free');
+  await expect(page.locator('.key-risky')).toHaveText(`Risky · Sunken hollow (${time}) · extra fight · uncommon card · on win · up to 3 health · 16 hazelnuts`);
   const metrics = await page.evaluate(() => {
     const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
     const hollow = document.querySelector('[data-node="c3r1"]')!;
@@ -33,14 +33,14 @@ async function checkDecision(page: Page, time: string) {
   expect(metrics.plateBottom).toBeLessThan(metrics.reedTop);
 }
 
-for (const height of [600, 720]) {
+for (const [width, height] of [[1280, 600], [1440, 900], [1280, 720]]) {
   for (const lane of [0, 1]) {
-    test(`Wildwood seed 7, ${lane ? 'reeds' : 'boardwalk'} at 1280×${height} preserves route context`, async ({ page }) => {
+    test(`Wildwood seed 7, ${lane ? 'reeds' : 'boardwalk'} at ${width}×${height} preserves route context`, async ({ page }) => {
       const run = oldWildwoodRun(7);
       run.path = ['c0r0', `c1r${lane}`];
       const time = TIME_NAMES[run.map.find(n => n.id === 'c3r1')!.time];
       const save = () => page.evaluate(() => localStorage.getItem('thimble-and-thorn/debug-wildwood'));
-      await page.setViewportSize({ width: 1280, height });
+      await page.setViewportSize({ width, height });
       await page.addInitScript(data => localStorage.setItem('thimble-and-thorn/debug-wildwood', JSON.stringify(data)), run);
       await page.goto('/?start=wildwood&seed=7');
       const skipped = page.locator(`[data-node="c2r${1 - lane}"].skipped, [data-node="c3r${2 - 2 * lane}"].skipped`);
@@ -57,11 +57,11 @@ for (const height of [600, 720]) {
       await page.keyboard.press('Escape');
       await expect(view).toBeFocused();
       expect(await save()).toBe(before);
-      await page.getByRole('button', { name: lane ? 'Take nothing' : 'Move on' }).click();
+      await page.getByRole('button', { name: lane ? 'Skip card: gain 2 hazelnuts' : 'Move on' }).click();
       await expect(page.locator('[data-node="c3r1"].can')).toHaveCount(1);
       await expect(page.locator(`[data-node="c3r${2 * lane}"].can`)).toHaveCount(1);
       await checkDecision(page, time);
-      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `captures/wildwood-art/decision-${lane}-1280x${height}.png` });
+      if (process.env.WILDWOOD_SHOTS) await page.screenshot({ path: `captures/wildwood-art/decision-${lane}-${width}x${height}.png` });
       await page.addStyleTag({ content: '.map-screen { --body: Arial, sans-serif }' });
       await checkDecision(page, time);
     });

@@ -1,0 +1,35 @@
+[
+  {
+    "area": "hedge",
+    "maps": 300,
+    "total": 1751,
+    "counts": {
+      "day": 729,
+      "dawn": 411,
+      "dusk": 414,
+      "night": 197
+    }
+  },
+  {
+    "area": "wildwood",
+    "maps": 300,
+    "total": 2322,
+    "counts": {
+      "day": 1008,
+      "dawn": 515,
+      "dusk": 504,
+      "night": 295
+    }
+  },
+  {
+    "area": "house",
+    "maps": 300,
+    "total": 2461,
+    "counts": {
+      "day": 1055,
+      "dawn": 544,
+      "dusk": 562,
+      "night": 300
+    }
+  }
+]

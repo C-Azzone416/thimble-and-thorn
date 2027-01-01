@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { App, EndScreen, debugStart, freshRun } from '../../App';
 import { botRun, botTurn } from '../../game/bot';
 import { seedFromText } from '../../game/rng';
-import { STOP_NAMES, chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, POST_FIGHT_HEAL, REST_HEAL, type MapNode, type RunState } from '../../game/run';
+import { STOP_NAMES, chooseNode, newRun, newWildwoodRun, nextChoices, takeCard, REST_HEAL, type MapNode, type RunState } from '../../game/run';
 import { FightScreen } from '../FightScreen';
 import { playbackFrame, playbackNumber, startPlayback } from '../playback';
 import { endTurn, playCard, foeIntents, createAlly } from '../../game/fight';
@@ -113,8 +113,8 @@ describe('screens render without errors', () => {
   it('explains recovery on reward and rest screens', () => {
     const run = newRun(21);
     const reward = renderToString(<RewardScreen screen={{ type: 'reward', nodeId: 'x', choices: [], hazelnuts: 10 }} onTake={noop} />);
-    const rest = renderToString(<RestScreen run={run} onHeal={noop} onUpgrade={noop} />);
-    const recovery = `Burdock recovers up to ${POST_FIGHT_HEAL} health after a normal fight, and up to ${REST_HEAL} at a rest stop.`;
+    const rest = renderToString(<RestScreen run={run} onHeal={noop} onUpgrade={noop} onRemove={noop} />);
+    const recovery = `Ordinary fights do not heal Burdock; a rest can heal up to ${REST_HEAL}.`;
     for (const html of [reward, rest]) expect(html.replace(/<!-- -->/g, '').split(recovery)).toHaveLength(2);
     expect(rest).not.toContain('At a rest stop Burdock heals');
     for (const html of [reward, rest]) expect(html).toContain('Health does not reset between fights.');
@@ -173,10 +173,10 @@ describe('screens render without errors', () => {
   it('keeps the Hedge map free of Wildwood additions', () => {
     const html = renderToString(<MapScreen run={oldRun(21)} onChoose={noop} />).replaceAll('<!-- -->', '');
     expect(html).toContain('viewBox="0 0 1000 320"');
-    expect(html).toContain('<title>Creeping bindweed · Dawn</title>');
-    expect(html).toContain('aria-label="Creeping bindweed, Dawn, go here"');
+    expect(html).toContain('<title>Creeping bindweed · Dawn · Win hazelnuts');
+    expect(html).toContain('aria-label="Creeping bindweed, Dawn, Win hazelnuts');
     expect(html).toContain('<title>Trader · ');
-    for (const extra of ['hazelnuts', 'lane-', 'risky', 'node-sub', 'lane-labels', 'map-wildwood']) expect(html).not.toContain(extra);
+    for (const extra of ['lane-', 'risky', 'node-sub', 'lane-labels', 'map-wildwood']) expect(html).not.toContain(extra);
   });
 
   it('draws a legacy Wildwood run (4 columns, no links) on the Hedge geometry with all-to-all lines', () => {
@@ -237,7 +237,7 @@ describe('screens render without errors', () => {
     run = { ...run, screen: { type: 'reward', nodeId: 'c0r0', choices: ['wick', 'gust', 'latchHammer'], hazelnuts: 10 } };
     expect(renderToString(<RewardScreen screen={run.screen as never} onTake={noop} />)).toContain('Wick');
     run = takeCard(run, 'wick');
-    const rest = renderToString(<RestScreen run={{ ...run, burdock: { ...run.burdock, health: run.burdock.maxHealth }, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} />);
+    const rest = renderToString(<RestScreen run={{ ...run, burdock: { ...run.burdock, health: run.burdock.maxHealth }, screen: { type: 'rest', nodeId: 'x' } }} onHeal={noop} onUpgrade={noop} onRemove={noop} />);
     expect(rest).toMatch(/disabled=""[^>]*>Rest: already at full health/);
     const trader = { type: 'trader' as const, nodeId: 'x', stock: [{ kind: 'card' as const, defId: 'hush', price: 9, sold: false }], removed: false };
     expect(renderToString(<TraderScreen run={{ ...run, screen: trader }} screen={trader} onBuy={noop} onRemove={noop} onLeave={noop} />)).toContain('Hush');

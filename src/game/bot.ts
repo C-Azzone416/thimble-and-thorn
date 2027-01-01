@@ -2,10 +2,12 @@ import { CARDS, effectiveDef } from './cards';
 import { ENCOUNTERS } from './enemies';
 import { allyAttack, cannotPlayReason, foeIntents, frontAlly, foesIn, isHidden, openSlots, targetKindFor, type Target } from './fight';
 import { Rng } from './rng';
-import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
+import { HEDGE_MEND, HEDGE_MEND_HEAL, POUCH_OFFER, areaFor, chooseNode, enterNextArea, fightAction, nextChoices, restHeal, restRemove, removeCard, pricesFor, restUpgrade, takeCard, buy, leaveStop, type FightAction, type MapNode, type RunState } from './run';
 import { LAYERS, type FightState } from './types';
 
 export interface BotStrategy {
+  /** Test-only planner: tries one action, then greedy play through the next enemy turn. */
+  player?: 'greedy' | 'lookahead';
   volley?: 'normal' | 'never';
   pouch?: 'take' | 'never';
   route?: 'first' | 'safe' | 'risky' | 'random' | 'sunken-only';
@@ -83,6 +85,34 @@ function bestTarget(fight: FightState, handIndex: number): Target | null {
   return allies[0] ? { allyUid: allies[0].uid } : null;
 }
 
+// Bounded one-turn rollout; no future draws, rewards or route decisions are searched.
+function plannedAction(run: RunState, strategy: BotStrategy): FightAction {
+  const fight = run.fight!;
+  const actions: FightAction[] = [{ type: 'endTurn' }];
+  if (!fight.burdock.abilityUsed) for (const a of fight.allies) actions.push({ type: 'burdock', allyUid: a.uid });
+  fight.hand.forEach((card, handIndex) => {
+    if (strategy.volley === 'never' && isVolley(card.defId)) return;
+    const kind = targetKindFor(card);
+    const targets: Target[] = kind === 'slot'
+      ? [...LAYERS.flatMap(layer => openSlots(fight, layer).map(slot => ({ layer, slot }))),
+        ...fight.allies.map(a => ({ allyUid: a.uid }))]
+      : kind === 'foe' ? fight.foes.map(f => ({ foeUid: f.uid }))
+      : kind === 'ally' ? fight.allies.map(a => ({ allyUid: a.uid })) : [{}];
+    for (const target of targets) if (!cannotPlayReason(fight, handIndex, target)) actions.push({ type: 'play', handIndex, target });
+  });
+  let best = actions[0], value = -Infinity;
+  for (const action of actions) {
+    let next = fightAction(run, action);
+    if (action.type !== 'endTurn' && next.screen.type === 'fight') next = botTurn(next, undefined, undefined, { ...strategy, player: 'greedy' });
+    const f = next.fight!;
+    const score = (f.status === 'won' ? 10000 : f.status === 'lost' ? -10000 : 0)
+      + 12 * f.burdock.health + f.allies.reduce((n, a) => n + 3 * allyAttack(f, a) + a.health, 0)
+      - f.foes.reduce((n, foe) => n + foe.health + 2 * foe.attack, 0);
+    if (score > value) { value = score; best = action; }
+  }
+  return best;
+}
+
 // Expose the decision so browser journeys can replay it without guessing from hand or board changes.
 type ActionObserver = (before: FightState, after: FightState, action: FightAction) => void;
 
@@ -90,6 +120,13 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
   let guard = 0;
   while (run.screen.type === 'fight' && run.fight && guard++ < 30) {
     const fight: FightState = run.fight;
+    if (strategy.player === 'lookahead') {
+      const action = plannedAction(run, strategy);
+      run = fightAction(run, action);
+      onAction?.(fight, run.fight!, action);
+      if (action.type === 'endTurn') { onEndTurn?.(fight, run.fight!); return run; }
+      continue;
+    }
     if (!fight.burdock.abilityUsed && fight.allies.length > 0) {
       const action: FightAction = { type: 'burdock', allyUid: fight.allies[0].uid };
       run = fightAction(run, action);
@@ -126,6 +163,12 @@ export function botTurn(run: RunState, onEndTurn?: (before: FightState, after: F
 /** How far to play: to the end of the Hedge, of the Wildwood, or of the run. */
 export type Areas = 'hedge' | 'both' | 'all';
 
+/** Deliberately simple deck policy shared by both combat players. */
+function thinningCandidate(run: RunState) {
+  if (run.deck.length < 14) return undefined;
+  return run.deck.find(c => !c.upgraded && ['thrownAcorn','thimbleHelm','pinLance','fennick'].includes(c.defId));
+}
+
 export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: FightState, after: FightState) => void, onStep?: (before: RunState, after: RunState) => void, onAction?: ActionObserver, areas: Areas = 'all', strategy: BotStrategy = {}): RunState {
   let run = start;
   // Route draws are independent of the game's RNG and deterministic for this seed.
@@ -144,17 +187,21 @@ export function botRun(start: RunState, maxSteps = 2000, onEndTurn?: (before: Fi
       const pouch = strategy.pouch === 'take' && s.choices.includes(POUCH_OFFER);
       const choice = pouch ? POUCH_OFFER : s.choices.find(id =>
         (id !== POUCH_OFFER || strategy.pouch !== 'never') && allowed(id, strategy));
-      run = takeCard(run, choice ?? null);
+      const skip = run.deck.length >= 16 && choice && choice !== POUCH_OFFER && CARDS[choice]?.rarity !== 'uncommon';
+      run = takeCard(run, skip ? null : choice ?? null);
     }
     else if (s.type === 'rest') {
       const card = run.deck.find((c) => !c.upgraded && effectiveDef(c).kind === 'creature');
-      run = run.burdock.health < 16 || !card ? restHeal(run) : restUpgrade(run, card.uid);
+      const thin = thinningCandidate(run);
+      run = run.burdock.health <= 16 ? restHeal(run) : thin ? restRemove(run, thin.uid) : card ? restUpgrade(run, card.uid) : restHeal(run);
     } else if (s.type === 'trader') {
       const pouch = strategy.pouch === 'never' ? -1 : s.stock.findIndex((it) => it.kind === 'pouch' && !it.sold && !run.acornPouch && it.price <= run.hazelnuts);
       // Hedge Mend is a heal, not a card: worth buying only when none of it would be wasted.
       const hurt = run.burdock.maxHealth - run.burdock.health >= HEDGE_MEND_HEAL;
       const idx = pouch >= 0 ? pouch : s.stock.findIndex((it) => it.kind === 'card' && !it.sold && it.price <= run.hazelnuts && (it.defId !== HEDGE_MEND || hurt) && allowed(it.defId, strategy));
-      run = idx >= 0 ? buy(run, idx) : leaveStop(run);
+      const thin = thinningCandidate(run);
+      if (!s.removed && thin && run.hazelnuts >= pricesFor(run).remove + 10 && pouch < 0 && !hurt) run = removeCard(run, thin.uid);
+      else run = idx >= 0 ? buy(run, idx) : leaveStop(run);
     }
     onStep?.(before, run);
   }

@@ -49,7 +49,8 @@ export function CardInspect({ inspect, fight, close }: { inspect: InspectState; 
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [inspect]);
   const snatch = ally && fight.status === 'player' ? fight.lastTurnEvents?.find(e => e.kind === 'snatch' && e.target === ally.uid) : undefined;
-  const compact = typeof window !== 'undefined' && window.innerHeight < 800;
+  // Up to 900 tall, no column of the board has room for the card and details stacked.
+  const compact = typeof window !== 'undefined' && window.innerHeight <= 900;
   const enemy = foe ? enemyDef(foe.defId) : undefined;
   if (!ally && !foe) return null;
   return createPortal(

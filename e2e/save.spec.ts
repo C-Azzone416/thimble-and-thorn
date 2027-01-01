@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import saves040 from '../src/game/__tests__/saves-0.4.0.json' with { type: 'json' };
 import savesOldHouse from '../src/game/__tests__/saves-old-house.json' with { type: 'json' };
 import { chooseNode, newRun } from '../src/game/run';
+import { RUN_VERSION } from '../src/game/save-validation';
 import { plantRun as load, SAVE_KEY as key } from './support';
 
 const raw = (page: Page) => page.evaluate(k => localStorage.getItem(k), key);
@@ -21,6 +22,8 @@ async function start(page: Page, seed: number) {
   await expect.poll(() => snapshot(page)).toMatchObject({ seed, screen: { type: 'map' } });
 }
 
+for (const [width, height] of [[1280, 600], [1440, 900]]) test.describe(`${width}x${height}`, () => {
+  test.use({ viewport: { width, height } });
 test('only explicit confirmation replaces a saved run, with the chosen seed', async ({ page }) => {
   await start(page, 21); // No prompt on an empty slot.
   await enter(page);
@@ -238,9 +241,9 @@ for (const { build, seed, raw: old, screen } of [...saves040, ...savesOldHouse])
     await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Begin a run' }).click();
     await expect(page.locator('.map-screen')).toBeVisible();
-    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'map' } });
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: RUN_VERSION, screen: { type: 'map' } });
     await enter(page);
-    await expect.poll(() => snapshot(page)).toMatchObject({ version: 2, screen: { type: 'fight' } });
+    await expect.poll(() => snapshot(page)).toMatchObject({ version: RUN_VERSION, screen: { type: 'fight' } });
     await page.reload();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await resume(page);
@@ -258,4 +261,6 @@ test('a damaged card is declined and a fresh run still starts', async ({ page })
   await page.getByRole('button', { name: 'Begin a run' }).click();
   await expect(page.locator('.map-screen')).toBeVisible();
   await expect.poll(() => snapshot(page)).toMatchObject({ screen: { type: 'map' } });
+});
+
 });

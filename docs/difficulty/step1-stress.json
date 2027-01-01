@@ -1,0 +1,6548 @@
+[
+  {
+    "route": "safe",
+    "restrictions": {},
+    "wins": 21,
+    "runs": 80,
+    "restChoices": {
+      "heal": 112,
+      "improve": 80,
+      "remove": 9
+    },
+    "paidRemovals": 3,
+    "skippedCards": 49,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 108
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1012,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1013,
+        "won": true,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1021,
+        "won": true,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": true,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 27
+      },
+      {
+        "seed": 1043,
+        "won": true,
+        "hazelnuts": 27
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 50
+      },
+      {
+        "seed": 1047,
+        "won": true,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": true,
+        "hazelnuts": 43
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 17
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": true,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1058,
+        "won": true,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": true,
+        "hazelnuts": 59
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": true,
+        "hazelnuts": 45
+      },
+      {
+        "seed": 1067,
+        "won": true,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 49
+      },
+      {
+        "seed": 1069,
+        "won": true,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1071,
+        "won": true,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1076,
+        "won": true,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 0
+      }
+    ],
+    "meanEndHazelnuts": 28.125,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 70,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 18.9625
+      },
+      {
+        "act": 2,
+        "reached": 70,
+        "won": 41,
+        "bossArrivals": 49,
+        "meanHealthAtBoss": 15.020408163265307
+      },
+      {
+        "act": 3,
+        "reached": 41,
+        "won": 21,
+        "bossArrivals": 25,
+        "meanHealthAtBoss": 12.48
+      }
+    ],
+    "wildwoodReached": 70,
+    "morelReached": 49,
+    "meanHealthAtMorel": 15.020408163265307,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 6,
+      "sporeRing": 9,
+      "morelsRing": 8,
+      "beetleWall": 4,
+      "mossyHollow": 2
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 10,
+      "weaselRun": 6,
+      "sporeRing": 9,
+      "morelsRing": 8,
+      "brokenWindow": 5,
+      "cindersHearth": 4,
+      "beetleWall": 4,
+      "stoppedClock": 1,
+      "cobwebStair": 2,
+      "linenChest": 2,
+      "skirtingRun": 3,
+      "mossyHollow": 2,
+      "mothWardrobe": 1,
+      "baitedCellar": 2
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 9,
+      "glintsHoard": 80,
+      "scatteredThieves": 23,
+      "mossyHollow": 70,
+      "weaselRun": 23,
+      "magpieRaid": 14,
+      "barnRats": 30,
+      "sporeRing": 30,
+      "beetleWall": 29,
+      "morelsRing": 49,
+      "brokenWindow": 41,
+      "cobwebStair": 6,
+      "baitedCellar": 9,
+      "stoppedClock": 5,
+      "cindersHearth": 25,
+      "brambleScreen": 4,
+      "linenChest": 9,
+      "mothWardrobe": 6,
+      "sunkenHollow": 4,
+      "chokedHollow": 7,
+      "skirtingRun": 11,
+      "lockedPantry": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 6.111111111111111,
+      "glintsHoard": 9.7875,
+      "scatteredThieves": 3.391304347826087,
+      "mossyHollow": 3.9714285714285715,
+      "weaselRun": 5.782608695652174,
+      "magpieRaid": 3.2142857142857144,
+      "barnRats": 3.8,
+      "sporeRing": 4.633333333333334,
+      "beetleWall": 6.275862068965517,
+      "morelsRing": 7.489795918367347,
+      "brokenWindow": 5.048780487804878,
+      "cobwebStair": 7.166666666666667,
+      "baitedCellar": 7.666666666666667,
+      "stoppedClock": 4.8,
+      "cindersHearth": 5.32,
+      "brambleScreen": 8,
+      "linenChest": 7.555555555555555,
+      "mothWardrobe": 5.5,
+      "sunkenHollow": 0,
+      "chokedHollow": 5.285714285714286,
+      "skirtingRun": 4,
+      "lockedPantry": 4
+    },
+    "avgBurdockHealthAtBoss": 16.655844155844157,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.6666666666666665,
+      "glintsHoard": 4.7875,
+      "scatteredThieves": 1.9565217391304348,
+      "mossyHollow": 2.0428571428571427,
+      "weaselRun": 2.130434782608696,
+      "magpieRaid": 2.0714285714285716,
+      "barnRats": 2.033333333333333,
+      "sporeRing": 2.2333333333333334,
+      "beetleWall": 3.0344827586206895,
+      "morelsRing": 3.5510204081632653,
+      "brokenWindow": 2.731707317073171,
+      "cobwebStair": 2.5,
+      "baitedCellar": 2.888888888888889,
+      "stoppedClock": 3.2,
+      "cindersHearth": 4.72,
+      "brambleScreen": 3,
+      "linenChest": 2.888888888888889,
+      "mothWardrobe": 2.8333333333333335,
+      "sunkenHollow": 2.5,
+      "chokedHollow": 3.4285714285714284,
+      "skirtingRun": 2.4545454545454546,
+      "lockedPantry": 3
+    },
+    "hazelnutsEarned": 4630,
+    "hazelnutsSpent": 2380
+  },
+  {
+    "route": "safe",
+    "restrictions": {
+      "volley": "never"
+    },
+    "wins": 13,
+    "runs": 80,
+    "restChoices": {
+      "heal": 115,
+      "improve": 73,
+      "remove": 5
+    },
+    "paidRemovals": 0,
+    "skippedCards": 41,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1002,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 88
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1021,
+        "won": true,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 41
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1040,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 27
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1046,
+        "won": true,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 41
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1058,
+        "won": true,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1060,
+        "won": true,
+        "hazelnuts": 59
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 92
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 47
+      },
+      {
+        "seed": 1067,
+        "won": true,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1076,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 78
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 0
+      }
+    ],
+    "meanEndHazelnuts": 27.7875,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 75,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.2625
+      },
+      {
+        "act": 2,
+        "reached": 75,
+        "won": 37,
+        "bossArrivals": 44,
+        "meanHealthAtBoss": 13.863636363636363
+      },
+      {
+        "act": 3,
+        "reached": 37,
+        "won": 13,
+        "bossArrivals": 18,
+        "meanHealthAtBoss": 10.333333333333334
+      }
+    ],
+    "wildwoodReached": 75,
+    "morelReached": 44,
+    "meanHealthAtMorel": 13.863636363636363,
+    "medianHealthAtMorel": 14,
+    "wildwoodLossesByEncounter": {
+      "beetleWall": 10,
+      "morelsRing": 7,
+      "mossyHollow": 7,
+      "weaselRun": 6,
+      "sporeRing": 8
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "beetleWall": 10,
+      "morelsRing": 7,
+      "mossyHollow": 7,
+      "weaselRun": 6,
+      "stoppedClock": 2,
+      "glintsHoard": 5,
+      "sporeRing": 8,
+      "cindersHearth": 5,
+      "mothWardrobe": 4,
+      "cobwebStair": 4,
+      "brokenWindow": 4,
+      "baitedCellar": 3,
+      "linenChest": 1,
+      "skirtingRun": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 9,
+      "glintsHoard": 80,
+      "mossyHollow": 75,
+      "beetleWall": 31,
+      "scatteredThieves": 23,
+      "weaselRun": 23,
+      "morelsRing": 44,
+      "brokenWindow": 37,
+      "skirtingRun": 6,
+      "cindersHearth": 18,
+      "magpieRaid": 14,
+      "barnRats": 30,
+      "sporeRing": 32,
+      "cobwebStair": 7,
+      "baitedCellar": 10,
+      "stoppedClock": 3,
+      "brambleScreen": 4,
+      "mothWardrobe": 9,
+      "sunkenHollow": 4,
+      "linenChest": 7,
+      "chokedHollow": 7,
+      "lockedPantry": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.075,
+      "tangleThief": 6.888888888888889,
+      "glintsHoard": 10.3375,
+      "mossyHollow": 4.293333333333333,
+      "beetleWall": 5.741935483870968,
+      "scatteredThieves": 4.565217391304348,
+      "weaselRun": 7.173913043478261,
+      "morelsRing": 7.7727272727272725,
+      "brokenWindow": 5.54054054054054,
+      "skirtingRun": 3,
+      "cindersHearth": 6.166666666666667,
+      "magpieRaid": 4.071428571428571,
+      "barnRats": 4,
+      "sporeRing": 4.28125,
+      "cobwebStair": 7.857142857142857,
+      "baitedCellar": 8,
+      "stoppedClock": 5.666666666666667,
+      "brambleScreen": 9.5,
+      "mothWardrobe": 5.333333333333333,
+      "sunkenHollow": 4,
+      "linenChest": 7.714285714285714,
+      "chokedHollow": 5.571428571428571,
+      "lockedPantry": 2
+    },
+    "avgBurdockHealthAtBoss": 16.45774647887324,
+    "avgTurnsByEncounter": {
+      "creep": 2.3125,
+      "tangleThief": 3,
+      "glintsHoard": 4.75,
+      "mossyHollow": 2.1333333333333333,
+      "beetleWall": 2.6451612903225805,
+      "scatteredThieves": 2.1739130434782608,
+      "weaselRun": 2.3043478260869565,
+      "morelsRing": 3.727272727272727,
+      "brokenWindow": 3.135135135135135,
+      "skirtingRun": 2.5,
+      "cindersHearth": 4.611111111111111,
+      "magpieRaid": 2.142857142857143,
+      "barnRats": 2.1,
+      "sporeRing": 2.625,
+      "cobwebStair": 2.2857142857142856,
+      "baitedCellar": 2.5,
+      "stoppedClock": 2.6666666666666665,
+      "brambleScreen": 3.5,
+      "mothWardrobe": 2.5555555555555554,
+      "sunkenHollow": 2.75,
+      "linenChest": 3,
+      "chokedHollow": 3.5714285714285716,
+      "lockedPantry": 3
+    },
+    "hazelnutsEarned": 4424,
+    "hazelnutsSpent": 2201
+  },
+  {
+    "route": "safe",
+    "restrictions": {
+      "pouch": "never"
+    },
+    "wins": 9,
+    "runs": 80,
+    "restChoices": {
+      "heal": 109,
+      "improve": 79,
+      "remove": 8
+    },
+    "paidRemovals": 3,
+    "skippedCards": 45,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1012,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1013,
+        "won": true,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1021,
+        "won": true,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1047,
+        "won": true,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": true,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1067,
+        "won": true,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1071,
+        "won": true,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 0
+      }
+    ],
+    "meanEndHazelnuts": 25.9375,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 70,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 18.9625
+      },
+      {
+        "act": 2,
+        "reached": 70,
+        "won": 39,
+        "bossArrivals": 47,
+        "meanHealthAtBoss": 14.957446808510639
+      },
+      {
+        "act": 3,
+        "reached": 39,
+        "won": 9,
+        "bossArrivals": 20,
+        "meanHealthAtBoss": 10.95
+      }
+    ],
+    "wildwoodReached": 70,
+    "morelReached": 47,
+    "meanHealthAtMorel": 14.957446808510639,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 7,
+      "sporeRing": 10,
+      "morelsRing": 8,
+      "beetleWall": 4,
+      "mossyHollow": 2
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 10,
+      "weaselRun": 7,
+      "sporeRing": 10,
+      "morelsRing": 8,
+      "brokenWindow": 6,
+      "beetleWall": 4,
+      "stoppedClock": 2,
+      "cobwebStair": 2,
+      "linenChest": 2,
+      "baitedCellar": 4,
+      "skirtingRun": 3,
+      "mossyHollow": 2,
+      "cindersHearth": 11
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 9,
+      "glintsHoard": 80,
+      "scatteredThieves": 23,
+      "mossyHollow": 70,
+      "weaselRun": 23,
+      "magpieRaid": 14,
+      "barnRats": 30,
+      "sporeRing": 30,
+      "beetleWall": 27,
+      "morelsRing": 47,
+      "brokenWindow": 39,
+      "brambleScreen": 4,
+      "linenChest": 9,
+      "cindersHearth": 20,
+      "mothWardrobe": 5,
+      "stoppedClock": 4,
+      "cobwebStair": 5,
+      "sunkenHollow": 4,
+      "chokedHollow": 7,
+      "baitedCellar": 9,
+      "skirtingRun": 11,
+      "lockedPantry": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 6.111111111111111,
+      "glintsHoard": 10.1375,
+      "scatteredThieves": 3.391304347826087,
+      "mossyHollow": 3.9714285714285715,
+      "weaselRun": 5.739130434782608,
+      "magpieRaid": 3.2142857142857144,
+      "barnRats": 3.8,
+      "sporeRing": 4.933333333333334,
+      "beetleWall": 6.62962962962963,
+      "morelsRing": 7.638297872340425,
+      "brokenWindow": 5.384615384615385,
+      "brambleScreen": 8,
+      "linenChest": 9.88888888888889,
+      "cindersHearth": 7.55,
+      "mothWardrobe": 7,
+      "stoppedClock": 9.25,
+      "cobwebStair": 4.2,
+      "sunkenHollow": 0,
+      "chokedHollow": 5.285714285714286,
+      "baitedCellar": 8.333333333333334,
+      "skirtingRun": 4.7272727272727275,
+      "lockedPantry": 4
+    },
+    "avgBurdockHealthAtBoss": 16.591836734693878,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.6666666666666665,
+      "glintsHoard": 4.875,
+      "scatteredThieves": 1.9565217391304348,
+      "mossyHollow": 2.0428571428571427,
+      "weaselRun": 2.0434782608695654,
+      "magpieRaid": 2.0714285714285716,
+      "barnRats": 2.033333333333333,
+      "sporeRing": 2.2333333333333334,
+      "beetleWall": 3.1481481481481484,
+      "morelsRing": 3.765957446808511,
+      "brokenWindow": 2.8974358974358974,
+      "brambleScreen": 3,
+      "linenChest": 3.2222222222222223,
+      "cindersHearth": 4.1,
+      "mothWardrobe": 3.4,
+      "stoppedClock": 3.25,
+      "cobwebStair": 2.4,
+      "sunkenHollow": 2.5,
+      "chokedHollow": 3.4285714285714284,
+      "baitedCellar": 2.7777777777777777,
+      "skirtingRun": 2.727272727272727,
+      "lockedPantry": 3
+    },
+    "hazelnutsEarned": 4444,
+    "hazelnutsSpent": 2369
+  },
+  {
+    "route": "safe",
+    "restrictions": {
+      "houseCards": "never"
+    },
+    "wins": 20,
+    "runs": 80,
+    "restChoices": {
+      "heal": 112,
+      "improve": 80,
+      "remove": 9
+    },
+    "paidRemovals": 3,
+    "skippedCards": 59,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 108
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1012,
+        "won": true,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1013,
+        "won": true,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1021,
+        "won": true,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": true,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 50
+      },
+      {
+        "seed": 1047,
+        "won": true,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": true,
+        "hazelnuts": 43
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 17
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": true,
+        "hazelnuts": 66
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1058,
+        "won": true,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": true,
+        "hazelnuts": 59
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": true,
+        "hazelnuts": 45
+      },
+      {
+        "seed": 1067,
+        "won": true,
+        "hazelnuts": 48
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 49
+      },
+      {
+        "seed": 1069,
+        "won": true,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1071,
+        "won": true,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 31
+      },
+      {
+        "seed": 1076,
+        "won": true,
+        "hazelnuts": 19
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 72
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 22
+      }
+    ],
+    "meanEndHazelnuts": 28.5625,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 70,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 18.9625
+      },
+      {
+        "act": 2,
+        "reached": 70,
+        "won": 41,
+        "bossArrivals": 49,
+        "meanHealthAtBoss": 15.020408163265307
+      },
+      {
+        "act": 3,
+        "reached": 41,
+        "won": 20,
+        "bossArrivals": 26,
+        "meanHealthAtBoss": 12.26923076923077
+      }
+    ],
+    "wildwoodReached": 70,
+    "morelReached": 49,
+    "meanHealthAtMorel": 15.020408163265307,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 6,
+      "sporeRing": 9,
+      "morelsRing": 8,
+      "beetleWall": 4,
+      "mossyHollow": 2
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 10,
+      "weaselRun": 6,
+      "sporeRing": 9,
+      "morelsRing": 8,
+      "brokenWindow": 5,
+      "cindersHearth": 6,
+      "beetleWall": 4,
+      "stoppedClock": 1,
+      "cobwebStair": 2,
+      "linenChest": 2,
+      "skirtingRun": 3,
+      "mossyHollow": 2,
+      "mothWardrobe": 1,
+      "baitedCellar": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 9,
+      "glintsHoard": 80,
+      "scatteredThieves": 23,
+      "mossyHollow": 70,
+      "weaselRun": 23,
+      "magpieRaid": 14,
+      "barnRats": 30,
+      "sporeRing": 30,
+      "beetleWall": 29,
+      "morelsRing": 49,
+      "brokenWindow": 41,
+      "cobwebStair": 6,
+      "baitedCellar": 9,
+      "stoppedClock": 5,
+      "cindersHearth": 26,
+      "brambleScreen": 4,
+      "linenChest": 9,
+      "mothWardrobe": 6,
+      "sunkenHollow": 4,
+      "chokedHollow": 7,
+      "skirtingRun": 11,
+      "lockedPantry": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 6.111111111111111,
+      "glintsHoard": 9.7875,
+      "scatteredThieves": 3.391304347826087,
+      "mossyHollow": 3.9714285714285715,
+      "weaselRun": 5.782608695652174,
+      "magpieRaid": 3.2142857142857144,
+      "barnRats": 3.8,
+      "sporeRing": 4.633333333333334,
+      "beetleWall": 6.275862068965517,
+      "morelsRing": 7.489795918367347,
+      "brokenWindow": 5.048780487804878,
+      "cobwebStair": 7.666666666666667,
+      "baitedCellar": 7.222222222222222,
+      "stoppedClock": 5,
+      "cindersHearth": 6.384615384615385,
+      "brambleScreen": 8,
+      "linenChest": 6.888888888888889,
+      "mothWardrobe": 5.5,
+      "sunkenHollow": 0,
+      "chokedHollow": 5.285714285714286,
+      "skirtingRun": 3.6363636363636362,
+      "lockedPantry": 5.5
+    },
+    "avgBurdockHealthAtBoss": 16.593548387096774,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.6666666666666665,
+      "glintsHoard": 4.7875,
+      "scatteredThieves": 1.9565217391304348,
+      "mossyHollow": 2.0428571428571427,
+      "weaselRun": 2.130434782608696,
+      "magpieRaid": 2.0714285714285716,
+      "barnRats": 2.033333333333333,
+      "sporeRing": 2.2333333333333334,
+      "beetleWall": 3.0344827586206895,
+      "morelsRing": 3.5510204081632653,
+      "brokenWindow": 2.731707317073171,
+      "cobwebStair": 2.6666666666666665,
+      "baitedCellar": 2.888888888888889,
+      "stoppedClock": 3.2,
+      "cindersHearth": 4.5,
+      "brambleScreen": 3,
+      "linenChest": 2.7777777777777777,
+      "mothWardrobe": 2.8333333333333335,
+      "sunkenHollow": 2.5,
+      "chokedHollow": 3.4285714285714284,
+      "skirtingRun": 2.3636363636363638,
+      "lockedPantry": 3
+    },
+    "hazelnutsEarned": 4668,
+    "hazelnutsSpent": 2383
+  },
+  {
+    "route": "random",
+    "restrictions": {},
+    "wins": 9,
+    "runs": 80,
+    "restChoices": {
+      "heal": 124,
+      "improve": 52,
+      "remove": 9
+    },
+    "paidRemovals": 2,
+    "skippedCards": 53,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 15
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 33
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1011,
+        "won": true,
+        "hazelnuts": 53
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 76
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 80
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 15
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 90
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1045,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 112
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 124
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 84
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1071,
+        "won": true,
+        "hazelnuts": 45
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 50
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 56
+      }
+    ],
+    "meanEndHazelnuts": 35.275,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 72,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.325
+      },
+      {
+        "act": 2,
+        "reached": 72,
+        "won": 45,
+        "bossArrivals": 53,
+        "meanHealthAtBoss": 14.90566037735849
+      },
+      {
+        "act": 3,
+        "reached": 45,
+        "won": 9,
+        "bossArrivals": 15,
+        "meanHealthAtBoss": 13.066666666666666
+      }
+    ],
+    "wildwoodReached": 72,
+    "morelReached": 53,
+    "meanHealthAtMorel": 14.90566037735849,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "morelsRing": 8,
+      "weaselRun": 8,
+      "beetleWall": 7,
+      "sporeRing": 4
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "cobwebStair": 5,
+      "morelsRing": 8,
+      "mothWardrobe": 6,
+      "brokenWindow": 6,
+      "weaselRun": 8,
+      "beetleWall": 7,
+      "glintsHoard": 8,
+      "sporeRing": 4,
+      "stoppedClock": 3,
+      "linenChest": 3,
+      "cindersHearth": 6,
+      "skirtingRun": 6,
+      "baitedCellar": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "brambleScreen": 5,
+      "glintsHoard": 80,
+      "mossyHollow": 72,
+      "sporeRing": 32,
+      "morelsRing": 53,
+      "brokenWindow": 45,
+      "cobwebStair": 10,
+      "barnRats": 39,
+      "weaselRun": 32,
+      "scatteredThieves": 29,
+      "beetleWall": 31,
+      "mothWardrobe": 12,
+      "magpieRaid": 25,
+      "linenChest": 6,
+      "cindersHearth": 15,
+      "baitedCellar": 2,
+      "stoppedClock": 8,
+      "sunkenHollow": 8,
+      "skirtingRun": 14,
+      "chokedHollow": 9,
+      "tangleThief": 5,
+      "lockedPantry": 5
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "brambleScreen": 7.2,
+      "glintsHoard": 9.5,
+      "mossyHollow": 3.6666666666666665,
+      "sporeRing": 3.875,
+      "morelsRing": 7.471698113207547,
+      "brokenWindow": 5.644444444444445,
+      "cobwebStair": 7.5,
+      "barnRats": 3.6153846153846154,
+      "weaselRun": 6,
+      "scatteredThieves": 3.8275862068965516,
+      "beetleWall": 5.935483870967742,
+      "mothWardrobe": 5.166666666666667,
+      "magpieRaid": 3.96,
+      "linenChest": 6.666666666666667,
+      "cindersHearth": 8.533333333333333,
+      "baitedCellar": 4,
+      "stoppedClock": 7.125,
+      "sunkenHollow": 2,
+      "skirtingRun": 3.2857142857142856,
+      "chokedHollow": 5.555555555555555,
+      "tangleThief": 7.8,
+      "lockedPantry": 7
+    },
+    "avgBurdockHealthAtBoss": 17.10810810810811,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "brambleScreen": 3.2,
+      "glintsHoard": 4.8125,
+      "mossyHollow": 2.0972222222222223,
+      "sporeRing": 2.5,
+      "morelsRing": 3.6792452830188678,
+      "brokenWindow": 2.933333333333333,
+      "cobwebStair": 2.5,
+      "barnRats": 2.0256410256410255,
+      "weaselRun": 2.1875,
+      "scatteredThieves": 2.103448275862069,
+      "beetleWall": 2.838709677419355,
+      "mothWardrobe": 2.5833333333333335,
+      "magpieRaid": 2.28,
+      "linenChest": 2.5,
+      "cindersHearth": 4.333333333333333,
+      "baitedCellar": 2,
+      "stoppedClock": 3.5,
+      "sunkenHollow": 2.5,
+      "skirtingRun": 2.0714285714285716,
+      "chokedHollow": 3.2222222222222223,
+      "tangleThief": 3.2,
+      "lockedPantry": 3.2
+    },
+    "hazelnutsEarned": 5180,
+    "hazelnutsSpent": 2358
+  },
+  {
+    "route": "random",
+    "restrictions": {
+      "volley": "never"
+    },
+    "wins": 8,
+    "runs": 80,
+    "restChoices": {
+      "heal": 114,
+      "improve": 48,
+      "remove": 5
+    },
+    "paidRemovals": 2,
+    "skippedCards": 35,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1005,
+        "won": true,
+        "hazelnuts": 42
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 31
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 53
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1020,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 1
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1035,
+        "won": true,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1045,
+        "won": true,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 112
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1059,
+        "won": true,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 5
+      },
+      {
+        "seed": 1065,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 56
+      }
+    ],
+    "meanEndHazelnuts": 31.3125,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 72,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.3625
+      },
+      {
+        "act": 2,
+        "reached": 72,
+        "won": 30,
+        "bossArrivals": 39,
+        "meanHealthAtBoss": 14.333333333333334
+      },
+      {
+        "act": 3,
+        "reached": 30,
+        "won": 8,
+        "bossArrivals": 14,
+        "meanHealthAtBoss": 13.071428571428571
+      }
+    ],
+    "wildwoodReached": 72,
+    "morelReached": 39,
+    "meanHealthAtMorel": 14.333333333333334,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "sporeRing": 5,
+      "beetleWall": 7,
+      "mossyHollow": 8,
+      "weaselRun": 13,
+      "morelsRing": 9
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "sporeRing": 5,
+      "cindersHearth": 6,
+      "linenChest": 1,
+      "beetleWall": 7,
+      "mossyHollow": 8,
+      "weaselRun": 13,
+      "glintsHoard": 8,
+      "morelsRing": 9,
+      "brokenWindow": 5,
+      "mothWardrobe": 4,
+      "skirtingRun": 4,
+      "baitedCellar": 1,
+      "lockedPantry": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "brambleScreen": 5,
+      "glintsHoard": 80,
+      "mossyHollow": 72,
+      "sporeRing": 29,
+      "barnRats": 39,
+      "weaselRun": 26,
+      "morelsRing": 39,
+      "brokenWindow": 30,
+      "lockedPantry": 3,
+      "cindersHearth": 14,
+      "scatteredThieves": 29,
+      "beetleWall": 24,
+      "mothWardrobe": 9,
+      "linenChest": 3,
+      "magpieRaid": 25,
+      "baitedCellar": 2,
+      "stoppedClock": 5,
+      "cobwebStair": 5,
+      "chokedHollow": 9,
+      "tangleThief": 5,
+      "sunkenHollow": 4,
+      "skirtingRun": 5
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.075,
+      "brambleScreen": 5.6,
+      "glintsHoard": 10.9,
+      "mossyHollow": 4.194444444444445,
+      "sporeRing": 4.172413793103448,
+      "barnRats": 3.5384615384615383,
+      "weaselRun": 6.961538461538462,
+      "morelsRing": 7.461538461538462,
+      "brokenWindow": 5.266666666666667,
+      "lockedPantry": 9.333333333333334,
+      "cindersHearth": 7.5,
+      "scatteredThieves": 4.551724137931035,
+      "beetleWall": 6.666666666666667,
+      "mothWardrobe": 7.222222222222222,
+      "linenChest": 5.666666666666667,
+      "magpieRaid": 4.92,
+      "baitedCellar": 8.5,
+      "stoppedClock": 5.8,
+      "cobwebStair": 7.8,
+      "chokedHollow": 6.888888888888889,
+      "tangleThief": 8.4,
+      "sunkenHollow": 3.5,
+      "skirtingRun": 3.8
+    },
+    "avgBurdockHealthAtBoss": 17.225563909774436,
+    "avgTurnsByEncounter": {
+      "creep": 2.3125,
+      "brambleScreen": 3.4,
+      "glintsHoard": 4.85,
+      "mossyHollow": 2.0833333333333335,
+      "sporeRing": 2.6206896551724137,
+      "barnRats": 2.076923076923077,
+      "weaselRun": 1.8846153846153846,
+      "morelsRing": 3.4871794871794872,
+      "brokenWindow": 3.033333333333333,
+      "lockedPantry": 3.3333333333333335,
+      "cindersHearth": 4.071428571428571,
+      "scatteredThieves": 2.103448275862069,
+      "beetleWall": 2.9166666666666665,
+      "mothWardrobe": 2.6666666666666665,
+      "linenChest": 2.3333333333333335,
+      "magpieRaid": 2.32,
+      "baitedCellar": 2.5,
+      "stoppedClock": 3.4,
+      "cobwebStair": 3.4,
+      "chokedHollow": 3.4444444444444446,
+      "tangleThief": 3.2,
+      "sunkenHollow": 2.5,
+      "skirtingRun": 1.4
+    },
+    "hazelnutsEarned": 4322,
+    "hazelnutsSpent": 1817
+  },
+  {
+    "route": "random",
+    "restrictions": {
+      "pouch": "never"
+    },
+    "wins": 2,
+    "runs": 80,
+    "restChoices": {
+      "heal": 119,
+      "improve": 51,
+      "remove": 9
+    },
+    "paidRemovals": 1,
+    "skippedCards": 51,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 31
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 76
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 80
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 90
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 1
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 112
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 124
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 84
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 50
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 56
+      }
+    ],
+    "meanEndHazelnuts": 33.775,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 71,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.325
+      },
+      {
+        "act": 2,
+        "reached": 71,
+        "won": 39,
+        "bossArrivals": 49,
+        "meanHealthAtBoss": 14.979591836734693
+      },
+      {
+        "act": 3,
+        "reached": 39,
+        "won": 2,
+        "bossArrivals": 11,
+        "meanHealthAtBoss": 11.727272727272727
+      }
+    ],
+    "wildwoodReached": 71,
+    "morelReached": 49,
+    "meanHealthAtMorel": 14.979591836734693,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "morelsRing": 10,
+      "beetleWall": 8,
+      "weaselRun": 9,
+      "sporeRing": 5
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "cobwebStair": 6,
+      "morelsRing": 10,
+      "mothWardrobe": 4,
+      "beetleWall": 8,
+      "weaselRun": 9,
+      "cindersHearth": 9,
+      "glintsHoard": 9,
+      "baitedCellar": 3,
+      "sporeRing": 5,
+      "stoppedClock": 3,
+      "linenChest": 3,
+      "skirtingRun": 4,
+      "brokenWindow": 4,
+      "lockedPantry": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "brambleScreen": 5,
+      "glintsHoard": 80,
+      "mossyHollow": 71,
+      "sporeRing": 31,
+      "morelsRing": 49,
+      "brokenWindow": 39,
+      "cobwebStair": 12,
+      "barnRats": 39,
+      "weaselRun": 32,
+      "scatteredThieves": 29,
+      "beetleWall": 29,
+      "mothWardrobe": 9,
+      "magpieRaid": 25,
+      "linenChest": 5,
+      "cindersHearth": 11,
+      "baitedCellar": 3,
+      "stoppedClock": 7,
+      "sunkenHollow": 7,
+      "skirtingRun": 10,
+      "chokedHollow": 9,
+      "tangleThief": 5,
+      "lockedPantry": 5
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "brambleScreen": 7.2,
+      "glintsHoard": 9.8,
+      "mossyHollow": 3.8028169014084505,
+      "sporeRing": 3.838709677419355,
+      "morelsRing": 8.122448979591837,
+      "brokenWindow": 5.82051282051282,
+      "cobwebStair": 6.083333333333333,
+      "barnRats": 3.6153846153846154,
+      "weaselRun": 6.09375,
+      "scatteredThieves": 3.8275862068965516,
+      "beetleWall": 6.103448275862069,
+      "mothWardrobe": 6.111111111111111,
+      "magpieRaid": 3.96,
+      "linenChest": 7.2,
+      "cindersHearth": 10.909090909090908,
+      "baitedCellar": 7.666666666666667,
+      "stoppedClock": 8.285714285714286,
+      "sunkenHollow": 1.8571428571428572,
+      "skirtingRun": 4.1,
+      "chokedHollow": 5.555555555555555,
+      "tangleThief": 7.8,
+      "lockedPantry": 7.6
+    },
+    "avgBurdockHealthAtBoss": 17.207142857142856,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "brambleScreen": 3.2,
+      "glintsHoard": 4.9375,
+      "mossyHollow": 2.0985915492957745,
+      "sporeRing": 2.4838709677419355,
+      "morelsRing": 3.836734693877551,
+      "brokenWindow": 3.0256410256410255,
+      "cobwebStair": 2.5833333333333335,
+      "barnRats": 2.0256410256410255,
+      "weaselRun": 2.15625,
+      "scatteredThieves": 2.103448275862069,
+      "beetleWall": 2.793103448275862,
+      "mothWardrobe": 2.7777777777777777,
+      "magpieRaid": 2.28,
+      "linenChest": 2,
+      "cindersHearth": 3.6363636363636362,
+      "baitedCellar": 1.3333333333333333,
+      "stoppedClock": 3.857142857142857,
+      "sunkenHollow": 2.7142857142857144,
+      "skirtingRun": 2.4,
+      "chokedHollow": 3.2222222222222223,
+      "tangleThief": 3.2,
+      "lockedPantry": 3.2
+    },
+    "hazelnutsEarned": 4912,
+    "hazelnutsSpent": 2210
+  },
+  {
+    "route": "random",
+    "restrictions": {
+      "houseCards": "never"
+    },
+    "wins": 9,
+    "runs": 80,
+    "restChoices": {
+      "heal": 125,
+      "improve": 52,
+      "remove": 9
+    },
+    "paidRemovals": 2,
+    "skippedCards": 58,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 33
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": true,
+        "hazelnuts": 25
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 9
+      },
+      {
+        "seed": 1011,
+        "won": true,
+        "hazelnuts": 55
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 49
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 76
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 80
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 15
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 11
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 16
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1041,
+        "won": true,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 92
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1045,
+        "won": true,
+        "hazelnuts": 1
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 112
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 6
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 29
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 39
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 124
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 64
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 23
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 84
+      },
+      {
+        "seed": 1068,
+        "won": true,
+        "hazelnuts": 27
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 3
+      },
+      {
+        "seed": 1070,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1071,
+        "won": true,
+        "hazelnuts": 45
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1075,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 50
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 56
+      }
+    ],
+    "meanEndHazelnuts": 35.7,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 72,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.325
+      },
+      {
+        "act": 2,
+        "reached": 72,
+        "won": 45,
+        "bossArrivals": 53,
+        "meanHealthAtBoss": 14.90566037735849
+      },
+      {
+        "act": 3,
+        "reached": 45,
+        "won": 9,
+        "bossArrivals": 16,
+        "meanHealthAtBoss": 12.5
+      }
+    ],
+    "wildwoodReached": 72,
+    "morelReached": 53,
+    "meanHealthAtMorel": 14.90566037735849,
+    "medianHealthAtMorel": 15,
+    "wildwoodLossesByEncounter": {
+      "morelsRing": 8,
+      "weaselRun": 8,
+      "beetleWall": 7,
+      "sporeRing": 4
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "mothWardrobe": 7,
+      "morelsRing": 8,
+      "brokenWindow": 6,
+      "weaselRun": 8,
+      "beetleWall": 7,
+      "glintsHoard": 8,
+      "sporeRing": 4,
+      "stoppedClock": 3,
+      "cindersHearth": 7,
+      "cobwebStair": 4,
+      "skirtingRun": 6,
+      "linenChest": 2,
+      "baitedCellar": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "brambleScreen": 5,
+      "glintsHoard": 80,
+      "mossyHollow": 72,
+      "sporeRing": 32,
+      "morelsRing": 53,
+      "brokenWindow": 45,
+      "cobwebStair": 10,
+      "mothWardrobe": 13,
+      "barnRats": 39,
+      "weaselRun": 32,
+      "scatteredThieves": 29,
+      "beetleWall": 31,
+      "magpieRaid": 25,
+      "linenChest": 6,
+      "cindersHearth": 16,
+      "baitedCellar": 2,
+      "stoppedClock": 8,
+      "sunkenHollow": 8,
+      "skirtingRun": 14,
+      "chokedHollow": 9,
+      "tangleThief": 5,
+      "lockedPantry": 5
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "brambleScreen": 7.2,
+      "glintsHoard": 9.5,
+      "mossyHollow": 3.6666666666666665,
+      "sporeRing": 3.875,
+      "morelsRing": 7.471698113207547,
+      "brokenWindow": 5.644444444444445,
+      "cobwebStair": 7.2,
+      "mothWardrobe": 5.384615384615385,
+      "barnRats": 3.6153846153846154,
+      "weaselRun": 6,
+      "scatteredThieves": 3.8275862068965516,
+      "beetleWall": 5.935483870967742,
+      "magpieRaid": 3.96,
+      "linenChest": 7,
+      "cindersHearth": 8.25,
+      "baitedCellar": 4,
+      "stoppedClock": 7,
+      "sunkenHollow": 2,
+      "skirtingRun": 3,
+      "chokedHollow": 5.555555555555555,
+      "tangleThief": 7.8,
+      "lockedPantry": 7.4
+    },
+    "avgBurdockHealthAtBoss": 17.02013422818792,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "brambleScreen": 3.2,
+      "glintsHoard": 4.8125,
+      "mossyHollow": 2.0972222222222223,
+      "sporeRing": 2.5,
+      "morelsRing": 3.6792452830188678,
+      "brokenWindow": 2.933333333333333,
+      "cobwebStair": 2.6,
+      "mothWardrobe": 2.5384615384615383,
+      "barnRats": 2.0256410256410255,
+      "weaselRun": 2.1875,
+      "scatteredThieves": 2.103448275862069,
+      "beetleWall": 2.838709677419355,
+      "magpieRaid": 2.28,
+      "linenChest": 2.6666666666666665,
+      "cindersHearth": 4.1875,
+      "baitedCellar": 2,
+      "stoppedClock": 3.5,
+      "sunkenHollow": 2.5,
+      "skirtingRun": 2.0714285714285716,
+      "chokedHollow": 3.2222222222222223,
+      "tangleThief": 3.2,
+      "lockedPantry": 3.4
+    },
+    "hazelnutsEarned": 5224,
+    "hazelnutsSpent": 2368
+  },
+  {
+    "route": "risky",
+    "restrictions": {},
+    "wins": 6,
+    "runs": 80,
+    "restChoices": {
+      "heal": 106,
+      "improve": 31,
+      "remove": 8
+    },
+    "paidRemovals": 0,
+    "skippedCards": 46,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1003,
+        "won": true,
+        "hazelnuts": 5
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 72
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 124
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 40
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1023,
+        "won": true,
+        "hazelnuts": 49
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 90
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 86
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": true,
+        "hazelnuts": 17
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 93
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": true,
+        "hazelnuts": 96
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 42
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 60
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 102
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 104
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 68
+      }
+    ],
+    "meanEndHazelnuts": 49.05,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 71,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.85
+      },
+      {
+        "act": 2,
+        "reached": 71,
+        "won": 32,
+        "bossArrivals": 40,
+        "meanHealthAtBoss": 13.725
+      },
+      {
+        "act": 3,
+        "reached": 32,
+        "won": 6,
+        "bossArrivals": 11,
+        "meanHealthAtBoss": 10
+      }
+    ],
+    "wildwoodReached": 71,
+    "morelReached": 40,
+    "meanHealthAtMorel": 13.725,
+    "medianHealthAtMorel": 13,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 13,
+      "morelsRing": 8,
+      "beetleWall": 9,
+      "sporeRing": 8,
+      "mossyHollow": 1
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 9,
+      "weaselRun": 13,
+      "brokenWindow": 9,
+      "morelsRing": 8,
+      "beetleWall": 9,
+      "cindersHearth": 5,
+      "sporeRing": 8,
+      "skirtingRun": 3,
+      "cobwebStair": 4,
+      "baitedCellar": 1,
+      "mothWardrobe": 3,
+      "stoppedClock": 1,
+      "mossyHollow": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 5,
+      "glintsHoard": 80,
+      "magpieRaid": 33,
+      "mossyHollow": 71,
+      "sporeRing": 43,
+      "weaselRun": 41,
+      "barnRats": 49,
+      "morelsRing": 40,
+      "brokenWindow": 32,
+      "cobwebStair": 8,
+      "skirtingRun": 11,
+      "cindersHearth": 11,
+      "scatteredThieves": 31,
+      "sunkenHollow": 13,
+      "beetleWall": 27,
+      "baitedCellar": 4,
+      "stoppedClock": 4,
+      "chokedHollow": 13,
+      "brambleScreen": 3,
+      "lockedPantry": 3,
+      "mothWardrobe": 5,
+      "linenChest": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 5.8,
+      "glintsHoard": 9.825,
+      "magpieRaid": 3.909090909090909,
+      "mossyHollow": 3.6619718309859155,
+      "sporeRing": 4.069767441860465,
+      "weaselRun": 5.609756097560975,
+      "barnRats": 3.6122448979591835,
+      "morelsRing": 8.15,
+      "brokenWindow": 5.34375,
+      "cobwebStair": 5.75,
+      "skirtingRun": 3.909090909090909,
+      "cindersHearth": 5.909090909090909,
+      "scatteredThieves": 4.258064516129032,
+      "sunkenHollow": 3.5384615384615383,
+      "beetleWall": 5.703703703703703,
+      "baitedCellar": 7.5,
+      "stoppedClock": 5.25,
+      "chokedHollow": 5.538461538461538,
+      "brambleScreen": 5,
+      "lockedPantry": 7,
+      "mothWardrobe": 3.2,
+      "linenChest": 5.5
+    },
+    "avgBurdockHealthAtBoss": 17.15267175572519,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.4,
+      "glintsHoard": 4.7,
+      "magpieRaid": 2.272727272727273,
+      "mossyHollow": 2,
+      "sporeRing": 2.511627906976744,
+      "weaselRun": 2,
+      "barnRats": 2.020408163265306,
+      "morelsRing": 3.6,
+      "brokenWindow": 2.75,
+      "cobwebStair": 2.5,
+      "skirtingRun": 2.3636363636363638,
+      "cindersHearth": 3.8181818181818183,
+      "scatteredThieves": 2.193548387096774,
+      "sunkenHollow": 2.6153846153846154,
+      "beetleWall": 2.5185185185185186,
+      "baitedCellar": 2.75,
+      "stoppedClock": 3.25,
+      "chokedHollow": 3.3076923076923075,
+      "brambleScreen": 3,
+      "lockedPantry": 3,
+      "mothWardrobe": 1.8,
+      "linenChest": 3.5
+    },
+    "hazelnutsEarned": 5184,
+    "hazelnutsSpent": 1260
+  },
+  {
+    "route": "risky",
+    "restrictions": {
+      "volley": "never"
+    },
+    "wins": 8,
+    "runs": 80,
+    "restChoices": {
+      "heal": 104,
+      "improve": 26,
+      "remove": 4
+    },
+    "paidRemovals": 0,
+    "skippedCards": 39,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1003,
+        "won": true,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 104
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 33
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 40
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1022,
+        "won": true,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 13
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 41
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 72
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1030,
+        "won": true,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 86
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": true,
+        "hazelnuts": 19
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1040,
+        "won": true,
+        "hazelnuts": 102
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 43
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 93
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 96
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 28
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 14
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": true,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 60
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 5
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 104
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 104
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 56
+      }
+    ],
+    "meanEndHazelnuts": 42.9875,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 67,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.2875
+      },
+      {
+        "act": 2,
+        "reached": 67,
+        "won": 21,
+        "bossArrivals": 31,
+        "meanHealthAtBoss": 13.516129032258064
+      },
+      {
+        "act": 3,
+        "reached": 21,
+        "won": 8,
+        "bossArrivals": 11,
+        "meanHealthAtBoss": 11.818181818181818
+      }
+    ],
+    "wildwoodReached": 67,
+    "morelReached": 31,
+    "meanHealthAtMorel": 13.516129032258064,
+    "medianHealthAtMorel": 14,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 18,
+      "beetleWall": 5,
+      "morelsRing": 10,
+      "mossyHollow": 6,
+      "sporeRing": 7
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "weaselRun": 18,
+      "beetleWall": 5,
+      "stoppedClock": 1,
+      "morelsRing": 10,
+      "brokenWindow": 5,
+      "mossyHollow": 6,
+      "sporeRing": 7,
+      "glintsHoard": 13,
+      "cobwebStair": 2,
+      "mothWardrobe": 2,
+      "cindersHearth": 3
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 5,
+      "glintsHoard": 80,
+      "mossyHollow": 67,
+      "weaselRun": 33,
+      "magpieRaid": 33,
+      "sporeRing": 36,
+      "beetleWall": 21,
+      "barnRats": 49,
+      "morelsRing": 31,
+      "brokenWindow": 21,
+      "cobwebStair": 6,
+      "skirtingRun": 11,
+      "cindersHearth": 11,
+      "scatteredThieves": 31,
+      "sunkenHollow": 8,
+      "baitedCellar": 3,
+      "stoppedClock": 1,
+      "chokedHollow": 13,
+      "brambleScreen": 3,
+      "lockedPantry": 3,
+      "mothWardrobe": 3,
+      "linenChest": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.075,
+      "tangleThief": 7.6,
+      "glintsHoard": 11.075,
+      "mossyHollow": 4.298507462686567,
+      "weaselRun": 5.848484848484849,
+      "magpieRaid": 5.181818181818182,
+      "sporeRing": 3.5833333333333335,
+      "beetleWall": 6,
+      "barnRats": 3.795918367346939,
+      "morelsRing": 7.258064516129032,
+      "brokenWindow": 5.380952380952381,
+      "cobwebStair": 7.166666666666667,
+      "skirtingRun": 4,
+      "cindersHearth": 6.2727272727272725,
+      "scatteredThieves": 4.741935483870968,
+      "sunkenHollow": 3.875,
+      "baitedCellar": 6,
+      "stoppedClock": 3,
+      "chokedHollow": 6.076923076923077,
+      "brambleScreen": 7.333333333333333,
+      "lockedPantry": 3.6666666666666665,
+      "mothWardrobe": 5.333333333333333,
+      "linenChest": 7.5
+    },
+    "avgBurdockHealthAtBoss": 17.147540983606557,
+    "avgTurnsByEncounter": {
+      "creep": 2.3125,
+      "tangleThief": 2.8,
+      "glintsHoard": 4.625,
+      "mossyHollow": 2.074626865671642,
+      "weaselRun": 1.696969696969697,
+      "magpieRaid": 2.3333333333333335,
+      "sporeRing": 2.5555555555555554,
+      "beetleWall": 2.6666666666666665,
+      "barnRats": 2.061224489795918,
+      "morelsRing": 3.3225806451612905,
+      "brokenWindow": 2.8095238095238093,
+      "cobwebStair": 2.8333333333333335,
+      "skirtingRun": 2.8181818181818183,
+      "cindersHearth": 4.2727272727272725,
+      "scatteredThieves": 2.193548387096774,
+      "sunkenHollow": 2.5,
+      "baitedCellar": 2.6666666666666665,
+      "stoppedClock": 2,
+      "chokedHollow": 3.3076923076923075,
+      "brambleScreen": 3.6666666666666665,
+      "lockedPantry": 3,
+      "mothWardrobe": 2.3333333333333335,
+      "linenChest": 3
+    },
+    "hazelnutsEarned": 4628,
+    "hazelnutsSpent": 1189
+  },
+  {
+    "route": "risky",
+    "restrictions": {
+      "pouch": "never"
+    },
+    "wins": 1,
+    "runs": 80,
+    "restChoices": {
+      "heal": 97,
+      "improve": 30,
+      "remove": 7
+    },
+    "paidRemovals": 0,
+    "skippedCards": 30,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1003,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 72
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1010,
+        "won": false,
+        "hazelnuts": 30
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 40
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 12
+      },
+      {
+        "seed": 1023,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 8
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 90
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 86
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": true,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 10
+      },
+      {
+        "seed": 1042,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 42
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1061,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 60
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 2
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 102
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1078,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 68
+      }
+    ],
+    "meanEndHazelnuts": 43.875,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 70,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.85
+      },
+      {
+        "act": 2,
+        "reached": 70,
+        "won": 26,
+        "bossArrivals": 36,
+        "meanHealthAtBoss": 12.944444444444445
+      },
+      {
+        "act": 3,
+        "reached": 26,
+        "won": 1,
+        "bossArrivals": 3,
+        "meanHealthAtBoss": 12.333333333333334
+      }
+    ],
+    "wildwoodReached": 70,
+    "morelReached": 36,
+    "meanHealthAtMorel": 12.944444444444445,
+    "medianHealthAtMorel": 13,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 14,
+      "morelsRing": 10,
+      "beetleWall": 8,
+      "sporeRing": 10,
+      "sunkenHollow": 1,
+      "mossyHollow": 1
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 10,
+      "weaselRun": 14,
+      "cindersHearth": 2,
+      "brokenWindow": 11,
+      "morelsRing": 10,
+      "beetleWall": 8,
+      "sporeRing": 10,
+      "skirtingRun": 3,
+      "baitedCellar": 2,
+      "mothWardrobe": 2,
+      "stoppedClock": 1,
+      "cobwebStair": 4,
+      "sunkenHollow": 1,
+      "mossyHollow": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 5,
+      "glintsHoard": 80,
+      "magpieRaid": 33,
+      "mossyHollow": 70,
+      "sporeRing": 42,
+      "weaselRun": 41,
+      "barnRats": 49,
+      "morelsRing": 36,
+      "brokenWindow": 26,
+      "cobwebStair": 5,
+      "skirtingRun": 8,
+      "cindersHearth": 3,
+      "scatteredThieves": 31,
+      "sunkenHollow": 10,
+      "beetleWall": 25,
+      "chokedHollow": 13,
+      "brambleScreen": 3,
+      "mothWardrobe": 3,
+      "baitedCellar": 2,
+      "lockedPantry": 1,
+      "linenChest": 1,
+      "stoppedClock": 1
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 5.8,
+      "glintsHoard": 10.5,
+      "magpieRaid": 3.909090909090909,
+      "mossyHollow": 3.7142857142857144,
+      "sporeRing": 4.404761904761905,
+      "weaselRun": 5.487804878048781,
+      "barnRats": 3.6122448979591835,
+      "morelsRing": 8.5,
+      "brokenWindow": 6,
+      "cobwebStair": 7.8,
+      "skirtingRun": 4.875,
+      "cindersHearth": 8.666666666666666,
+      "scatteredThieves": 4.258064516129032,
+      "sunkenHollow": 3.4,
+      "beetleWall": 6.04,
+      "chokedHollow": 5.538461538461538,
+      "brambleScreen": 5,
+      "mothWardrobe": 2.6666666666666665,
+      "baitedCellar": 8.5,
+      "lockedPantry": 12,
+      "linenChest": 9,
+      "stoppedClock": 6
+    },
+    "avgBurdockHealthAtBoss": 17.571428571428573,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.4,
+      "glintsHoard": 4.85,
+      "magpieRaid": 2.272727272727273,
+      "mossyHollow": 2.0285714285714285,
+      "sporeRing": 2.5,
+      "weaselRun": 1.975609756097561,
+      "barnRats": 2.020408163265306,
+      "morelsRing": 3.4444444444444446,
+      "brokenWindow": 2.6153846153846154,
+      "cobwebStair": 2.6,
+      "skirtingRun": 2.5,
+      "cindersHearth": 4,
+      "scatteredThieves": 2.193548387096774,
+      "sunkenHollow": 2.6,
+      "beetleWall": 2.64,
+      "chokedHollow": 3.3076923076923075,
+      "brambleScreen": 3,
+      "mothWardrobe": 2,
+      "baitedCellar": 2,
+      "lockedPantry": 4,
+      "linenChest": 4,
+      "stoppedClock": 3
+    },
+    "hazelnutsEarned": 4620,
+    "hazelnutsSpent": 1110
+  },
+  {
+    "route": "risky",
+    "restrictions": {
+      "houseCards": "never"
+    },
+    "wins": 7,
+    "runs": 80,
+    "restChoices": {
+      "heal": 107,
+      "improve": 31,
+      "remove": 8
+    },
+    "paidRemovals": 0,
+    "skippedCards": 49,
+    "endHazelnuts": [
+      {
+        "seed": 1001,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1002,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1003,
+        "won": true,
+        "hazelnuts": 5
+      },
+      {
+        "seed": 1004,
+        "won": false,
+        "hazelnuts": 72
+      },
+      {
+        "seed": 1005,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1006,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1007,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1008,
+        "won": false,
+        "hazelnuts": 124
+      },
+      {
+        "seed": 1009,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1010,
+        "won": true,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1011,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1012,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1013,
+        "won": false,
+        "hazelnuts": 40
+      },
+      {
+        "seed": 1014,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1015,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1016,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1017,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1018,
+        "won": false,
+        "hazelnuts": 18
+      },
+      {
+        "seed": 1019,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1020,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1021,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1022,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1023,
+        "won": true,
+        "hazelnuts": 49
+      },
+      {
+        "seed": 1024,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1025,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1026,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1027,
+        "won": false,
+        "hazelnuts": 35
+      },
+      {
+        "seed": 1028,
+        "won": false,
+        "hazelnuts": 22
+      },
+      {
+        "seed": 1029,
+        "won": false,
+        "hazelnuts": 112
+      },
+      {
+        "seed": 1030,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1031,
+        "won": false,
+        "hazelnuts": 32
+      },
+      {
+        "seed": 1032,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1033,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1034,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1035,
+        "won": false,
+        "hazelnuts": 86
+      },
+      {
+        "seed": 1036,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1037,
+        "won": true,
+        "hazelnuts": 17
+      },
+      {
+        "seed": 1038,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1039,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1040,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1041,
+        "won": false,
+        "hazelnuts": 37
+      },
+      {
+        "seed": 1042,
+        "won": true,
+        "hazelnuts": 0
+      },
+      {
+        "seed": 1043,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1044,
+        "won": false,
+        "hazelnuts": 93
+      },
+      {
+        "seed": 1045,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1046,
+        "won": true,
+        "hazelnuts": 96
+      },
+      {
+        "seed": 1047,
+        "won": false,
+        "hazelnuts": 42
+      },
+      {
+        "seed": 1048,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1049,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1050,
+        "won": false,
+        "hazelnuts": 26
+      },
+      {
+        "seed": 1051,
+        "won": false,
+        "hazelnuts": 82
+      },
+      {
+        "seed": 1052,
+        "won": false,
+        "hazelnuts": 68
+      },
+      {
+        "seed": 1053,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1054,
+        "won": false,
+        "hazelnuts": 4
+      },
+      {
+        "seed": 1055,
+        "won": false,
+        "hazelnuts": 74
+      },
+      {
+        "seed": 1056,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1057,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1058,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1059,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1060,
+        "won": false,
+        "hazelnuts": 24
+      },
+      {
+        "seed": 1061,
+        "won": false,
+        "hazelnuts": 20
+      },
+      {
+        "seed": 1062,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1063,
+        "won": false,
+        "hazelnuts": 60
+      },
+      {
+        "seed": 1064,
+        "won": false,
+        "hazelnuts": 21
+      },
+      {
+        "seed": 1065,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1066,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1067,
+        "won": false,
+        "hazelnuts": 102
+      },
+      {
+        "seed": 1068,
+        "won": false,
+        "hazelnuts": 58
+      },
+      {
+        "seed": 1069,
+        "won": false,
+        "hazelnuts": 100
+      },
+      {
+        "seed": 1070,
+        "won": false,
+        "hazelnuts": 70
+      },
+      {
+        "seed": 1071,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1072,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1073,
+        "won": false,
+        "hazelnuts": 44
+      },
+      {
+        "seed": 1074,
+        "won": false,
+        "hazelnuts": 36
+      },
+      {
+        "seed": 1075,
+        "won": false,
+        "hazelnuts": 34
+      },
+      {
+        "seed": 1076,
+        "won": false,
+        "hazelnuts": 38
+      },
+      {
+        "seed": 1077,
+        "won": false,
+        "hazelnuts": 56
+      },
+      {
+        "seed": 1078,
+        "won": true,
+        "hazelnuts": 104
+      },
+      {
+        "seed": 1079,
+        "won": false,
+        "hazelnuts": 46
+      },
+      {
+        "seed": 1080,
+        "won": false,
+        "hazelnuts": 68
+      }
+    ],
+    "meanEndHazelnuts": 49.2625,
+    "acts": [
+      {
+        "act": 1,
+        "reached": 80,
+        "won": 71,
+        "bossArrivals": 80,
+        "meanHealthAtBoss": 19.85
+      },
+      {
+        "act": 2,
+        "reached": 71,
+        "won": 32,
+        "bossArrivals": 40,
+        "meanHealthAtBoss": 13.725
+      },
+      {
+        "act": 3,
+        "reached": 32,
+        "won": 7,
+        "bossArrivals": 12,
+        "meanHealthAtBoss": 9.916666666666666
+      }
+    ],
+    "wildwoodReached": 71,
+    "morelReached": 40,
+    "meanHealthAtMorel": 13.725,
+    "medianHealthAtMorel": 13,
+    "wildwoodLossesByEncounter": {
+      "weaselRun": 13,
+      "morelsRing": 8,
+      "beetleWall": 9,
+      "sporeRing": 8,
+      "mossyHollow": 1
+    },
+    "pathsDifferentFromFirst": 79,
+    "lossesByEncounter": {
+      "glintsHoard": 9,
+      "weaselRun": 13,
+      "brokenWindow": 9,
+      "morelsRing": 8,
+      "beetleWall": 9,
+      "cindersHearth": 5,
+      "sporeRing": 8,
+      "skirtingRun": 3,
+      "cobwebStair": 4,
+      "mothWardrobe": 3,
+      "stoppedClock": 1,
+      "mossyHollow": 1
+    },
+    "appearancesByEncounter": {
+      "creep": 80,
+      "tangleThief": 5,
+      "glintsHoard": 80,
+      "magpieRaid": 33,
+      "mossyHollow": 71,
+      "sporeRing": 43,
+      "weaselRun": 41,
+      "barnRats": 49,
+      "morelsRing": 40,
+      "brokenWindow": 32,
+      "cobwebStair": 8,
+      "skirtingRun": 11,
+      "cindersHearth": 12,
+      "scatteredThieves": 31,
+      "sunkenHollow": 13,
+      "beetleWall": 27,
+      "baitedCellar": 4,
+      "stoppedClock": 4,
+      "chokedHollow": 13,
+      "brambleScreen": 3,
+      "lockedPantry": 3,
+      "mothWardrobe": 5,
+      "linenChest": 2
+    },
+    "avgBurdockLostByEncounter": {
+      "creep": 2.025,
+      "tangleThief": 5.8,
+      "glintsHoard": 9.825,
+      "magpieRaid": 3.909090909090909,
+      "mossyHollow": 3.6619718309859155,
+      "sporeRing": 4.069767441860465,
+      "weaselRun": 5.609756097560975,
+      "barnRats": 3.6122448979591835,
+      "morelsRing": 8.15,
+      "brokenWindow": 5.34375,
+      "cobwebStair": 5.75,
+      "skirtingRun": 3.909090909090909,
+      "cindersHearth": 5.583333333333333,
+      "scatteredThieves": 4.258064516129032,
+      "sunkenHollow": 3.5384615384615383,
+      "beetleWall": 5.703703703703703,
+      "baitedCellar": 7.25,
+      "stoppedClock": 5.25,
+      "chokedHollow": 5.538461538461538,
+      "brambleScreen": 5,
+      "lockedPantry": 7,
+      "mothWardrobe": 3.2,
+      "linenChest": 5.5
+    },
+    "avgBurdockHealthAtBoss": 17.09090909090909,
+    "avgTurnsByEncounter": {
+      "creep": 2.1625,
+      "tangleThief": 2.4,
+      "glintsHoard": 4.7,
+      "magpieRaid": 2.272727272727273,
+      "mossyHollow": 2,
+      "sporeRing": 2.511627906976744,
+      "weaselRun": 2,
+      "barnRats": 2.020408163265306,
+      "morelsRing": 3.6,
+      "brokenWindow": 2.75,
+      "cobwebStair": 2.5,
+      "skirtingRun": 2.4545454545454546,
+      "cindersHearth": 3.8333333333333335,
+      "scatteredThieves": 2.193548387096774,
+      "sunkenHollow": 2.6153846153846154,
+      "beetleWall": 2.5185185185185186,
+      "baitedCellar": 3,
+      "stoppedClock": 3.25,
+      "chokedHollow": 3.3076923076923075,
+      "brambleScreen": 3,
+      "lockedPantry": 3,
+      "mothWardrobe": 1.8,
+      "linenChest": 3.5
+    },
+    "hazelnutsEarned": 5208,
+    "hazelnutsSpent": 1267
+  }
+]

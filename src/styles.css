@@ -1578,6 +1578,14 @@ dialog.help-backdrop::backdrop { background: transparent; }
 .hand-card-preview .card .art img { object-fit: contain; }
 .hand-card-preview .card .text { overflow: visible; }
 
+/* Travel decisions stay readable outside the painted map, including short windows. */
+.map-health, .stop-time-effect { margin: 0; line-height: 1.4; }
+/* The trader's time effect shares the eyebrow's line, so it costs short windows no row. */
+.stop-kicker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.map-choice-effects { margin: 0; padding-left: 1.3rem; line-height: 1.4; }
+.map-choice-effects li, .map-stop-effects li { margin-block: .25rem; overflow-wrap: anywhere; }
+.map-stop-effects summary { cursor: pointer; }
+
 /* The display face's letters extend beyond a tight line box. Reserve their
    full height so names and numbers never touch the next row of words. */
 @media (min-width: 481px) {
@@ -1625,4 +1633,29 @@ dialog.help-backdrop::backdrop { background: transparent; }
 @media (min-width: 641px) and (max-height: 680px) {
   /* These controls share the short hand's height, including their caption. */
   .phone-turn-bar .end-turn { padding-block: 9px; }
+}
+
+
+/* Keep whole hand paintings at taller desktop sizes too. */
+@media (min-width: 641px) {
+  .hand .card .art { border-radius: 4px; }
+  .hand .card .art img, .hand .card .art svg { object-fit: contain; }
+}
+
+/* Step 1's decision details follow the map, so they never move or shrink it.
+   On desktop they sit beside the key and hint, in a row that may be wider than a short window's map. */
+.map-below, .map-decision { display: grid; gap: 8px; align-content: start; min-width: 0; }
+@media (min-width: 1000px) {
+  .map-below { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); grid-template-areas: "key decision" "hint decision"; grid-template-rows: auto 1fr; gap: 4px 16px; align-items: start; width: min(94vw, 2600px); margin-inline: calc((100% - min(94vw, 2600px)) / 2); }
+  .map-decision { gap: 2px; margin-top: 6px; font-size: clamp(14px, .8vw, 20px); }
+  .map-below > .map-key { grid-area: key; }
+  .map-below > .map-decision { grid-area: decision; }
+  .map-below > .map-hint { grid-area: hint; margin: 0; }
+  .view-map-panel .map-below { width: min(88vw, 1800px); margin-inline: calc((100% - min(88vw, 1800px)) / 2); }
+}
+/* The narrower key keeps Route status on one line, so it stays short. */
+@media (min-width: 1000px) and (max-height: 900px) {
+  .map-screen .map-below .map-key-cols { grid-template-columns: minmax(0, 1fr) auto; }
+  .map-below .map-key .key-node { width: 22px; height: 22px; }
+  .map-screen .map-below .map-key { padding-bottom: 4px; }
 }

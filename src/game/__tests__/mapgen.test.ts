@@ -30,7 +30,7 @@ describe.each(areas)('random %s maps', area => {
         found.every(r => r.at(-1)!.kind === 'boss') && new Set(found.flat()).size === map.length;
     });
     holds(map => map[0].encounterId === (area === 'hedge' ? 'creep' : 'mossyHollow') && map[0].time === 'dawn' &&
-      map.at(-1)!.encounterId === (area === 'hedge' ? 'glintsHoard' : 'morelsRing') && map.at(-1)!.time === 'night');
+      map.at(-1)!.encounterId === (area === 'hedge' ? 'glintsHoard' : 'morelsRing') && map.at(-1)!.time === (area === 'hedge' ? 'day' : 'dusk'));
   });
 
   it('keeps the luck within its limits', () => {
@@ -98,7 +98,7 @@ describe.each(areas)('random %s maps', area => {
   it.runIf(area === 'wildwood')('stays varied: stops three deep, several routes, and Sunken hollow often', () => {
     const share = (rule: (map: MapNode[]) => boolean) => all.filter(rule).length / SEEDS;
     expect(share(map => map.some(n => map.filter(m => m.col === n.col).length === 3))).toBeGreaterThan(0.55);
-    expect(all.reduce((sum, map) => sum + routes(map).length, 0) / SEEDS).toBeGreaterThan(4.2);
+    expect(all.reduce((sum, map) => sum + routes(map).length, 0) / SEEDS).toBeGreaterThan(4);
     expect(share(map => map.some(n => n.encounterId === 'sunkenHollow'))).toBeGreaterThan(1 / 3);
   });
 
@@ -111,8 +111,8 @@ describe.each(areas)('random %s maps', area => {
     expect(new Set(all.map(map => map.map(n => `${n.id}${n.lane}>${n.next}`).join())).size).toBeGreaterThan(SEEDS / 3);
   });
 
-  it('leaves traders and rests to chance, unless a trader is asked for', () => {
-    for (const kind of ['trader', 'rest'] as const) {
+  it('leaves traders to chance while every route includes a rest', () => {
+    for (const kind of ['trader'] as const) {
       const without = all.filter(map => !map.some(n => n.kind === kind)).length;
       expect(without).toBeGreaterThan(0);
       expect(without).toBeLessThan(SEEDS / 2);

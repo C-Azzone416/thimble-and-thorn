@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { botRun, botTurn } from '../bot';
 import { ENCOUNTERS } from '../enemies';
-import { chooseNode, newRun, nextChoices, POUCH_OFFER } from '../run';
+import { chooseNode, fightAction, newRun, nextChoices, POUCH_OFFER } from '../run';
 
 describe('bot strategy', () => {
   it('chooses routes by policy without using the game RNG for random selection', () => {
@@ -19,6 +19,18 @@ describe('bot strategy', () => {
     const random = step('random');
     expect(step('random')).toEqual(random);
     expect(random).toEqual(chooseNode(run, random.path.at(-1)!));
+  });
+
+  it('commits only real planner actions: rollouts do not mutate input or emit callbacks', () => {
+    const start = newRun(17);
+    const run = chooseNode(start, nextChoices(start)[0].id);
+    const saved = structuredClone(run);
+    let replay = run, turns = 0;
+    const end = botTurn(run, () => turns++, (_, __, action) => { replay = fightAction(replay, action); }, { player: 'lookahead' });
+    expect(run).toEqual(saved);
+    expect(replay).toEqual(end);
+    expect(turns).toBe(1);
+    expect(botTurn(run, undefined, undefined, { player: 'lookahead' })).toEqual(end);
   });
 
   it('takes Sunken hollow and then chooses salvage over another fight', () => {

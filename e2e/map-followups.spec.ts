@@ -3,7 +3,7 @@ import { openWildwoodMap as openWildwood } from './wildwood-support';
 
 // Wildwood map follow-ups (#126 items 6-8). Screenshots are written when MAP_SHOTS=1.
 const shots = process.env.MAP_SHOTS === '1';
-const sizes = [[1280, 720], [1280, 600], [2956, 1644]] as const;
+const sizes = [[1280, 720], [1280, 600], [1440, 900], [2956, 1644]] as const;
 
 // Sunken hollow (c3r1) visited, or skipped because the route turned to Dry platform (c3r0).
 const cases = [

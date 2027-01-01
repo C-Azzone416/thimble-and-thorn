@@ -18,11 +18,11 @@ function fight(hand: string[] = []): FightState {
 describe('Wildwood content', () => {
   it('starts each Wildwood encounter with its specified enemies in their slots', () => {
     const cases = {
-      mossyHollow: [10, ['weasel:undergrowth:0', 'weasel:roots:0']],
+      mossyHollow: [10, ['weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
       sporeRing: [12, ['shieldback:undergrowth:0', 'puffcap:undergrowth:2', 'weasel:roots:0']],
       beetleWall: [12, ['shieldback:undergrowth:0', 'shieldback:roots:0', 'weasel:canopy:0']],
-      weaselRun: [12, ['weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
-      sunkenHollow: [16, ['shieldback:undergrowth:0', 'puffcap:undergrowth:2']],
+      weaselRun: [12, ['weasel:canopy:1', 'weasel:canopy:0', 'weasel:undergrowth:0', 'weasel:roots:0']],
+      sunkenHollow: [16, ['weasel:canopy:0', 'shieldback:undergrowth:0', 'puffcap:undergrowth:2']],
       morelsRing: [0, ['stalk:undergrowth:0', 'motherMorel:undergrowth:2', 'weasel:undergrowth:1', 'weasel:canopy:0', 'barnRat:roots:0', 'puffcap:roots:2']],
     } as const;
     for (const [id, [hazelnuts, enemies]] of Object.entries(cases)) {
@@ -113,7 +113,7 @@ describe('Wildwood content', () => {
       s.enemyTurns = enemyTurns;
       s.foes = [foe('shieldback', 'canopy'), foe('puffcap', 'undergrowth'), foe('motherMorel', 'roots')];
       const threat = foeIntents(s).filter(i => i.target === 'burdock').reduce((sum, i) => sum + i.damage, 0);
-      expect(threat).toBe(3);
+      expect(threat).toBe(enemyDef('shieldback').attack + 1);
       expect(s.burdock.health - endTurn(s).burdock.health).toBe(threat);
     }
   });
@@ -178,7 +178,7 @@ describe('Wildwood content', () => {
     const rear = before.foes.find(f => f.slot === 2)!;
     const after = endTurn(before);
     expect(after.lastTurnEvents!.find(e => e.kind === 'strike')).toMatchObject({ source: 'tansy', target: rear.uid, amount: -2 });
-    expect(after.foes.find(f => f.slot === 0)).toMatchObject({ defId: 'shieldback', health: 7 });
+    expect(after.foes.find(f => f.defId === 'shieldback')).toMatchObject({ defId: 'shieldback', health: 7 });
     expect(after.foes.find(f => f.uid === rear.uid)).toMatchObject({ defId: 'puffcap', health: 2 });
   });
   it('Quill damages the rear enemy in its chosen row only', () => {

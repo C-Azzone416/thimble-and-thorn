@@ -34,8 +34,8 @@ async function wholePictures(cards: Locator) {
   }))).toEqual([]);
 }
 
-for (const upgraded of [false, true]) test(`1280x600: ${upgraded ? 'seasoned' : 'ordinary'} hand pictures and complete rules are readable`, async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+for (const [width, height] of [[1280,600],[1440,900]]) for (const upgraded of [false, true]) test(`${width}x${height}: ${upgraded ? 'seasoned' : 'ordinary'} hand pictures and complete rules are readable`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height });
   const all = Object.values(CARDS);
   const expanded: string[] = [];
   for (let from = 0; from < all.length; from += 5) {
@@ -82,8 +82,8 @@ for (const upgraded of [false, true]) test(`1280x600: ${upgraded ? 'seasoned' : 
   testInfo.annotations.push({ type: 'Full-card preview needed', description: [...new Set(expanded)].join(', ') || 'None' });
 });
 
-for (const screen of ['trader', 'reward'] as const) test(`1280x600: ${screen} cards keep whole creatures and rules`, async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 600 });
+for (const [width, height] of [[1280,600],[1440,900]]) for (const screen of ['trader', 'reward'] as const) test(`${width}x${height}: ${screen} cards keep whole creatures and rules`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   // Given creatures with long tails, ears, feet and held objects in a short window.
   const choices = ['wick', 'rowan', 'delve'];
   const run: RunState = newRun(7);

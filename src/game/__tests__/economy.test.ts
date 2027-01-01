@@ -11,6 +11,7 @@ const mendOffer = (price: number): Stock => [{ kind: 'card', defId: HEDGE_MEND, 
 
 function atTrader(run: RunState, stock: Stock, health = run.burdock.maxHealth): RunState {
   run.screen = { type: 'trader', nodeId: run.map[0].id, stock, removed: false };
+  run.map[0].time = 'day';
   run.burdock.health = health;
   run.hazelnuts = 100;
   return run;
@@ -34,15 +35,15 @@ function offeredPrices(start: (seed: number) => RunState) {
 }
 
 describe('trader prices', () => {
-  it('keeps the Hedge prices, with Hedge Mend at 12', () => {
-    expect(offeredPrices(newRun)).toEqual({ common: [6], gear: [7], uncommon: [9], mend: [12], pouch: [20] });
+  it('uses approved Hedge prices, with Hedge Mend at 12', () => {
+    expect(offeredPrices(newRun)).toEqual({ common: [10], gear: [12], uncommon: [16], mend: [12], pouch: [20] });
   });
 
   it('charges more in the Wildwood', () => {
     expect(offeredPrices(newWildwoodRun)).toEqual({ common: [20], gear: [24], uncommon: [28], mend: [22], pouch: [35] });
   });
 
-  it.each([['Hedge', newRun, 8], ['Wildwood', newWildwoodRun, 25]] as const)('removes a card for the %s price', (_, start, price) => {
+  it.each([['Hedge', newRun, 8], ['Wildwood', newWildwoodRun, 8]] as const)('removes a card for the %s price', (_, start, price) => {
     const run = atTrader(start(3), []);
     run.hazelnuts = price - 1;
     expect(() => removeCard(run, run.deck[0].uid)).toThrow('Not enough hazelnuts.');
