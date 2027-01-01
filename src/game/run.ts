@@ -17,15 +17,36 @@ export function loadRun(raw: string): RunState | null {
     const run = JSON.parse(raw) as RunState & { saveRevision?: string };
     if (!isValidRun(run)) return null;
     delete run.saveRevision;
-    // Counters only grow in play. Keep an outsized one far enough below the largest
-    // safe number that later checkpoints still load.
+    // Counters and fight stats grow in play. Keep an outsized one far enough below
+    // the largest safe number that later checkpoints still load. Health also goes
+    // below zero, and the overkill is stored too, so it is bounded on both sides.
     const cap = (n: number) => Math.min(n, COUNTER_MAX);
+    const capHealth = (n: number) => Math.max(-COUNTER_MAX, cap(n));
+    for (const burdock of [run.burdock, ...(run.fight ? [run.fight.burdock] : [])]) {
+      burdock.health = capHealth(burdock.health);
+      burdock.maxHealth = cap(burdock.maxHealth);
+    }
+    // Only a defeat leaves Burdock with no health. Anywhere else the next fight
+    // could not be saved.
+    if (run.screen.type !== 'defeat') run.burdock.health = Math.max(1, run.burdock.health);
     run.hazelnuts = cap(run.hazelnuts);
     run.fightsWon = cap(run.fightsWon);
     if (run.fight) {
       run.fight.turn = cap(run.fight.turn);
       run.fight.enemyTurns = cap(run.fight.enemyTurns);
       run.fight.nextUid = cap(run.fight.nextUid);
+      for (const ally of run.fight.allies) {
+        ally.baseAttack = cap(ally.baseAttack);
+        ally.bonusAttack = cap(ally.bonusAttack);
+        ally.guard = cap(ally.guard);
+        ally.health = capHealth(ally.health);
+        ally.maxHealth = cap(ally.maxHealth);
+      }
+      for (const foe of run.fight.foes) {
+        foe.attack = cap(foe.attack);
+        foe.health = capHealth(foe.health);
+        foe.maxHealth = cap(foe.maxHealth);
+      }
     }
     // A boss win leaves the area. Every other fight needs a route after its reward.
     const returnsToMap = ['map', 'reward', 'lostFound', 'rest', 'trader'].includes(run.screen.type) ||
@@ -374,7 +395,8 @@ export function fightAction(prev: RunState, action: FightAction): RunState {
     if (encounter.boss) {
       run.screen = { type: nextArea(run) ? 'transition' : 'victory' };
     } else {
-      const healthRecovered = Math.min(encounter.winHeal ?? POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health);
+      // A loaded save can hold more health than the maximum: never record a negative heal.
+      const healthRecovered = Math.max(0, Math.min(encounter.winHeal ?? POST_FIGHT_HEAL, run.burdock.maxHealth - run.burdock.health));
       run.burdock.health += healthRecovered;
       if (encounter.winHeal) (run.log ??= []).push(`Burdock rests beyond ${encounter.name}: +${healthRecovered} health`);
       run.hazelnuts += encounter.hazelnuts;

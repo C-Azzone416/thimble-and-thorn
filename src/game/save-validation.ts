@@ -49,7 +49,9 @@ function fight(v: unknown): boolean {
   if (!optional(v.lastTurnEvents, es => list(es, e => object(e) && member(events, e.kind) && text(e.text) &&
       (e.source === null || uid(e.source)) && (e.target === null || uid(e.target)) &&
       optional(e.amount, n => integer(n, -Number.MAX_SAFE_INTEGER)) && optional(e.shown, n => integer(n, -Number.MAX_SAFE_INTEGER))))) return false;
-  if (!distinct([...v.allies, ...v.foes].map(a => a.uid))) return false;
+  // A burrowed creature keeps its id until it digs out, so it counts as held.
+  const held = [...v.allies, ...v.allies.flatMap(a => a.burrowed ? [a.burrowed] : []), ...v.foes];
+  if (!distinct(held.map(a => a.uid))) return false;
   for (const layer of LAYERS) {
     const allies = v.allies.filter(a => a.layer === layer), foes = v.foes.filter(a => a.layer === layer);
     if (allies.length > ROW_SLOTS || foes.length > ROW_SLOTS) return false;
