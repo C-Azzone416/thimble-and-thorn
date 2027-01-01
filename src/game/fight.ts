@@ -115,7 +115,8 @@ export function removeGear(ally: Ally) {
   if (!ally.gear) return;
   const def = effectiveDef(ally.gear);
   ally.gear = null;
-  ally.maxHealth -= def.gear?.health ?? 0;
+  // A loaded save's maximum can be smaller than the gear added; it stays positive.
+  ally.maxHealth = Math.max(1, ally.maxHealth - (def.gear?.health ?? 0));
   ally.guard = 0;
   return def;
 }
