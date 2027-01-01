@@ -1640,14 +1640,15 @@ dialog.help-backdrop::backdrop { background: transparent; }
   .hand .card .art img, .hand .card .art svg { object-fit: contain; }
 }
 
-/* Step 1 adds decision details. Beside the map they leave its labels, key and
-   travel hint readable together, including on a short laptop. */
+/* Step 1 adds decision details. Beside the map, with the stop effects and travel
+   hint under them, they fit a short laptop without shrinking the map or its key. */
 .map-decision { display: grid; gap: 8px; }
 @media (min-width: 1000px) {
   .map-screen, .map-screen.tall-map {
     width: 100%;
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 24%);
-    grid-template-areas: "intro intro" "map decision" "key key" "effects effects" "hint hint";
+    grid-template-areas: "intro intro" "map decision" "map effects" "map hint" "key key";
+    grid-template-rows: auto auto auto 1fr auto;
     column-gap: 16px; row-gap: 8px; align-items: start;
   }
   .map-intro { grid-area: intro; max-width: none; }
